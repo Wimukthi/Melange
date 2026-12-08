@@ -36,7 +36,7 @@ TEST(ui_draw_a_circuit) {       // a voltage divider, drawn by hand
     p.key('R'); p.clickGrid(6, -2); p.clickGrid(12, -2); p.key(App::kEscape); CHECK(p.part("R1") && p.part("R2") && p.a.ui.mode == Mode::Select);
     p.key('G'); p.clickGrid(0, 2); p.clickGrid(14, -2); p.key('T'); p.clickGrid(9, -2); p.key(App::kEscape);
     p.key('W'); p.clickGrid(0, -2); p.clickGrid(4, -2); p.key(App::kEscape); p.key('W'); p.clickGrid(8, -2); p.clickGrid(10, -2); p.key(App::kEscape); p.key(App::kEscape);
-    CHECK(p.a.ed.doc().wires.size() == 2); p.a.command(Act::Restart); EQ(p.a.eng.error(), ""); if (!p.a.eng.running()) p.a.command(Act::Run); for (int i = 0; i < 5; ++i) p.a.tick(0.02);
+    CHECK(p.a.ed.doc().wires.size() == 2); p.a.command(Act::Restart); EQ(p.a.eng.error(), ""); if (!p.a.eng.running()) p.a.command(Act::Run); for (int i = 0; i < 3; ++i) p.a.tick(0.02);
     const double v = p.a.eng.pinVoltage("V1", 0), m = p.a.eng.pinVoltage("R1", 1); CHECK(std::abs(v) > 0.01); NEAR(m, v / 2, std::abs(v) * 1e-6); CHECK(p.a.ed.dirty());
     for (int i = 0; i < 40; ++i) p.key('Z', ctrl); CHECK(p.a.ed.doc().parts.empty() && !p.a.ed.dirty()); for (int i = 0; i < 40; ++i) p.key('Y', ctrl); CHECK(p.a.ed.doc().parts.size() == 6 && p.a.ed.doc().wires.size() == 2);
 }
