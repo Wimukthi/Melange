@@ -54,8 +54,10 @@ std::string Window::askSaveAs(const std::string& suggested) {
     const std::wstring sug = wide(suggested);
     dlg->SetFileName(sug.c_str());
     if (FAILED(dlg->Show(hwnd_))) return {};
+    Microsoft::WRL::ComPtr<IShellItem> item;  // the whole path; GetFileName would give the bare name
+    if (FAILED(dlg->GetResult(&item))) return {};
     PWSTR path = nullptr;
-    if (FAILED(dlg->GetFileName(&path))) return {};
+    if (FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) return {};
     const std::wstring out(path);
     CoTaskMemFree(path);
     return toUtf8(out);
@@ -69,19 +71,23 @@ Host::Answer Window::askUnsaved(const std::string& name) {
     const std::wstring text = L"Save the changes to " + wide(name) + L"?";
     cfg.pszMainInstruction = text.c_str();
     cfg.pszMainIcon = TD_WARNING_ICON;
-    static const TASKDIALOG_BUTTON buttons[] = {{1, L"&&Save"}, {2, L"&&Don't save"}, {3, L"Cancel"}};
+    constexpr int kSave = 101, kDiscard = 102;  // not 1 and 2: those are IDOK and IDCANCEL
+    static const TASKDIALOG_BUTTON buttons[] = {{kSave, L"&Save"}, {kDiscard, L"Do&n't save"}};
+    cfg.dwCommonButtons = TDCBF_CANCEL_BUTTON;
+    cfg.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_POSITION_RELATIVE_TO_WINDOW;
+    cfg.nDefaultButton = kSave;
     cfg.pButtons = buttons;
     cfg.cButtons = static_cast<UINT>(std::size(buttons));
     int pressed = 0;
     if (FAILED(TaskDialogIndirect(&cfg, &pressed, nullptr, nullptr))) return Host::Answer::Cancel;
-    if (pressed == 1) return Host::Answer::Save;
-    if (pressed == 2) return Host::Answer::Discard;
+    if (pressed == kSave) return Host::Answer::Save;
+    if (pressed == kDiscard) return Host::Answer::Discard;
     return Host::Answer::Cancel;
 }
 
 /// The edit box subclass: Enter and Escape end the edit, losing the focus commits it.
 /// A friend of Window (window.h), in namespace ohm so that the friend declaration names it.
-LRESULT CALLBACK editSubclassProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, DWORD_PTR, DWORD_PTR refData) {
+LRESULT CALLBACK editSubclassProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR refData) {
     auto* self = reinterpret_cast<Window*>(refData);
     if (self != nullptr) {
         if (msg == WM_KEYDOWN) {
@@ -93,6 +99,8 @@ LRESULT CALLBACK editSubclassProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, DWORD_
                 self->finishEdit(false);
                 return 0;
             }
+        } else if (msg == WM_CHAR && (wp == L'\r' || wp == L'\t' || wp == 27)) {
+            return 0;  // no beep
         } else if (msg == WM_KILLFOCUS && !self->editHandled_) {
             self->finishEdit(true);  // losing the focus commits, exactly once
         }
@@ -113,10 +121,12 @@ void Window::finishEdit(bool commit) {
 
 void Window::showEdit(const Rc& r, const std::string& text) {
     if (edit_ == nullptr) {
-        edit_ = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | ES_AUTOHSCROLL, 0, 0, 0, 0, hwnd_, nullptr, instance_,
+        edit_ = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_CLIPSIBLINGS | ES_AUTOHSCROLL | ES_RIGHT, 0, 0, 0, 0, hwnd_, nullptr, instance_,
                                 nullptr);
         if (edit_ == nullptr) return;
         SetWindowSubclass(edit_, editSubclassProc, 1, reinterpret_cast<DWORD_PTR>(this));
+    }
+    {
         if (editFont_ != nullptr) DeleteObject(editFont_);
         // The font size of the properties panel, in device-independent pixels: the same
         // size the renderer draws the values at.
@@ -127,21 +137,21 @@ void Window::showEdit(const Rc& r, const std::string& text) {
     }
     editHandled_ = false;
     const float s = dpiScale();
-    SetWindowPos(edit_, nullptr, static_cast<int>(r.x0 * s), static_cast<int>(r.y0 * s),
-                 static_cast<int>(r.w() * s), static_cast<int>(r.h() * s), SWP_NOZORDER);
+    // The right half of the row, where the value is; as high as the text, in the middle of the row.
+    const float h = theme::kFont * 1.5f, y = r.y0 + (r.h() - h) / 2, x = r.x0 + r.w() / 2;
     SetWindowTextW(edit_, wide(text).c_str());
+    SetWindowPos(edit_, HWND_TOP, static_cast<int>(x * s), static_cast<int>(y * s),
+                 static_cast<int>((r.x1 - x - 3) * s), static_cast<int>(h * s), SWP_SHOWWINDOW);
     SetFocus(edit_);
     SendMessageW(edit_, EM_SETSEL, 0, -1);  // all text selected, with the focus
     SendMessageW(edit_, EM_SCROLLCARET, 0, 0);
 }
 
 void Window::hideEdit() {
-    if (edit_ != nullptr) {
-        RemoveWindowSubclass(edit_, editSubclassProc, 1);
-        DestroyWindow(edit_);
-        edit_ = nullptr;
-    }
-    editHandled_ = false;
+    if (edit_ == nullptr) return;
+    editHandled_ = true;  // hiding takes the focus away; that must not count as a second end
+    if (GetFocus() == edit_) SetFocus(hwnd_);
+    ShowWindow(edit_, SW_HIDE);
 }
 
 LRESULT Window::editColours(HDC hdc) {
@@ -198,6 +208,7 @@ void Window::buildMenu() {
 }
 
 void Window::menuCommand(int id) {
+    if (edit_ != nullptr && GetFocus() == edit_) SetFocus(hwnd_);  // finish typing first
     const Mods ctrl{true, false, false};
     switch (id) {
         case kCmdNew:

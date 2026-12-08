@@ -118,8 +118,11 @@ int Window::smoke(const std::vector<std::wstring>& args) {
                 PostMessageW(hwnd_, WM_KEYUP, VK_ESCAPE, 0xC0000001);
                 scripted = true;
                 break;
-            case 26: {  // a wheel turn over the canvas
-                const auto [px, py] = partCentre();
+            case 26: {  // a wheel turn over the canvas; this message has screen positions
+                const auto [cx, cy] = partCentre();
+                POINT at = {cx, cy};
+                ClientToScreen(hwnd_, &at);
+                const int px = at.x, py = at.y;
                 PostMessageW(hwnd_, WM_MOUSEWHEEL, static_cast<WPARAM>(2 * WHEEL_DELTA) << 16,
                              MAKELPARAM(static_cast<WORD>(px), static_cast<WORD>(py)));
                 scripted = true;

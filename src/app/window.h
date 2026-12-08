@@ -75,7 +75,7 @@ private:
     Mods mods() const;                 ///< the modifier keys right now
     void finishEdit(bool commit);      ///< Enter or losing the focus in the edit box
     /// The edit control's subclass proc (window_menu.cpp); it reaches into the edit box state.
-    friend LRESULT CALLBACK editSubclassProc(HWND, UINT, WPARAM, LPARAM, DWORD_PTR, DWORD_PTR);
+    friend LRESULT CALLBACK editSubclassProc(HWND, UINT, WPARAM, LPARAM, UINT_PTR, DWORD_PTR);
     LRESULT editColours(HDC hdc);      ///< WM_CTLCOLOREDIT: dark colours, the font of the panel
     void buildMenu();                  ///< the menu bar (window_menu.cpp)
     void menuCommand(int id);          ///< a menu entry (window_menu.cpp)

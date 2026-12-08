@@ -52,8 +52,8 @@ int appKeyOf(int vk) {
 }
 
 MouseButton buttonOf(UINT msg) {
-    if (msg == WM_RBUTTONDOWN || msg == WM_RBUTTONUP) return MouseButton::Right;
-    if (msg == WM_MBUTTONDOWN || msg == WM_MBUTTONUP) return MouseButton::Middle;
+    if (msg == WM_RBUTTONDOWN || msg == WM_RBUTTONUP || msg == WM_RBUTTONDBLCLK) return MouseButton::Right;
+    if (msg == WM_MBUTTONDOWN || msg == WM_MBUTTONUP || msg == WM_MBUTTONDBLCLK) return MouseButton::Middle;
     return MouseButton::Left;
 }
 
@@ -112,7 +112,7 @@ Window::Window(HINSTANCE instance, bool visible) : instance_(instance), app_(*th
     RECT work = {};
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
     RECT rc = {0, 0, static_cast<LONG>(1600 * dpi), static_cast<LONG>(1000 * dpi)};
-    AdjustWindowRectEx(&rc, WS_OVERLAPPEDWINDOW, FALSE, 0);
+    AdjustWindowRectExForDpi(&rc, WS_OVERLAPPEDWINDOW, TRUE, 0, GetDpiForSystem());
     int winW = static_cast<int>(rc.right - rc.left);
     int winH = static_cast<int>(rc.bottom - rc.top);
     const int availW = work.right - work.left, availH = work.bottom - work.top;
@@ -121,10 +121,9 @@ Window::Window(HINSTANCE instance, bool visible) : instance_(instance), app_(*th
     const int x = work.left + (availW - winW) / 2;
     const int y = work.top + (availH - winH) / 2;
 
-    hwnd_ = CreateWindowExW(0, L"OhmBench", L"OhmBench", WS_OVERLAPPEDWINDOW, x, y, winW, winH, nullptr, nullptr,
+    hwnd_ = CreateWindowExW(0, L"OhmBench", L"OhmBench", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, x, y, winW, winH, nullptr, nullptr,
                             instance_, this);
     if (hwnd_ == nullptr) return;
-    if (visible) ShowWindow(hwnd_, SW_SHOWNORMAL);
     DragAcceptFiles(hwnd_, TRUE);  // dropping an .ohm file opens it
     buildMenu();
     setTitle();
@@ -133,6 +132,7 @@ Window::Window(HINSTANCE instance, bool visible) : instance_(instance), app_(*th
     const BOOL dark = TRUE;
     if (FAILED(DwmSetWindowAttribute(hwnd_, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark))))
         DwmSetWindowAttribute(hwnd_, static_cast<DWMWINDOWATTRIBUTE>(19), &dark, sizeof(dark));
+    if (visible) ShowWindow(hwnd_, SW_SHOWNORMAL);
 }
 
 Window::~Window() {
@@ -150,7 +150,7 @@ Window::~Window() {
 int Window::run(const std::string& file) {
     if (hwnd_ == nullptr) return 1;
     if (!file.empty()) app_.load(file);
-    SetTimer(hwnd_, 1, 250, nullptr);  // wakes the loop so that messages can expire
+    SetTimer(hwnd_, 1, 100, nullptr);  // wakes the loop so that messages can expire
     double last = qpcSeconds();
     int code = 0;
     bool quit = false;
@@ -168,7 +168,7 @@ int Window::run(const std::string& file) {
         if (quit) break;
         if (IsIconic(hwnd_)) {
             // Minimised: no picture and no CPU; wake on any message.
-            MsgWaitForMultipleObjects(0, nullptr, FALSE, INFINITE, QS_ALLINPUT);
+            MsgWaitForMultipleObjectsEx(0, nullptr, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
             last = qpcSeconds();
             continue;
         }
@@ -177,9 +177,12 @@ int Window::run(const std::string& file) {
         last = now;
         if (app_.tick(wall)) {
             paint();  // EndDraw waits for the display's refresh: the frame rate is its
+            // Behind other windows or on a switched-off display EndDraw does not wait: slow down here.
+            if (target_ != nullptr && (target_->CheckWindowState() & D2D1_WINDOW_STATE_OCCLUDED) != 0)
+                MsgWaitForMultipleObjectsEx(0, nullptr, 50, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
         } else {
             // Nothing changes: wait for a message or the timer; use no CPU.
-            MsgWaitForMultipleObjects(0, nullptr, FALSE, INFINITE, QS_ALLINPUT);
+            MsgWaitForMultipleObjectsEx(0, nullptr, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
         }
         setTitle();
     }
@@ -271,7 +274,9 @@ LRESULT Window::onMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (target_ != nullptr && w > 0 && h > 0)
                 target_->Resize(D2D1::SizeU(static_cast<UINT>(w), static_cast<UINT>(h)));
             const float s = dpiScale();
+            if (edit_ != nullptr && GetFocus() == edit_) SetFocus(hwnd);  // the row it belongs to moves: finish typing
             app_.resize(static_cast<float>(w) / s, static_cast<float>(h) / s);
+            InvalidateRect(hwnd, nullptr, FALSE);
             return 0;
         }
         case WM_GETMINMAXINFO: {
@@ -293,7 +298,7 @@ LRESULT Window::onMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (app_.mayClose()) DestroyWindow(hwnd);
             return 0;
         case WM_DESTROY:
-            if (edit_ != nullptr) DestroyWindow(edit_);
+            edit_ = nullptr;  // Windows destroys the child itself
             KillTimer(hwnd, 1);
             PostQuitMessage(0);
             return 0;
@@ -319,6 +324,9 @@ LRESULT Window::onMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_LBUTTONDOWN:
         case WM_RBUTTONDOWN:
         case WM_MBUTTONDOWN:
+        case WM_RBUTTONDBLCLK:
+        case WM_MBUTTONDBLCLK:
+            SetFocus(hwnd);  // an open edit box loses the focus and takes its text over
             SetCapture(hwnd);
             selfReleased_ = false;
             app_.mouseDown(buttonOf(msg), static_cast<float>(coordX(lp)) / dpiScale(),
@@ -329,33 +337,37 @@ LRESULT Window::onMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_MBUTTONUP:
             app_.mouseUp(buttonOf(msg), static_cast<float>(coordX(lp)) / dpiScale(),
                          static_cast<float>(coordY(lp)) / dpiScale(), mods());
-            selfReleased_ = true;
-            ReleaseCapture();
+            if ((wp & (MK_LBUTTON | MK_RBUTTON | MK_MBUTTON)) == 0 && GetCapture() == hwnd) {
+                selfReleased_ = true;
+                ReleaseCapture();
+                selfReleased_ = false;
+            }
             return 0;
         case WM_LBUTTONDBLCLK:
+            SetFocus(hwnd);
+            SetCapture(hwnd);
+            selfReleased_ = false;
             app_.doubleClick(static_cast<float>(coordX(lp)) / dpiScale(), static_cast<float>(coordY(lp)) / dpiScale(),
                              mods());
             return 0;
         case WM_CAPTURECHANGED:
             // A drag the window did not release itself is cancelled.
             if (!selfReleased_) app_.captureLost();
-            selfReleased_ = false;
             return 0;
         case WM_MOUSEWHEEL: {
             // High-resolution wheels: fractions of WHEEL_DELTA.
             const double notches = static_cast<short>(HIWORD(wp)) / static_cast<double>(WHEEL_DELTA);
-            app_.wheel(static_cast<float>(coordX(lp)) / dpiScale(), static_cast<float>(coordY(lp)) / dpiScale(),
-                       notches, mods());
+            POINT at = {coordX(lp), coordY(lp)};  // this message has screen positions, unlike the others
+            ScreenToClient(hwnd, &at);
+            app_.wheel(static_cast<float>(at.x) / dpiScale(), static_cast<float>(at.y) / dpiScale(), notches, mods());
             return 0;
         }
-        case WM_KEYDOWN:
-        case WM_SYSKEYDOWN: {
+        case WM_KEYDOWN: {  // Alt and F10 stay with Windows: the menu, Alt+F4
             const int code = appKeyOf(static_cast<int>(wp));
-            if (code >= 0) app_.key(code, mods(), ((lp >> 16) & 0xFF) > 1);
+            if (code >= 0) app_.key(code, mods(), (lp & (1 << 30)) != 0);  // bit 30: the key was already down
             return 0;
         }
         case WM_KEYUP:
-        case WM_SYSKEYUP:
             if (wp == VK_SPACE) app_.keyUp(App::kSpace);
             return 0;
         case WM_COMMAND:

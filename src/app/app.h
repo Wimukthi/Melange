@@ -1,5 +1,6 @@
 // src/app/app.h - everything the program does with mouse, keyboard, menus and files, without a window: the window only passes events on, and the tests do the same.  No Windows headers.  FIXED CONTRACT: do not edit.
 #pragma once
+#include <map>
 #include <string>
 #include <vector>
 #include "ui.h"
@@ -74,6 +75,13 @@ private:
     double panX_ = 0, panY_ = 0;                ///< the origin at that time
     Pt lastMove_;
     bool boxAdd_ = false, spacePanned_ = false, sized_ = false, dirtyPicture_ = true;
+    bool spaceDown_ = false, wasSelected_ = false;  ///< wasSelected_: the part under the press was selected before it
+    bool wantRun_ = true;                       ///< what the user chose with Run and Stop; an error does not change it
+    double wheelRest_ = 0;                      ///< fractions of a notch from high-resolution wheels
+    Pt clipCentre_;                             ///< the middle of what was copied
+    std::map<std::string, Component> known_;    ///< the values the engine has
+    void restartEngine();
+    void wireTo(Vec at);                        ///< a click of the wire tool
     int seenStructure_ = -1, seenValue_ = -1;   ///< the revisions the engine knows
     std::string path_, name_;                   ///< the file ("" for none) and the name to show
     void sync();                                ///< after every change: restart the engine, or update() the changed components; new Bode data; keeps ui.message right

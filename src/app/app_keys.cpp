@@ -3,6 +3,7 @@
 #include "app_internal.h"
 
 #include <algorithm>
+#include <climits>
 
 namespace ohm {
 
@@ -62,12 +63,16 @@ bool App::key(int k, Mods m, bool repeat) {
             dirtyPicture_ = true;
             return true;
         }
-        return false;
+        if (ed.selectedParts().empty() && ed.selectedWires().empty()) return false;
+        ed.clearSelection();
+        dirtyPicture_ = true;
+        return true;
     }
     // Space: held down it pans; pressed and released without a drag it pauses the scope.
     // Auto-repeat must not toggle anything.
     if (k == kSpace) {
         if (repeat) return true;
+        spaceDown_ = true;
         spacePanned_ = false;
         return true;
     }
@@ -114,13 +119,24 @@ bool App::key(int k, Mods m, bool repeat) {
                 dirtyPicture_ = true;
                 return true;
             case 'C':
+                if (ed.selectedParts().empty() && ed.selectedWires().empty()) return true;
                 ed.copy();
+                {
+                    int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
+                    const auto add = [&](Pt p) { x0 = std::min(x0, p.x); y0 = std::min(y0, p.y); x1 = std::max(x1, p.x); y1 = std::max(y1, p.y); };
+                    for (const int i : ed.selectedParts()) add(ed.doc().parts[static_cast<size_t>(i)].pos);
+                    for (const int i : ed.selectedWires()) { add(ed.doc().wires[static_cast<size_t>(i)].a); add(ed.doc().wires[static_cast<size_t>(i)].b); }
+                    clipCentre_ = {(x0 + x1) / 2, (y0 + y1) / 2};
+                }
                 return true;
             case 'V': {
-                Pt at{0, 0};
-                const Rc c = layoutUi(ui, ed, eng).canvas;
-                if (c.has(ui.mouseX, ui.mouseY)) at = snapPt(Vec{ui.mouseX, ui.mouseY});
-                ed.paste(at);
+                // At the mouse, or a little beside the original when the mouse is elsewhere.  paste() takes an offset.
+                Pt off{2, 2};
+                if (layoutUi(ui, ed, eng).canvas.has(ui.mouseX, ui.mouseY)) {
+                    const Pt at = snapPt(ui.toGrid(ui.mouseX, ui.mouseY));
+                    off = {at.x - clipCentre_.x, at.y - clipCentre_.y};
+                }
+                ed.paste(off);
                 sync();
                 return true;
             }
@@ -131,14 +147,12 @@ bool App::key(int k, Mods m, bool repeat) {
             case 'Z':
                 if (ed.canUndo()) {
                     ed.undo();
-                    seenStructure_ = seenValue_ = -1;  // undo restores a document; the engine follows
                     sync();
                 }
                 return true;
             case 'Y':
                 if (ed.canRedo()) {
                     ed.redo();
-                    seenStructure_ = seenValue_ = -1;
                     sync();
                 }
                 return true;
@@ -155,6 +169,9 @@ bool App::key(int k, Mods m, bool repeat) {
             case 'R':
                 if (ui.mode == Mode::Place) {
                     ui.placeRot = (ui.placeRot + 1) & 3;  // turn the ghost
+                    dirtyPicture_ = true;
+                } else if (ui.mode == Mode::Wire) {
+                    ui.wireHorizontalFirst = !ui.wireHorizontalFirst;  // the other corner
                     dirtyPicture_ = true;
                 } else {
                     ed.rotateSelection();
@@ -203,8 +220,8 @@ bool App::key(int k, Mods m, bool repeat) {
 void App::keyUp(int k) {
     // The space bar pauses on release, only when no space-drag happened in between.
     if (k == kSpace) {
-        if (!spacePanned_ && drag_ == DragKind::None) command(Act::Pause);
-        spacePanned_ = false;
+        if (spaceDown_ && !spacePanned_ && drag_ == DragKind::None) command(Act::Pause);
+        spaceDown_ = spacePanned_ = false;
     }
 }
 

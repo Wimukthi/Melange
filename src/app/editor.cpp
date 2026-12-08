@@ -133,6 +133,19 @@ void Editor::selectBox(Vec a, Vec b, bool add) {
 bool Editor::canUndo() const { return !p->undoStack.empty(); }
 bool Editor::canRedo() const { return !p->redoStack.empty(); }
 
+/// Do two documents differ only in values?  Then the running simulation can carry on.
+static bool sameStructure(const Schematic& a, const Schematic& b) {
+    if (a.parts.size() != b.parts.size() || a.wires.size() != b.wires.size()) return false;
+    for (size_t i = 0; i < a.parts.size(); ++i) {
+        const Part &p = a.parts[i], &q = b.parts[i];
+        if (p.type != q.type || p.comp.id != q.comp.id || p.comp.kind != q.comp.kind || p.pos != q.pos || p.rot != q.rot)
+            return false;
+    }
+    for (size_t i = 0; i < a.wires.size(); ++i)
+        if (a.wires[i].a != b.wires[i].a || a.wires[i].b != b.wires[i].b) return false;
+    return true;
+}
+
 void Editor::undo() {
     Impl& I = *p;
     if (I.undoStack.empty()) return;
@@ -140,9 +153,14 @@ void Editor::undo() {
     if (I.redoStack.size() > 200) I.redoStack.erase(I.redoStack.begin());
     I.doc = std::move(I.undoStack.back());
     I.undoStack.pop_back();
+    I.inMove = false;
+    if (sameStructure(I.doc, I.redoStack.back())) {
+        ++I.valueRev;  // the selection stays
+        return;
+    }
+    ++I.structureRev;
     I.selParts.clear();
     I.selWires.clear();
-    I.inMove = false;
 }
 
 void Editor::redo() {
@@ -152,13 +170,17 @@ void Editor::redo() {
     if (I.undoStack.size() > 200) I.undoStack.erase(I.undoStack.begin());
     I.doc = std::move(I.redoStack.back());
     I.redoStack.pop_back();
+    I.inMove = false;
+    if (sameStructure(I.doc, I.undoStack.back())) {
+        ++I.valueRev;  // the selection stays
+        return;
+    }
+    ++I.structureRev;
     I.selParts.clear();
     I.selWires.clear();
-    I.inMove = false;
 }
 
-/// Bounding box of a part's symbol including its pins: the pins' box, one grid unit of margin,
-/// rotation applied.  Ground and Probe have a single pin.
+/// Bounding box of a part's symbol including its pins, rotation applied.
 Box partBox(const Part& p) {
     Box b{-2, -1, 2, 1};  // the symbol at rot 0, pins included
     if (p.type == Part::Type::Ground) b = {-1, 0, 1, 1.5};

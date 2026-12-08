@@ -256,6 +256,7 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
         error = "This part has no field named " + key;
         return false;
     }
+    if (text == formatValue(key == "duty" ? *slot * 100 : *slot)) return true;  // untouched text must not round the value
     double v = 0;
     if (!parseValue(text, v)) {
         error = "Not a value: " + text;
@@ -272,6 +273,8 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
         error = "The frequency must be greater than 0";
         return false;
     }
+    if (v == *slot) return true;  // nothing changes
+    I.preEdit = I.doc;
     const Component backup = q.comp;
     *slot = v;
     // The very checks the simulator makes on every component.
@@ -284,7 +287,6 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
         error = e.what();
         return false;
     }
-    I.preEdit = I.doc;
     ++I.valueRev;
     I.pushUndo();
     return true;

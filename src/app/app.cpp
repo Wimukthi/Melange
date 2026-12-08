@@ -19,7 +19,7 @@ double messageAge = 0;
 /// The engine's error in the status bar, in red; gone when the circuit no longer has one.
 /// Returns true when the message changed.
 bool reportEngineError(App& a) {
-    if (!a.eng.error().empty()) {
+    if (!a.eng.error().empty() && !a.ed.doc().parts.empty()) {  // an empty sheet is not an error
         if (a.ui.message != a.eng.error() || !a.ui.messageIsError) {
             a.ui.message = a.eng.error();
             a.ui.messageIsError = true;
@@ -36,14 +36,6 @@ bool reportEngineError(App& a) {
     return false;
 }
 
-/// Restart the engine from the document, keeping the chosen time base, and run.
-void restartEngine(App& a) {
-    const double spd = a.eng.secondsPerDiv();
-    a.eng.restart(a.ed.doc());
-    a.eng.setSecondsPerDiv(spd);
-    a.eng.setRunning(true);
-}
-
 /// The name to suggest for a save dialog.
 std::string suggestName(const std::string& name) {
     if (name.empty()) return "circuit.ohm";
@@ -51,7 +43,7 @@ std::string suggestName(const std::string& name) {
     return name + ".ohm";
 }
 
-/// True when the two components differ in anything the simulation uses (not the id, not the nodes).
+/// True when the two components agree in everything the simulation uses (not the id, not the nodes).
 bool sameComponent(const Component& a, const Component& b) {
     return a.kind == b.kind && a.value == b.value && a.ic == b.ic && a.closed == b.closed &&
            a.is == b.is && a.n == b.n && a.beta == b.beta && a.betaR == b.betaR && a.vth == b.vth &&
@@ -164,6 +156,14 @@ void App::resize(float w, float h) {
     dirtyPicture_ = true;
 }
 
+/// From t = 0, with the chosen time base, running unless the user stopped it.
+void App::restartEngine() {
+    const double spd = eng.secondsPerDiv();
+    eng.restart(ed.doc());
+    eng.setSecondsPerDiv(spd);
+    eng.setRunning(wantRun_);
+}
+
 void App::sync() {
     const int sr = ed.structureRevision();
     const int vr = ed.valueRevision();
@@ -171,19 +171,19 @@ void App::sync() {
         // A new structure, or a circuit that had an error: restart and run; the time base stays.
         seenStructure_ = sr;
         seenValue_ = vr;
-        restartEngine(*this);
+        restartEngine();
     } else if (vr != seenValue_) {
-        // Only values changed: update() every component that changed, the time carries on.
+        // Only values changed: update() the components that differ from the last known ones; the time carries on.
         seenValue_ = vr;
-        std::map<std::string, const Component*> have;
-        for (const Component& c : eng.netlist().circuit.components) have[c.id] = &c;
         for (const Part& part : ed.doc().parts) {
             if (part.type != Part::Type::Component) continue;
-            const auto it = have.find(part.comp.id);
-            if (it == have.end() || sameComponent(part.comp, *it->second)) continue;
-            eng.update(part.comp);
+            const auto it = known_.find(part.comp.id);
+            if (it == known_.end() || !sameComponent(part.comp, it->second)) eng.update(part.comp);
         }
     }
+    known_.clear();
+    for (const Part& part : ed.doc().parts)
+        if (part.type == Part::Type::Component) known_[part.comp.id] = part.comp;
     if (reportEngineError(*this)) dirtyPicture_ = true;
     if (ui.tab == Tab::Bode) bode = computeBode(ed.doc());
     dirtyPicture_ = true;
@@ -200,18 +200,20 @@ bool App::tick(double wall) {
             redraw = true;
         }
         // An error that appeared during the run shows in the status bar at once.
-        if (!eng.error().empty() && (ui.message != eng.error() || !ui.messageIsError)) {
+        if (!eng.error().empty() && !ed.doc().parts.empty() && (ui.message != eng.error() || !ui.messageIsError)) {
             ui.message = eng.error();
             ui.messageIsError = true;
             messageAge = 0;
             redraw = true;
         }
     }
-    // A message that is not an error disappears after four seconds.
-    if (!ui.message.empty() && !ui.messageIsError) {
+    // A message disappears after four seconds, an error about something the user typed or opened after eight;
+    // an error of the circuit stays until it is solved.
+    if (!ui.message.empty() && (!ui.messageIsError || ui.message != eng.error())) {
         messageAge += wall;
-        if (messageAge >= 4.0) {
+        if (messageAge >= (ui.messageIsError ? 8.0 : 4.0)) {
             ui.message.clear();
+            ui.messageIsError = false;
             redraw = true;
         }
     }
@@ -239,6 +241,9 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     seenStructure_ = -1;
     seenValue_ = -1;  // the next sync() restarts the engine
     drag_ = DragKind::None;
+    wantRun_ = true;
+    ui.scopePaused = false;
+    ui.frozen.clear();
     ui.boxing = false;
     ui.mode = Mode::Select;
     ui.wireStarted = false;
@@ -420,11 +425,14 @@ void App::press(const Button& b, float, float) {
 void App::command(Act a) {
     switch (a) {
         case Act::Run:
-            eng.setRunning(!eng.running());
+            wantRun_ = !eng.running();
+            if (wantRun_ && !eng.error().empty()) restartEngine();
+            eng.setRunning(wantRun_);
             dirtyPicture_ = true;
             break;
         case Act::Restart:
-            restartEngine(*this);
+            wantRun_ = true;
+            restartEngine();
             seenStructure_ = ed.structureRevision();
             seenValue_ = ed.valueRevision();
             sync();
@@ -441,14 +449,12 @@ void App::command(Act a) {
         case Act::Undo:
             if (ed.canUndo()) {
                 ed.undo();
-                seenStructure_ = seenValue_ = -1;  // undo restores a document; the engine follows
                 sync();
             }
             break;
         case Act::Redo:
             if (ed.canRedo()) {
                 ed.redo();
-                seenStructure_ = seenValue_ = -1;
                 sync();
             }
             break;
