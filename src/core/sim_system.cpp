@@ -115,28 +115,34 @@ void validateComponent(const Component& comp) {
                            " pins, got " + std::to_string(comp.nodes.size()));
     const double v = comp.value;
     if (!std::isfinite(v)) throw CircuitError(id + ": value must be a finite number");
+    if (!std::isfinite(comp.ic)) throw CircuitError(id + ": the initial condition must be a finite number");
     if ((comp.kind == Kind::R || comp.kind == Kind::C || comp.kind == Kind::L) && !(v > 0))
         throw CircuitError(id + ": the " + kindName(comp.kind) + " value must be positive");
     const Wave& w = comp.wave;
     if (!std::isfinite(w.offset) || !std::isfinite(w.amplitude) || !std::isfinite(w.freq) ||
         !std::isfinite(w.phaseDeg) || !std::isfinite(w.duty))
         throw CircuitError(id + ": waveform values must be finite");
+    // Every remaining number a part uses must be finite; the comparisons below also reject NaN,
+    // because every comparison with NaN is false.
     switch (comp.kind) {
         case Kind::D:
-            if (!(comp.is > 0) || !(comp.n > 0))
+            if (!std::isfinite(comp.is) || !std::isfinite(comp.n) || !(comp.is > 0) || !(comp.n > 0))
                 throw CircuitError(id + ": the diode saturation current and emission coefficient must be positive");
             break;
         case Kind::NPN:
         case Kind::PNP:
-            if (!(comp.is > 0) || !(comp.beta > 0) || !(comp.betaR > 0))
+            if (!std::isfinite(comp.is) || !std::isfinite(comp.beta) || !std::isfinite(comp.betaR) ||
+                !(comp.is > 0) || !(comp.beta > 0) || !(comp.betaR > 0))
                 throw CircuitError(id + ": the saturation current, beta and betaR must be positive");
             break;
         case Kind::NMOS:
-            if (!(comp.kp > 0)) throw CircuitError(id + ": kp must be positive");
+            if (!std::isfinite(comp.vth) || !std::isfinite(comp.kp) || !(comp.kp > 0))
+                throw CircuitError(id + ": vth must be finite and kp positive");
             break;
         case Kind::OpAmp:
-            if (!std::isfinite(comp.gain) || !std::isfinite(comp.vmax) || !std::isfinite(comp.vmin))
-                throw CircuitError(id + ": the op-amp gain and limits must be finite");
+            if (!std::isfinite(comp.gain) || !std::isfinite(comp.vmax) || !std::isfinite(comp.vmin) ||
+                !(comp.gain > 0) || !(comp.vmin < comp.vmax))
+                throw CircuitError(id + ": the op-amp gain must be positive and vmin below vmax");
             break;
         default:
             break;
@@ -252,12 +258,20 @@ void System::stamp(const Pass& p, const std::vector<double>& x, std::vector<doub
                 const int o = d.p[0], ip = d.p[1], im = d.p[2];
                 add(A, n, o, d.br, 1.0);  // the branch current leaves the output node inside the op-amp
                 add(A, n, d.br, o, 1.0);
-                const double want = d.c.gain * ((ip >= 0 ? x[ip] : 0.0) - (im >= 0 ? x[im] : 0.0));
-                if (want >= d.c.vmin && want <= d.c.vmax) {
-                    add(A, n, d.br, ip, -d.c.gain);
-                    add(A, n, d.br, im, d.c.gain);
+                const double diff = (ip >= 0 ? x[ip] : 0.0) - (im >= 0 ? x[im] : 0.0);
+                if (p.snapOpAmps) {
+                    // Positive feedback (comparators, relaxation oscillators) makes Newton jump for ever
+                    // between the linear region and a limit; with snapOpAmps the output sits at the rail
+                    // its inputs demand in every iteration, never in the linear region.
+                    addB(b, d.br, diff > 0 ? d.c.vmax : d.c.vmin);
                 } else {
-                    addB(b, d.br, want < d.c.vmin ? d.c.vmin : d.c.vmax);
+                    const double want = d.c.gain * diff;
+                    if (want >= d.c.vmin && want <= d.c.vmax) {
+                        add(A, n, d.br, ip, -d.c.gain);
+                        add(A, n, d.br, im, d.c.gain);
+                    } else {
+                        addB(b, d.br, want < d.c.vmin ? d.c.vmin : d.c.vmax);
+                    }
                 }
                 break;
             }

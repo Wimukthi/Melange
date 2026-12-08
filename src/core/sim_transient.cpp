@@ -2,6 +2,7 @@
 // for the first step and for the step after a change; failed steps are retried as backward Euler substeps.
 #include "circuit.h"
 #include "sim_devices.h"
+#include "sim_snap.h"
 #include "sim_system.h"
 
 #include <cmath>
@@ -14,16 +15,23 @@ namespace {
 
 struct State {
     explicit State(const Circuit& c)
-        : sys(c), x(static_cast<size_t>(sys.dim()), 0.0), saveX(x),
-          saveV0(sys.devices.size(), 0.0), saveI0(sys.devices.size(), 0.0) {
+        : sys(c), x(static_cast<size_t>(sys.dim()), 0.0), saveX(x), stepX(x),
+          saveV0(sys.devices.size(), 0.0), saveI0(sys.devices.size(), 0.0),
+          saveJ(sys.devices.size() * 2, 0.0), stepJ(sys.devices.size() * 2, 0.0) {
         for (sim::Device& d : sys.devices) {
             if (d.c.kind == Kind::C) {
                 d.v0 = d.c.ic;
                 d.i0 = 0.0;
+                // The simulation starts from the ic values: put the initial capacitor voltage into
+                // the guess x as well, so the first stamp sees the real starting state and not a
+                // flat zero that hides it.
+                if (d.p[0] >= 0) x[static_cast<size_t>(d.p[0])] = d.c.ic;
+                if (d.p[1] >= 0) x[static_cast<size_t>(d.p[1])] = 0.0;
             } else if (d.c.kind == Kind::L) {
                 d.v0 = 0.0;
                 d.i0 = d.c.ic;
             }
+            if (d.c.kind == Kind::OpAmp) opAmps = true;
         }
     }
 
@@ -32,6 +40,8 @@ struct State {
         for (size_t i = 0; i < sys.devices.size(); ++i) {
             saveV0[i] = sys.devices[i].v0;
             saveI0[i] = sys.devices[i].i0;
+            saveJ[2 * i] = sys.devices[i].j[0];
+            saveJ[2 * i + 1] = sys.devices[i].j[1];
         }
         savedTime = time;
     }
@@ -41,6 +51,8 @@ struct State {
         for (size_t i = 0; i < sys.devices.size(); ++i) {
             sys.devices[i].v0 = saveV0[i];
             sys.devices[i].i0 = saveI0[i];
+            sys.devices[i].j[0] = saveJ[2 * i];
+            sys.devices[i].j[1] = saveJ[2 * i + 1];
         }
         time = savedTime;
     }
@@ -54,7 +66,17 @@ struct State {
         p.trapezoidal = !backwardEuler;
         p.gmin = sim::kGmin;
         p.sourceScale = 1;
-        if (!sys.newton(p, x, 50, false)) return false;
+        stepX = x;  // the starting state, for the op-amp snap retry below
+        for (size_t i = 0; i < sys.devices.size(); ++i) {
+            stepJ[2 * i] = sys.devices[i].j[0];
+            stepJ[2 * i + 1] = sys.devices[i].j[1];
+        }
+        bool ok = sys.newton(p, x, 50, false);
+        // Positive feedback can make Newton jump for ever between the linear region and a limit:
+        // try again from the starting state with every op-amp at a rail, and accept the result
+        // only when it is a true solution.
+        if (!ok && opAmps) ok = sim::snapRetry(sys, p, x, stepX, stepJ, 50, false);
+        if (!ok) return false;
         // Accept: the state of every C and L moves to the end of the step.
         for (sim::Device& d : sys.devices) {
             const double va = d.p[0] >= 0 ? x[static_cast<size_t>(d.p[0])] : 0.0;
@@ -81,9 +103,10 @@ struct State {
     }
 
     sim::System sys;
-    std::vector<double> x, saveX, saveV0, saveI0;
+    std::vector<double> x, saveX, stepX, saveV0, saveI0, saveJ, stepJ;
     double time = 0, savedTime = 0;
     long long stepCount = 0;
+    bool opAmps = false;
     bool beNext = true;  // the first step, and the step after update(), is backward Euler
 };
 
@@ -110,18 +133,22 @@ void Simulator::step() {
     st.beNext = false;
     if (st.runStep(p->dt, be)) {
         ++st.stepCount;
+        st.time = static_cast<double>(st.stepCount) * p->dt;  // no sum of small numbers
         return;
     }
     st.restore();
     if (st.runSubsteps(p->dt, 8)) {
         ++st.stepCount;
+        st.time = static_cast<double>(st.stepCount) * p->dt;
         return;
     }
     st.restore();
     if (st.runSubsteps(p->dt, 64)) {
         ++st.stepCount;
+        st.time = static_cast<double>(st.stepCount) * p->dt;
         return;
     }
+    st.restore();  // a step that fails for good leaves no half-finished state behind
     throw CircuitError("The simulation step did not converge; try a smaller time step");
 }
 

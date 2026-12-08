@@ -1,4 +1,5 @@
 // src/core/sim_dc.cpp - the operating point: plain Newton, then gmin stepping, then source stepping.
+#include "sim_snap.h"
 #include "sim_system.h"
 
 #include <algorithm>
@@ -18,6 +19,7 @@ void operatingPoint(System& s, std::vector<double>& x) {
     // A failed attempt puts x and the junction voltages back, so the next attempt starts from a clean
     // state instead of inheriting the iterate that failed.
     bool sawSingular = false;
+    const bool opAmps = hasOpAmps(s);
     auto attempt = [&](double gmin, double scale) {
         p.gmin = gmin;
         p.sourceScale = scale;
@@ -28,19 +30,24 @@ void operatingPoint(System& s, std::vector<double>& x) {
             backupJ.push_back(d.j[0]);
             backupJ.push_back(d.j[1]);
         }
-        bool ok = false;
-        try {
-            ok = s.newton(p, x, 100, true);
-        } catch (const CircuitError&) {
-            sawSingular = true;
-        }
-        if (!ok) {
+        auto restore = [&] {
             x = backupX;
             for (size_t i = 0; i < s.devices.size(); ++i) {
                 s.devices[i].j[0] = backupJ[2 * i];
                 s.devices[i].j[1] = backupJ[2 * i + 1];
             }
+        };
+        bool ok = false;
+        try {
+            ok = s.newton(p, x, 100, true);
+            // Positive feedback can make Newton jump for ever between the linear region and a
+            // limit: try again from the starting state with every op-amp at a rail, and accept the
+            // result only when it is a true solution.
+            if (!ok && opAmps) ok = snapRetry(s, p, x, backupX, backupJ, 100, true);
+        } catch (const CircuitError&) {
+            sawSingular = true;
         }
+        if (!ok) restore();
         return ok;
     };
 
@@ -49,15 +56,14 @@ void operatingPoint(System& s, std::vector<double>& x) {
     s.resetJunctions();
     if (attempt(kGmin, 1)) return;
 
-    // gmin stepping: start with a strong conductance from every node to ground and lower it by decades.
-    for (double gmin = 1e-2; gmin >= kGmin; gmin *= 0.1) {
-        std::fill(x.begin(), x.end(), 0.0);
-        s.resetJunctions();
-        if (attempt(gmin, 1)) {
-            if (attempt(kGmin, 1)) return;
-            break;
-        }
-    }
+    // gmin stepping: start with a strong conductance from every node to ground and lower it by
+    // decades, each time continuing from the last solution instead of a flat guess.
+    // Only a solution at kGmin itself is the circuit's own; anything before that belongs to a different circuit.
+    std::fill(x.begin(), x.end(), 0.0);
+    s.resetJunctions();
+    bool stepped = true;
+    for (double gmin = 1e-2; stepped && gmin > kGmin * 5; gmin *= 0.1) stepped = attempt(gmin, 1);
+    if (stepped && attempt(kGmin, 1)) return;
 
     // Source stepping: walk the scale from 0 to 1, halving the step on failure.
     double scale = 0, step = 0.5;
