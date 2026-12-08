@@ -1,0 +1,104 @@
+// src/app/engine_internal.h - Engine::Impl, shared by the engine files.  Own header.
+#pragma once
+#include <algorithm>
+#include <chrono>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+#include "engine.h"
+
+namespace ohm {
+
+/// About 2000 slices per screen, three screens long, allocated once per run.
+inline constexpr int kSlicesPerScreen = 2000;
+inline constexpr int kRingSize = 3 * kSlicesPerScreen;
+
+/// One slice of one probe: the lowest and highest voltage in its time span.
+struct EngineSlice {
+    double t = 0, lo = 0, hi = 0;
+};
+
+struct Engine::Impl {
+    Netlist net;
+    std::unique_ptr<Simulator> sim;
+    std::vector<Component> components;       // the running components, for update()
+    std::map<std::string, int> compIndex;    // id -> index in components
+
+    struct Probe {
+        std::string id;
+        const std::string* node = nullptr;   // prepared in restart(), read in the step loop
+        bool ground = false;
+        std::vector<EngineSlice> ring;       // kRingSize slices, allocated once
+        int head = 0, count = 0;
+        double curLo = 0, curHi = 0;
+        bool curValid = false;
+    };
+    std::vector<Probe> probes;
+
+    double spDiv = 1e-3, dt = 0, sliceW = 0;
+    double curSliceT = 0;                    // start of the slice being filled
+    double owed = 0;                         // simulation time advance() still owes
+    bool running = false;
+    std::string err;
+    std::vector<std::string> warns;
+
+    void sample() {
+        for (Probe& pr : probes) {
+            const double v = pr.ground || !pr.node ? 0.0 : sim->voltage(*pr.node);
+            if (!pr.curValid) {
+                pr.curLo = pr.curHi = v;
+                pr.curValid = true;
+            } else {
+                pr.curLo = std::min(pr.curLo, v);
+                pr.curHi = std::max(pr.curHi, v);
+            }
+        }
+    }
+
+    void pushSlice() {
+        for (Probe& pr : probes) {
+            const EngineSlice s{curSliceT, pr.curValid ? pr.curLo : 0.0, pr.curValid ? pr.curHi : 0.0};
+            if (pr.count < kRingSize) {
+                pr.ring[static_cast<size_t>((pr.head + pr.count) % kRingSize)] = s;
+                ++pr.count;
+            } else {
+                pr.ring[static_cast<size_t>(pr.head)] = s;
+                pr.head = (pr.head + 1) % kRingSize;
+            }
+            pr.curValid = false;
+        }
+        curSliceT += sliceW;
+    }
+
+    /// Close the slices that the simulation time has passed.
+    void closeSlices() {
+        while (sliceW > 0 && sim->time() >= curSliceT + sliceW) pushSlice();
+    }
+
+    /// Run n steps, at most `budget` seconds of computing (checked every 16 steps).
+    /// Returns how many steps ran; a CircuitError stops the run and sets err.
+    int runSteps(long long n, double budget) {
+        const auto start = std::chrono::steady_clock::now();
+        long long done = 0;
+        for (; done < n; ++done) {
+            try {
+                sim->step();
+            } catch (const CircuitError& e) {
+                err = e.what();
+                running = false;
+                break;
+            }
+            sample();
+            closeSlices();
+            if (budget > 0 && (done & 15) == 15) {
+                const double elapsed =
+                    std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+                if (elapsed > budget) break;
+            }
+        }
+        return static_cast<int>(done);
+    }
+};
+
+}  // namespace ohm

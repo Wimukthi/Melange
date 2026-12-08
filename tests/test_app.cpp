@@ -71,3 +71,11 @@ TEST(eng_update_and_errors) {
 TEST(eng_bode) {
     auto b = computeBode(ex("sallen-key")); EQ(b.error, ""); CHECK(b.freqs.size() == 200); NEAR(b.freqs.front(), 10, 1e-6); NEAR(b.freqs.back(), 1e6, 1e-3); CHECK(!b.db.empty()); for (auto& [k, v] : b.db) CHECK(v.size() == 200); CHECK(!computeBode({}).error.empty()); CHECK(!computeBode(ex("astable")).error.empty());
 }
+TEST(ed_review_findings) {
+    Editor e; e.addWire({0, 0}, {4, 0}, true); e.addWire({8, 0}, {20, 0}, true); const int r = e.place(Part::Type::Component, Kind::R, {6, 0}, 0); e.click({6, 0}, false); CHECK(e.selectedParts() == std::vector<int>{r}); e.deleteSelection(); CHECK(e.doc().parts.empty() && e.doc().wires.size() == 2); e.undo();   // the wires stay
+    e.load({}); e.addWire({100, 100}, {110, 100}, true); e.selectAll(); e.rotateSelection(); CHECK(e.doc().wires[0].a.x == 105 && e.doc().wires[0].b.x == 105);       // about its own centre, not the origin
+    for (auto& x : examples()) { e.load(x.schematic); e.selectBox({-1000, -1000}, {12, 1000}, false); std::vector<Wire> sel; for (int i : e.selectedWires()) sel.push_back(e.doc().wires[i]); const auto net = nets(e.doc()); e.beginMove(); e.moveBy(3, 1); e.moveBy(-7, 2); e.endMove(); CHECK(straight(e.doc())); CHECK(e.selectedWires().size() == sel.size());
+        for (size_t i = 0; i < sel.size() && i < e.selectedWires().size(); ++i) CHECK_MSG(e.doc().wires[e.selectedWires()[i]].a == (Pt{sel[i].a.x - 7, sel[i].a.y + 2}), x.key + ": another wire is selected after the move");
+        auto after = nets(e.doc()); std::map<std::string, std::string> m; bool kept = true; for (auto& [part, n] : net) for (size_t p = 0; p < n.size(); ++p) kept = kept && m.emplace(n[p], after[part][p]).first->second == after[part][p]; CHECK_MSG(kept, x.key + ": a connection was lost"); }
+    Engine g; Schematic s = examples()[0].schematic; for (double a : {0.9, 1.3, 2.6, 6.5, 30.0}) { for (auto& p : s.parts) if (p.comp.kind == Kind::V) { p.comp.wave.type = Wave::Type::Sine; p.comp.wave.offset = 0; p.comp.wave.amplitude = a; p.comp.wave.freq = 0.5 / s.secondsPerDiv; } g.restart(s); g.simulate(s.secondsPerDiv * 30); for (auto& c : g.scope()) if (c.m.max - c.m.min > 1e-6) CHECK_MSG((c.m.max - c.m.min) / c.voltsPerDiv > 2.7, c.probe + " is drawn too small"); }
+}
