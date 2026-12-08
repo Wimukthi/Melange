@@ -60,6 +60,9 @@ inline constexpr float kFieldRowH = 34;   ///< one row of the properties panel
 inline constexpr float kScopeHeaderH = 20;
 inline constexpr float kBodeMarginL = 46, kBodeMarginR = 46, kBodeMarginT = 24, kBodeMarginB = 22;
 
+/// The width of the scope readouts' column: 230, or 170 when the scope is narrower than 560.
+inline float scopeReadoutWidth(float scopeW) { return scopeW < 560.0f ? 170.0f : 230.0f; }
+
 // Font sizes.
 inline constexpr float kFont = 13;
 inline constexpr float kFontSmall = 11;

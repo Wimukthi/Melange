@@ -9,6 +9,8 @@
 #include <wrl/client.h>
 
 #include <algorithm>
+#include <cctype>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -24,7 +26,58 @@ std::wstring wide(const std::string& s) {
     return out;
 }
 
-std::wstring num(double v, const char* unit) { return wide(formatValue(v, unit)); }
+namespace {
+
+/// The number part of a formatValue result: "1.5k" becomes "1.5 k", "100u" becomes "100 µ".
+/// Plain numbers, "inf" and "nan" stay as they are.
+std::wstring prettyNumber(const std::string& s) {
+    static const char prefixes[] = "fpnumkMGT";
+    if (s.size() >= 2 && std::isdigit(static_cast<unsigned char>(s[s.size() - 2])) &&
+        std::strchr(prefixes, s[s.size() - 1]) != nullptr) {
+        const char p = s[s.size() - 1];
+        std::wstring out = wide(s.substr(0, s.size() - 1));
+        out += L" ";
+        out += p == 'u' ? L'\u00B5' : static_cast<wchar_t>(p);
+        return out;
+    }
+    return wide(s);
+}
+
+/// Number and unit: "68 k" + "Ohm" is "68 kΩ", "12" + "V" is "12 V".
+std::wstring withUnit(const std::wstring& number, const std::string& unit) {
+    if (unit.empty()) return number;
+    const std::wstring u = unit == "Ohm" ? L"\u03A9" : wide(unit);
+    const bool prefix = number.size() >= 2 && number[number.size() - 2] == L' ';
+    return prefix ? number + u : number + L" " + u;
+}
+
+/// A Field's text and unit as they are shown: "68 kΩ", "50 %".
+std::wstring prettyField(const Field& f) {
+    if (f.key == "id") return wide(f.text);  // a name is not a number
+    return withUnit(prettyNumber(f.text), f.unit);
+}
+
+}  // namespace
+
+std::wstring num(double v, const char* unit) {
+    return withUnit(prettyNumber(formatValue(v, "")), unit ? unit : "");
+}
+
+std::wstring mainValue(const Component& c) {
+    switch (c.kind) {
+        case Kind::R: return num(c.value, "Ohm");
+        case Kind::C: return num(c.value, "F");
+        case Kind::L: return num(c.value, "H");
+        case Kind::V:
+        case Kind::I: {
+            const char* unit = c.kind == Kind::V ? "V" : "A";
+            if (c.wave.type == Wave::Type::DC) return num(c.wave.offset, unit);
+            return num(c.wave.amplitude, unit) + L" " + num(c.wave.freq, "Hz");
+        }
+        case Kind::Switch: return c.closed ? L"closed" : L"open";
+        default: return {};  // D, NPN, PNP, NMOS, OpAmp: the id alone is enough
+    }
+}
 
 ID2D1SolidColorBrush* StyleCache::brush(ID2D1RenderTarget& rt, uint32_t argb) {
     auto it = brushes.find(argb);
@@ -144,27 +197,24 @@ bool isPaletteAct(Act a) {
            a == Act::PlaceProbe;
 }
 
-/// A plain button: the toolbar and the scope controls.
-void drawPlainButton(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b) {
+/// A plain button: the toolbar and the scope controls.  No shortcut text: the status bar shows
+/// the tip and the shortcut of the button under the mouse instead.
+void drawPlainButton(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover) {
     const uint32_t fill = b.on ? theme::mix(theme::kPanel, theme::kAccent, 0.22)
-                               : theme::mix(theme::kPanel, theme::kText, 0.07);
+                               : theme::mix(theme::kPanel, theme::kText, hover ? 0.14f : 0.07f);
     rt.FillRectangle(D2D1::RectF(b.r.x0, b.r.y0, b.r.x1, b.r.y1), sc.brush(rt, fill));
     rt.DrawRectangle(D2D1::RectF(b.r.x0 + 0.5f, b.r.y0 + 0.5f, b.r.x1 - 0.5f, b.r.y1 - 0.5f),
                      sc.brush(rt, b.on ? theme::kAccent : theme::kLine), 1.0f);
     const uint32_t color = !b.enabled ? theme::kDim : theme::mix(theme::kPanel, theme::kText, 0.85);
     drawCentered(rt, sc, wide(b.label), b.r, color, theme::kFont);
-    if (!b.shortcut.empty()) {
-        const std::wstring sh = wide(b.shortcut);
-        float w = 0, h = 0;
-        textSize(sc, sh, theme::kFontTiny, DWRITE_FONT_WEIGHT_NORMAL, w, h);
-        drawText(rt, sc, sh, b.r.x1 - w - 5, b.r.y1 - h - 2, theme::kDim, theme::kFontTiny, b.r.w() - 8);
-    }
 }
 
 /// One palette cell: symbol, name and key.
-void drawPaletteCell(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b) {
-    rt.FillRectangle(D2D1::RectF(b.r.x0, b.r.y0, b.r.x1, b.r.y1),
-                     sc.brush(rt, b.on ? theme::mix(theme::kPanel, theme::kAccent, 0.2) : theme::kPanel));
+void drawPaletteCell(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover) {
+    uint32_t bg = theme::kPanel;
+    if (b.on) bg = theme::mix(theme::kPanel, theme::kAccent, 0.2);
+    else if (hover) bg = theme::mix(theme::kPanel, theme::kText, 0.08);
+    rt.FillRectangle(D2D1::RectF(b.r.x0, b.r.y0, b.r.x1, b.r.y1), sc.brush(rt, bg));
     if (b.on)
         rt.DrawRectangle(D2D1::RectF(b.r.x0 + 0.5f, b.r.y0 + 0.5f, b.r.x1 - 0.5f, b.r.y1 - 0.5f),
                          sc.brush(rt, theme::kAccent), 1.0f);
@@ -200,29 +250,33 @@ void drawPaletteCell(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b) {
     drawText(rt, sc, key, b.r.x1 - kw - 4, b.r.y0 + 2, theme::kDim, theme::kFontTiny, b.r.w() - 6);
 }
 
-/// One row of the properties panel: the label on the left, the value on the right.
-void drawFieldRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, const Editor& e, const UiState& s) {
+/// One row of the properties panel: the label on the left, the value on the right, both
+/// vertically centred in the row.
+void drawFieldRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, const Editor& e, const UiState& s,
+                  bool hover) {
     const std::vector<int>& sel = e.selectedParts();
     std::wstring value;
     bool editing = false;
     if (sel.size() == 1) {
         for (const Field& f : e.fields(sel[0])) {
             if (f.key != b.key) continue;
-            value = wide(f.text);
+            value = prettyField(f);
             if (f.choice) value += L" \u25B8";  // a small marker for choice fields
             editing = s.editPart == sel[0] && s.editKey == b.key;
             break;
         }
     }
     const uint32_t bg = editing ? theme::mix(theme::kPanel, theme::kAccent, 0.15)
-                                : theme::mix(theme::kPanel, theme::kText, 0.04);
+                                : theme::mix(theme::kPanel, theme::kText, hover ? 0.10f : 0.04f);
     rt.FillRectangle(D2D1::RectF(b.r.x0, b.r.y0, b.r.x1, b.r.y1), sc.brush(rt, bg));
     if (editing)
         rt.DrawRectangle(D2D1::RectF(b.r.x0 + 0.5f, b.r.y0 + 0.5f, b.r.x1 - 0.5f, b.r.y1 - 0.5f),
                          sc.brush(rt, theme::kAccent), 1.0f);
-    drawText(rt, sc, wide(b.label), b.r.x0 + 4, b.r.y0 + 4, theme::kDim, theme::kFontSmall, b.r.w() * 0.5f);
-    float vw = 0, vh = 0;
+    float lw = 0, lh = 0, vw = 0, vh = 0;
+    textSize(sc, wide(b.label), theme::kFontSmall, DWRITE_FONT_WEIGHT_NORMAL, lw, lh);
     textSize(sc, value, theme::kFont, DWRITE_FONT_WEIGHT_NORMAL, vw, vh);
+    drawText(rt, sc, wide(b.label), b.r.x0 + 4, b.r.y0 + (b.r.h() - lh) / 2, theme::kDim, theme::kFontSmall,
+             b.r.w() * 0.5f);
     drawText(rt, sc, value, b.r.x1 - vw - 4, b.r.y0 + (b.r.h() - vh) / 2, theme::kText, theme::kFont,
              b.r.w() * 0.5f);
 }
@@ -267,51 +321,84 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
         title += wide(q.comp.id);
         drawText(rt, sc, title, l.props.x0 + 10, l.props.y0 + 9, theme::kText, theme::kFont, l.props.w() - 20);
     } else if (sel.empty()) {
-        static const wchar_t* kHelp[] = {L"Click a part to see its properties.",
-                                         L"",
-                                         L"The most useful keys:",
-                                         L"W  wire          F  fit the view",
-                                         L"R C L V I D  pass a part",
-                                         L"N P M O  transistors, op-amp",
-                                         L"S  switch        G  ground",
-                                         L"T  probe         Esc  select",
-                                         L"Del  delete      Ctrl+Z/Y  undo, redo",
-                                         L"Space  pause the scope"};
+        static const struct {
+            const wchar_t* key;
+            const wchar_t* meaning;
+        } kHelp[] = {
+            {L"W", L"wire"},
+            {L"F", L"fit the view"},
+            {L"Space", L"pause the scope"},
+            {L"Ctrl+R", L"rotate"},
+            {L"Del", L"delete"},
+            {L"Ctrl+Z", L"undo"},
+            {L"Ctrl+Y", L"redo"},
+            {L"Esc", L"select"},
+        };
         float y = l.props.y0 + 12;
-        for (const wchar_t* line : kHelp) {
-            if (line[0]) drawText(rt, sc, line, l.props.x0 + 10, y, theme::kDim, theme::kFontSmall,
-                                  l.props.w() - 20);
+        drawText(rt, sc, L"Click a part to see its properties.", l.props.x0 + 10, y, theme::kDim, theme::kFontSmall,
+                 l.props.w() - 20);
+        y += 19;
+        drawText(rt, sc, L"The most useful keys:", l.props.x0 + 10, y, theme::kDim, theme::kFontSmall,
+                 l.props.w() - 20);
+        y += 19;
+        for (const auto& row : kHelp) {
+            drawText(rt, sc, row.key, l.props.x0 + 10, y, theme::kDim, theme::kFontSmall, 64.0f);
+            drawText(rt, sc, row.meaning, l.props.x0 + 80, y, theme::kDim, theme::kFontSmall, l.props.w() - 90);
             y += 19;
         }
+        y += 6;
+        drawText(rt, sc, L"Letters in the palette place parts.", l.props.x0 + 10, y, theme::kDim, theme::kFontSmall,
+                 l.props.w() - 20);
     }
 
-    // Every button.
+    // Every button.  The one under the mouse is drawn a little lighter.
     for (const Button& b : l.buttons) {
+        const bool hover = s.mouseX >= 0 && s.mouseY >= 0 && b.r.has(s.mouseX, s.mouseY);
         if (b.act == Act::Splitter) {
             const float cy = b.r.y0 + b.r.h() / 2;
             const float cx = (b.r.x0 + b.r.x1) / 2;
             rt.DrawLine({cx - 16, cy}, {cx + 16, cy}, sc.brush(rt, theme::kDim), 2.0f);
         } else if (isPaletteAct(b.act)) {
-            drawPaletteCell(rt, sc, b);
+            drawPaletteCell(rt, sc, b, hover);
         } else if (b.act == Act::Field) {
-            drawFieldRow(rt, sc, b, e, s);
+            drawFieldRow(rt, sc, b, e, s, hover);
         } else {
-            drawPlainButton(rt, sc, b);
+            drawPlainButton(rt, sc, b, hover);
         }
     }
 
-    // The status bar: the message, or what is under the mouse.
+    // The status bar: on the right, while there is a simulation, its time and step, or "stopped"
+    // when it is not running.  On the left, the message, or the tip of the button under the mouse
+    // with its shortcut in brackets, or what is under the mouse.  The two never overlap.
+    std::wstring right;
+    const bool hasSim = !g.netlist().circuit.components.empty();
+    if (hasSim && g.running())
+        right = L"t = " + num(g.time(), "s") + L"   step " + num(e.doc().dt, "s");
+    else if (hasSim)
+        right = L"stopped";
+    float rightW = 0, rightH = 0;
+    if (!right.empty()) {
+        textSize(sc, right, theme::kFontSmall, DWRITE_FONT_WEIGHT_NORMAL, rightW, rightH);
+        drawText(rt, sc, right, l.status.x1 - 10 - rightW, l.status.y0 + 4, theme::kDim, theme::kFontSmall,
+                 l.status.w() - 20);
+    }
     std::wstring status;
     uint32_t statusColor = theme::kDim;
     if (!s.message.empty()) {
         status = wide(s.message);
         statusColor = s.messageIsError ? theme::kError : theme::kText;
     } else {
-        status = wide(describeHover(s, e, g));
+        for (const Button& b : l.buttons)
+            if (!b.tip.empty() && b.r.has(s.mouseX, s.mouseY)) {
+                status = wide(b.tip);
+                if (!b.shortcut.empty()) status += L" (" + wide(b.shortcut) + L")";
+                break;
+            }
+        if (status.empty()) status = wide(describeHover(s, e, g));
     }
     if (!status.empty())
         drawText(rt, sc, status, l.status.x0 + 10, l.status.y0 + 4, statusColor, theme::kFontSmall,
-                 l.status.w() - 20);
+                 l.status.w() - 20 - rightW - 12);
 
     const HRESULT end = rt.EndDraw();
     if (FAILED(end)) forget();

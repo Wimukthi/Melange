@@ -48,4 +48,4 @@ A second tab shows the Bode plot (`solveAC` from the first V or I source that is
 **Errors**: a CircuitError stops the run and is shown in the status bar in red; the program never crashes because of a circuit.
 
 **Command line**: `OhmBench.exe --screenshot out.png [--example key] [--run seconds] [--size 1600x1000] [--tab scope|bode] [--select id] [--scale 1.5]` renders one frame offscreen (WIC bitmap render target, software),
-after simulating that many seconds of circuit time, writes the PNG and exits 0, without ever showing a window. Any error: message on stderr, exit 1. `OhmBench.exe file.ohm` opens a file.
+after simulating that many seconds of circuit time, writes the PNG and exits 0, without ever showing a window. Any error: message on stderr, exit 1. `OhmBench.exe file.ohm` opens a file. `OhmBench.exe --smoke out.png` tests the real window without showing it (see tasks/4-window.md).

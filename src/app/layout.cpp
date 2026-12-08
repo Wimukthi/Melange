@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ohm {
@@ -71,7 +72,8 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
     l.canvas = {mx0, midY0, mx1, splitY - theme::kSplitterH / 2};
     if (l.canvas.h() < 40) l.canvas = {mx0, midY0, mx1, midY0 + 40};
 
-    // The scope controls, right-aligned in the scope header.
+    // The scope controls, right-aligned in the scope header.  "+" gives more seconds per
+    // division, "-" less; their tips and the status bar explain them.
     const Rc& sh = l.scope;
     const float hdrY = sh.y0 + 1, hdrH = theme::kScopeHeaderH - 2;
     float x = sh.x1 - 8;
@@ -83,18 +85,21 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         const Rc b = place(46);
         l.buttons.push_back(textButton(b, Act::TabBode, "Bode", ""));
         l.buttons.back().on = s.tab == Tab::Bode;
+        l.buttons.back().tip = "Show the Bode plot";
         const Rc c = place(50);
         l.buttons.push_back(textButton(c, Act::TabScope, "Scope", ""));
         l.buttons.back().on = s.tab == Tab::Scope;
+        l.buttons.back().tip = "Show the scope";
         const Rc p = place(52);
         l.buttons.push_back(textButton(p, Act::Pause, "Pause", ""));
         l.buttons.back().on = s.scopePaused;
+        l.buttons.back().tip = "Pause the scope";
         const Rc f = place(28);
-        l.buttons.push_back(textButton(f, Act::Faster, "+", ""));
-        l.buttons.back().tip = "Time base: faster (more seconds per division)";
+        l.buttons.push_back(textButton(f, Act::Slower, "+", ""));
+        l.buttons.back().tip = "More time per division";
         const Rc sl = place(28);
-        l.buttons.push_back(textButton(sl, Act::Slower, "-", ""));
-        l.buttons.back().tip = "Time base: slower";
+        l.buttons.push_back(textButton(sl, Act::Faster, "-", ""));
+        l.buttons.back().tip = "Less time per division";
     }
 
     // The splitter handle.
@@ -106,26 +111,30 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         l.buttons.push_back(b);
     }
 
-    // The toolbar buttons.
+    // The toolbar buttons.  No shortcut text on the buttons themselves: the status bar shows the
+    // tip and the shortcut of the button under the mouse.
     {
         float bx = 10;
         const float by = theme::kToolbarH / 2 - 15, bh = 30;
-        auto tb = [&](const char* label, Act act, const char* shortcut, bool enabled = true, bool on = false) {
+        auto tb = [&](const char* label, Act act, const char* shortcut, const char* tip, bool enabled = true,
+                      bool on = false) {
             const float bw = 22 + charWidth(theme::kFont) * static_cast<float>(std::string(label).size());
             l.buttons.push_back(textButton(Rc{bx, by, bx + bw, by + bh}, act, label, shortcut, enabled, on));
+            l.buttons.back().tip = tip;
             bx += bw + 6;
         };
-        tb("New", Act::New, "Ctrl+N");
-        tb("Open", Act::Open, "Ctrl+O");
-        tb("Save", Act::Save, "Ctrl+S");
+        tb("New", Act::New, "Ctrl+N", "New circuit");
+        tb("Open", Act::Open, "Ctrl+O", "Open a circuit");
+        tb("Save", Act::Save, "Ctrl+S", "Save the circuit");
         bx += 8;
-        tb("Undo", Act::Undo, "Ctrl+Z", e.canUndo());
-        tb("Redo", Act::Redo, "Ctrl+Y", e.canRedo());
+        tb("Undo", Act::Undo, "Ctrl+Z", "Undo", e.canUndo());
+        tb("Redo", Act::Redo, "Ctrl+Y", "Redo", e.canRedo());
         bx += 8;
-        tb(g.running() ? "Stop" : "Run", Act::Run, "", true, g.running());
-        tb("Restart", Act::Restart, "");
+        tb(g.running() ? "Stop" : "Run", Act::Run, "",
+           g.running() ? "Stop the simulation" : "Run the simulation", true, g.running());
+        tb("Restart", Act::Restart, "", "Restart the simulation");
         bx += 8;
-        tb("Fit", Act::Fit, "F");
+        tb("Fit", Act::Fit, "F", "Fit the view");
     }
 
     // The palette: two columns, each entry with symbol, name and key.
@@ -166,13 +175,12 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         }
     }
 
-    // The plot: the 10 x 8 grid inside the scope panel, or the Bode plot.
+    // The plot: the 10 x 8 grid fills the scope panel except the readouts' column on the right
+    // and a small margin; the divisions need not be square.  Or the Bode plot.
     if (s.tab == Tab::Scope) {
         const float headerH = theme::kScopeHeaderH;
-        const float availH = sh.h() - headerH - 6;
-        const float availW = sh.w() - 12 - 170;  // at least 170 for the readouts
-        const float d = std::max(8.0f, std::min(availH / 8.0f, availW / 10.0f));
-        l.plot = {sh.x0 + 6, sh.y0 + headerH, sh.x0 + 6 + 10 * d, sh.y0 + headerH + 8 * d};
+        const float colW = theme::scopeReadoutWidth(sh.w());
+        l.plot = {sh.x0 + 6, sh.y0 + headerH, sh.x1 - colW - 6, sh.y1 - 6};
     } else {
         l.plot = {sh.x0 + theme::kBodeMarginL, sh.y0 + theme::kBodeMarginT,
                   sh.x1 - theme::kBodeMarginR, sh.y1 - theme::kBodeMarginB};
@@ -218,6 +226,60 @@ void fitView(UiState& s, const Editor& e, const Engine& g) {
     s.originY = static_cast<float>(c.y0 + c.h() / 2 - (y0 + y1) / 2 * s.zoom);
 }
 
+namespace {
+
+/// UTF-16 to UTF-8.
+std::string narrow(const std::wstring& s) {
+    if (s.empty()) return {};
+    const int n =
+        WideCharToMultiByte(CP_UTF8, 0, s.c_str(), static_cast<int>(s.size()), nullptr, 0, nullptr, nullptr);
+    std::string out(static_cast<size_t>(n), '\0');
+    if (n > 0)
+        WideCharToMultiByte(CP_UTF8, 0, s.c_str(), static_cast<int>(s.size()), out.data(), n, nullptr, nullptr);
+    return out;
+}
+
+}  // namespace
+
+std::vector<std::string> wireNodes(const Editor& e, const Engine& g) {
+    const Schematic& sch = e.doc();
+    const Netlist& net = g.netlist();
+    std::vector<std::string> node(sch.wires.size());
+    // Every pin position with its node name.
+    std::vector<std::pair<Pt, const std::string*>> pins;
+    for (const Part& p : sch.parts) {
+        auto it = net.pinNodes.find(p.comp.id);
+        if (it == net.pinNodes.end()) continue;
+        const std::vector<Pt> pp = pinPositions(p);
+        for (size_t k = 0; k < pp.size() && k < it->second.size(); ++k) pins.emplace_back(pp[k], &it->second[k]);
+    }
+    for (size_t i = 0; i < sch.wires.size(); ++i) {
+        for (const auto& pin : pins)
+            if (ed::onWire(pin.first, sch.wires[i])) {
+                node[i] = *pin.second;
+                break;
+            }
+    }
+    // A wire end that touches another wire connects, in both directions; until nothing changes.
+    for (;;) {
+        bool changed = false;
+        for (size_t i = 0; i < sch.wires.size(); ++i) {
+            if (!node[i].empty()) continue;
+            for (size_t j = 0; j < sch.wires.size(); ++j) {
+                if (i == j || node[j].empty()) continue;
+                if (ed::onWire(sch.wires[i].a, sch.wires[j]) || ed::onWire(sch.wires[i].b, sch.wires[j]) ||
+                    ed::onWire(sch.wires[j].a, sch.wires[i]) || ed::onWire(sch.wires[j].b, sch.wires[i])) {
+                    node[i] = node[j];
+                    changed = true;
+                    break;
+                }
+            }
+        }
+        if (!changed) break;
+    }
+    return node;
+}
+
 std::string describeHover(const UiState& s, const Editor& e, const Engine& g) {
     if (s.mouseX < 0 || s.mouseY < 0) return "";
     const Hit h = e.hit(s.toGrid(s.mouseX, s.mouseY));
@@ -225,27 +287,28 @@ std::string describeHover(const UiState& s, const Editor& e, const Engine& g) {
     if (h.type == Hit::Type::Wire) {
         const std::vector<std::string> nodes = wireNodes(e, g);
         if (h.index >= 0 && h.index < static_cast<int>(nodes.size()) && !nodes[static_cast<size_t>(h.index)].empty())
-            return "Wire   " + formatValue(g.nodeVoltage(nodes[static_cast<size_t>(h.index)]), " V");
+            return narrow(num(showV(g.nodeVoltage(nodes[static_cast<size_t>(h.index)])), "V"));
         return "Wire";
     }
     const std::vector<Part>& parts = e.doc().parts;
     if (h.index < 0 || h.index >= static_cast<int>(parts.size())) return "";
     const Part& p = parts[static_cast<size_t>(h.index)];
-    std::string out = p.comp.id;
-    const std::vector<Field> fs = e.fields(h.index);
-    if (fs.size() > 1) out += "   " + fs[1].text + fs[1].unit;
+    std::wstring out = wide(p.comp.id);
     if (p.type == Part::Type::Component) {
-        out += "   " + formatValue(g.current(p.comp.id), " A");
+        const std::wstring mv = mainValue(p.comp);
+        if (!mv.empty()) out += L"   " + mv;
+        out += L"   " + num(showA(g.current(p.comp.id)), "A");
         const std::vector<Pt> pins = pinPositions(p);
         if (pins.size() == 2)
-            out += "   " + formatValue(g.pinVoltage(p.comp.id, 0) - g.pinVoltage(p.comp.id, 1), " V");
+            out += L"   " +
+                   num(showV(g.pinVoltage(p.comp.id, 0) - g.pinVoltage(p.comp.id, 1)), "V");
     } else if (p.type == Part::Type::Probe) {
         const auto it = g.netlist().probes.find(p.comp.id);
-        if (it != g.netlist().probes.end()) out += "   " + formatValue(g.nodeVoltage(it->second), " V");
+        if (it != g.netlist().probes.end()) out += L"   " + num(showV(g.nodeVoltage(it->second)), "V");
     } else {
-        out += "   0 V";
+        out += L"   0 V";
     }
-    return out;
+    return narrow(out);
 }
 
 }  // namespace ohm

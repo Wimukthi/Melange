@@ -1,0 +1,33 @@
+Write the last part of OhmBench: the controller (all mouse, keyboard and file actions) and the window. After this task the program is finished.
+
+Read SPEC.md (section "The app"), src/app/app.h (the contract of the controller), ui.h, editor.h, engine.h and tests/test_ui.cpp first. Everything else exists and is read-only, also the drawing code.
+The controller knows nothing about Windows; the window contains no logic. That way the tests exercise everything a person does.
+
+**Step 1: the controller.** src/app/app.cpp (construction, sync, tick, files), app_input.cpp (mouse), app_keys.cpp (keys and command). Check with `cmd /c check.cmd ui` until all tests pass. Rules that the tests only partly show:
+- Always find buttons through layout().buttons; a press on a button acts on mouseDown. Disabled buttons do nothing.
+- Select mode: left press on a part or a pin of a part selects it (unless it is already part of the selection) and starts a possible move; the move begins only after 4 pixels of travel, so a click never moves anything. A press on an unselected part with ctrl or shift toggles it.
+  A click (no travel) on a part of a larger selection selects only that part, on mouseUp. A press on empty canvas starts a box selection (drag) or clears the selection (click); with ctrl or shift the box adds.
+- Place mode: each click places one part and the mode stays; right button or Ctrl+R turns the ghost by one quarter. Placing selects the new part; Escape returns to Select. Grounds start with rot 0, others keep the last ghost rotation of this mode; entering the mode resets it to 0.
+- Wire mode: the first click starts, every further click adds the wire (Editor::addWire) and the next wire starts there; a click on a pin or on an existing wire ends the run, the tool stays active. Right button or Ctrl+R switches the corner (horizontal or vertical first). Escape: first ends the run, then leaves the mode.
+- Right button in Select mode: selects the part under the mouse if needed and rotates the selection.
+- Arrow keys move the selection by one grid unit (one undo step each). Ctrl+A C V D Z Y N O S, Ctrl+Shift+S, Ctrl+R, Delete, Escape, F fit, F5 restart, plus and minus zoom about the middle of the canvas, letters without ctrl as in the palette. Escape during a drag cancels it. Letters do nothing while a drag is in progress or an edit box is open.
+- Space is special: held down with a left drag it pans; pressed and released without a drag it pauses the scope (ui.frozen = eng.scope()). Auto-repeat must not toggle anything.
+- Wheel: over the canvas it zooms at the cursor by 1.15 per notch; over a property row Editor::stepField; over the scope it changes the time base.
+- Time base steps 1-2-5 from 100 ns to 1 s per division. The document keeps its own secondsPerDiv; the one of the engine changes.
+- sync(): a new structureRevision means eng.restart(doc) and keeps running; only a new valueRevision means eng.update() for each component that changed, the time carries on. Always keep the chosen time base. Undo and redo go through the same path. During a move the engine restarts only at the end.
+- Errors of the engine appear in the status bar in red and disappear when they are solved. After an error the run starts again by itself as soon as the circuit changes.
+- tick(): eng.advance(wall); ui.animation grows by wall while running; ui.message that is not an error disappears after 4 seconds.
+- Files: UTF-8 paths through std::filesystem (u8string), read and written in binary. A CircuitError on loading shows its text. save() writes "<name>.tmp" beside the target, checks the stream, then renames over the target; on failure it deletes the temporary file. save() of an example or a new document asks for a name. The document's title does not matter for the file name.
+
+**Step 2: the window.** src/app/window.h, window.cpp (class, message loop, render target, timer), window_menu.cpp (menu bar, dialogs, edit box), and main.cpp changed: `OhmBench.exe` opens the window, `OhmBench.exe file.ohm` opens the file, `--screenshot` works as before, `--smoke` see below.
+- ID2D1HwndRenderTarget with the DPI of the window (pixels converted to device-independent pixels in one place); WM_DPICHANGED uses the suggested rectangle; WM_SIZE resizes the target; a lost target (Renderer::draw returns false) is created again. No flicker: WM_ERASEBKGND returns 1.
+- Frames: while running, draw at the display rate (present with vsync, DwmFlush or the default present option) with PeekMessage, without ever starving input; when nothing changes (tick returns false) or the window is minimised, wait with MsgWaitForMultipleObjects and use no CPU. Time from QueryPerformanceCounter.
+- Mouse: SetCapture while a button is down, WM_CAPTURECHANGED goes to captureLost only when the window did not release it itself, WM_MOUSELEAVE through TrackMouseEvent, double clicks with CS_DBLCLKS, high-resolution wheels (fractions of WHEEL_DELTA). WM_SETCURSOR from App::cursor().
+- Menu bar: File (New, Open, Save, Save as, Exit), Edit (Undo, Redo, Cut is not there, Copy, Paste, Duplicate, Select all, Rotate, Delete), View (Fit, Scope, Bode, Pause), Examples (every examples() entry by name), Help (Keys: a message box with the keys). Shortcuts are shown in the menu text; the keys themselves go through App::key only once, no accelerator table.
+- Dark title bar with DwmSetWindowAttribute(DWMWA_USE_IMMERSIVE_DARK_MODE). Minimum size 900 x 600 device-independent pixels. Title from App::title(). First size 1600 x 1000 device-independent pixels, but never larger than the work area.
+- File dialogs: IFileOpenDialog and IFileSaveDialog, filter "OhmBench circuit (*.ohm)", default extension ohm. askUnsaved: TaskDialog with Save, Don't save, Cancel.
+- The edit box: one child EDIT control, dark colours through WM_CTLCOLOREDIT, the font size of the panel, Enter and losing the focus call editDone exactly once, Escape editCancelled; subclass it with SetWindowSubclass. Keys typed into it must not reach App::key.
+- WM_CLOSE asks App::mayClose(). Dropping an .ohm file on the window opens it (after asking about changes).
+- `OhmBench.exe --smoke out.png`: creates the real window hidden (never shown, never activated), runs 60 frames with it, sends itself a few messages (WM_SIZE, a click on a part, keys R and Escape, a wheel turn, the Bode tab), checks that the render target works after each, writes nothing but a picture of the last state through the screenshot code, and exits 0; any failure: message on stderr, exit 1. A time limit of 20 seconds inside.
+
+Finished means: `cmd /c check.cmd all` passes without warnings and every point above is done. At the end, go through the list once more and read your code for each point.

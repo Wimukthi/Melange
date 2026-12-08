@@ -31,4 +31,11 @@ for args in (['--screenshot', str(out / 'x.png'), '--example', 'nope'], ['--scre
         r = subprocess.run([str(exe), *args], capture_output=True, timeout=20)
         if r.returncode == 0: bad += 1; print('FAIL: exit code 0 for', args[2:] or args)
     except subprocess.TimeoutExpired: bad += 1; print('FAIL: hangs (or shows a window) for', args[2:] or args)
+f = out / 'smoke.png'
+if f.exists(): f.unlink()
+try:
+    r = subprocess.run([str(exe), '--smoke', str(f)], capture_output=True, timeout=40)
+    if r.returncode: raise AssertionError(f'exit code {r.returncode}: {r.stderr.decode(errors="replace")[:300]}')
+    png(f); print('ok   the real window, hidden (--smoke)')
+except Exception as e: bad += 1; print('FAIL --smoke:', e)
 print(len(shots), 'pictures,', bad, 'problems'); sys.exit(1 if bad else 0)

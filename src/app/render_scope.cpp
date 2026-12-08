@@ -64,10 +64,15 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     (void)e;  // the readout rows take their names from the curves
     const Rc& panel = l.scope;
     const Rc& plot = l.plot;
-    // The time base in the header.
+    // The time base in the header, and PAUSED while the scope is paused.
+    const std::wstring tbText = num(g.secondsPerDiv(), "s") + L"/div";
+    float tbW = 0, tbH = 0;
+    textSize(sc, tbText, theme::kFontSmall, DWRITE_FONT_WEIGHT_NORMAL, tbW, tbH);
     drawText(rt, sc, L"Time base  ", panel.x0 + 8, panel.y0 + 3, theme::kDim, theme::kFontSmall, 200.0f);
-    drawText(rt, sc, num(g.secondsPerDiv(), "s") + L"/div", panel.x0 + 86, panel.y0 + 3, theme::kText,
-             theme::kFontSmall, 300.0f);
+    drawText(rt, sc, tbText, panel.x0 + 86, panel.y0 + 3, theme::kText, theme::kFontSmall, 300.0f);
+    if (s.scopePaused)
+        drawText(rt, sc, L"PAUSED", panel.x0 + 86 + tbW + 14, panel.y0 + 3, theme::kAccent, theme::kFontSmall,
+                 200.0f);
 
     // The plot background and the 10 x 8 grid.
     rt.FillRectangle(D2D1::RectF(plot.x0, plot.y0, plot.x1, plot.y1), sc.brush(rt, theme::kBg));
@@ -94,46 +99,79 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         return;
     }
 
-    // Every curve as a filled band from its lo to its hi, at least 1.5 wide, so that fast signals
-    // look solid.
-    for (size_t k = 0; k < curves.size(); ++k) {
-        const Curve& c = curves[k];
-        if (c.points.empty()) continue;
-        const double vpd = c.voltsPerDiv > 0 ? c.voltsPerDiv : 1.0;
-        const auto yFor = [&](double v) {
-            return plot.y0 + plot.h() / 2 - static_cast<float>((v - c.centre) / vpd * (plot.h() / 8.0));
-        };
-        ID2D1SolidColorBrush* ink = sc.brush(rt, theme::traceColor(static_cast<int>(k)));
-        for (size_t i = 0; i + 1 < c.points.size(); ++i) {
-            const float x0 = plot.x0 + static_cast<float>(c.points[i].x * 10.0) * divW / 10.0f;
-            const float x1 = plot.x0 + static_cast<float>(c.points[i + 1].x * 10.0) * divW / 10.0f;
-            float ya = yFor(std::max(c.points[i].hi, c.points[i + 1].hi));
-            float yb = yFor(std::min(c.points[i].lo, c.points[i + 1].lo));
-            if (yb - ya < 1.5f) {
-                const float m = (ya + yb) / 2;
-                ya = m - 0.75f;
-                yb = m + 0.75f;
-            }
-            if (yb < plot.y0 - 40 || ya > plot.y1 + 40) continue;  // far outside the grid
-            rt.FillRectangle(D2D1::RectF(x0, ya, std::max(x1, x0 + 1.5f), yb), ink);
+    // Every curve is a polygon: the points connected with straight lines, the area between the hi
+    // line and the lo line filled in one path geometry, its outline stroked 1.5 wide with round
+    // joins, all clipped to the plot rectangle.
+    rt.PushAxisAlignedClip(D2D1::RectF(plot.x0, plot.y0, plot.x1, plot.y1), D2D1_ANTIALIAS_MODE_ALIASED);
+    {
+        ComPtr<ID2D1Factory> fac;
+        rt.GetFactory(fac.GetAddressOf());
+        ComPtr<ID2D1StrokeStyle> stroke;
+        const D2D1_STROKE_STYLE_PROPERTIES sp = D2D1::StrokeStyleProperties(
+            D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND, 10.0f,
+            D2D1_DASH_STYLE_SOLID, 0.0f);
+        if (fac && FAILED(fac->CreateStrokeStyle(&sp, nullptr, 0, &stroke))) stroke.Reset();
+        for (size_t k = 0; k < curves.size(); ++k) {
+            const Curve& c = curves[k];
+            if (c.points.empty() || !fac) continue;
+            const double vpd = c.voltsPerDiv > 0 ? c.voltsPerDiv : 1.0;
+            const auto xFor = [&](const Curve::Point& p) {
+                return plot.x0 + static_cast<float>(p.x) * divW;
+            };
+            const auto yFor = [&](double v) {
+                return plot.y0 + plot.h() / 2 - static_cast<float>((v - c.centre) / vpd * (plot.h() / 8.0));
+            };
+            ID2D1SolidColorBrush* ink = sc.brush(rt, theme::traceColor(static_cast<int>(k)));
+            ComPtr<ID2D1PathGeometry> geo;
+            if (FAILED(fac->CreatePathGeometry(&geo))) continue;
+            ComPtr<ID2D1GeometrySink> sink;
+            if (FAILED(geo->Open(&sink))) continue;
+            sink->SetFillMode(D2D1_FILL_MODE_WINDING);
+            sink->BeginFigure({xFor(c.points.front()), yFor(c.points.front().hi)}, D2D1_FIGURE_BEGIN_FILLED);
+            for (size_t i = 1; i < c.points.size(); ++i) sink->AddLine({xFor(c.points[i]), yFor(c.points[i].hi)});
+            for (size_t i = c.points.size(); i-- > 0;) sink->AddLine({xFor(c.points[i]), yFor(c.points[i].lo)});
+            sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+            sink->Close();
+            rt.FillGeometry(geo.Get(), ink);
+            if (stroke) rt.DrawGeometry(geo.Get(), ink, 1.5f, stroke.Get());
+            // The zero marker at the left edge, in the trace colour.
+            const float zy = yFor(0.0);
+            if (zy >= plot.y0 && zy <= plot.y1)
+                fillTriangle(rt, {plot.x0, zy - 4}, {plot.x0 + 7, zy}, {plot.x0, zy + 4}, ink);
         }
-        // The zero marker at the left edge, in the trace colour.
-        const float zy = yFor(0.0);
-        if (zy >= plot.y0 && zy <= plot.y1)
-            fillTriangle(rt, {plot.x0, zy - 4}, {plot.x0 + 7, zy}, {plot.x0, zy + 4}, ink);
     }
+    rt.PopAxisAlignedClip();
 
-    // One coloured readout row per probe.
-    const float colX = plot.x1 + 14;
-    const float colW = panel.x1 - colX - 8;
+    // One block per probe: the name and the volts per division in the trace colour, then the
+    // measurements in kText.  When the blocks do not fit into the height, one line per probe with
+    // the name, the volts per division and the peak-to-peak.
+    const float colAll = theme::scopeReadoutWidth(panel.w());
+    const float colX = panel.x1 - colAll + 8;
+    const float colW = colAll - 16;
+    const float lineH = 15.0f;
+    const float blockH = 3 * lineH + 6;
+    const bool compact = curves.size() * blockH > plot.h();
+    float ry = plot.y0 + 4;
     for (size_t k = 0; k < curves.size(); ++k) {
         const Curve& c = curves[k];
-        std::wstring row = wide(c.probe) + L"  " + num(c.voltsPerDiv, "V") + L"/div";
-        row += L"   min " + num(c.m.min, "V") + L"  max " + num(c.m.max, "V");
-        row += L"  p-p " + num(c.m.max - c.m.min, "V") + L"  mean " + num(c.m.mean, "V");
-        row += c.m.hasFreq ? L"  " + num(c.m.freq, "Hz") : L"  --";
-        drawText(rt, sc, row, colX, plot.y0 + 4 + static_cast<float>(k) * 18.0f,
-                 theme::traceColor(static_cast<int>(k)), theme::kFontSmall, colW);
+        const uint32_t col = theme::traceColor(static_cast<int>(k));
+        const double pp = c.m.max - c.m.min;
+        const double noise = std::max(1e-9, 1e-5 * pp);
+        const auto shown = [&](double v) { return std::abs(v) < noise ? 0.0 : v; };
+        if (compact) {
+            drawText(rt, sc, wide(c.probe) + L"   " + num(c.voltsPerDiv, "V") + L"/div   p-p " + num(pp, "V"),
+                     colX, ry, col, theme::kFontSmall, colW);
+            ry += lineH;
+            continue;
+        }
+        drawText(rt, sc, wide(c.probe) + L"   " + num(c.voltsPerDiv, "V") + L"/div" +
+                             (c.m.hasFreq ? L"   " + num(c.m.freq, "Hz") : std::wstring()),
+                 colX, ry, col, theme::kFontSmall, colW);
+        const std::wstring l2 = L"min " + num(shown(c.m.min), "V") + L"   max " + num(shown(c.m.max), "V");
+        const std::wstring l3 = L"p-p " + num(pp, "V") + L"   mean " + num(shown(c.m.mean), "V");
+        drawText(rt, sc, l2, colX, ry + lineH, theme::kText, theme::kFontSmall, colW);
+        drawText(rt, sc, l3, colX, ry + 2 * lineH, theme::kText, theme::kFontSmall, colW);
+        ry += blockH;
     }
 
     // The values at the mouse.
@@ -146,7 +184,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         rows.reserve(curves.size());
         for (size_t k = 0; k < curves.size(); ++k) {
             const double v = valueAtDiv(curves[k], div);
-            rows.push_back(wide(curves[k].probe) + L"  " + (v == v ? num(v, "V") : std::wstring(L"--")));
+            rows.push_back(wide(curves[k].probe) + L"  " + (v == v ? num(showV(v), "V") : std::wstring(L"--")));
         }
         float maxW = 60;
         float hh = 0;
@@ -242,7 +280,7 @@ void drawBodePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
         drawText(rt, sc, lab, x - w / 2, plot.y1 + 3, theme::kDim, theme::kFontTiny, 80.0f);
     }
     const double dbStep = dbHi - dbLo > 80 ? 20.0 : 10.0;
-    for (double v = dbLo; v <= dbHi + 0.01; v += dbStep) {
+    for (double v = std::ceil(dbLo / dbStep) * dbStep; v <= dbHi + 0.01; v += dbStep) {
         const float y = yDb(v);
         rt.DrawLine({plot.x0, y}, {plot.x1, y}, gridInk, 1.0f);
         const std::wstring lab = num(v, "") + L" dB";

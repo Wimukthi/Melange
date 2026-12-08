@@ -4,12 +4,10 @@
 
 #include <d2d1.h>
 #include <d2d1helper.h>
-#include <dwrite.h>
 #include <wrl/client.h>
 
 #include <algorithm>
 #include <cmath>
-#include <cwchar>
 #include <vector>
 
 namespace ohm {
@@ -31,6 +29,20 @@ struct Ctx {
     const SymbolSpec& d;
     ID2D1Brush* ink;
 
+    /// The round-join stroke style for the stroked path geometries, created on first use, so that
+    /// sharp corners do not grow miter spikes.
+    mutable ComPtr<ID2D1StrokeStyle> roundStroke;
+
+    ID2D1StrokeStyle* roundJoin() const {
+        if (roundStroke) return roundStroke.Get();
+        if (!fac) return nullptr;
+        const D2D1_STROKE_STYLE_PROPERTIES sp = D2D1::StrokeStyleProperties(
+            D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND, 10.0f,
+            D2D1_DASH_STYLE_SOLID, 0.0f);
+        if (FAILED(fac->CreateStrokeStyle(&sp, nullptr, 0, &roundStroke))) roundStroke.Reset();
+        return roundStroke.Get();
+    }
+
     /// A grid offset (relative to the part's centre) as a screen point, rotation applied.
     D2D1_POINT_2F pt(double gx, double gy) const {
         double x = gx, y = gy;
@@ -43,6 +55,12 @@ struct Ctx {
         return {static_cast<float>(d.cx + x * d.scale), static_cast<float>(d.cy + y * d.scale)};
     }
 
+    /// A grid offset as a screen point WITHOUT the rotation: what the waveform inside a source
+    /// uses, so that it stays upright whatever the rotation.
+    D2D1_POINT_2F upright(double gx, double gy) const {
+        return {static_cast<float>(d.cx + gx * d.scale), static_cast<float>(d.cy + gy * d.scale)};
+    }
+
     void line(double ax, double ay, double bx, double by) const {
         rt->DrawLine(pt(ax, ay), pt(bx, by), ink, d.width);
     }
@@ -51,6 +69,13 @@ struct Ctx {
         std::vector<D2D1_POINT_2F> sp;
         sp.reserve(pts.size());
         for (const auto& p : pts) sp.push_back(pt(p.first, p.second));
+        for (size_t i = 0; i + 1 < sp.size(); ++i) rt->DrawLine(sp[i], sp[i + 1], ink, d.width);
+    }
+
+    void upoly(const std::vector<std::pair<double, double>>& pts) const {
+        std::vector<D2D1_POINT_2F> sp;
+        sp.reserve(pts.size());
+        for (const auto& p : pts) sp.push_back(upright(p.first, p.second));
         for (size_t i = 0; i + 1 < sp.size(); ++i) rt->DrawLine(sp[i], sp[i + 1], ink, d.width);
     }
 
@@ -82,7 +107,7 @@ struct Ctx {
         sink->AddLine(c);
         sink->EndFigure(D2D1_FIGURE_END_CLOSED);
         sink->Close();
-        rt->DrawGeometry(geo.Get(), ink, d.width);
+        rt->DrawGeometry(geo.Get(), ink, d.width, roundJoin());
     }
 
     /// A filled triangle with its tip at (tip) and its base L behind it, direction dir (grid units).
@@ -124,7 +149,8 @@ void twoTerminalLeads(const Ctx& c) {
 
 void resistor(const Ctx& c) {
     twoTerminalLeads(c);
-    c.poly({{-1, 0}, {-0.65, 0.55}, {-0.3, -0.55}, {0.05, 0.55}, {0.4, -0.55}, {0.75, 0.55}, {1, 0}});
+    c.poly({{-1, 0}, {-5.0 / 6, -0.5}, {-3.0 / 6, 0.5}, {-1.0 / 6, -0.5}, {1.0 / 6, 0.5}, {3.0 / 6, -0.5},
+            {5.0 / 6, 0.5}, {1, 0}});
 }
 
 void capacitor(const Ctx& c) {
@@ -154,10 +180,11 @@ void coil(const Ctx& c) {
     }
     sink->EndFigure(D2D1_FIGURE_END_OPEN);
     sink->Close();
-    c.rt->DrawGeometry(geo.Get(), c.ink, c.d.width);
+    c.rt->DrawGeometry(geo.Get(), c.ink, c.d.width, c.roundJoin());
 }
 
-/// A mini waveform inside a source circle, in grid units around the centre.
+/// A mini waveform inside a source circle, in grid units around the centre.  It is drawn upright
+/// on screen whatever the rotation, one full period each.
 void waveform(const Ctx& c, Wave::Type t) {
     const double x0 = -0.85, x1 = 0.85, a = 0.5;
     switch (t) {
@@ -167,16 +194,18 @@ void waveform(const Ctx& c, Wave::Type t) {
                 const double u = i / 24.0;
                 pts.emplace_back(x0 + u * (x1 - x0), -a * std::sin(2.0 * 3.14159265358979 * u));
             }
-            c.poly(pts);
+            c.upoly(pts);
             break;
         }
         case Wave::Type::Square: {
-            const double sw = (x0 + x1) / 2;  // half high, half low
-            c.poly({{x0, -a}, {sw, -a}, {sw, a}, {x1, a}});
+            // One period: low, up, high, down, low.
+            const double q = 0.25 * (x1 - x0);
+            c.upoly({{x0, a}, {x0 + q, a}, {x0 + q, -a}, {x1 - q, -a}, {x1 - q, a}, {x1, a}});
             break;
         }
         case Wave::Type::Triangle:
-            c.poly({{x0, 0}, {-0.42, -a}, {0, a}, {0.42, -a}, {x1, 0}});
+            // One period, rising first.
+            c.upoly({{x0, 0}, {x0 + 0.25 * (x1 - x0), -a}, {x0 + 0.75 * (x1 - x0), a}, {x1, 0}});
             break;
         default:
             break;
@@ -211,18 +240,17 @@ void diode(const Ctx& c) {
     c.line(0.6, -0.7, 0.6, 0.7);
 }
 
-/// NPN, PNP: circle, base bar, collector and emitter with the arrow on the emitter.
+/// NPN, PNP: circle, base bar, collector and emitter with the arrow lying on the emitter line.
 /// pnp: the arrow points towards the base.
 void bipolar(const Ctx& c, bool pnp) {
-    c.line(-2, 0, -0.6, 0);            // the base lead
-    c.line(-0.6, -1.1, -0.6, 1.1);     // the base bar
-    c.line(-0.6, -0.7, 1, -0.7);       // the collector
-    c.line(1, -0.7, 1, -2);
-    c.line(-0.6, 0.7, 1, 0.7);         // the emitter
-    c.line(1, 0.7, 1, 2);
-    c.circle(0.15, 0, 1.85);
-    if (pnp) c.arrowTip(-0.05, 1.05, -0.35, -1, 0.45);   // towards the base
-    else c.arrowTip(0.35, 1.35, 0.35, 1, 0.45);          // away from the base
+    c.line(-2, 0, -0.6, 0);  // the base lead
+    // The base bar, 1.6 times the normal width.
+    c.rt->DrawLine(c.pt(-0.6, -1), c.pt(-0.6, 1), c.ink, c.d.width * 1.6f);
+    c.poly({{-0.6, -0.4}, {1, -1.4}, {1, -2}});  // the collector
+    c.poly({{-0.6, 0.4}, {1, 1.4}, {1, 2}});     // the emitter
+    c.circle(0.2, 0, 1.6);
+    if (pnp) c.arrowTip(-0.28, 0.6, -1.6, -1, 0.5);  // towards the base
+    else c.arrowTip(0.68, 1.2, 1.6, 1, 0.5);         // away from the base
 }
 
 /// NMOS: gate, channel and the arrow on the source pointing towards the channel.
@@ -264,17 +292,11 @@ void ground(const Ctx& c) {
     c.line(-0.2, 1.4, 0.2, 1.4);
 }
 
-/// The probe: a small flag on a pole; its name is drawn beside it in the trace colour.
+/// The probe: a small flag on a pole.  The canvas draws its name beside it, in the trace colour.
 void probe(const Ctx& c) {
     c.dot(0, 0, 0.16);
     c.line(0, 0, 0, -1.1);
     c.fillTri(c.pt(0, -1.1), c.pt(0.95, -0.78), c.pt(0, -0.46));
-    if (c.d.label && c.d.probeName && c.d.probeName[0] != 0) {
-        const D2D1_POINT_2F p = c.pt(1.1, -0.78);
-        const D2D1_RECT_F rect = {p.x + 3, p.y - 8, p.x + 90, p.y + 8};
-        c.rt->DrawText(c.d.probeName, static_cast<uint32_t>(std::wcslen(c.d.probeName)), c.d.label, rect, c.ink,
-                       D2D1_DRAW_TEXT_OPTIONS_NONE, DWRITE_MEASURING_MODE_NATURAL);
-    }
 }
 
 }  // namespace

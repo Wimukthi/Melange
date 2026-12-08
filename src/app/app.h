@@ -1,0 +1,87 @@
+// src/app/app.h - everything the program does with mouse, keyboard, menus and files, without a window: the window only passes events on, and the tests do the same.  No Windows headers.  FIXED CONTRACT: do not edit.
+#pragma once
+#include <string>
+#include <vector>
+#include "ui.h"
+
+namespace ohm {
+
+enum class MouseButton { Left, Right, Middle };
+struct Mods { bool ctrl = false, shift = false, space = false; };   ///< space: the space bar is held down
+enum class Cursor { Arrow, Cross, Hand, Move, SizeNS };
+
+/// What App needs from the window.  Paths are UTF-8.
+class Host {
+public:
+    enum class Answer { Save, Discard, Cancel };
+    virtual ~Host() = default;
+    virtual std::string askOpen() = 0;                                  ///< the open dialog; "" = cancelled
+    virtual std::string askSaveAs(const std::string& suggested) = 0;    ///< the save dialog; "" = cancelled
+    virtual Answer askUnsaved(const std::string& name) = 0;             ///< "Save the changes to ...?"
+    virtual void showEdit(const Rc& r, const std::string& text) = 0;    ///< an edit box over a property value, all text selected, with the focus
+    virtual void hideEdit() = 0;
+};
+
+class App {
+public:
+    explicit App(Host& host);                   ///< starts with the "ce-amp" example, running, not dirty
+    App(const App&) = delete;
+    App& operator=(const App&) = delete;
+
+    UiState ui;
+    Editor ed;
+    Engine eng;
+    BodeData bode;                              ///< valid while ui.tab is Bode; computed again after every change of the circuit
+    UiLayout layout() const { return layoutUi(ui, ed, eng); }
+
+    // Events.  Positions in device-independent pixels.  The window captures the mouse while a button is down.
+    void resize(float w, float h);              ///< the first call with a real size fits the view, later ones keep the middle of the canvas where it is
+    void mouseDown(MouseButton b, float x, float y, Mods m);
+    void mouseMove(float x, float y, Mods m);
+    void mouseUp(MouseButton b, float x, float y, Mods m);
+    void doubleClick(float x, float y, Mods m); ///< instead of the second left mouseDown; its mouseUp follows
+    void wheel(float x, float y, double notches, Mods m);   ///< > 0: away from the user
+    void mouseLeave();
+    void captureLost();                         ///< a drag in progress is cancelled
+    /// A key went down.  Letters 'A'..'Z', digits, and the names below.  True when it was used.
+    enum : int { kEscape = 27, kEnter = 13, kSpace = 32, kDelete = 127, kLeft = 256, kRight, kUp, kDown, kPlus, kMinus, kF5 };
+    bool key(int k, Mods m, bool repeat);
+    void keyUp(int k);                          ///< the space bar pauses on release, only when no space-drag happened in between
+    void editDone(const std::string& text);     ///< Enter in the edit box, or it lost the focus.  Bad text: a red message, the old value stays
+    void editCancelled();
+    void command(Act a);                        ///< a toolbar button or a menu entry; not for PlaceKind and Field
+
+    // Files.
+    // Every new document (also an example) goes to Select mode, fits the view and runs.
+    void newFile();                             ///< asks about unsaved changes first, like the next two
+    void openFile();
+    void openExample(const std::string& key);
+    bool load(const std::string& path);         ///< without asking; a message and false when it cannot be read, then the old document stays
+    bool save();                                ///< false: cancelled or failed.  Writes a temporary file beside the target first, then replaces it
+    bool saveAs();
+    bool mayClose();                            ///< asks when there are unsaved changes; false: stay open
+    std::string title() const;                  ///< "amp.ohm - OhmBench", "\xE2\x97\x8F amp.ohm - OhmBench" when changed, "Untitled - OhmBench", an example shows its name
+
+    /// Once per frame: simulates, moves the dots.  `wall` is clamped to 0.1 s.  True when the picture must be drawn again.
+    bool tick(double wall);
+    Cursor cursor() const;
+
+private:
+    Host& host_;
+    enum class DragKind { None, Maybe, Move, Box, Pan, Splitter } drag_ = DragKind::None;
+    MouseButton dragButton_ = MouseButton::Left;
+    float downX_ = 0, downY_ = 0;               ///< where the button went down
+    double panX_ = 0, panY_ = 0;                ///< the origin at that time
+    Pt lastMove_;
+    bool boxAdd_ = false, spacePanned_ = false, sized_ = false, dirtyPicture_ = true;
+    int seenStructure_ = -1, seenValue_ = -1;   ///< the revisions the engine knows
+    std::string path_, name_;                   ///< the file ("" for none) and the name to show
+    void sync();                                ///< after every change: restart the engine, or update() the changed components; new Bode data; keeps ui.message right
+    bool askFirst();                            ///< unsaved changes: true when it is fine to go on
+    void setDocument(Schematic s, const std::string& path, const std::string& name);
+    void startEdit(int part, const std::string& key);
+    void press(const Button& b, float x, float y);
+    void say(const std::string& text, bool error);
+};
+
+}  // namespace ohm

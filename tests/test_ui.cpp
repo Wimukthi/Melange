@@ -1,0 +1,83 @@
+// tests/test_ui.cpp - uses the program the way a person does: mouse, keyboard, files.  Read-only.
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <random>
+#include "../src/app/app.h"
+#include "check.h"
+using namespace ohm;
+namespace {
+struct Fake : Host {
+    std::string open, saveTo; Answer answer = Answer::Discard; int asked = 0, edits = 0; bool editing = false; std::string text; Rc at;
+    std::string askOpen() override { return open; }
+    std::string askSaveAs(const std::string&) override { return saveTo; }
+    Answer askUnsaved(const std::string&) override { ++asked; return answer; }
+    void showEdit(const Rc& r, const std::string& t) override { editing = true; ++edits; at = r; text = t; }
+    void hideEdit() override { editing = false; }
+};
+struct Person {
+    Fake h; App a{h};
+    Person() { a.resize(1600, 1000); }
+    void click(float x, float y, Mods m = {}) { a.mouseMove(x, y, m); a.mouseDown(MouseButton::Left, x, y, m); a.mouseUp(MouseButton::Left, x, y, m); }
+    void clickGrid(double x, double y, Mods m = {}) { click(a.ui.sx(x), a.ui.sy(y), m); }
+    void drag(float x0, float y0, float x1, float y1, MouseButton b = MouseButton::Left, Mods m = {}) { a.mouseMove(x0, y0, m); a.mouseDown(b, x0, y0, m); for (int i = 1; i <= 8; ++i) a.mouseMove(x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8, m); a.mouseUp(b, x1, y1, m); }
+    void key(int k, Mods m = {}) { a.key(k, m, false); a.keyUp(k); }
+    bool press(Act act, const std::string& k = "") { for (auto& b : a.layout().buttons) if (b.act == act && (k.empty() || b.key == k)) { click((b.r.x0 + b.r.x1) / 2, (b.r.y0 + b.r.y1) / 2); return true; } return false; }
+    const Part* part(const std::string& id) { for (auto& p : a.ed.doc().parts) if (p.comp.id == id) return &p; return nullptr; }
+};
+const Mods ctrl{true, false, false};
+std::string tmp(const char* n) { return (std::filesystem::temp_directory_path() / n).string(); }
+}
+TEST(ui_start) { Person p; CHECK(!p.a.ed.doc().parts.empty()); CHECK(p.a.eng.running() && p.a.eng.error().empty() && !p.a.ed.dirty()); CHECK(p.a.title().find("OhmBench") != std::string::npos); const double t = p.a.eng.time(); CHECK(p.a.tick(1 / 60.0)); CHECK(p.a.eng.time() > t); }
+TEST(ui_draw_a_circuit) {       // a voltage divider, drawn by hand
+    Person p; p.a.newFile(); CHECK(p.a.ed.doc().parts.empty());
+    p.key('V'); p.key('R', ctrl); p.clickGrid(0, 0); p.key(App::kEscape); CHECK(p.part("V1") && p.part("V1")->rot == 1);
+    p.key('R'); p.clickGrid(6, -2); p.clickGrid(12, -2); p.key(App::kEscape); CHECK(p.part("R1") && p.part("R2") && p.a.ui.mode == Mode::Select);
+    p.key('G'); p.clickGrid(0, 2); p.clickGrid(14, -2); p.key('T'); p.clickGrid(9, -2); p.key(App::kEscape);
+    p.key('W'); p.clickGrid(0, -2); p.clickGrid(4, -2); p.key(App::kEscape); p.key('W'); p.clickGrid(8, -2); p.clickGrid(10, -2); p.key(App::kEscape); p.key(App::kEscape);
+    CHECK(p.a.ed.doc().wires.size() == 2); p.a.command(Act::Restart); EQ(p.a.eng.error(), ""); if (!p.a.eng.running()) p.a.command(Act::Run); for (int i = 0; i < 5; ++i) p.a.tick(0.02);
+    const double v = p.a.eng.pinVoltage("V1", 0), m = p.a.eng.pinVoltage("R1", 1); CHECK(std::abs(v) > 0.01); NEAR(m, v / 2, std::abs(v) * 1e-6); CHECK(p.a.ed.dirty());
+    for (int i = 0; i < 40; ++i) p.key('Z', ctrl); CHECK(p.a.ed.doc().parts.empty() && !p.a.ed.dirty()); for (int i = 0; i < 40; ++i) p.key('Y', ctrl); CHECK(p.a.ed.doc().parts.size() == 6 && p.a.ed.doc().wires.size() == 2);
+}
+TEST(ui_wire_ends_at_pins) { Person p; p.a.newFile(); p.key('R'); p.clickGrid(0, 0); p.clickGrid(10, 4); p.key(App::kEscape); p.key('W'); p.clickGrid(2, 0); p.clickGrid(8, 4); CHECK(p.a.ed.doc().wires.size() == 2); CHECK(!p.a.ui.wireStarted); CHECK(p.a.ui.mode == Mode::Wire);       // a pin ends the wire, the tool stays
+    p.clickGrid(0, 10); CHECK(p.a.ui.wireStarted); p.clickGrid(5, 12); CHECK(p.a.ui.wireStarted && p.a.ui.wireStart == (Pt{5, 12})); p.key(App::kEscape); CHECK(!p.a.ui.wireStarted && p.a.ui.mode == Mode::Wire); p.key(App::kEscape); CHECK(p.a.ui.mode == Mode::Select); }
+TEST(ui_move_select_rotate) {
+    Person p; p.a.newFile(); p.key('R'); p.clickGrid(0, 0); p.clickGrid(8, 0); p.key(App::kEscape); auto& u = p.a.ui;
+    p.drag(u.sx(0), u.sy(0), u.sx(3), u.sy(2)); CHECK(p.part("R1")->pos == (Pt{3, 2})); p.key('Z', ctrl); CHECK(p.part("R1")->pos == (Pt{0, 0}));
+    p.drag(u.sx(-5), u.sy(-4), u.sx(12), u.sy(4)); CHECK(p.a.ed.selectedParts().size() == 2); p.key(App::kRight); CHECK(p.part("R1")->pos == (Pt{1, 0}) && p.part("R2")->pos == (Pt{9, 0})); p.clickGrid(4, 9); CHECK(p.a.ed.selectedParts().empty());
+    p.clickGrid(1, 0); p.clickGrid(9, 0, ctrl); CHECK(p.a.ed.selectedParts().size() == 2); p.clickGrid(1, 0); CHECK(p.a.ed.selectedParts().size() == 1); p.key('R', ctrl); CHECK(p.part("R1")->rot == 1); p.a.mouseMove(u.sx(1), u.sy(0), {}); p.a.mouseDown(MouseButton::Right, u.sx(1), u.sy(0), {}); p.a.mouseUp(MouseButton::Right, u.sx(1), u.sy(0), {}); CHECK(p.part("R1")->rot == 2);
+    p.a.mouseDown(MouseButton::Left, u.sx(1), u.sy(0), {}); p.a.mouseMove(u.sx(5), u.sy(5), {}); p.key(App::kEscape); CHECK(p.part("R1")->pos == (Pt{1, 0})); p.a.mouseUp(MouseButton::Left, u.sx(5), u.sy(5), {}); CHECK(p.part("R1")->pos == (Pt{1, 0}));
+    p.a.mouseDown(MouseButton::Left, u.sx(1), u.sy(0), {}); p.a.mouseMove(u.sx(5), u.sy(5), {}); p.a.captureLost(); CHECK(p.part("R1")->pos == (Pt{1, 0})); p.key(App::kDelete); CHECK(!p.part("R1") && p.part("R2"));
+}
+TEST(ui_view) {
+    Person p; for (int i = 0; i < 10; ++i) p.a.tick(0.02); auto& u = p.a.ui; const Vec g = u.toGrid(700, 300); const double z = u.zoom; p.a.wheel(700, 300, 2, {}); CHECK(u.zoom > z); NEAR(u.toGrid(700, 300).x, g.x, 1e-3); NEAR(u.toGrid(700, 300).y, g.y, 1e-3); for (int i = 0; i < 100; ++i) p.a.wheel(700, 300, 1, {}); CHECK(u.zoom <= 80); for (int i = 0; i < 200; ++i) p.a.wheel(700, 300, -1, {}); CHECK(u.zoom >= 4); p.key('F'); NEAR(u.zoom, z, 1e-6);
+    const double ox = u.originX; p.drag(600, 300, 650, 320, MouseButton::Middle); NEAR(u.originX, ox + 50, 0.01); const bool paused = u.scopePaused; p.a.key(App::kSpace, {}, false); p.drag(600, 300, 650, 320, MouseButton::Left, {false, false, true}); p.a.keyUp(App::kSpace); NEAR(u.originX, ox + 100, 0.01); CHECK(u.scopePaused == paused); CHECK(!p.a.ed.dirty()); p.key(App::kSpace); CHECK(u.scopePaused != paused); CHECK(!u.frozen.empty()); p.key(App::kSpace); CHECK(u.scopePaused == paused);
+    const Rc c = p.a.layout().canvas; for (auto& b : p.a.layout().buttons) if (b.act == Act::Splitter) { const float x = (b.r.x0 + b.r.x1) / 2, y = (b.r.y0 + b.r.y1) / 2; p.drag(x, y, x, y - 100); break; } NEAR(p.a.layout().canvas.y1, c.y1 - 100, 2); p.a.resize(900, 600); CHECK(p.a.layout().canvas.h() > 30); p.a.resize(0, 0); p.a.tick(0.01); p.a.resize(1600, 1000);
+}
+TEST(ui_properties) {
+    Person p; p.a.openExample("rc-charge"); const Part* r = p.part("R1"); CHECK(r); p.clickGrid(r->pos.x, r->pos.y); CHECK(p.a.ed.selectedParts().size() == 1); for (int i = 0; i < 10; ++i) p.a.tick(0.02); const double t = p.a.eng.time(); CHECK(t > 0);
+    CHECK(p.press(Act::Field, "value")); CHECK(p.h.editing); CHECK(p.h.text.find('1') != std::string::npos); CHECK(p.h.at.w() > 30 && p.h.at.x0 >= p.a.layout().props.x0); p.a.editDone("4k7"); CHECK(!p.h.editing); NEAR(p.part("R1")->comp.value, 4700, 1e-6); CHECK(p.a.eng.time() >= t);      // the run carries on
+    p.press(Act::Field, "value"); p.a.editDone("rubbish"); CHECK(p.a.ui.messageIsError && !p.a.ui.message.empty()); NEAR(p.part("R1")->comp.value, 4700, 1e-6); p.press(Act::Field, "value"); p.a.editCancelled(); CHECK(!p.h.editing); NEAR(p.part("R1")->comp.value, 4700, 1e-6);
+    for (auto& b : p.a.layout().buttons) if (b.act == Act::Field && b.key == "value") { p.a.wheel((b.r.x0 + b.r.x1) / 2, (b.r.y0 + b.r.y1) / 2, 1, {}); break; } NEAR(p.part("R1")->comp.value, 5600, 1e-6); const int n = p.h.edits; const Part* v = p.part("V1"); p.clickGrid(v->pos.x, v->pos.y); const auto w = v->comp.wave.type; p.press(Act::Field, "wave"); CHECK(p.part("V1")->comp.wave.type != w); CHECK(p.h.edits == n);
+    p.clickGrid(p.part("R1")->pos.x, p.part("R1")->pos.y); p.press(Act::Field, "value"); CHECK(p.h.editing); p.clickGrid(p.part("C1")->pos.x, p.part("C1")->pos.y); CHECK(!p.h.editing);     // a click elsewhere closes the box
+}
+TEST(ui_scope_and_bode) { Person p; p.a.openExample("sallen-key"); const double s = p.a.eng.secondsPerDiv(); p.press(Act::Slower); NEAR(p.a.eng.secondsPerDiv() / s, 2.5, 0.6); p.press(Act::Faster); NEAR(p.a.eng.secondsPerDiv(), s, s * 1e-9); for (int i = 0; i < 60; ++i) p.press(Act::Faster); CHECK(p.a.eng.secondsPerDiv() >= 0.99e-7); for (int i = 0; i < 60; ++i) p.press(Act::Slower); CHECK(p.a.eng.secondsPerDiv() <= 1.01);
+    p.press(Act::TabBode); CHECK(p.a.ui.tab == Tab::Bode && p.a.bode.freqs.size() == 200); const auto old = p.a.bode.db; p.clickGrid(p.part("R1")->pos.x, p.part("R1")->pos.y); p.press(Act::Field, "value"); p.a.editDone("100k"); CHECK(p.a.bode.db != old); p.press(Act::TabScope); CHECK(p.a.ui.tab == Tab::Scope); }
+TEST(ui_switch) { Person p; p.a.newFile(); p.key('S'); p.clickGrid(0, 0); p.key(App::kEscape); const bool c = p.part("S1")->comp.closed; const float x = p.a.ui.sx(0), y = p.a.ui.sy(0); p.click(x, y); p.a.doubleClick(x, y, {}); p.a.mouseUp(MouseButton::Left, x, y, {}); CHECK(p.part("S1")->comp.closed != c); }
+TEST(ui_files) {
+    Person p; const std::string f = tmp("ohmbench \xC3\xBC test.ohm"), bad = tmp("ohmbench-bad.ohm"); p.a.openExample("buck"); CHECK(!p.a.ed.dirty()); const std::string text = saveSchematic(p.a.ed.doc()); p.clickGrid(p.part("R1")->pos.x, p.part("R1")->pos.y); p.key(App::kDelete); CHECK(p.a.ed.dirty()); const std::string changed = saveSchematic(p.a.ed.doc()); CHECK(changed != text);
+    p.h.answer = Host::Answer::Cancel; p.key('N', ctrl); CHECK(p.h.asked == 1 && saveSchematic(p.a.ed.doc()) == changed); CHECK(!p.a.mayClose()); p.h.saveTo = ""; CHECK(!p.a.save()); p.h.answer = Host::Answer::Save; CHECK(!p.a.mayClose()); CHECK(p.a.ed.dirty()); p.h.saveTo = f; p.key('S', ctrl); CHECK(!p.a.ed.dirty()); CHECK(p.a.title().find("test.ohm") != std::string::npos); p.h.asked = 0; p.h.saveTo = "";
+    p.key('N', ctrl); CHECK(p.h.asked == 0 && p.a.ed.doc().parts.empty()); p.h.open = f; p.key('O', ctrl); EQ(saveSchematic(p.a.ed.doc()), changed); CHECK(!p.a.ed.dirty() && p.a.eng.running()); CHECK(p.a.save());
+    std::ofstream(std::filesystem::path(bad)) << "this is not a circuit"; CHECK(!p.a.load(bad)); CHECK(p.a.ui.messageIsError); EQ(saveSchematic(p.a.ed.doc()), changed); CHECK(!p.a.load(tmp("ohmbench-missing.ohm"))); CHECK(p.a.title().find("test.ohm") != std::string::npos); p.a.openExample("nope"); EQ(saveSchematic(p.a.ed.doc()), changed);
+    p.h.saveTo = tmp("no-such-folder-ohm/x.ohm"); CHECK(!p.a.saveAs()); CHECK(p.a.ui.messageIsError); CHECK(p.a.title().find("test.ohm") != std::string::npos); std::error_code ec; std::filesystem::remove(std::filesystem::path(std::u8string(f.begin(), f.end())), ec); std::filesystem::remove(bad, ec);
+}
+TEST(ui_errors_stay_alive) { Person p; p.a.newFile(); p.a.tick(0.02); p.key('R'); p.clickGrid(0, 0); p.a.tick(0.02); CHECK(!p.a.ui.messageIsError || !p.a.ui.message.empty()); p.key('G'); p.clickGrid(-2, 0); p.a.tick(0.02); EQ(p.a.eng.error(), ""); CHECK(!p.a.ui.messageIsError); }
+TEST(ui_monkey) {               // random input must never crash, hang, draw diagonals or lose the undo history
+    for (unsigned seed = 1; seed <= 6; ++seed) { Person p; std::mt19937 r(seed); auto n = [&](int k) { return (int) (r() % (unsigned) k); }; std::vector<std::string> ex; for (auto& e : examples()) ex.push_back(e.key);
+        for (int i = 0; i < 4000; ++i) { const float x = (float) n(1600), y = (float) n(1000); Mods m{n(6) == 0, n(6) == 0, n(20) == 0}; const auto b = (MouseButton) (n(8) ? 0 : n(3)); p.h.answer = (Host::Answer) n(3);
+            switch (n(14)) { case 0: case 1: case 2: p.a.mouseDown(b, x, y, m); break; case 3: case 4: case 5: p.a.mouseMove(x, y, m); break; case 6: case 7: p.a.mouseUp(b, x, y, m); break; case 8: p.a.wheel(x, y, n(7) - 3, m); break; case 9: p.a.key('A' + n(26), m, n(2)); break; case 10: p.a.key(std::vector<int>{27, 13, 32, 127, 256, 257, 258, 259, 260, 261, 262}[n(11)], m, false); break;
+                case 11: if (p.h.editing) p.a.editDone(n(2) ? "10k" : "?"); else p.a.keyUp(32); break; case 12: if (n(60) == 0) p.a.openExample(ex[n((int) ex.size())]); else if (n(9) == 0) p.a.doubleClick(x, y, m); else if (n(9) == 0) p.a.captureLost(); break; default: if (n(8) == 0) p.a.tick(0.016); else p.a.mouseLeave(); } 
+            if (i % 50 == 0) for (auto& w : p.a.ed.doc().wires) if (w.a.x != w.b.x && w.a.y != w.b.y) { CHECK_MSG(false, "a diagonal wire, seed " + std::to_string(seed) + " step " + std::to_string(i)); return; } }
+        p.a.captureLost(); const std::string now = saveSchematic(p.a.ed.doc()); int u = 0; while (p.a.ed.canUndo() && u < 500) { p.a.ed.undo(); ++u; } while (p.a.ed.canRedo()) p.a.ed.redo(); EQ(saveSchematic(p.a.ed.doc()), now); }
+}

@@ -6,6 +6,7 @@
 #include <dwrite.h>
 #include <wrl/client.h>
 
+#include <cmath>
 #include <map>
 #include <string>
 #include <vector>
@@ -28,8 +29,16 @@ inline D2D1_COLOR_F colorF(uint32_t argb) {
 /// UTF-8 to UTF-16.
 std::wstring wide(const std::string& s);
 
-/// formatValue, ready to draw.
+/// formatValue with a space between number and unit and the proper signs: "1.5 kΩ", "100 µF".
 std::wstring num(double v, const char* unit = "");
+
+/// The value shown beside a part's id, empty when the id alone is enough: R, C, L their value;
+/// V, I their DC offset or "amplitude frequency"; Switch "open" or "closed".
+std::wstring mainValue(const Component& c);
+
+/// The measured voltage or current to show: 0 when it is below the noise floor (1e-9 V, 1e-12 A).
+inline double showV(double v) { return std::abs(v) < 1e-9 ? 0.0 : v; }
+inline double showA(double v) { return std::abs(v) < 1e-12 ? 0.0 : v; }
 
 /// The brushes and text formats of a frame, kept between calls.  Call forget() when the render
 /// target was lost or changed.
@@ -72,7 +81,8 @@ void drawText(ID2D1RenderTarget& rt, StyleCache& sc, const std::wstring& s, floa
 /// status bar; the connection rules of schematic.h decide what is connected.
 std::vector<std::string> wireNodes(const Editor& e, const Engine& g);
 
-/// The largest |voltage| of the circuit, for the wire colours; 0 when there is none.
+/// The scale of the wire colours: the largest |offset| + |amplitude| of the V sources (|offset|
+/// for DC), at least 1 V without any V source, and the largest present node voltage.
 double circuitMaxVoltage(const Editor& e, const Engine& g);
 
 /// Draws the drawing area: dot grid, wires, joints, parts, labels, selection and the overlays.

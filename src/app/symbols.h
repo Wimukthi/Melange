@@ -5,7 +5,6 @@
 
 struct ID2D1RenderTarget;
 struct ID2D1Brush;
-struct IDWriteTextFormat;
 
 namespace ohm {
 
@@ -22,8 +21,6 @@ struct SymbolSpec {
     Wave::Type wave = Wave::Type::DC;   ///< a V or I source shows its waveform when not DC
     ID2D1Brush* ink = nullptr;          ///< strokes and fills
     float width = 2;
-    IDWriteTextFormat* label = nullptr; ///< format for the probe's name; null: no name drawn
-    const wchar_t* probeName = L"";
 };
 
 /// Draws the symbol of a part.  The render target must be ready; nothing is clipped or cleared.

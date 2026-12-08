@@ -15,47 +15,20 @@
 
 namespace ohm {
 
-std::vector<std::string> wireNodes(const Editor& e, const Engine& g) {
-    const Schematic& sch = e.doc();
-    const Netlist& net = g.netlist();
-    std::vector<std::string> node(sch.wires.size());
-    // Every pin position with its node name.
-    std::vector<std::pair<Pt, const std::string*>> pins;
-    for (const Part& p : sch.parts) {
-        auto it = net.pinNodes.find(p.comp.id);
-        if (it == net.pinNodes.end()) continue;
-        const std::vector<Pt> pp = pinPositions(p);
-        for (size_t k = 0; k < pp.size() && k < it->second.size(); ++k) pins.emplace_back(pp[k], &it->second[k]);
-    }
-    for (size_t i = 0; i < sch.wires.size(); ++i) {
-        for (const auto& pin : pins)
-            if (ed::onWire(pin.first, sch.wires[i])) {
-                node[i] = *pin.second;
-                break;
-            }
-    }
-    // A wire end that touches another wire connects; propagate that a few times.
-    for (int pass = 0; pass < 4; ++pass) {
-        bool changed = false;
-        for (size_t i = 0; i < sch.wires.size(); ++i) {
-            if (!node[i].empty()) continue;
-            for (size_t j = 0; j < sch.wires.size(); ++j) {
-                if (i == j || node[j].empty()) continue;
-                if (ed::onWire(sch.wires[i].a, sch.wires[j]) || ed::onWire(sch.wires[i].b, sch.wires[j])) {
-                    node[i] = node[j];
-                    changed = true;
-                    break;
-                }
-            }
-        }
-        if (!changed) break;
-    }
-    return node;
-}
-
 double circuitMaxVoltage(const Editor& e, const Engine& g) {
-    (void)e;
+    // The wire-colour scale: the largest |offset| + |amplitude| of the V sources (|offset| for DC,
+    // at least 1 V without any), and the largest present node voltage.
     double m = 0;
+    bool anyV = false;
+    for (const Part& p : e.doc().parts) {
+        if (p.type != Part::Type::Component || p.comp.kind != Kind::V) continue;
+        anyV = true;
+        const double peak = p.comp.wave.type == Wave::Type::DC
+                                ? std::abs(p.comp.wave.offset)
+                                : std::abs(p.comp.wave.offset) + std::abs(p.comp.wave.amplitude);
+        m = std::max(m, peak);
+    }
+    if (!anyV) m = 1.0;
     for (const auto& part : g.netlist().pinNodes)
         for (const std::string& n : part.second) m = std::max(m, std::abs(g.nodeVoltage(n)));
     return m;
@@ -157,8 +130,9 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
         }
     }
 
-    // The parts and their labels.
+    // The parts; their labels come in the loop below the dots.
     const float width = symbolStrokeWidth(s.zoom);
+    std::vector<uint32_t> labelColor(sch.parts.size(), theme::kText);
     int probeIndex = 0;
     for (size_t i = 0; i < sch.parts.size(); ++i) {
         const Part& q = sch.parts[i];
@@ -169,16 +143,13 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
         d.scale = s.zoom;
         d.rot = q.rot;
         d.width = width;
-        std::wstring probeName;
         if (q.type == Part::Type::Ground) {
             d.ground = true;
             d.ink = sc.brush(rt, selected ? theme::kAccent : theme::kText);
         } else if (q.type == Part::Type::Probe) {
             d.probe = true;
-            d.ink = sc.brush(rt, theme::traceColor(probeIndex));
-            probeName = wide(q.comp.id);
-            d.probeName = probeName.c_str();
-            d.label = sc.format(theme::kFontTiny, DWRITE_FONT_WEIGHT_NORMAL);
+            labelColor[i] = theme::traceColor(probeIndex);
+            d.ink = sc.brush(rt, labelColor[i]);
             ++probeIndex;
         } else {
             d.kind = q.comp.kind;
@@ -194,61 +165,9 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             rt.DrawRectangle(D2D1::RectF(s.sx(b.x0), s.sy(b.y0), s.sx(b.x1), s.sy(b.y1)),
                              sc.brush(rt, theme::kAccent), 1.2f);
         }
-
-        // The id and the main value beside the symbol: above and below a horizontal part, to the
-        // right of a vertical one; when that would cover a wire or another part, the other sides.
-        std::wstring label = wide(q.comp.id);
-        const std::vector<Field> fs = e.fields(static_cast<int>(i));
-        if (fs.size() > 1) label += L"  " + wide(fs[1].text + fs[1].unit);
-        float lw = 0, lh = 0;
-        textSize(sc, label, theme::kLabelFont, DWRITE_FONT_WEIGHT_NORMAL, lw, lh);
-        const Box b = partBox(q);
-        const D2D1_RECT_F own = {s.sx(b.x0), s.sy(b.y0), s.sx(b.x1), s.sy(b.y1)};
-        const bool horizontal = (own.right - own.left) >= (own.bottom - own.top);
-        const float cx = (own.left + own.right) / 2, cy = (own.top + own.bottom) / 2;
-        D2D1_RECT_F cand[4] = {
-            {cx - lw / 2, own.top - 5 - lh, cx + lw / 2, own.top - 5},          // above
-            {cx - lw / 2, own.bottom + 5, cx + lw / 2, own.bottom + 5 + lh},    // below
-            {own.right + 7, cy - lh / 2, own.right + 7 + lw, cy + lh / 2},      // right
-            {own.left - 7 - lw, cy - lh / 2, own.left - 7, cy + lh / 2},        // left
-        };
-        D2D1_RECT_F chosen = cand[0];
-        int tries[4];  // a horizontal part: above, below, left, right; a vertical one: right, above, below, left
-        if (horizontal) {
-            tries[0] = 0;
-            tries[1] = 1;
-            tries[2] = 3;
-            tries[3] = 2;
-        } else {
-            tries[0] = 2;
-            tries[1] = 0;
-            tries[2] = 1;
-            tries[3] = 3;
-        }
-        for (int t = 0; t < 4; ++t) {
-            const D2D1_RECT_F& r = cand[tries[t]];
-            bool clear = true;
-            for (const Wire& w : sch.wires)
-                if (wireHitsRect(w, r, s)) {
-                    clear = false;
-                    break;
-                }
-            if (clear)
-                for (size_t j = 0; j < sch.parts.size() && clear; ++j) {
-                    if (static_cast<int>(j) == static_cast<int>(i)) continue;
-                    const Box o = partBox(sch.parts[j]);
-                    const D2D1_RECT_F orect = {s.sx(o.x0), s.sy(o.y0), s.sx(o.x1), s.sy(o.y1)};
-                    if (rectsOverlap(r, orect)) clear = false;
-                }
-            if (clear) {
-                chosen = r;
-                break;
-            }
-        }
-        drawText(rt, sc, label, chosen.left, chosen.top, theme::kText, theme::kLabelFont, 400.0f);
     }
 
-    // The moving dots that show the current through the two-terminal parts.
+    // The moving dots that show the current through the two-terminal parts, below the labels.
     if (running) {
         ID2D1SolidColorBrush* dotInk = sc.brush(rt, theme::kCurrentDot);
         for (const Part& q : sch.parts) {
@@ -257,21 +176,123 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
                                      q.comp.kind != Kind::NMOS && q.comp.kind != Kind::OpAmp;
             if (!twoTerminal) continue;
             const double cur = g.current(q.comp.id);
-            if (std::abs(cur) < 1e-12) continue;
+            if (std::abs(cur) < 1e-9) continue;  // no dots below 1 nA
             const std::vector<Pt> pins = pinPositions(q);
             if (pins.size() != 2) continue;
             const Pt a = pins[0], b = pins[1];  // a positive current flows from a to b
             const double len = std::hypot(b.x - a.x, b.y - a.y);
             if (len <= 0) continue;
+            // The dots skip the symbol's own area: the circle of a V or I source, the plates of a
+            // capacitor, the triangle of a diode.
+            const double skip = q.comp.kind == Kind::V || q.comp.kind == Kind::I
+                                    ? 1.25
+                                    : q.comp.kind == Kind::C
+                                        ? 0.3
+                                        : q.comp.kind == Kind::D ? 0.6 : 0.0;
             // The speed follows the logarithm of the current: 0.25 to 3 divisions per second.
             const double spd = std::clamp(0.4 + 0.4 * std::log10(std::max(std::abs(cur), 1e-9) * 1e6), 0.25, 3.0);
             double phase = std::fmod(s.animation * spd, 0.9);
             if (phase < 0) phase += 0.9;
             for (double u = phase; u < len; u += 0.9) {
                 const double t = cur > 0 ? u / len : 1.0 - u / len;
+                const double gx = a.x + (b.x - a.x) * t, gy = a.y + (b.y - a.y) * t;
+                if (skip > 0 && std::hypot(gx - q.pos.x, gy - q.pos.y) < skip) continue;
                 const float x = s.sx(a.x) + (s.sx(b.x) - s.sx(a.x)) * static_cast<float>(t);
                 const float y = s.sy(a.y) + (s.sy(b.y) - s.sy(a.y)) * static_cast<float>(t);
                 rt.FillEllipse(D2D1::Ellipse({x, y}, 2.6f, 2.6f), dotInk);
+            }
+        }
+    }
+
+    // The labels, after every part: they avoid the wires, the parts and the labels already placed
+    // in this frame.  A vertical part: the id, the value below it; a horizontal one: one line.
+    // The id in kText, the value in kDim; a probe's name is alone, in its trace colour; ground: none.
+    {
+        std::vector<D2D1_RECT_F> placed;
+        for (size_t i = 0; i < sch.parts.size(); ++i) {
+            const Part& q = sch.parts[i];
+            if (q.type == Part::Type::Ground) continue;
+            std::wstring id = wide(q.comp.id);
+            std::wstring value;
+            uint32_t color = theme::kText;
+            if (q.type == Part::Type::Probe)
+                color = labelColor[i];
+            else
+                value = mainValue(q.comp);
+            float idW = 0, idH = 0, valW = 0, valH = 0;
+            textSize(sc, id, theme::kLabelFont, DWRITE_FONT_WEIGHT_NORMAL, idW, idH);
+            if (!value.empty()) textSize(sc, value, theme::kLabelFont, DWRITE_FONT_WEIGHT_NORMAL, valW, valH);
+            const Box b = partBox(q);
+            const D2D1_RECT_F own = {s.sx(b.x0), s.sy(b.y0), s.sx(b.x1), s.sy(b.y1)};
+            const bool horizontal = (own.right - own.left) >= (own.bottom - own.top);
+            const float cx = (own.left + own.right) / 2, cy = (own.top + own.bottom) / 2;
+            const float gap = 7.0f;
+            const bool twoLines = !value.empty() && !horizontal;
+            const float blockW = twoLines ? std::max(idW, valW) : (value.empty() ? idW : idW + gap + valW);
+            const float blockH = twoLines ? 2 * idH : idH;
+            D2D1_RECT_F cand[4] = {
+                {cx - blockW / 2, own.top - 5 - blockH, cx + blockW / 2, own.top - 5},          // above
+                {cx - blockW / 2, own.bottom + 5, cx + blockW / 2, own.bottom + 5 + blockH},    // below
+                {own.right + 7, cy - blockH / 2, own.right + 7 + blockW, cy + blockH / 2},      // right
+                {own.left - 7 - blockW, cy - blockH / 2, own.left - 7, cy + blockH / 2},        // left
+            };
+            D2D1_RECT_F chosen = cand[0];
+            int side = 0;
+            int tries[4];  // a horizontal part: above, below, left, right; a vertical one: right, above, below, left
+            if (horizontal) {
+                tries[0] = 0;
+                tries[1] = 1;
+                tries[2] = 3;
+                tries[3] = 2;
+            } else {
+                tries[0] = 2;
+                tries[1] = 0;
+                tries[2] = 1;
+                tries[3] = 3;
+            }
+            for (int t = 0; t < 4; ++t) {
+                const D2D1_RECT_F& r = cand[tries[t]];
+                bool clear = true;
+                for (const Wire& w : sch.wires)
+                    if (wireHitsRect(w, r, s)) {
+                        clear = false;
+                        break;
+                    }
+                if (clear)
+                    for (size_t j = 0; j < sch.parts.size() && clear; ++j) {
+                        if (static_cast<int>(j) == static_cast<int>(i)) continue;
+                        const Box o = partBox(sch.parts[j]);
+                        const D2D1_RECT_F orect = {s.sx(o.x0), s.sy(o.y0), s.sx(o.x1), s.sy(o.y1)};
+                        if (rectsOverlap(r, orect)) clear = false;
+                    }
+                if (clear)
+                    for (const D2D1_RECT_F& r2 : placed)
+                        if (rectsOverlap(r, r2)) {
+                            clear = false;
+                            break;
+                        }
+                if (clear) {
+                    chosen = r;
+                    side = tries[t];
+                    break;
+                }
+            }
+            placed.push_back(chosen);
+            // The right side is left-aligned, the left side is right-aligned, above and below centred.
+            float xId = chosen.left, xVal = chosen.left;
+            if (side == 3) {
+                xId = twoLines ? chosen.right - idW : chosen.right - blockW;
+                xVal = chosen.right - valW;
+            } else if (twoLines && side != 2) {
+                xId += (blockW - idW) / 2;
+                xVal += (blockW - valW) / 2;
+            }
+            drawText(rt, sc, id, xId, chosen.top, color, theme::kLabelFont, blockW);
+            if (!value.empty()) {
+                if (twoLines)
+                    drawText(rt, sc, value, xVal, chosen.top + idH, theme::kDim, theme::kLabelFont, blockW);
+                else
+                    drawText(rt, sc, value, xId + idW + gap, chosen.top, theme::kDim, theme::kLabelFont, blockW);
             }
         }
     }
