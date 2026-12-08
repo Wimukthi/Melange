@@ -78,7 +78,8 @@ class Renderer {
 public:
     Renderer();
     ~Renderer();
-    void draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g, const BodeData& bode);
+    /// False: the render target is lost; the caller makes a new one and draws again.
+    bool draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g, const BodeData& bode);
     void forget();
 private:
     struct Impl;

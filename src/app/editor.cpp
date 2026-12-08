@@ -164,7 +164,7 @@ Box partBox(const Part& p) {
     if (p.type == Part::Type::Ground) b = {-1, 0, 1, 1.5};
     else if (p.type == Part::Type::Probe) b = {-0.3, -1.3, 1.1, 0.3};
     else if (p.comp.kind == Kind::OpAmp) b = {-3, -1.8, 3, 1.8};
-    else if (p.comp.kind == Kind::NPN || p.comp.kind == Kind::PNP) b = {-2, -2, 2.05, 2};
+    else if (p.comp.kind == Kind::NPN || p.comp.kind == Kind::PNP) b = {-2, -2, 1.85, 2};
     else if (p.comp.kind == Kind::NMOS) b = {-2, -2, 1.3, 2};
     else if (p.comp.kind == Kind::V || p.comp.kind == Kind::I) b = {-2, -1.3, 2, 1.3};
     for (int r = ((p.rot % 4) + 4) % 4; r > 0; --r) b = {-b.y1, b.x0, -b.y0, b.x1};

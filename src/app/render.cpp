@@ -238,7 +238,7 @@ Renderer::~Renderer() = default;
 
 void Renderer::forget() { p->sc.forget(); }
 
-void Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g,
+bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g,
                     const BodeData& bode) {
     StyleCache& sc = p->sc;
     rt.BeginDraw();
@@ -314,9 +314,8 @@ void Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
                  l.status.w() - 20);
 
     const HRESULT end = rt.EndDraw();
-    if (FAILED(end) && end != static_cast<HRESULT>(S_FALSE)) {
-        if (end == static_cast<HRESULT>(D2DERR_RECREATE_TARGET)) forget();
-    }
+    if (FAILED(end)) forget();
+    return SUCCEEDED(end);
 }
 
 }  // namespace ohm

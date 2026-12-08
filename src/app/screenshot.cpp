@@ -198,7 +198,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE);
 
         Renderer renderer;
-        renderer.draw(*rt.Get(), ui, l, ed, g, bode);
+        if (!renderer.draw(*rt.Get(), ui, l, ed, g, bode)) return report(L"drawing failed");
 
         // Encode the bitmap as a PNG.
         ComPtr<IStream> stream;
