@@ -27,8 +27,8 @@ build\app_tests.exe %2
 exit /b %errorlevel%
 :app
 cmake --build build --target OhmBench -- -k 3 --quiet || exit /b 1
-echo built
-exit /b 0
+py -3 -I tools\shots.py
+exit /b %errorlevel%
 :all
 call :sim || exit /b 1
 call :sch || exit /b 1
