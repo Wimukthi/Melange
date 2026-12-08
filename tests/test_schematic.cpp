@@ -77,3 +77,34 @@ TEST(sch_examples_behave) {       // the first probe in id order must show the i
     if (auto* e = find("ce-amp")) { auto t = run(*e, e->schematic.secondsPerDiv * 20); CHECK(t.hi - t.lo > 0.5 && t.rises >= 2); } else CHECK(false);
     if (auto* e = find("buck")) { double vin = 0; for (auto& p : e->schematic.parts) if (p.comp.kind == Kind::V && p.comp.wave.type == Wave::Type::DC) vin = std::max(vin, p.comp.wave.offset); auto t = run(*e, e->schematic.secondsPerDiv * 40); CHECK(t.mean > 0.15 * vin && t.mean < 0.85 * vin); CHECK_MSG(t.hi - t.lo < 0.2 * t.mean, "the output must be smoothed"); } else CHECK(false);
 }
+/// Does the wire enter the inside of the part's symbol?  Pins lie on the edge, so ordinary connections do not count.
+static bool crossesBody(const Part& p, const Wire& w) {
+    double x0, y0, x1, y1;                                                  // the symbol at rot 0
+    if (p.type == Part::Type::Probe) return false;
+    if (p.type == Part::Type::Ground) { x0 = -1; y0 = 0; x1 = 1; y1 = 1; }
+    else if (p.comp.kind == Kind::OpAmp) { x0 = -3; y0 = -2; x1 = 3; y1 = 2; }
+    else if (p.comp.kind == Kind::NPN || p.comp.kind == Kind::PNP || p.comp.kind == Kind::NMOS) { x0 = -2; y0 = -2; x1 = 1.5; y1 = 2; }
+    else { x0 = -2; y0 = -1; x1 = 2; y1 = 1; }
+    for (int r = 0; r < p.rot; ++r) { const double a = -y1, b = -y0, c = x0, d = x1; x0 = a; x1 = b; y0 = c; y1 = d; }
+    const double ax = std::min(w.a.x, w.b.x) - p.pos.x, bx = std::max(w.a.x, w.b.x) - p.pos.x, ay = std::min(w.a.y, w.b.y) - p.pos.y, by = std::max(w.a.y, w.b.y) - p.pos.y;
+    return bx > x0 && ax < x1 && by > y0 && ay < y1;
+}
+TEST(sch_examples_are_tidy) {
+    auto at = [](Pt p) { return "(" + std::to_string(p.x) + "," + std::to_string(p.y) + ")"; };
+    for (auto& e : examples()) {
+        for (auto& p : e.schematic.parts) for (auto& w : e.schematic.wires) CHECK_MSG(!crossesBody(p, w), e.key + ": the wire " + at(w.a) + "-" + at(w.b) + " runs through the symbol of " + p.comp.id + " at " + at(p.pos));
+        for (size_t i = 0; i < e.schematic.wires.size(); ++i) for (size_t j = i + 1; j < e.schematic.wires.size(); ++j) {
+            const Wire &a = e.schematic.wires[i], &b = e.schematic.wires[j]; const bool ha = a.a.y == a.b.y, hb = b.a.y == b.b.y; if (ha != hb || (ha ? a.a.y != b.a.y : a.a.x != b.a.x)) continue;
+            const int lo = std::max(ha ? std::min(a.a.x, a.b.x) : std::min(a.a.y, a.b.y), ha ? std::min(b.a.x, b.b.x) : std::min(b.a.y, b.b.y)), hi = std::min(ha ? std::max(a.a.x, a.b.x) : std::max(a.a.y, a.b.y), ha ? std::max(b.a.x, b.b.x) : std::max(b.a.y, b.b.y));
+            CHECK_MSG(lo >= hi, e.key + ": the wires " + at(a.a) + "-" + at(a.b) + " and " + at(b.a) + "-" + at(b.b) + " lie on top of each other");
+        }
+        double fastest = 0; for (auto& p : e.schematic.parts) if (p.type == Part::Type::Component && (p.comp.kind == Kind::V || p.comp.kind == Kind::I) && p.comp.wave.type != Wave::Type::DC) fastest = std::max(fastest, p.comp.wave.freq);
+        if (fastest > 0) CHECK_MSG(e.schematic.dt * fastest <= 0.0101, e.key + ": dt is coarser than 1/100 of a period");
+        CHECK_MSG(e.schematic.secondsPerDiv * 10 / e.schematic.dt <= 60000, e.key + ": more than 60000 steps for one screen, too slow for a live scope");
+    }
+}
+TEST(sch_odd_input) {
+    Schematic s; s.parts = {part("my part 1", Kind::R, 0, 0), gnd(-2, 0), mark("P 1", Part::Type::Probe, 2, 0)}; s.parts[1].rot = 2; s.parts[2].rot = 3; CHECK(same(loadSchematic(saveSchematic(s)), s));
+    s.parts[0].comp.nodes = {"old", "junk"}; auto n = buildNetlist(s); CHECK(n.circuit.components[0].nodes.size() == 2); CHECK(n.circuit.components[0].nodes == n.pinNodes["my part 1"]);
+    for (const char* bad : {"0", "-1"}) { std::string t = saveSchematic(Schematic{}); const size_t a = t.find("\ndt "); CHECK(a != std::string::npos); if (a == std::string::npos) return; const size_t b = t.find('\n', a + 1); THROWS(loadSchematic(t.substr(0, a) + "\ndt " + bad + t.substr(b))); }
+}
