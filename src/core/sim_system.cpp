@@ -197,6 +197,8 @@ void System::stamp(const Pass& p, const std::vector<double>& x, std::vector<doub
     std::fill(A.begin(), A.end(), 0.0);
     std::fill(b.begin(), b.end(), 0.0);
     for (int k = 0; k < nodes_; ++k) add(A, n, k, k, p.gmin);  // every node leaks to ground
+    if (p.anchorX)
+        for (int k = 0; k < nodes_; ++k) { add(A, n, k, k, p.anchorG); addB(b, k, p.anchorG * (*p.anchorX)[k]); }
     for (Device& d : devices) {
         const int a = d.p[0], c = d.p[1];
         switch (d.c.kind) {

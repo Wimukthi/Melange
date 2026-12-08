@@ -2,6 +2,7 @@
 // for the first step and for the step after a change; failed steps are retried as backward Euler substeps.
 #include "circuit.h"
 #include "sim_devices.h"
+#include "sim_settle.h"
 #include "sim_snap.h"
 #include "sim_system.h"
 
@@ -58,7 +59,8 @@ struct State {
     }
 
     /// One step of size h; backwardEuler picks the stiff integration.  True when it converged.
-    bool runStep(double h, bool backwardEuler) {
+    /// `mayFlip` also looks for a state far from the present one, see sim_settle.h.
+    bool runStep(double h, bool backwardEuler, bool mayFlip = false) {
         sim::Pass p;
         p.mode = sim::Pass::Mode::Transient;
         p.t = time + h;  // sources are evaluated at the end of the step
@@ -76,6 +78,11 @@ struct State {
         // try again from the starting state with every op-amp at a rail, and accept the result
         // only when it is a true solution.
         if (!ok && opAmps) ok = sim::snapRetry(sys, p, x, stepX, stepJ, 50, false);
+        if (!ok && mayFlip) {
+            x = stepX;
+            for (size_t i = 0; i < sys.devices.size(); ++i) { sys.devices[i].j[0] = stepJ[2 * i]; sys.devices[i].j[1] = stepJ[2 * i + 1]; }
+            ok = sim::settle(sys, p, x, settleBuffers);
+        }
         if (!ok) return false;
         // Accept: the state of every C and L moves to the end of the step.
         for (sim::Device& d : sys.devices) {
@@ -96,9 +103,9 @@ struct State {
     }
 
     /// The same span of time as `count` backward Euler substeps.
-    bool runSubsteps(double h, int count) {
+    bool runSubsteps(double h, int count, bool mayFlip) {
         for (int k = 0; k < count; ++k)
-            if (!runStep(h / static_cast<double>(count), true)) return false;
+            if (!runStep(h / static_cast<double>(count), true, mayFlip)) return false;
         return true;
     }
 
@@ -106,6 +113,7 @@ struct State {
     std::vector<double> x, saveX, stepX, saveV0, saveI0, saveJ, stepJ;
     double time = 0, savedTime = 0;
     long long stepCount = 0;
+    sim::SettleBuffers settleBuffers;
     bool opAmps = false;
     bool beNext = true;  // the first step, and the step after update(), is backward Euler
 };
@@ -137,13 +145,13 @@ void Simulator::step() {
         return;
     }
     st.restore();
-    if (st.runSubsteps(p->dt, 8)) {
+    if (st.runSubsteps(p->dt, 8, true)) {
         ++st.stepCount;
         st.time = static_cast<double>(st.stepCount) * p->dt;
         return;
     }
     st.restore();
-    if (st.runSubsteps(p->dt, 64)) {
+    if (st.runSubsteps(p->dt, 64, true)) {
         ++st.stepCount;
         st.time = static_cast<double>(st.stepCount) * p->dt;
         return;

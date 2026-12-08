@@ -51,3 +51,12 @@ TEST(hard_bad_numbers) {
     Component u = three("U1", Kind::OpAmp, "o", "p", "o"); u.vmin = 5; u.vmax = -5; THROWS(solveDC({{two("V1", Kind::V, "p", "0", 1), u}}));
     Component c = two("C1", Kind::C, "a", "0", 1e-6); c.ic = INFINITY; THROWS(Simulator({{c, two("R1", Kind::R, "a", "0", 50)}}, 1e-6));
 }
+TEST(hard_astable) {                                                                                           // both transistors flip within one step; period about 2 * 0.69 * RB * C
+    for (double dt : {2e-6, 5e-7, 1e-7}) for (double rc : {1000.0, 2200.0}) {
+        Component c1 = two("C1", Kind::C, "c1", "b2", 100e-9), c2 = two("C2", Kind::C, "c2", "b1", 100e-9); c1.ic = 1;
+        Simulator s({{two("V1", Kind::V, "vcc", "0", 9), two("R1", Kind::R, "vcc", "c1", rc), two("R2", Kind::R, "vcc", "c2", rc), two("R3", Kind::R, "vcc", "b1", 47e3), two("R4", Kind::R, "vcc", "b2", 47e3), c1, c2, three("Q1", Kind::NPN, "c1", "b1", "0"), three("Q2", Kind::NPN, "c2", "b2", "0")}}, dt);
+        double last = 0, first = 0, end = 0; int rises = 0; const int N = (int) (60e-3 / dt); bool high = false;
+        for (int i = 0; i < N; ++i) { s.step(); last = s.voltage("c1"); if (!high && last > 6) { high = true; if (s.time() > 15e-3) { if (!rises) first = s.time(); end = s.time(); ++rises; } } else if (high && last < 1) high = false; }
+        CHECK_MSG(rises >= 5, std::to_string(rises) + " periods at dt " + std::to_string(dt * 1e6) + " us"); if (rises > 1) NEAR((end - first) / (rises - 1), 6.5e-3, 0.7e-3);
+    }
+}
