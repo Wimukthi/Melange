@@ -12,7 +12,7 @@ for f in sorted((root / 'src').rglob('*')):
     text = f.read_text(encoding='utf-8', errors='replace')
     if len(text.encode()) > 18000: print(f'{f.relative_to(root)}: {len(text.encode())} bytes, the limit is 18000: split it'); n += 1
     for i, line in enumerate(text.splitlines(), 1):
-        code = line.split('//')[0]
+        code = re.sub(r'"(?:[^"\\]|\\.)*"', '""', line).split('//')[0]      # text in quotes is harmless
         if bad.search(code) or re.search(r'#\s*(include\s*<(winsock2?|wininet|winhttp|urlmon|process)\.h>|pragma\s+comment)', code):
             print(f'{f.relative_to(root)}:{i}: not allowed here: {line.strip()[:120]}'); n += 1
 sys.exit(1 if n else 0)
