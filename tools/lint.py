@@ -7,7 +7,7 @@ bad = re.compile(r'\b(system|_w?popen|CreateProcess\w*|ShellExecute\w*|WinExec|D
 n = 0
 for f in sorted((root / 'src').rglob('*')):
     if f.suffix not in ('.cpp', '.h', '.rc', '.manifest'): 
-        if f.is_file(): print(f'{f}: unexpected file type'); n += 1
+        if f.is_file() and f.name != 'app.ico': print(f'{f}: unexpected file type'); n += 1
         continue
     text = f.read_text(encoding='utf-8', errors='replace')
     if len(text.encode()) > 18000: print(f'{f.relative_to(root)}: {len(text.encode())} bytes, the limit is 18000: split it'); n += 1

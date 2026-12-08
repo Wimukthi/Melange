@@ -94,6 +94,10 @@ bool Window::registerClass(HINSTANCE instance) {
     wc.lpfnWndProc = wndProc;
     wc.hInstance = instance;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+    wc.hIcon = static_cast<HICON>(LoadImageW(instance, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXICON),
+                                             GetSystemMetrics(SM_CYICON), LR_SHARED));
+    wc.hIconSm = static_cast<HICON>(LoadImageW(instance, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON),
+                                               GetSystemMetrics(SM_CYSMICON), LR_SHARED));
     wc.lpszClassName = L"OhmBench";
     done = RegisterClassExW(&wc) != 0;
     return done;
@@ -151,7 +155,7 @@ int Window::run(const std::string& file) {
     if (hwnd_ == nullptr) return 1;
     if (!file.empty()) app_.load(file);
     SetTimer(hwnd_, 1, 100, nullptr);  // wakes the loop so that messages can expire
-    double last = qpcSeconds();
+    double last = qpcSeconds(), lastPaint = last;
     int code = 0;
     bool quit = false;
     while (!quit) {
@@ -175,7 +179,11 @@ int Window::run(const std::string& file) {
         const double now = qpcSeconds();
         const double wall = now - last;
         last = now;
-        if (app_.tick(wall)) {
+        // A frame drawn while the display is off never arrives: draw again until one does.
+        const bool lost = target_ != nullptr && (target_->CheckWindowState() & D2D1_WINDOW_STATE_OCCLUDED) != 0;
+        const bool again = lost && now - lastPaint >= 0.5;
+        if (app_.tick(wall) || again) {
+            lastPaint = now;
             paint();  // EndDraw waits for the display's refresh: the frame rate is its
             // Behind other windows or on a switched-off display EndDraw does not wait: slow down here.
             if (target_ != nullptr && (target_->CheckWindowState() & D2D1_WINDOW_STATE_OCCLUDED) != 0)

@@ -5,3 +5,4 @@
 #include <windows.h>
 LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_UK
 1 24 "app.manifest"
+1 ICON "app.ico"
