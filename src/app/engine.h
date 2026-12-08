@@ -1,0 +1,60 @@
+// src/app/engine.h - runs the simulation for the live display and prepares the scope and Bode curves.  No Windows headers.  FIXED CONTRACT: do not edit.
+#pragma once
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+#include "../core/schematic.h"
+
+namespace ohm {
+
+struct Measurement { double min = 0, max = 0, mean = 0, freq = 0; bool hasFreq = false; };
+
+/// One curve of the scope, ready to draw.  x: 0..10 divisions from the left edge.  Each point keeps the lowest and highest voltage of its time slice, so nothing is lost.
+struct Curve {
+    std::string probe;
+    struct Point { double x = 0, lo = 0, hi = 0; };
+    std::vector<Point> points;      ///< in time order, at most 2000
+    Measurement m;                  ///< over the shown part
+    double voltsPerDiv = 1;         ///< automatic: the 1-2-5 step that shows the curve in at most 7 divisions ...
+    double centre = 0;              ///< ... around this voltage (0 when the curve fits around 0 with the same step)
+};
+
+class Engine {
+public:
+    Engine();
+    ~Engine();
+
+    /// New circuit from t = 0.  Problems go to error(), never an exception.
+    void restart(const Schematic& s);
+    void update(const Component& changed);                      ///< a value changed; the run carries on
+    void setSecondsPerDiv(double s);                            ///< keeps running; history is kept as far as it fits
+    double secondsPerDiv() const;
+    void setRunning(bool on);
+    bool running() const;
+
+    /// Called once per frame.  Simulates `wall` seconds of real time: a full screen (10 divisions) passes in 2 s of real time, faster circuits never take more than `budget` seconds of computing.
+    void advance(double wall, double budget = 0.008);
+    void simulate(double seconds);                              ///< exactly this much circuit time, no budget (screenshots and tests)
+
+    double time() const;
+    const std::string& error() const;                           ///< "" when all is well
+    const std::vector<std::string>& warnings() const;
+    const Netlist& netlist() const;
+
+    double nodeVoltage(const std::string& node) const;          ///< 0 when unknown
+    double pinVoltage(const std::string& part, int pin) const;  ///< 0 when unknown
+    double current(const std::string& part) const;              ///< 0 when unknown
+
+    /// The newest complete screen, triggered: the first probe's rising crossing of its middle level sits at the left edge.  Without such a crossing, or before one screen has passed: the newest data.
+    std::vector<Curve> scope() const;
+private:
+    struct Impl;
+    std::unique_ptr<Impl> p;
+};
+
+/// Gain and phase from the first V or I source that is not DC to every probe, 10 Hz to 1 MHz, 200 logarithmic points.  error is set when there is no such source or the circuit cannot be solved.
+struct BodeData { std::vector<double> freqs; std::map<std::string, std::vector<double>> db, phaseDeg; std::string source, error; };
+BodeData computeBode(const Schematic& s);
+
+}  // namespace ohm

@@ -1,0 +1,73 @@
+// Acceptance tests of the editor and the engine.  Read-only.
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include "../src/app/editor.h"
+#include "../src/app/engine.h"
+#include "check.h"
+using namespace ohm;
+static bool straight(const Schematic& s) { for (auto& w : s.wires) if ((w.a.x == w.b.x) == (w.a.y == w.b.y)) return false; return true; }
+static const Schematic& ex(const char* k) { for (auto& e : examples()) if (e.key == k) return e.schematic; static Schematic none; return none; }
+static std::map<std::string, std::vector<std::string>> nets(const Schematic& s) { return buildNetlist(s).pinNodes; }
+static int idx(const Schematic& s, const std::string& id) { for (size_t i = 0; i < s.parts.size(); ++i) if (s.parts[i].comp.id == id) return (int) i; return -1; }
+
+TEST(ed_place_and_ids) {
+    Editor e; CHECK(!e.dirty()); const int a = e.place(Part::Type::Component, Kind::R, {0, 0}, 0), b = e.place(Part::Type::Component, Kind::R, {9, 0}, 1);
+    EQ(e.doc().parts[a].comp.id, "R1"); EQ(e.doc().parts[b].comp.id, "R2"); CHECK(e.dirty()); CHECK(e.selectedParts() == std::vector<int>{b});
+    e.place(Part::Type::Component, Kind::NPN, {0, 9}, 0); EQ(e.doc().parts.back().comp.id, "Q1"); e.place(Part::Type::Component, Kind::PNP, {9, 9}, 0); EQ(e.doc().parts.back().comp.id, "Q2");
+    e.place(Part::Type::Ground, Kind::R, {0, 20}, 0); EQ(e.doc().parts.back().comp.id, "GND1"); e.place(Part::Type::Probe, Kind::R, {5, 20}, 0); EQ(e.doc().parts.back().comp.id, "P1");
+    for (Kind k : {Kind::C, Kind::L, Kind::V, Kind::I, Kind::D, Kind::NMOS, Kind::OpAmp, Kind::Switch}) e.place(Part::Type::Component, k, {20, 0}, 0);
+    for (auto& p : e.doc().parts) if (p.type == Part::Type::Component && (p.comp.kind == Kind::R || p.comp.kind == Kind::C || p.comp.kind == Kind::L)) CHECK(p.comp.value > 0);
+    e.click({0, 0.2}, false); e.deleteSelection(); e.place(Part::Type::Component, Kind::R, {0, 0}, 0); EQ(e.doc().parts.back().comp.id, "R1");
+}
+TEST(ed_undo_redo_dirty) {
+    Editor e; e.load(ex("ce-amp")); CHECK(!e.dirty() && !e.canUndo()); const std::string start = saveSchematic(e.doc()); e.selectAll(); e.deleteSelection(); CHECK(e.doc().parts.empty() && e.doc().wires.empty() && e.dirty()); e.undo(); EQ(saveSchematic(e.doc()), start); CHECK(!e.dirty() && e.canRedo());
+    e.redo(); CHECK(e.doc().parts.empty()); e.undo(); e.addWire({50, 50}, {50, 50}, true); CHECK(e.canRedo());                                       // nothing happened
+    e.addWire({50, 50}, {55, 58}, true); CHECK(!e.canRedo()); CHECK(straight(e.doc())); const size_t n = e.doc().wires.size(); CHECK(n == ex("ce-amp").wires.size() + 2); e.markSaved(); CHECK(!e.dirty()); e.undo(); CHECK(e.dirty());
+    for (int i = 0; i < 300; ++i) e.addWire({60, i * 2}, {64, i * 2}, true); int u = 0; while (e.canUndo() && u < 1000) { e.undo(); ++u; } CHECK(u >= 200 && u <= 301);
+}
+TEST(ed_hit_and_select) {
+    Editor e; e.load(ex("ce-amp")); const int q = idx(e.doc(), "Q1"); const Part& p = e.doc().parts[q]; const Pt pin = pinPositions(p)[1];
+    Hit h = e.hit({p.pos.x + 0.1, p.pos.y - 0.2}); CHECK(h.type == Hit::Type::Part && h.index == q); h = e.hit({pin.x + 0.2, pin.y + 0.1}); CHECK(h.type == Hit::Type::Pin && h.pin == 1); CHECK(e.hit({500, 500}).type == Hit::Type::None);
+    e.load({}); e.addWire({0, 0}, {10, 0}, true); h = e.hit({5, 0.2}); CHECK(h.type == Hit::Type::Wire && h.index == 0); CHECK(e.hit({5, 0.6}).type == Hit::Type::None);
+    e.load(ex("ce-amp")); e.selectBox({-1000, -1000}, {1000, 1000}, false); CHECK(e.selectedParts().size() == e.doc().parts.size() && e.selectedWires().size() == e.doc().wires.size()); e.click({500, 500}, false); CHECK(e.selectedParts().empty() && e.selectedWires().empty());
+}
+TEST(ed_move_keeps_connections) {
+    for (const char* k : {"ce-amp", "bridge", "astable", "buck"}) for (const char* id : {"R1", "D1", "Q1", "C1", "V1"}) {
+        Editor e; e.load(ex(k)); const int i = idx(e.doc(), id); if (i < 0) continue; const auto before = nets(e.doc()); const Pt from = e.doc().parts[i].pos; const int s0 = e.structureRevision();
+        e.clearSelection(); e.click({from.x + 0.0, from.y + 0.0}, false); CHECK_MSG(e.selectedParts() == std::vector<int>{i}, std::string(k) + " " + id);
+        e.beginMove(); e.moveBy(0, -20); e.moveBy(1, -30); CHECK(straight(e.doc())); e.endMove(); CHECK(e.structureRevision() > s0); CHECK(e.doc().parts[i].pos == (Pt{from.x + 1, from.y - 30}));
+        auto after = nets(e.doc()); std::map<std::string, std::string> m; for (auto& [part, n] : before) for (size_t p = 0; p < n.size(); ++p) { auto [it, fresh] = m.emplace(n[p], after[part][p]); CHECK_MSG(it->second == after[part][p], std::string(k) + ": " + part + " lost a connection when " + id + " moved"); }
+        e.undo(); CHECK(nets(e.doc()) == before && !e.dirty()); e.beginMove(); e.moveBy(3, 3); e.cancelMove(); CHECK(!e.dirty()); e.beginMove(); e.moveBy(4, 0); e.moveBy(0, 0); e.endMove(); CHECK(!e.dirty());
+    }
+}
+TEST(ed_rotate_copy_paste) {
+    Editor e; const int r = e.place(Part::Type::Component, Kind::R, {5, 5}, 0); e.rotateSelection(); CHECK(e.doc().parts[r].rot == 1 && e.doc().parts[r].pos == (Pt{5, 5})); for (int i = 0; i < 3; ++i) e.rotateSelection(); CHECK(e.doc().parts[r].rot == 0);
+    e.load(ex("bridge")); const auto before = nets(e.doc()); e.selectAll(); e.rotateSelection(); CHECK(straight(e.doc())); CHECK(nets(e.doc()).size() == before.size()); CHECK(nets(e.doc()) == before);
+    e.load(ex("half-wave")); const size_t n = e.doc().parts.size(), w = e.doc().wires.size(); e.selectAll(); e.copy(); e.paste({0, 60}); CHECK(e.doc().parts.size() == 2 * n && e.doc().wires.size() == 2 * w && e.selectedParts().size() == n); buildNetlist(e.doc());   // throws on duplicate ids
+    e.undo(); CHECK(e.doc().parts.size() == n && !e.dirty());
+}
+TEST(ed_fields) {
+    Editor e; const int r = e.place(Part::Type::Component, Kind::R, {0, 0}, 0); std::string err; const int s0 = e.structureRevision(), v0 = e.valueRevision(); CHECK(e.setField(r, "value", "4k7", err)); NEAR(e.doc().parts[r].comp.value, 4700, 1e-9); CHECK(e.structureRevision() == s0 && e.valueRevision() > v0);
+    CHECK(!e.setField(r, "value", "-5", err) && !err.empty()); CHECK(!e.setField(r, "value", "abc", err)); CHECK(!e.setField(r, "nope", "1", err)); NEAR(e.doc().parts[r].comp.value, 4700, 1e-9); e.stepField(r, "value", 1); NEAR(e.doc().parts[r].comp.value, 5600, 1e-6); e.stepField(r, "value", -2); NEAR(e.doc().parts[r].comp.value, 3900, 1e-6);
+    for (int i = 0; i < 40; ++i) e.stepField(r, "value", 1); CHECK(e.doc().parts[r].comp.value > 4e6); const int c = e.place(Part::Type::Component, Kind::R, {9, 0}, 0); CHECK(!e.setField(c, "id", "R1", err)); CHECK(!e.setField(c, "id", "", err)); CHECK(e.setField(c, "id", "RLoad", err)); EQ(e.doc().parts[c].comp.id, "RLoad");
+    const int v = e.place(Part::Type::Component, Kind::V, {0, 9}, 0); auto has = [&](const char* k) { for (auto& f : e.fields(v)) if (f.key == k) return true; return false; }; while (e.doc().parts[v].comp.wave.type != Wave::Type::DC) CHECK(e.setField(v, "wave", "", err)); CHECK(has("offset") && !has("freq") && !has("duty"));
+    e.setField(v, "wave", "", err); CHECK(has("freq") && has("amplitude")); while (e.doc().parts[v].comp.wave.type != Wave::Type::Square) e.setField(v, "wave", "", err); CHECK(has("duty")); CHECK(e.setField(v, "duty", "25", err)); NEAR(e.doc().parts[v].comp.wave.duty, 0.25, 1e-12); CHECK(!e.setField(v, "duty", "150", err)); CHECK(!e.setField(v, "freq", "0", err));
+    const int sw = e.place(Part::Type::Component, Kind::Switch, {0, 19}, 0); e.toggleSwitch(sw); CHECK(e.doc().parts[sw].comp.closed); EQ(e.fields(sw)[0].key, "id"); for (Kind k : {Kind::D, Kind::NPN, Kind::NMOS, Kind::OpAmp, Kind::C, Kind::L, Kind::I}) { const int i = e.place(Part::Type::Component, k, {40, 0}, 0); CHECK(e.fields(i).size() >= 2); for (auto& f : e.fields(i)) CHECK(!f.label.empty() && !f.text.empty()); }
+}
+TEST(eng_scope) {
+    Engine g; Schematic s = ex("inverting-amp"); g.restart(s); EQ(g.error(), ""); g.simulate(s.secondsPerDiv * 25); NEAR(g.time(), s.secondsPerDiv * 25, s.dt * 1.5); auto c = g.scope(); CHECK(!c.empty() && c[0].points.size() > 200 && c[0].points.size() <= 2000); if (c.empty() || c[0].points.empty()) return;
+    double f = 0; for (auto& p : s.parts) if (p.comp.kind == Kind::V && p.comp.wave.type != Wave::Type::DC) f = p.comp.wave.freq; CHECK(c[0].m.hasFreq); NEAR(c[0].m.freq, f, f * 0.01); CHECK(c[0].points.front().x >= 0 && c[0].points.back().x <= 10 && c[0].points.back().x > 9.8);
+    const double mid = (c[0].m.min + c[0].m.max) / 2, span = c[0].m.max - c[0].m.min; NEAR((c[0].points[0].lo + c[0].points[0].hi) / 2, mid, span * 0.1); CHECK(c[0].points[c[0].points.size() / 400 + 3].hi > mid);       // rising at the left edge
+    CHECK(span / c[0].voltsPerDiv <= 7 && span / c[0].voltsPerDiv > 2); const double e10 = std::pow(10, std::floor(std::log10(c[0].voltsPerDiv) + 1e-9)), lead = c[0].voltsPerDiv / e10; CHECK(std::abs(lead - 1) < 1e-6 || std::abs(lead - 2) < 1e-6 || std::abs(lead - 5) < 1e-6);
+}
+TEST(eng_runs_live) {
+    for (auto& e : examples()) { Engine g; g.restart(e.schematic); g.setRunning(true); double worst = 0; for (int i = 0; i < 60; ++i) { const auto t = std::chrono::steady_clock::now(); g.advance(1 / 60.0); worst = std::max(worst, std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count()); } EQ(g.error(), ""); CHECK_MSG(worst < 0.030, e.key + " took " + std::to_string(worst * 1000) + " ms for one frame"); CHECK_MSG(g.time() > e.schematic.secondsPerDiv * 2.5 && g.time() < e.schematic.secondsPerDiv * 5.5, e.key + ": wrong speed, " + std::to_string(g.time() / e.schematic.secondsPerDiv) + " divisions in 1 s"); const double t = g.time(); g.setRunning(false); g.advance(1); NEAR(g.time(), t, 0); }
+}
+TEST(eng_update_and_errors) {
+    Schematic s = ex("rc-charge"); Engine g; g.restart(s); g.simulate(s.secondsPerDiv * 5); const double t = g.time(); Component r; for (auto& p : s.parts) if (p.comp.id == "R1") r = p.comp; r.value *= 2; g.update(r); g.simulate(s.secondsPerDiv); EQ(g.error(), ""); CHECK(g.time() > t);
+    g.setSecondsPerDiv(s.secondsPerDiv * 2); g.simulate(s.secondsPerDiv * 30); CHECK(!g.scope().empty()); g.restart({}); CHECK(!g.error().empty()); CHECK(g.scope().empty()); g.advance(0.1); NEAR(g.pinVoltage("R1", 0), 0, 0); NEAR(g.current("nope"), 0, 0); Component z; z.id = "nope"; g.update(z); g.restart(s); EQ(g.error(), "");
+}
+TEST(eng_bode) {
+    auto b = computeBode(ex("sallen-key")); EQ(b.error, ""); CHECK(b.freqs.size() == 200); NEAR(b.freqs.front(), 10, 1e-6); NEAR(b.freqs.back(), 1e6, 1e-3); CHECK(!b.db.empty()); for (auto& [k, v] : b.db) CHECK(v.size() == 200); CHECK(!computeBode({}).error.empty()); CHECK(!computeBode(ex("astable")).error.empty());
+}
