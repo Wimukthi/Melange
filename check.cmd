@@ -13,15 +13,15 @@ if /i "%~1"=="all" goto all
 echo use: check.cmd sim^|sch^|app^|all
 exit /b 2
 :sim
-cmake --build build --target sim_tests -- -k 3 || exit /b 1
+cmake --build build --target sim_tests -- -k 3 --quiet || exit /b 1
 build\sim_tests.exe %2
 exit /b %errorlevel%
 :sch
-cmake --build build --target sch_tests -- -k 3 || exit /b 1
+cmake --build build --target sch_tests -- -k 3 --quiet || exit /b 1
 build\sch_tests.exe %2
 exit /b %errorlevel%
 :app
-cmake --build build --target OhmBench -- -k 3 || exit /b 1
+cmake --build build --target OhmBench -- -k 3 --quiet || exit /b 1
 echo built
 exit /b 0
 :all
