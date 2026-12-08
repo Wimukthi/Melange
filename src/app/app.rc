@@ -1,0 +1,7 @@
+// src/app/app.rc - embeds the application manifest (resource type 24, RT_MANIFEST, id 1).
+// LANGUAGE pins this manifest to en-UK (0x0809): the linker's generated manifest is en-US
+// (0x0409), and two MANIFEST/1 resources sharing one language are a duplicate (CVT1100), so
+// distinct languages keep them apart if /MANIFEST:NO is ever absent.
+#include <windows.h>
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_UK
+1 24 "app.manifest"

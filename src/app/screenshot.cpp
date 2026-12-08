@@ -1,0 +1,241 @@
+// src/app/screenshot.cpp - the --screenshot mode of SPEC.md: parse the options strictly, render one
+// frame offscreen into a WIC bitmap with a software render target, write the PNG, never show a window.
+#include "render_internal.h"
+
+#include <d2d1.h>
+#include <d2d1helper.h>
+#include <dwrite.h>
+#include <objidl.h>
+#include <wincodec.h>
+#include <wrl/client.h>
+
+#include <cmath>
+#include <cstdio>
+#include <cwchar>
+#include <string>
+#include <vector>
+
+namespace ohm {
+
+namespace {
+
+using Microsoft::WRL::ComPtr;
+
+/// Prints the message on stderr; the caller returns its code.
+int report(const std::wstring& message) {
+    fwprintf(stderr, L"OhmBench: %s\n", message.c_str());
+    return 1;
+}
+
+/// Checks an HRESULT, reporting it and returning 1 when it failed.
+#define HR(...)                                                                             \
+    do {                                                                                    \
+        const HRESULT hr_ = (__VA_ARGS__);                                                   \
+        if (FAILED(hr_)) {                                                                  \
+            fwprintf(stderr, L"OhmBench: line %d failed (0x%08X)\n", __LINE__, hr_);        \
+            return 1;                                                                       \
+        }                                                                                   \
+    } while (0)
+
+bool parseDouble(const std::wstring& s, double& out) {
+    if (s.empty()) return false;
+    wchar_t* end = nullptr;
+    const double d = std::wcstod(s.c_str(), &end);
+    if (end == s.c_str() || *end != L'\0') return false;
+    out = d;
+    return std::isfinite(d);
+}
+
+bool parseSize(const std::wstring& s, int& w, int& h) {
+    const size_t x = s.find_first_of(L"xX");
+    if (x == std::wstring::npos || x == 0 || x + 1 >= s.size()) return false;
+    wchar_t* end = nullptr;
+    const long lw = std::wcstol(s.c_str(), &end, 10);
+    if (end != s.c_str() + static_cast<ptrdiff_t>(x)) return false;
+    const long lh = std::wcstol(end + 1, &end, 10);
+    if (*end != L'\0' || lw <= 0 || lh <= 0 || lw > 100000 || lh > 100000) return false;
+    w = static_cast<int>(lw);
+    h = static_cast<int>(lh);
+    return true;
+}
+
+}  // namespace
+
+int runScreenshot(const std::vector<std::wstring>& args) {
+    // The options of SPEC.md, parsed strictly.
+    std::wstring outPath, exampleKey, tab = L"scope", selectId;
+    bool haveExample = false, haveSelect = false;
+    double runSeconds = -1, scale = 1.0;
+    int sizeW = 1600, sizeH = 1000;
+    std::wstring err;
+
+    for (size_t i = 1; i < args.size() && err.empty(); ++i) {
+        const std::wstring a = args[i];
+        auto need = [&](std::wstring& dest) {
+            if (i + 1 >= args.size()) {
+                err = L"the option " + a + L" needs a value";
+                return;
+            }
+            dest = args[++i];
+        };
+        if (a == L"--screenshot") {
+            need(outPath);
+        } else if (a == L"--example") {
+            need(exampleKey);
+            if (err.empty()) haveExample = true;
+        } else if (a == L"--run") {
+            std::wstring v;
+            need(v);
+            if (err.empty()) {
+                double d = 0;
+                if (!parseDouble(v, d) || d <= 0) err = L"--run needs a positive number of seconds";
+                else runSeconds = d;
+            }
+        } else if (a == L"--size") {
+            std::wstring v;
+            need(v);
+            if (err.empty() && !parseSize(v, sizeW, sizeH))
+                err = L"--size needs WIDTHxHEIGHT, for example 1600x1000";
+        } else if (a == L"--tab") {
+            std::wstring v;
+            need(v);
+            if (err.empty()) {
+                if (v != L"scope" && v != L"bode") err = L"--tab must be scope or bode";
+                else tab = v;
+            }
+        } else if (a == L"--select") {
+            need(selectId);
+            if (err.empty()) haveSelect = true;
+        } else if (a == L"--scale") {
+            std::wstring v;
+            need(v);
+            if (err.empty()) {
+                double d = 0;
+                if (!parseDouble(v, d) || d <= 0 || d > 8) err = L"--scale must be between 0 and 8";
+                else scale = d;
+            }
+        } else {
+            err = L"unknown option: " + a;
+        }
+    }
+    if (!err.empty()) return report(err);
+    if (outPath.empty()) return report(L"--screenshot needs an output path");
+
+    // The circuit: the named example, or an empty document.
+    Schematic sch;
+    if (haveExample) {
+        bool found = false;
+        for (const Example& e : examples()) {
+            if (wide(e.key) == exampleKey) {
+                sch = e.schematic;
+                found = true;
+                break;
+            }
+        }
+        if (!found) return report(L"no example named " + exampleKey);
+    }
+
+    const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    if (FAILED(com) && com != RPC_E_CHANGED_MODE) return report(L"COM could not start");
+
+    const int code = [&]() -> int {
+        Editor ed;
+        ed.load(sch);
+
+        if (haveSelect) {
+            int index = -1;
+            for (size_t i = 0; i < sch.parts.size(); ++i)
+                if (wide(sch.parts[i].comp.id) == selectId) {
+                    index = static_cast<int>(i);
+                    break;
+                }
+            if (index < 0) return report(L"no part named " + selectId);
+            // A box of zero width at the part's centre selects exactly that part.
+            const Vec at{static_cast<double>(sch.parts[static_cast<size_t>(index)].pos.x),
+                         static_cast<double>(sch.parts[static_cast<size_t>(index)].pos.y)};
+            ed.selectBox(at, at, false);
+        }
+
+        Engine g;
+        g.restart(sch);
+        g.setRunning(true);
+        const double spDiv = sch.secondsPerDiv > 0 ? sch.secondsPerDiv : 1e-3;
+        g.simulate(runSeconds > 0 ? runSeconds : 25.0 * spDiv);
+
+        UiState ui;
+        ui.w = static_cast<float>(sizeW);
+        ui.h = static_cast<float>(sizeH);
+        ui.scopeShare = 0.35f;
+        ui.mouseX = -1;
+        ui.mouseY = -1;
+        ui.animation = 0.0;
+        ui.tab = tab == L"bode" ? Tab::Bode : Tab::Scope;
+
+        BodeData bode;
+        if (ui.tab == Tab::Bode) bode = computeBode(sch);
+
+        fitView(ui, ed, g);
+        const UiLayout l = layoutUi(ui, ed, g);
+
+        // The WIC bitmap at the physical size, and the software render target at the scaled DPI.
+        const uint32_t pixW = static_cast<uint32_t>(std::lround(sizeW * scale));
+        const uint32_t pixH = static_cast<uint32_t>(std::lround(sizeH * scale));
+        const float dpi = static_cast<float>(96.0 * scale);
+
+        ComPtr<IWICImagingFactory> wic;
+        HR(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic)));
+        ComPtr<IWICBitmap> bitmap;
+        HR(wic->CreateBitmap(pixW, pixH, GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad, &bitmap));
+
+        ComPtr<ID2D1Factory> d2d;
+        HR(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, __uuidof(ID2D1Factory),
+                             reinterpret_cast<void**>(d2d.GetAddressOf())));
+        const D2D1_RENDER_TARGET_PROPERTIES rtProps = D2D1::RenderTargetProperties(
+            D2D1_RENDER_TARGET_TYPE_DEFAULT,
+            D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), dpi, dpi);
+        ComPtr<ID2D1RenderTarget> rt;
+        HR(d2d->CreateWicBitmapRenderTarget(bitmap.Get(), rtProps, &rt));
+        rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE);
+
+        Renderer renderer;
+        renderer.draw(*rt.Get(), ui, l, ed, g, bode);
+
+        // Encode the bitmap as a PNG.
+        ComPtr<IStream> stream;
+        HR(CreateStreamOnHGlobal(nullptr, TRUE, &stream));
+        ComPtr<IWICBitmapEncoder> encoder;
+        HR(wic->CreateEncoder(GUID_ContainerFormatPng, nullptr, &encoder));
+        HR(encoder->Initialize(stream.Get(), WICBitmapEncoderNoCache));
+        ComPtr<IWICBitmapFrameEncode> frame;
+        HR(encoder->CreateNewFrame(&frame, nullptr));
+        HR(frame->Initialize(nullptr));
+        HR(frame->SetSize(pixW, pixH));
+        HR(frame->SetResolution(static_cast<double>(dpi), static_cast<double>(dpi)));
+        HR(frame->WriteSource(bitmap.Get(), nullptr));
+        HR(frame->Commit());
+        HR(encoder->Commit());
+
+        LARGE_INTEGER zero = {};
+        HR(stream->Seek(zero, STREAM_SEEK_SET, nullptr));
+        STATSTG st = {};
+        HR(stream->Stat(&st, STATFLAG_NONAME));
+        std::string bytes(static_cast<size_t>(st.cbSize.QuadPart), '\0');
+        ULONG got = 0;
+        HR(stream->Read(&bytes[0], static_cast<ULONG>(bytes.size()), &got));
+        bytes.resize(got);
+
+        const HANDLE file = CreateFileW(outPath.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                                        FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (file == INVALID_HANDLE_VALUE) return report(L"cannot create " + outPath);
+        DWORD written = 0;
+        const BOOL ok = WriteFile(file, bytes.data(), static_cast<DWORD>(bytes.size()), &written, nullptr);
+        CloseHandle(file);
+        if (!ok || written != bytes.size()) return report(L"cannot write " + outPath);
+        return 0;
+    }();
+
+    CoUninitialize();
+    return code;
+}
+
+}  // namespace ohm

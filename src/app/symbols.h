@@ -1,0 +1,35 @@
+// src/app/symbols.h - one function that draws every part symbol, at any position, scale,
+// rotation and colour.  Used by the canvas, the palette, and the placing ghost.  Own header.
+#pragma once
+#include "../core/schematic.h"
+
+struct ID2D1RenderTarget;
+struct ID2D1Brush;
+struct IDWriteTextFormat;
+
+namespace ohm {
+
+/// What and where to draw.  cx, cy are the screen position of the part's centre, in
+/// device-independent pixels; scale is pixels per grid unit.
+struct SymbolSpec {
+    float cx = 0, cy = 0;
+    double scale = 18;
+    int rot = 0;                        ///< quarter turns clockwise, 0..3
+    Kind kind = Kind::R;
+    bool probe = false;                 ///< draw the probe flag instead of a component
+    bool ground = false;                ///< draw the ground symbol
+    bool closed = false;                ///< the switch state
+    Wave::Type wave = Wave::Type::DC;   ///< a V or I source shows its waveform when not DC
+    ID2D1Brush* ink = nullptr;          ///< strokes and fills
+    float width = 2;
+    IDWriteTextFormat* label = nullptr; ///< format for the probe's name; null: no name drawn
+    const wchar_t* probeName = L"";
+};
+
+/// Draws the symbol of a part.  The render target must be ready; nothing is clipped or cleared.
+void drawSymbol(ID2D1RenderTarget& rt, const SymbolSpec& d);
+
+/// The symbol line width: grows gently with the zoom, from 1.5 to 2.5.
+float symbolStrokeWidth(double zoom);
+
+}  // namespace ohm
