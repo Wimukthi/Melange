@@ -19,8 +19,9 @@ constexpr int kMaxCoord = 1000000;
     throw CircuitError("line " + std::to_string(line + 1) + ": " + what);
 }
 
-/// Escapes the characters that would otherwise end or split a line.  Ids also escape blanks,
-/// because they sit inside a token; titles run to the end of their line and keep their blanks.
+/// Escapes the characters that would otherwise end or split a line.  Ids also escape blanks as
+/// "\s", because a line is split at blanks before the escapes are read; titles run to the end of
+/// their line and keep their blanks.
 std::string escape(const std::string& t, bool spaces) {
     std::string o;
     o.reserve(t.size());
@@ -31,7 +32,7 @@ std::string escape(const std::string& t, bool spaces) {
             case '\r': o += "\\r"; break;
             case '\t': o += "\\t"; break;
             default:
-                if (spaces && c == ' ') o += "\\ ";
+                if (spaces && c == ' ') o += "\\s";
                 else o += c;
         }
     }
@@ -53,7 +54,7 @@ std::string unescape(const std::string& t, bool spaces, size_t line) {
             case 'n': o += '\n'; break;
             case 'r': o += '\r'; break;
             case 't': o += '\t'; break;
-            case ' ':
+            case 's':
                 if (!spaces) fail(line, "an escaped blank here is not needed");
                 o += ' ';
                 break;
@@ -180,9 +181,9 @@ std::string saveSchematic(const Schematic& s) {
     out += "div " + fmtDouble(s.secondsPerDiv) + "\n";
     for (const Part& p : s.parts) {
         if (p.type == Part::Type::Ground)
-            out += "ground " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + "\n";
+            out += "ground " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + std::to_string(p.rot) + "\n";
         else if (p.type == Part::Type::Probe)
-            out += "probe " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + "\n";
+            out += "probe " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + std::to_string(p.rot) + "\n";
         else
             savePart(out, p);
     }
@@ -234,14 +235,17 @@ Schematic loadSchematic(const std::string& text) {
             bool& have = key == "dt" ? haveDt : haveDiv;
             if (have) fail(ln, "two " + key + " lines");
             dst = parseDouble(t[1], ln, key.c_str());
+            if (dst <= 0) fail(ln, key + " must be greater than 0");
             have = true;
         } else if (key == "ground" || key == "probe") {
             if (static_cast<int>(s.parts.size()) >= kMaxParts) fail(ln, "too many parts");
-            if (t.size() != 4) fail(ln, key + " takes an id, x and y");
+            if (t.size() != 5) fail(ln, key + " takes an id, x, y and rot");
             Part p;
             p.type = key == "ground" ? Part::Type::Ground : Part::Type::Probe;
             p.comp.id = unescape(t[1], true, ln);
             p.pos = {parseInt(t[2], ln, "x"), parseInt(t[3], ln, "y")};
+            p.rot = parseInt(t[4], ln, "rot");
+            if (p.rot < 0 || p.rot > 3) fail(ln, "rot must be 0 to 3");
             s.parts.push_back(std::move(p));
         } else if (key == "wire") {
             if (static_cast<int>(s.wires.size()) >= kMaxWires) fail(ln, "too many wires");

@@ -167,6 +167,7 @@ Netlist buildNetlist(const Schematic& s) {
         const int npins = p.type == Part::Type::Component ? pinCount(p.comp.kind) : 1;
         if (p.type == Part::Type::Component) {
             Component c = p.comp;
+            c.nodes.clear();  // the saved nodes are stale; every pin gets its computed node below
             for (int k = 0; k < npins; ++k) c.nodes.push_back(nodeName[pin + k]);
             n.circuit.components.push_back(std::move(c));
         } else if (p.type == Part::Type::Probe) {

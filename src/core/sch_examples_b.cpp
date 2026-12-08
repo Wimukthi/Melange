@@ -3,9 +3,6 @@
 
 #include "sch_layout.h"
 
-#include <algorithm>
-#include <cstdio>
-
 #include <utility>
 
 namespace ohm::detail {
@@ -30,14 +27,14 @@ Example ceAmp() {
     e.schematic.secondsPerDiv = 1e-3;
     Part& v1 = lay.comp("V1", Kind::V, 0, 0, 1);
     v1.comp.wave = {Wave::Type::DC, 12, 0, 1000, 0, 0.5};
-    Part& v2 = lay.comp("V2", Kind::V, -6, 0, 1);
+    Part& v2 = lay.comp("V2", Kind::V, -6, -2, 1);
     v2.comp.wave = {Wave::Type::Sine, 0, 0.02, 1000, 0, 0.5};
-    Part& c1 = lay.comp("C1", Kind::C, 4, 0);
+    Part& c1 = lay.comp("C1", Kind::C, -3, -1);
     c1.comp.value = 1e-4;
     c1.comp.ic = -2.75;  // pre-biased: the base sits at its working point from the first step
     Part& r1 = lay.comp("R1", Kind::R, 6, -5, 1);
     r1.comp.value = 68000;
-    Part& r2 = lay.comp("R2", Kind::R, 6, 4, 1);
+    Part& r2 = lay.comp("R2", Kind::R, 6, 2, 1);
     r2.comp.value = 22000;
     Part& q1 = lay.comp("Q1", Kind::NPN, 16, 0);
     q1.comp.beta = 200;
@@ -45,43 +42,46 @@ Example ceAmp() {
     r3.comp.value = 1500;
     Part& r4 = lay.comp("R4", Kind::R, 17, 5, 1);
     r4.comp.value = 1000;
-    Part& c3 = lay.comp("C3", Kind::C, 21, 5, 1);
+    Part& c3 = lay.comp("C3", Kind::C, 13, 5, 1);
     c3.comp.value = 1e-4;
     c3.comp.ic = 2.1;
-    Part& c2 = lay.comp("C2", Kind::C, 21, 0);
+    Part& c2 = lay.comp("C2", Kind::C, 20, -2);
     c2.comp.value = 1e-4;
     c2.comp.ic = 9;
-    Part& r5 = lay.comp("R5", Kind::R, 25, 0);
+    Part& r5 = lay.comp("R5", Kind::R, 24, 2, 1);
     r5.comp.value = 10000;
     lay.ground("GND1", 10, 10);
-    lay.ground("GND2", -6, 4);
+    lay.ground("GND2", -6, 2);
     lay.probe("P1", 23, -4);
     // The supply rail and the ground rail.
     lay.wire({0, -2}, {0, -8});
-    lay.wire({0, -8}, {20, -8});
-    lay.wire({0, 8}, {27, 8});
-    // The bias divider and the input coupling.
+    lay.wire({0, -8}, {17, -8});
+    lay.wire({0, 2}, {0, 8});
+    lay.wire({0, 8}, {24, 8});
+    lay.wire({10, 8}, {10, 10});
+    // The input coupling and the bias divider.
+    lay.wire({-6, -4}, {-5, -4});
+    lay.wire({-5, -4}, {-5, -1});
+    lay.wire({-1, -1}, {-1, -3});
+    lay.wire({-1, -3}, {14, -3});
     lay.wire({6, -7}, {6, -8});
-    lay.wire({6, -3}, {6, 0});
-    lay.wire({6, 2}, {6, 0});
-    lay.wire({6, 6}, {6, 8});
-    lay.wire({6, 0}, {14, 0});
-    lay.wire({-6, -2}, {-6, 0});
-    lay.wire({-6, 0}, {2, 0});
-    lay.wire({-6, 2}, {-6, 4});
+    lay.wire({6, 0}, {6, -3});
+    lay.wire({6, 4}, {6, 8});
+    lay.wire({14, -3}, {14, 0});
+    lay.wire({-6, 0}, {-6, 2});
     // The collector, the emitter and the output.
     lay.wire({17, -7}, {17, -8});
     lay.wire({17, -3}, {17, -2});
-    lay.wire({19, 0}, {19, -2});
-    lay.wire({20, -2}, {17, -2});
-    lay.wire({27, 0}, {27, 8});
-    lay.wire({17, 2}, {17, 3});
+    lay.wire({17, 3}, {17, 2});
     lay.wire({17, 7}, {17, 8});
-    lay.wire({21, 3}, {17, 3});
-    lay.wire({21, 7}, {21, 8});
-    lay.wire({10, 8}, {10, 10});
-    lay.wire({0, 2}, {0, 8});
-    lay.wire({23, 0}, {23, -4});
+    lay.wire({13, 3}, {13, 2});
+    lay.wire({13, 2}, {17, 2});
+    lay.wire({13, 7}, {13, 8});
+    // The output coupling and the load.
+    lay.wire({17, -2}, {18, -2});
+    lay.connect(c2, 1, r5, 0);
+    lay.wire({24, 4}, {24, 8});
+    lay.wire({23, -2}, {23, -4});
     return e;
 }
 
@@ -91,7 +91,7 @@ Example astable() {
                      "Two transistors take turns switching on and off: the probe shows one collector jumping "
                      "between the rails. Change C1, C2, R3 or R4 to change the speed.");
     Layout lay(e.schematic);
-    e.schematic.dt = 1e-7;
+    e.schematic.dt = 1e-6;
     e.schematic.secondsPerDiv = 2e-3;
     Part& v1 = lay.comp("V1", Kind::V, 0, 0, 1);
     v1.comp.wave = {Wave::Type::DC, 9, 0, 1000, 0, 0.5};
@@ -99,49 +99,57 @@ Example astable() {
     q1.comp.beta = 200;
     Part& q2 = lay.comp("Q2", Kind::NPN, 20, 0);
     q2.comp.beta = 200;
-    Part& r1 = lay.comp("R1", Kind::R, 9, -6, 1);
-    r1.comp.value = 2200;
-    Part& r2 = lay.comp("R2", Kind::R, 22, -6, 1);
-    r2.comp.value = 2200;
-    Part& r3 = lay.comp("R3", Kind::R, 3, -4, 1);
-    r3.comp.value = 10000;
-    Part& r4 = lay.comp("R4", Kind::R, 18, -6, 1);
-    r4.comp.value = 10000;
-    Part& c1 = lay.comp("C1", Kind::C, 13, -1);
-    c1.comp.value = 2.2e-7;
-    c1.comp.ic = 9;  // the unsymmetrical start: one capacitor is charged, so the circuit oscillates
-    Part& c2 = lay.comp("C2", Kind::C, 13, -5);
-    c2.comp.value = 2.2e-7;
-    lay.ground("GND1", 12, 10);
-    lay.probe("P1", 25, -2);
+    Part& r1 = lay.comp("R1", Kind::R, 9, -5, 1);
+    r1.comp.value = 1000;
+    Part& r2 = lay.comp("R2", Kind::R, 21, -5, 1);
+    r2.comp.value = 1000;
+    Part& r3 = lay.comp("R3", Kind::R, 6, -5, 1);
+    r3.comp.value = 47000;
+    Part& r4 = lay.comp("R4", Kind::R, 24, -5, 1);
+    r4.comp.value = 47000;
+    Part& c1 = lay.comp("C1", Kind::C, 13, -2, 1);
+    c1.comp.value = 1e-7;
+    c1.comp.ic = 1;  // the unsymmetrical start: one capacitor is charged, so the circuit oscillates
+    Part& c2 = lay.comp("C2", Kind::C, 17, -2, 1);
+    c2.comp.value = 1e-7;
+    lay.ground("GND1", 14, 10);
+    lay.probe("P1", 25, -4);
     // The supply rail, the ground rail and the two emitters.
     lay.wire({0, -2}, {0, -8});
     lay.wire({0, -8}, {24, -8});
-    lay.wire({0, 8}, {24, 8});
+    lay.wire({0, 2}, {0, 8});
+    lay.wire({0, 8}, {21, 8});
     lay.wire({9, 2}, {9, 8});
     lay.wire({21, 2}, {21, 8});
-    lay.wire({0, 2}, {0, 8});
-    lay.wire({12, 8}, {12, 10});
+    lay.wire({14, 8}, {14, 10});
     // The collector loads and the base feeds.
-    lay.wire({9, -4}, {9, -2});
-    lay.wire({22, -4}, {21, -4});
-    lay.wire({21, -4}, {21, -2});
-    lay.wire({3, -6}, {3, -8});
-    lay.wire({3, -2}, {6, -2});
-    lay.wire({6, -2}, {6, 0});
-    lay.wire({18, -4}, {18, 0});
-    // The coupling capacitors.
+    lay.wire({9, -7}, {9, -8});
+    lay.wire({9, -3}, {9, -2});
+    lay.wire({21, -7}, {21, -8});
+    lay.wire({21, -3}, {21, -2});
+    lay.wire({6, -7}, {6, -8});
+    lay.wire({6, -3}, {6, 0});
+    lay.wire({24, -7}, {24, -8});
+    lay.wire({24, -3}, {24, 3});
+    lay.wire({24, 3}, {18, 3});
+    lay.wire({18, 3}, {18, 1});
+    // The coupling capacitors feed across the middle; their wires cross, as textbooks draw them.
     lay.wire({9, -2}, {11, -2});
-    lay.wire({11, -2}, {11, -1});
-    lay.wire({15, -1}, {18, -1});
-    lay.wire({18, -1}, {18, 0});
-    lay.wire({11, -5}, {11, -3});
-    lay.wire({11, -3}, {6, -3});
-    lay.wire({6, -3}, {6, -2});
-    lay.wire({15, -5}, {15, -3});
-    lay.wire({15, -3}, {21, -3});  // over R4's pin, which sits at (18, -4): crossing wires do not join
+    lay.wire({11, -2}, {11, -4});
+    lay.wire({11, -4}, {13, -4});
+    lay.wire({13, 0}, {16, 0});
+    lay.wire({16, 0}, {16, 1});
+    lay.wire({16, 1}, {18, 1});
+    lay.wire({18, 1}, {18, 0});
+    lay.wire({17, -4}, {19, -4});
+    lay.wire({19, -4}, {19, -3});
+    lay.wire({19, -3}, {21, -3});
+    lay.wire({17, 0}, {17, 3});
+    lay.wire({17, 3}, {6, 3});
+    lay.wire({6, 3}, {6, 0});
     // The probe watches the second collector.
     lay.wire({21, -2}, {25, -2});
+    lay.wire({25, -2}, {25, -4});
     return e;
 }
 
@@ -151,45 +159,46 @@ Example buck() {
                      "The transistor switches the 12 V supply into the LC filter: the probe shows the smoothed "
                      "output near 6 V. Change the duty or the frequency of V2 to see the output follow.");
     Layout lay(e.schematic);
-    e.schematic.dt = 4e-6;
-    e.schematic.secondsPerDiv = 5e-3;
+    e.schematic.dt = 5e-7;
+    e.schematic.secondsPerDiv = 2e-3;
     Part& v1 = lay.comp("V1", Kind::V, 0, 0, 1);
     v1.comp.wave = {Wave::Type::DC, 12, 0, 1000, 0, 0.5};
-    Part& v2 = lay.comp("V2", Kind::V, -4, -6, 1);
+    Part& v2 = lay.comp("V2", Kind::V, -2, -6, 1);
     v2.comp.wave = {Wave::Type::Square, 6, 6, 20000, 0, 0.5};
     Part& m1 = lay.comp("M1", Kind::NMOS, 6, -6);
     m1.comp.vth = 2;
     m1.comp.kp = 0.1;
-    Part& d1 = lay.comp("D1", Kind::D, 7, 0, 3);
+    Part& d1 = lay.comp("D1", Kind::D, 9, 0, 3);
     d1.comp.is = 1e-8;
-    Part& l1 = lay.comp("L1", Kind::L, 10, -4);
+    Part& l1 = lay.comp("L1", Kind::L, 12, -4);
     l1.comp.value = 2.2e-3;
-    Part& c1 = lay.comp("C1", Kind::C, 14, -4, 1);
+    Part& c1 = lay.comp("C1", Kind::C, 16, -2, 1);
     c1.comp.value = 4.7e-4;
-    Part& r1 = lay.comp("R1", Kind::R, 18, 0, 1);
+    Part& r1 = lay.comp("R1", Kind::R, 19, 0, 1);
     r1.comp.value = 10;
-    lay.ground("GND1", 10, 8);
-    lay.ground("GND2", 0, 4);
-    lay.probe("P1", 20, -4);
-    // The supply rail, the ground rail and the source connections.
-    lay.wire({0, -2}, {0, -8});
-    lay.wire({0, -8}, {16, -8});
-    lay.wire({-4, 4}, {18, 4});
-    // The gate drive, the switch node and the output.
-    lay.wire({-4, -8}, {-4, -6});
-    lay.wire({-4, -6}, {4, -6});
-    lay.wire({-4, -4}, {-4, 4});
-    lay.wire({7, -4}, {8, -4});
-    lay.wire({7, -2}, {7, -4});
-    lay.wire({7, 2}, {7, 4});
-    lay.wire({12, -4}, {18, -4});
-    lay.wire({14, -6}, {14, -4});
-    lay.wire({14, -2}, {14, 4});
-    lay.wire({18, -2}, {18, -4});
-    lay.wire({18, 2}, {18, 4});
-    lay.wire({18, -4}, {20, -4});
-    lay.wire({10, 4}, {10, 8});
+    lay.ground("GND1", 10, 6);
+    lay.probe("P1", 16, -6);
+    // The supply rail and the ground rail.
+    lay.wire({0, -2}, {0, -9});
+    lay.wire({-2, -9}, {7, -9});
+    lay.wire({7, -8}, {7, -9});
     lay.wire({0, 2}, {0, 4});
+    lay.wire({0, 4}, {19, 4});
+    lay.wire({10, 4}, {10, 6});
+    // The gate drive floats between the gate and the switch node, so the NMOS really turns on.
+    lay.wire({-2, -8}, {4, -8});
+    lay.wire({4, -8}, {4, -6});
+    lay.wire({-2, -4}, {7, -4});
+    // The switch node, the freewheel diode and the output.
+    lay.wire({7, -4}, {10, -4});
+    lay.wire({9, -2}, {9, -4});
+    lay.wire({9, 2}, {9, 4});
+    // The LC filter and the load.
+    lay.wire({14, -4}, {19, -4});
+    lay.wire({16, -4}, {16, -6});
+    lay.wire({16, 0}, {16, 4});
+    lay.wire({19, -2}, {19, -4});
+    lay.wire({19, 2}, {19, 4});
     return e;
 }
 
@@ -282,52 +291,11 @@ void addAmplifierExamples(std::vector<Example>& out) {
 
 namespace ohm {
 
-namespace {
-
-void debugTrace(const Example& e) {
-    auto n = buildNetlist(e.schematic);
-    Simulator s(n.circuit, e.schematic.dt);
-    const std::string node = n.probes.begin()->second;
-    std::vector<std::string> nodes;
-    for (auto& [id, v] : n.pinNodes)
-        if (id == "Q1" || id == "Q2")
-            for (size_t k = 0; k < v.size(); ++k) nodes.push_back(id + "[" + std::to_string(k) + "]=" + v[k]);
-    const int N = static_cast<int>(std::min(400000.0, e.schematic.secondsPerDiv * 20 / e.schematic.dt));
-    std::printf("DEBUG %s nodes:", e.key.c_str());
-    for (auto& x : nodes) std::printf(" %s", x.c_str());
-    std::printf("\n");
-    auto dump = [&]() {
-        std::printf("  t=%.6f probe=%.4f", s.time(), s.voltage(node));
-        for (auto& [id, v] : n.pinNodes)
-            if (id == "Q1" || id == "Q2")
-                for (size_t k = 0; k < v.size(); ++k)
-                    if (v[k] != "0") std::printf(" %s=%.4f", (id + std::to_string(k)).c_str(), s.voltage(v[k]));
-        std::printf("\n");
-    };
-    dump();
-    for (int i = 0; i < N; ++i) {
-        try {
-            s.step();
-        } catch (const CircuitError& err) {
-            std::printf("  FAILED at step %d (t~%.6f): %s\n", i + 1, (i + 1) * e.schematic.dt, err.what());
-            for (auto& [id, v] : n.pinNodes)
-                for (size_t k = 0; k < v.size(); ++k)
-                    std::printf("    %s.%d[%s] = %.6f\n", id.c_str(), (int) k, v[k].c_str(), s.voltage(v[k]));
-            return;
-        }
-        if (i < 2000 ? (i + 1) % 50 == 0 : (i + 1) % 500 == 0) dump();
-    }
-}
-
-}  // namespace
-
 const std::vector<Example>& examples() {
     static const std::vector<Example> e = [] {
         std::vector<Example> v;
         detail::addBasicExamples(v);
         detail::addAmplifierExamples(v);
-        for (const Example& x : v)
-            if (x.key == "astable" || x.key == "ce-amp") debugTrace(x);
         return v;
     }();
     return e;
