@@ -1,0 +1,525 @@
+// src/app/app.cpp - the controller's core: construction, sync, tick, commands, buttons, files.
+#include "app_internal.h"
+
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <map>
+#include <sstream>
+#include <utility>
+
+namespace ohm {
+
+namespace {
+
+/// The age of the current status message.  App has no member for it (app.h is a fixed contract)
+/// and only one message exists at a time, so this is enough.
+double messageAge = 0;
+
+/// The engine's error in the status bar, in red; gone when the circuit no longer has one.
+/// Returns true when the message changed.
+bool reportEngineError(App& a) {
+    if (!a.eng.error().empty()) {
+        if (a.ui.message != a.eng.error() || !a.ui.messageIsError) {
+            a.ui.message = a.eng.error();
+            a.ui.messageIsError = true;
+            messageAge = 0;
+            return true;
+        }
+        return false;
+    }
+    if (a.ui.messageIsError) {
+        a.ui.message.clear();
+        a.ui.messageIsError = false;
+        return true;
+    }
+    return false;
+}
+
+/// Restart the engine from the document, keeping the chosen time base, and run.
+void restartEngine(App& a) {
+    const double spd = a.eng.secondsPerDiv();
+    a.eng.restart(a.ed.doc());
+    a.eng.setSecondsPerDiv(spd);
+    a.eng.setRunning(true);
+}
+
+/// The name to suggest for a save dialog.
+std::string suggestName(const std::string& name) {
+    if (name.empty()) return "circuit.ohm";
+    if (name.size() > 4 && name.compare(name.size() - 4, 4, ".ohm") == 0) return name;
+    return name + ".ohm";
+}
+
+/// True when the two components differ in anything the simulation uses (not the id, not the nodes).
+bool sameComponent(const Component& a, const Component& b) {
+    return a.kind == b.kind && a.value == b.value && a.ic == b.ic && a.closed == b.closed &&
+           a.is == b.is && a.n == b.n && a.beta == b.beta && a.betaR == b.betaR && a.vth == b.vth &&
+           a.kp == b.kp && a.gain == b.gain && a.vmax == b.vmax && a.vmin == b.vmin &&
+           a.wave.type == b.wave.type && a.wave.offset == b.wave.offset &&
+           a.wave.amplitude == b.wave.amplitude && a.wave.freq == b.wave.freq &&
+           a.wave.phaseDeg == b.wave.phaseDeg && a.wave.duty == b.wave.duty;
+}
+
+/// Read a whole file in binary.  False when it cannot be opened or read.
+bool readFile(const std::string& path, std::string& out) {
+    std::ifstream in(fromUtf8(path), std::ios::binary);
+    if (!in) return false;
+    std::ostringstream ss;
+    ss << in.rdbuf();
+    if (in.bad()) return false;
+    out = ss.str();
+    return true;
+}
+
+/// Write the document with the chosen time base: a temporary file beside the target, the stream
+/// checked, then a rename over the target.  The temporary file goes away when the save failed.
+/// True when it worked; the error message is set otherwise.
+bool writeCircuit(App& a, const std::string& target) {
+    namespace fs = std::filesystem;
+    Schematic s = a.ed.doc();
+    s.secondsPerDiv = a.eng.secondsPerDiv();  // the document keeps the chosen time base
+    const std::string text = saveSchematic(s);
+    const std::string tmpPath = target + ".tmp";
+    const fs::path tmp = fromUtf8(tmpPath);
+    bool ok = false;
+    {
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        if (out) {
+            out.write(text.data(), static_cast<std::streamsize>(text.size()));
+            out.close();
+            ok = out.good();
+        }
+    }
+    if (ok) {
+        std::error_code ec;
+        fs::rename(tmp, fromUtf8(target), ec);
+        ok = !ec;
+    }
+    if (!ok) {
+        std::error_code ec;
+        fs::remove(tmp, ec);
+        a.ui.message = "Cannot save " + target;
+        a.ui.messageIsError = true;
+        messageAge = 0;
+        return false;
+    }
+    a.ed.markSaved();
+    return true;
+}
+
+}  // namespace
+
+double stepTimeBase(double v, int steps) {
+    // The 1-2-5 ladder from 100 ns to 1 s per division; a value off the ladder snaps to its
+    // nearest step first.
+    static const double kLadder[] = {1e-7, 2e-7, 5e-7, 1e-6, 2e-6, 5e-6, 1e-5, 2e-5, 5e-5, 1e-4,
+                                     2e-4, 5e-4, 1e-3, 2e-3, 5e-3, 1e-2, 2e-2, 5e-2, 1e-1, 2e-1,
+                                     5e-1, 1e0};
+    constexpr int kN = static_cast<int>(sizeof(kLadder) / sizeof(kLadder[0]));
+    int idx = 0;
+    if (v > 0) {
+        double best = 1e300;
+        for (int i = 0; i < kN; ++i) {
+            const double d = std::abs(std::log(v / kLadder[static_cast<size_t>(i)]));
+            if (d < best) {
+                best = d;
+                idx = i;
+            }
+        }
+    }
+    return kLadder[static_cast<size_t>(std::clamp(idx + steps, 0, kN - 1))];
+}
+
+std::string baseNameOf(const std::string& path) {
+    const std::u8string name = fromUtf8(path).filename().u8string();
+    return std::string(name.begin(), name.end());
+}
+
+App::App(Host& host) : host_(host) {
+    for (const Example& e : examples())
+        if (e.key == "ce-amp") {
+            setDocument(e.schematic, "", e.name);
+            return;
+        }
+    setDocument(Schematic{}, "", "");
+}
+
+void App::resize(float w, float h) {
+    if (!(w > 0) || !(h > 0)) return;  // a minimised window keeps its last size
+    const Rc oldCanvas = sized_ ? layoutUi(ui, ed, eng).canvas : Rc{};
+    ui.w = w;
+    ui.h = h;
+    if (!sized_) {
+        sized_ = true;
+        fitView(ui, ed, eng);
+    } else {
+        // The middle of the canvas keeps the grid point it had.
+        const Rc c = layoutUi(ui, ed, eng).canvas;
+        const Vec mid{(static_cast<double>(oldCanvas.x0 + oldCanvas.x1) / 2 - ui.originX) / ui.zoom,
+                      (static_cast<double>(oldCanvas.y0 + oldCanvas.y1) / 2 - ui.originY) / ui.zoom};
+        ui.originX = static_cast<float>(static_cast<double>(c.x0 + c.x1) / 2 - mid.x * ui.zoom);
+        ui.originY = static_cast<float>(static_cast<double>(c.y0 + c.y1) / 2 - mid.y * ui.zoom);
+    }
+    dirtyPicture_ = true;
+}
+
+void App::sync() {
+    const int sr = ed.structureRevision();
+    const int vr = ed.valueRevision();
+    if (sr != seenStructure_ || (!eng.error().empty() && vr != seenValue_)) {
+        // A new structure, or a circuit that had an error: restart and run; the time base stays.
+        seenStructure_ = sr;
+        seenValue_ = vr;
+        restartEngine(*this);
+    } else if (vr != seenValue_) {
+        // Only values changed: update() every component that changed, the time carries on.
+        seenValue_ = vr;
+        std::map<std::string, const Component*> have;
+        for (const Component& c : eng.netlist().circuit.components) have[c.id] = &c;
+        for (const Part& part : ed.doc().parts) {
+            if (part.type != Part::Type::Component) continue;
+            const auto it = have.find(part.comp.id);
+            if (it == have.end() || sameComponent(part.comp, *it->second)) continue;
+            eng.update(part.comp);
+        }
+    }
+    if (reportEngineError(*this)) dirtyPicture_ = true;
+    if (ui.tab == Tab::Bode) bode = computeBode(ed.doc());
+    dirtyPicture_ = true;
+}
+
+bool App::tick(double wall) {
+    wall = std::clamp(wall, 0.0, 0.1);
+    bool redraw = dirtyPicture_;
+    dirtyPicture_ = false;
+    if (wall > 0) {
+        eng.advance(wall);
+        if (eng.running() && eng.error().empty()) {
+            ui.animation += wall;
+            redraw = true;
+        }
+        // An error that appeared during the run shows in the status bar at once.
+        if (!eng.error().empty() && (ui.message != eng.error() || !ui.messageIsError)) {
+            ui.message = eng.error();
+            ui.messageIsError = true;
+            messageAge = 0;
+            redraw = true;
+        }
+    }
+    // A message that is not an error disappears after four seconds.
+    if (!ui.message.empty() && !ui.messageIsError) {
+        messageAge += wall;
+        if (messageAge >= 4.0) {
+            ui.message.clear();
+            redraw = true;
+        }
+    }
+    return redraw;
+}
+
+void App::say(const std::string& text, bool error) {
+    ui.message = text;
+    ui.messageIsError = error;
+    messageAge = 0;
+    dirtyPicture_ = true;
+}
+
+bool App::askFirst() {
+    if (!ed.dirty()) return true;
+    const Host::Answer answer = host_.askUnsaved(name_.empty() ? "Untitled" : name_);
+    if (answer == Host::Answer::Save) return save();
+    return answer == Host::Answer::Discard;
+}
+
+void App::setDocument(Schematic s, const std::string& path, const std::string& name) {
+    ed.load(std::move(s));
+    path_ = path;
+    name_ = name;
+    seenStructure_ = -1;
+    seenValue_ = -1;  // the next sync() restarts the engine
+    drag_ = DragKind::None;
+    ui.boxing = false;
+    ui.mode = Mode::Select;
+    ui.wireStarted = false;
+    ui.wireHorizontalFirst = true;
+    if (ui.editPart >= 0) {
+        ui.editPart = -1;
+        ui.editKey.clear();
+        host_.hideEdit();
+    }
+    ui.message.clear();
+    ui.messageIsError = false;
+    messageAge = 0;
+    fitView(ui, ed, eng);  // every new document, also an example, fits the view
+    sync();
+    // A new document brings its own time base; the old engine's must not survive into it.
+    eng.setSecondsPerDiv(ed.doc().secondsPerDiv);
+    dirtyPicture_ = true;
+}
+
+void App::newFile() {
+    if (!askFirst()) return;
+    setDocument(Schematic{}, "", "");
+}
+
+void App::openFile() {
+    if (!askFirst()) return;
+    const std::string path = host_.askOpen();
+    if (!path.empty()) load(path);
+}
+
+void App::openExample(const std::string& key) {
+    for (const Example& e : examples())
+        if (e.key == key) {
+            if (!askFirst()) return;
+            setDocument(e.schematic, "", e.name);
+            return;
+        }
+    say("There is no example named " + key, true);
+}
+
+bool App::load(const std::string& path) {
+    std::string text;
+    if (!readFile(path, text)) {
+        say("Cannot read " + path, true);
+        return false;
+    }
+    Schematic s;
+    try {
+        s = loadSchematic(text);
+    } catch (const CircuitError& e) {
+        say(e.what(), true);
+        return false;
+    }
+    setDocument(s, path, baseNameOf(path));
+    return true;
+}
+
+bool App::save() {
+    std::string target = path_;
+    if (target.empty()) {
+        target = host_.askSaveAs(suggestName(name_));
+        if (target.empty()) return false;  // cancelled
+    }
+    const std::string oldPath = path_;
+    const std::string oldName = name_;
+    path_ = target;
+    name_ = baseNameOf(target);
+    if (!writeCircuit(*this, target)) {
+        path_ = oldPath;
+        name_ = oldName;
+        dirtyPicture_ = true;
+        return false;
+    }
+    dirtyPicture_ = true;
+    return true;
+}
+
+bool App::saveAs() {
+    const std::string target = host_.askSaveAs(suggestName(name_));
+    if (target.empty()) return false;
+    const std::string oldPath = path_;
+    const std::string oldName = name_;
+    path_ = target;
+    name_ = baseNameOf(target);
+    if (!save()) {  // save() writes to path_ and keeps it; on failure both are restored
+        path_ = oldPath;
+        name_ = oldName;
+        return false;
+    }
+    return true;
+}
+
+bool App::mayClose() { return askFirst(); }
+
+std::string App::title() const {
+    std::string t;
+    if (ed.dirty()) t += "\xE2\x97\x8F ";  // an open circle: the document changed
+    t += name_.empty() ? "Untitled" : name_;
+    return t + " - OhmBench";
+}
+
+void App::startEdit(int part, const std::string& key) {
+    std::string text;
+    bool have = false;
+    for (const Field& f : ed.fields(part))
+        if (f.key == key) {
+            text = f.text;
+            have = true;
+        }
+    if (!have) return;
+    for (const Button& b : layoutUi(ui, ed, eng).buttons)
+        if (b.act == Act::Field && b.key == key) {
+            ui.editPart = part;
+            ui.editKey = key;
+            host_.showEdit(b.r, text);
+            dirtyPicture_ = true;
+            return;
+        }
+}
+
+void App::editDone(const std::string& text) {
+    if (ui.editPart < 0) return;
+    const int part = ui.editPart;
+    const std::string key = ui.editKey;
+    ui.editPart = -1;
+    ui.editKey.clear();
+    host_.hideEdit();
+    std::string error;
+    if (ed.setField(part, key, text, error)) sync();
+    else say(error, true);  // bad text: a red message, the old value stays
+}
+
+void App::editCancelled() {
+    if (ui.editPart < 0) return;
+    ui.editPart = -1;
+    ui.editKey.clear();
+    host_.hideEdit();
+    dirtyPicture_ = true;
+}
+
+void App::press(const Button& b, float, float) {
+    switch (b.act) {
+        case Act::Field: {
+            const std::vector<int>& sel = ed.selectedParts();
+            if (sel.size() != 1) break;
+            for (const Field& f : ed.fields(sel[0])) {
+                if (f.key != b.key) continue;
+                if (f.choice) {
+                    ed.stepField(sel[0], b.key, 1);  // a choice field steps instead of typing
+                    sync();
+                } else {
+                    startEdit(sel[0], b.key);
+                }
+                dirtyPicture_ = true;
+                break;
+            }
+            break;
+        }
+        case Act::PlaceKind:
+            enterPlace(*this, Part::Type::Component, b.kind);
+            dirtyPicture_ = true;
+            break;
+        case Act::PlaceGround:
+            enterPlace(*this, Part::Type::Ground, b.kind);
+            dirtyPicture_ = true;
+            break;
+        case Act::PlaceProbe:
+            enterPlace(*this, Part::Type::Probe, b.kind);
+            dirtyPicture_ = true;
+            break;
+        case Act::Splitter:
+            break;  // the drag does the work
+        default:
+            command(b.act);
+            break;
+    }
+}
+
+void App::command(Act a) {
+    switch (a) {
+        case Act::Run:
+            eng.setRunning(!eng.running());
+            dirtyPicture_ = true;
+            break;
+        case Act::Restart:
+            restartEngine(*this);
+            seenStructure_ = ed.structureRevision();
+            seenValue_ = ed.valueRevision();
+            sync();
+            break;
+        case Act::New:
+            newFile();
+            break;
+        case Act::Open:
+            openFile();
+            break;
+        case Act::Save:
+            save();
+            break;
+        case Act::Undo:
+            if (ed.canUndo()) {
+                ed.undo();
+                seenStructure_ = seenValue_ = -1;  // undo restores a document; the engine follows
+                sync();
+            }
+            break;
+        case Act::Redo:
+            if (ed.canRedo()) {
+                ed.redo();
+                seenStructure_ = seenValue_ = -1;
+                sync();
+            }
+            break;
+        case Act::Fit:
+            fitView(ui, ed, eng);
+            dirtyPicture_ = true;
+            break;
+        case Act::Select:
+            ui.mode = Mode::Select;
+            ui.wireStarted = false;
+            ui.boxing = false;
+            dirtyPicture_ = true;
+            break;
+        case Act::Wire:
+            ui.mode = Mode::Wire;
+            ui.wireStarted = false;
+            ui.boxing = false;
+            dirtyPicture_ = true;
+            break;
+        case Act::PlaceKind:
+            enterPlace(*this, Part::Type::Component, ui.placeKind);
+            dirtyPicture_ = true;
+            break;
+        case Act::PlaceGround:
+            enterPlace(*this, Part::Type::Ground, ui.placeKind);
+            dirtyPicture_ = true;
+            break;
+        case Act::PlaceProbe:
+            enterPlace(*this, Part::Type::Probe, ui.placeKind);
+            dirtyPicture_ = true;
+            break;
+        case Act::Slower:
+        case Act::Faster:
+            eng.setSecondsPerDiv(stepTimeBase(eng.secondsPerDiv(), a == Act::Slower ? 1 : -1));
+            dirtyPicture_ = true;
+            break;
+        case Act::Pause:
+            togglePause(*this);
+            dirtyPicture_ = true;
+            break;
+        case Act::TabScope:
+        case Act::TabBode:
+            ui.tab = a == Act::TabBode ? Tab::Bode : Tab::Scope;
+            if (ui.tab == Tab::Bode) bode = computeBode(ed.doc());
+            dirtyPicture_ = true;
+            break;
+        case Act::Field:
+        case Act::Splitter:
+        case Act::None:
+            break;
+    }
+}
+
+Cursor App::cursor() const {
+    switch (drag_) {
+        case DragKind::Pan: return Cursor::Hand;
+        case DragKind::Move: return Cursor::Move;
+        case DragKind::Box: return Cursor::Cross;
+        case DragKind::Splitter: return Cursor::SizeNS;
+        case DragKind::Maybe: return Cursor::Arrow;
+        case DragKind::None: break;
+    }
+    if (ui.mouseX < 0 || ui.mouseY < 0) return Cursor::Arrow;
+    const UiLayout l = layoutUi(ui, ed, eng);
+    for (const Button& b : l.buttons)
+        if (b.act == Act::Splitter && b.r.has(ui.mouseX, ui.mouseY)) return Cursor::SizeNS;
+    if (l.toolbar.has(ui.mouseX, ui.mouseY) || l.palette.has(ui.mouseX, ui.mouseY) ||
+        l.props.has(ui.mouseX, ui.mouseY) || l.scope.has(ui.mouseX, ui.mouseY) ||
+        l.status.has(ui.mouseX, ui.mouseY))
+        return Cursor::Arrow;
+    return ui.mode == Mode::Select ? Cursor::Arrow : Cursor::Cross;
+}
+
+}  // namespace ohm

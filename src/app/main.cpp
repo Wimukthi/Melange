@@ -1,5 +1,6 @@
-// src/app/main.cpp - wWinMain: per-monitor DPI awareness; with --screenshot it renders one frame
-// offscreen and returns its code, otherwise it returns 0 (the window comes in a later task).
+// src/app/main.cpp - wWinMain: per-monitor DPI awareness; --screenshot renders one frame
+// offscreen, --smoke drives a hidden window (both in window_smoke.cpp and the screenshot
+// module); a plain start opens the window, and a file argument opens that file at startup.
 #include <windows.h>
 #include <shellapi.h>
 
@@ -7,8 +8,9 @@
 #include <vector>
 
 #include "ui.h"
+#include "window.h"
 
-int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     // Per-monitor DPI awareness v2; the manifest requests it too.
     const BOOL aware = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     (void)aware;
@@ -16,13 +18,26 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     int argc = 0;
     wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     std::vector<std::wstring> args;
+    std::wstring file;
     if (argv != nullptr) {
-        for (int i = 0; i < argc; ++i) args.emplace_back(argv[i]);
+        for (int i = 0; i < argc; ++i) {
+            const std::wstring a = argv[i];
+            args.push_back(a);  // args[0] is the program; the modes parse the options from there
+            if (i == 0) continue;
+            if (!a.empty() && (a[0] == L'-' || a[0] == L'/')) continue;  // an option, not a file
+            if (file.empty()) file = a;
+        }
         LocalFree(argv);
     }
 
-    for (const std::wstring& a : args)
+    for (const std::wstring& a : args) {
         if (a == L"--screenshot") return ohm::runScreenshot(args);
+        if (a == L"--smoke") {
+            ohm::Window w(instance, false);
+            return w.smoke(args);
+        }
+    }
 
-    return 0;
+    ohm::Window window(instance);
+    return window.run(ohm::toUtf8(file));
 }

@@ -1,0 +1,48 @@
+// src/app/app_internal.h - helpers shared by the controller files.  App itself is a fixed
+// contract (app.h), so this holds the small pieces more than one of them needs.  Own header.
+#pragma once
+#include "app.h"
+
+#include <cmath>
+#include <filesystem>
+#include <string>
+
+namespace ohm {
+
+/// How far a press must travel (in pixels) before it becomes a move, so that a click never
+/// moves anything.
+inline constexpr float kTravelPx = 4.0f;
+
+/// The grid point a position snaps to.
+inline Pt snapPt(Vec v) {
+    return Pt{static_cast<int>(std::lround(v.x)), static_cast<int>(std::lround(v.y))};
+}
+
+/// The 1-2-5 time base ladder from 100 ns to 1 s per division; steps > 0 goes slower.
+double stepTimeBase(double v, int steps);
+
+/// Pause or resume the scope; the caller asks for a new picture.
+inline void togglePause(App& a) {
+    a.ui.scopePaused = !a.ui.scopePaused;
+    if (a.ui.scopePaused) a.ui.frozen = a.eng.scope();
+    else a.ui.frozen.clear();
+}
+
+/// Enter place mode.  A fresh entry and the ground start the ghost at rotation 0; the other
+/// kinds keep the last ghost rotation of this mode.
+inline void enterPlace(App& a, Part::Type type, Kind kind) {
+    if (a.ui.mode != Mode::Place || type == Part::Type::Ground) a.ui.placeRot = 0;
+    a.ui.mode = Mode::Place;
+    a.ui.placeType = type;
+    a.ui.placeKind = kind;
+}
+
+/// A std::filesystem path from a UTF-8 string.
+inline std::filesystem::path fromUtf8(const std::string& s) {
+    return std::filesystem::path(std::u8string(s.begin(), s.end()));
+}
+
+/// The file name of a UTF-8 path, in UTF-8.
+std::string baseNameOf(const std::string& utf8path);
+
+}  // namespace ohm

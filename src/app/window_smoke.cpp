@@ -1,0 +1,176 @@
+// src/app/window_smoke.cpp - --smoke: the real window, hidden, never shown and never
+// activated; it runs 60 frames and drives itself with a few messages, checking the render
+// target after each of them.  A picture of the last state is written; any failure exits 1.
+#include "window.h"
+
+#include "render_internal.h"  // Renderer
+
+#include <d2d1.h>
+#include <d2d1helper.h>
+#include <wincodec.h>
+#include <wrl/client.h>
+
+#include <chrono>
+#include <cstdio>
+#include <cwchar>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace ohm {
+
+using Microsoft::WRL::ComPtr;
+
+namespace {
+
+/// The failure message on stderr; the caller returns its code.
+int report(const std::wstring& message) {
+    fwprintf(stderr, L"OhmBench: %s\n", message.c_str());
+    return 1;
+}
+
+/// Writes the bitmap as a PNG, the way the screenshot code does it.
+bool writePng(const std::wstring& path, IWICImagingFactory& wic, IWICBitmap* bitmap, uint32_t w, uint32_t h,
+              double dpi) {
+    ComPtr<IWICBitmapEncoder> encoder;
+    if (FAILED(wic.CreateEncoder(GUID_ContainerFormatPng, nullptr, &encoder))) return false;
+    ComPtr<IStream> stream;
+    if (FAILED(CreateStreamOnHGlobal(nullptr, TRUE, &stream))) return false;
+    ComPtr<IWICBitmapFrameEncode> frame;
+    if (FAILED(encoder->Initialize(stream.Get(), WICBitmapEncoderNoCache))) return false;
+    if (FAILED(encoder->CreateNewFrame(&frame, nullptr))) return false;
+    if (FAILED(frame->Initialize(nullptr))) return false;
+    if (FAILED(frame->SetSize(w, h))) return false;
+    if (FAILED(frame->SetResolution(dpi, dpi))) return false;
+    if (FAILED(frame->WriteSource(bitmap, nullptr))) return false;
+    if (FAILED(frame->Commit())) return false;
+    if (FAILED(encoder->Commit())) return false;
+
+    LARGE_INTEGER zero = {};
+    if (FAILED(stream->Seek(zero, STREAM_SEEK_SET, nullptr))) return false;
+    STATSTG st = {};
+    if (FAILED(stream->Stat(&st, STATFLAG_NONAME))) return false;
+    std::string bytes(static_cast<size_t>(st.cbSize.QuadPart), '\0');
+    ULONG got = 0;
+    if (FAILED(stream->Read(&bytes[0], static_cast<ULONG>(bytes.size()), &got))) return false;
+    bytes.resize(got);
+
+    const HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL,
+                                    nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    DWORD written = 0;
+    const BOOL ok = WriteFile(file, bytes.data(), static_cast<DWORD>(bytes.size()), &written, nullptr);
+    CloseHandle(file);
+    return ok && written == bytes.size();
+}
+
+}  // namespace
+
+int Window::smoke(const std::vector<std::wstring>& args) {
+    std::wstring out;
+    for (size_t i = 1; i < args.size(); ++i)
+        if (args[i] == L"--smoke" && i + 1 < args.size()) out = args[++i];
+    if (out.empty()) return report(L"--smoke needs an output path");
+    if (hwnd_ == nullptr) return report(L"the window could not be created");
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+    auto timedOut = [&] { return std::chrono::steady_clock::now() > deadline; };
+
+    // The centre of the first part in pixels, for the click; computed from the layout as it
+    // is then, after the creation WM_SIZE has fitted the view.
+    auto partCentre = [&] {
+        const UiLayout l = app().layout();
+        const std::vector<Part>& parts = app().ed.doc().parts;
+        const float dpi = dpiScale();
+        if (!parts.empty())
+            return std::pair<int, int>{static_cast<int>(app().ui.sx(parts.front().pos.x) * dpi),
+                                       static_cast<int>(app().ui.sy(parts.front().pos.y) * dpi)};
+        return std::pair<int, int>{static_cast<int>((l.canvas.x0 + l.canvas.x1) / 2 * dpi),
+                                   static_cast<int>((l.canvas.y0 + l.canvas.y1) / 2 * dpi)};
+    };
+
+    // Sixty frames with the window hidden; one scripted message each from frame 8 on, and the
+    // render target is checked after each of them.
+    for (int frame = 0; frame < 60; ++frame) {
+        if (timedOut()) return report(L"the 20 second limit ran out");
+        bool scripted = false;
+        switch (frame) {
+            case 8: {  // a resize to the current client size
+                RECT rc = {};
+                GetClientRect(hwnd_, &rc);
+                PostMessageW(hwnd_, WM_SIZE, SIZE_RESTORED,
+                             MAKELPARAM(static_cast<WORD>(rc.right), static_cast<WORD>(rc.bottom)));
+                scripted = true;
+                break;
+            }
+            case 14: {  // a click on a part
+                const auto [px, py] = partCentre();
+                PostMessageW(hwnd_, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(static_cast<WORD>(px),
+                                                                            static_cast<WORD>(py)));
+                PostMessageW(hwnd_, WM_LBUTTONUP, 0, MAKELPARAM(static_cast<WORD>(px), static_cast<WORD>(py)));
+                scripted = true;
+                break;
+            }
+            case 20:  // the keys R and Escape
+                PostMessageW(hwnd_, WM_KEYDOWN, 'R', static_cast<LPARAM>(1) << 16);
+                PostMessageW(hwnd_, WM_KEYUP, 'R', 0xC0000001);
+                PostMessageW(hwnd_, WM_KEYDOWN, VK_ESCAPE, static_cast<LPARAM>(1) << 16);
+                PostMessageW(hwnd_, WM_KEYUP, VK_ESCAPE, 0xC0000001);
+                scripted = true;
+                break;
+            case 26: {  // a wheel turn over the canvas
+                const auto [px, py] = partCentre();
+                PostMessageW(hwnd_, WM_MOUSEWHEEL, static_cast<WPARAM>(2 * WHEEL_DELTA) << 16,
+                             MAKELPARAM(static_cast<WORD>(px), static_cast<WORD>(py)));
+                scripted = true;
+                break;
+            }
+            case 32:  // the Bode tab, through the menu
+                PostMessageW(hwnd_, WM_COMMAND, kCmdBode, 0);
+                scripted = true;
+                break;
+            default:
+                break;
+        }
+        MSG msg;
+        while (PeekMessageW(&msg, hwnd_, 0, 0, PM_REMOVE)) {
+            if (msg.message == WM_QUIT) return report(L"the window closed during the smoke test");
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        const bool drawn = app().tick(1.0 / 60.0);
+        if (drawn || scripted) {
+            if (!paint()) return report(L"the render target stopped working");
+        }
+    }
+
+    // A picture of the last state: the renderer draws the window's own state into a WIC
+    // bitmap with a software render target, exactly as the screenshot code does it.
+    RECT rc = {};
+    GetClientRect(hwnd_, &rc);
+    const uint32_t w = static_cast<uint32_t>(rc.right - rc.left), h = static_cast<uint32_t>(rc.bottom - rc.top);
+    const float dpi = dpiScale();
+    ComPtr<IWICImagingFactory> wic;
+    if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic))))
+        return report(L"WIC could not start");
+    ComPtr<IWICBitmap> bitmap;
+    if (FAILED(wic->CreateBitmap(w, h, GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad, &bitmap)))
+        return report(L"the bitmap could not be created");
+    ComPtr<ID2D1Factory> d2d;
+    if (FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, __uuidof(ID2D1Factory),
+                                 reinterpret_cast<void**>(d2d.GetAddressOf()))))
+        return report(L"Direct2D could not start");
+    const D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
+        D2D1_RENDER_TARGET_TYPE_DEFAULT,
+        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), dpi, dpi);
+    ComPtr<ID2D1RenderTarget> rt;
+    if (FAILED(d2d->CreateWicBitmapRenderTarget(bitmap.Get(), props, &rt))) return report(L"the render target failed");
+    rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE);
+    Renderer offscreen;
+    if (!offscreen.draw(*rt.Get(), app().ui, app().layout(), app().ed, app().eng, app().bode))
+        return report(L"drawing failed");
+    if (!writePng(out, *wic.Get(), bitmap.Get(), w, h, static_cast<double>(dpi))) return report(L"cannot write " + out);
+    return 0;
+}
+
+}  // namespace ohm

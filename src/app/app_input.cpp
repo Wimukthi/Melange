@@ -1,0 +1,322 @@
+// src/app/app_input.cpp - the mouse: buttons, selection, moves, box selection, wires, placing,
+// panning and zooming.  Every button is found through layout().buttons and acts on the press.
+#include "app_internal.h"
+#include "theme.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace ohm {
+
+namespace {
+
+/// True when the two positions are further apart than the travel threshold: a press that did
+/// not travel is a click, and a click never moves anything.
+bool travelled(float x0, float y0, float x1, float y1) {
+    const float dx = x1 - x0, dy = y1 - y0;
+    return dx * dx + dy * dy > kTravelPx * kTravelPx;
+}
+
+}  // namespace
+
+void App::mouseDown(MouseButton b, float x, float y, Mods m) {
+    ui.mouseX = x;
+    ui.mouseY = y;
+    // While the edit box is open, a click inside it belongs to the edit control; a click
+    // anywhere else closes the box and goes on as a normal click.
+    if (ui.editPart >= 0) {
+        bool inside = false;
+        for (const Button& bt : layoutUi(ui, ed, eng).buttons)
+            if (bt.act == Act::Field && bt.key == ui.editKey && bt.r.has(x, y)) {
+                inside = true;
+                break;
+            }
+        if (inside) {
+            dirtyPicture_ = true;
+            return;
+        }
+        editCancelled();
+    }
+    downX_ = x;
+    downY_ = y;
+    dragButton_ = b;
+    lastMove_ = snapPt(ui.toGrid(x, y));
+    drag_ = DragKind::Maybe;
+    boxAdd_ = m.ctrl || m.shift;  // a box adds; a press that toggled must not be isolated on mouseUp
+
+    // Every button acts on the press.  A disabled button does nothing.
+    const UiLayout l = layoutUi(ui, ed, eng);
+    for (const Button& bt : l.buttons) {
+        if (!bt.r.has(x, y)) continue;
+        if (bt.act == Act::Splitter) {
+            drag_ = DragKind::Splitter;
+            return;
+        }
+        if (bt.enabled) press(bt, x, y);
+        return;
+    }
+
+    if (!l.canvas.has(x, y)) return;  // the scope and the status bar take no drawing clicks
+    const Vec g = ui.toGrid(x, y);
+
+    if (b == MouseButton::Middle) return;  // the middle button pans once it has travelled
+
+    if (b == MouseButton::Right) {
+        // In Select mode: select the part under the mouse if needed, then rotate the selection.
+        // In Wire and Place mode the right button turns the corner or the ghost.
+        if (ui.mode == Mode::Select) {
+            const Hit h = ed.hit(g);
+            if (h.type == Hit::Type::Part || h.type == Hit::Type::Pin) {
+                const std::vector<int>& sel = ed.selectedParts();
+                if (std::find(sel.begin(), sel.end(), h.index) == sel.end()) ed.click(g, false);
+                ed.rotateSelection();
+                sync();
+            } else if (h.type == Hit::Type::Wire) {
+                const std::vector<int>& sel = ed.selectedWires();
+                if (std::find(sel.begin(), sel.end(), h.index) == sel.end()) ed.click(g, false);
+                ed.rotateSelection();
+                sync();
+            }
+            dirtyPicture_ = true;
+        } else if (ui.mode == Mode::Wire) {
+            ui.wireHorizontalFirst = !ui.wireHorizontalFirst;
+            dirtyPicture_ = true;
+        } else if (ui.mode == Mode::Place) {
+            ui.placeRot = (ui.placeRot + 1) & 3;
+            dirtyPicture_ = true;
+        }
+        drag_ = DragKind::None;
+        return;
+    }
+
+    // The left button.
+    switch (ui.mode) {
+        case Mode::Wire: {
+            // The first click starts; every further click adds the wire and the next one starts
+            // there.  A click on a pin or on an existing wire ends the run; the tool stays.
+            const Pt p = snapPt(g);
+            if (!ui.wireStarted) {
+                ui.wireStarted = true;
+                ui.wireStart = p;
+            } else {
+                // A click on a pin or on an existing wire ends the run; the tool stays.  The hit
+                // is taken before the wire is added, whose own end sits at the click point.
+                const Hit h = ed.hit(g);
+                ed.addWire(ui.wireStart, p, ui.wireHorizontalFirst);
+                ui.wireStart = p;
+                sync();
+                if (h.type == Hit::Type::Pin || h.type == Hit::Type::Wire) ui.wireStarted = false;
+            }
+            dirtyPicture_ = true;
+            break;
+        }
+        case Mode::Place: {
+            // Each click places one part; the mode stays and the new part is selected.
+            ed.place(ui.placeType, ui.placeKind, snapPt(g), ui.placeRot);
+            sync();
+            dirtyPicture_ = true;
+            break;
+        }
+        case Mode::Select: {
+            const Hit h = ed.hit(g);
+            if (h.type == Hit::Type::Part || h.type == Hit::Type::Pin) {
+                const std::vector<int>& sel = ed.selectedParts();
+                const bool inSel = std::find(sel.begin(), sel.end(), h.index) != sel.end();
+                if ((m.ctrl || m.shift) && !inSel) ed.click(g, true);  // toggle it in
+                else if (!inSel) ed.click(g, false);                   // select it
+                // Already selected: a click without travel will select only this part (on
+                // mouseUp), and a drag moves the whole selection.
+                dirtyPicture_ = true;
+            } else if (h.type == Hit::Type::Wire) {
+                const std::vector<int>& sel = ed.selectedWires();
+                const bool inSel = std::find(sel.begin(), sel.end(), h.index) != sel.end();
+                if ((m.ctrl || m.shift) && !inSel) ed.click(g, true);
+                else if (!inSel) ed.click(g, false);
+                dirtyPicture_ = true;
+            } else {
+                // Empty canvas: a click clears the selection; a drag boxes.  Ctrl or Shift adds.
+                if (!(m.ctrl || m.shift)) ed.clearSelection();
+                dirtyPicture_ = true;
+            }
+            break;
+        }
+    }
+}
+
+void App::mouseMove(float x, float y, Mods m) {
+    ui.mouseX = x;
+    ui.mouseY = y;
+    if (drag_ == DragKind::None) {
+        dirtyPicture_ = true;  // the hover changes
+        return;
+    }
+    if (drag_ == DragKind::Splitter) {
+        // The splitter follows the mouse: the scope panel resizes.
+        const UiLayout l = layoutUi(ui, ed, eng);
+        const float midH = l.scope.y1 - theme::kToolbarH;
+        ui.scopeShare = std::clamp((l.scope.y1 - y) / midH, 0.15f, 0.7f);
+        dirtyPicture_ = true;
+        return;
+    }
+    if (drag_ == DragKind::Maybe && travelled(downX_, downY_, x, y)) {
+        // The press has travelled: it becomes a pan, a box selection or a move.
+        if (dragButton_ == MouseButton::Middle || (dragButton_ == MouseButton::Left && m.space)) {
+            drag_ = DragKind::Pan;
+            panX_ = ui.originX;
+            panY_ = ui.originY;
+            spacePanned_ = dragButton_ == MouseButton::Left && m.space;
+            dirtyPicture_ = true;
+            return;
+        }
+        if (dragButton_ != MouseButton::Left) return;  // a right drag does nothing
+        const UiLayout l = layoutUi(ui, ed, eng);
+        if (!l.canvas.has(downX_, downY_)) return;
+        const Hit h = ed.hit(ui.toGrid(downX_, downY_));
+        if (h.type == Hit::Type::None) {
+            drag_ = DragKind::Box;
+            boxAdd_ = m.ctrl || m.shift;
+            ui.boxing = true;
+            ui.boxA = ui.boxB = ui.toGrid(downX_, downY_);
+        } else {
+            ed.beginMove();
+            drag_ = DragKind::Move;
+        }
+        dirtyPicture_ = true;
+    }
+    if (drag_ == DragKind::Move) {
+        const Pt now = snapPt(ui.toGrid(x, y));
+        const int dx = now.x - lastMove_.x;
+        const int dy = now.y - lastMove_.y;
+        if (dx != 0 || dy != 0) {
+            ed.moveBy(dx, dy);
+            dirtyPicture_ = true;
+        }
+    } else if (drag_ == DragKind::Box) {
+        ui.boxB = ui.toGrid(x, y);
+        dirtyPicture_ = true;
+    } else if (drag_ == DragKind::Pan) {
+        ui.originX = static_cast<float>(panX_ + (x - downX_));
+        ui.originY = static_cast<float>(panY_ + (y - downY_));
+        dirtyPicture_ = true;
+    }
+}
+
+void App::mouseUp(MouseButton b, float x, float y, Mods) {
+    ui.mouseX = x;
+    ui.mouseY = y;
+    if (b != dragButton_ || drag_ == DragKind::None) return;
+    const UiLayout l = layoutUi(ui, ed, eng);
+    if (drag_ == DragKind::Maybe) {
+        // A click: nothing travelled.  In Select mode a click on a part of a larger selection
+        // selects only that part; a click on empty canvas already cleared on the press.  A press
+        // that toggled (ctrl or shift) keeps what it toggled.
+        if (b == MouseButton::Left && !boxAdd_ && ui.mode == Mode::Select && l.canvas.has(downX_, downY_)) {
+            const Vec g = ui.toGrid(downX_, downY_);
+            const Hit h = ed.hit(g);
+            if (h.type == Hit::Type::Part || h.type == Hit::Type::Pin) {
+                const std::vector<int>& sel = ed.selectedParts();
+                const bool inSel = std::find(sel.begin(), sel.end(), h.index) != sel.end();
+                if (inSel && (sel.size() > 1 || !ed.selectedWires().empty())) ed.click(g, false);
+                dirtyPicture_ = true;
+            } else if (h.type == Hit::Type::Wire) {
+                const std::vector<int>& sel = ed.selectedWires();
+                const bool inSel = std::find(sel.begin(), sel.end(), h.index) != sel.end();
+                if (inSel && sel.size() > 1) ed.click(g, false);
+                dirtyPicture_ = true;
+            }
+        }
+        drag_ = DragKind::None;
+        return;
+    }
+    switch (drag_) {
+        case DragKind::Move:
+            ed.endMove();
+            sync();  // the engine restarts only at the end of the move
+            dirtyPicture_ = true;
+            break;
+        case DragKind::Box:
+            ui.boxing = false;
+            ed.selectBox(ui.boxA, ui.boxB, boxAdd_);
+            dirtyPicture_ = true;
+            break;
+        case DragKind::Pan:
+        case DragKind::Splitter:
+        case DragKind::Maybe:
+            break;
+    }
+    drag_ = DragKind::None;
+}
+
+void App::doubleClick(float x, float y, Mods) {
+    ui.mouseX = x;
+    ui.mouseY = y;
+    // A double click on a switch toggles it, also while running.
+    const UiLayout l = layoutUi(ui, ed, eng);
+    for (const Button& bt : l.buttons)
+        if (bt.r.has(x, y)) return;  // buttons act on the press; a double click adds nothing
+    if (!l.canvas.has(x, y)) return;
+    const Hit h = ed.hit(ui.toGrid(x, y));
+    if ((h.type == Hit::Type::Part || h.type == Hit::Type::Pin) && h.index >= 0 &&
+        h.index < static_cast<int>(ed.doc().parts.size())) {
+        const Part& p = ed.doc().parts[static_cast<size_t>(h.index)];
+        if (p.type == Part::Type::Component && p.comp.kind == Kind::Switch) {
+            ed.toggleSwitch(h.index);
+            sync();
+            dirtyPicture_ = true;
+        }
+    }
+    drag_ = DragKind::None;  // the mouseUp that follows does nothing
+}
+
+void App::wheel(float x, float y, double notches, Mods) {
+    ui.mouseX = x;
+    ui.mouseY = y;
+    const UiLayout l = layoutUi(ui, ed, eng);
+    if (l.canvas.has(x, y)) {
+        // Zoom at the cursor: the grid point under it stays where it is.  1.15 per notch.
+        const Vec g = ui.toGrid(x, y);
+        const double z = std::clamp(ui.zoom * std::pow(1.15, notches), 4.0, 80.0);
+        if (z != ui.zoom) {
+            ui.originX = static_cast<float>(x - g.x * z);
+            ui.originY = static_cast<float>(y - g.y * z);
+            ui.zoom = z;
+            dirtyPicture_ = true;
+        }
+        return;
+    }
+    for (const Button& bt : l.buttons)
+        if (bt.act == Act::Field && bt.r.has(x, y)) {
+            // Over a property row the wheel steps the field.
+            const int steps = static_cast<int>(std::lround(notches));
+            const std::vector<int>& sel = ed.selectedParts();
+            if (steps != 0 && sel.size() == 1) {
+                ed.stepField(sel[0], bt.key, steps);
+                sync();
+                dirtyPicture_ = true;
+            }
+            return;
+        }
+    if (l.scope.has(x, y)) {
+        // Over the scope the wheel changes the time base, one 1-2-5 step per notch.
+        const int steps = static_cast<int>(std::lround(notches));
+        if (steps != 0) {
+            eng.setSecondsPerDiv(stepTimeBase(eng.secondsPerDiv(), -steps));
+            dirtyPicture_ = true;
+        }
+    }
+}
+
+void App::mouseLeave() {
+    ui.mouseX = -1;
+    ui.mouseY = -1;
+    dirtyPicture_ = true;
+}
+
+void App::captureLost() {
+    if (drag_ == DragKind::Move) ed.cancelMove();
+    if (drag_ == DragKind::Box) ui.boxing = false;
+    drag_ = DragKind::None;
+    dirtyPicture_ = true;
+}
+
+}  // namespace ohm

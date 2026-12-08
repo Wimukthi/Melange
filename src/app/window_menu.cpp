@@ -1,0 +1,266 @@
+// src/app/window_menu.cpp - the menu bar, the file dialogs, the unsaved-changes box and the
+// edit box over a property value.  The keys themselves go through App::key only once; there is
+// no accelerator table.
+#include "window.h"
+
+#include "render_internal.h"  // wide()
+#include "theme.h"
+
+#include <commdlg.h>
+#include <shobjidl.h>
+
+#include <iterator>
+#include <string>
+#include <vector>
+
+namespace ohm {
+
+namespace {
+
+/// The keys the Help box lists.
+const wchar_t* kKeysText =
+    L"Place:  R C L V I D N P M O S      G ground      T probe      W wire\n"
+    L"F fit the view      Space pause the scope      Esc select or cancel\n"
+    L"Arrow keys move the selection      Del delete      Ctrl+R rotate\n"
+    L"Ctrl+Z undo      Ctrl+Y redo      Ctrl+C copy      Ctrl+V paste      Ctrl+D duplicate\n"
+    L"Ctrl+A select all      F5 restart      + and - zoom      Mouse wheel: zoom, fields, time base";
+
+}  // namespace
+
+std::string Window::askOpen() {
+    Microsoft::WRL::ComPtr<IFileOpenDialog> dlg;
+    if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return {};
+    const COMDLG_FILTERSPEC filters[] = {{L"OhmBench circuit (*.ohm)", L"*.ohm"}};
+    dlg->SetFileTypes(1, filters);
+    dlg->SetDefaultExtension(L"ohm");
+    dlg->SetTitle(L"Open a circuit");
+    if (FAILED(dlg->Show(hwnd_))) return {};
+    Microsoft::WRL::ComPtr<IShellItem> item;
+    if (FAILED(dlg->GetResult(&item))) return {};
+    PWSTR path = nullptr;
+    if (FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) return {};
+    const std::wstring wide(path);
+    CoTaskMemFree(path);
+    return toUtf8(wide);
+}
+
+std::string Window::askSaveAs(const std::string& suggested) {
+    Microsoft::WRL::ComPtr<IFileSaveDialog> dlg;
+    if (FAILED(CoCreateInstance(CLSID_FileSaveDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return {};
+    const COMDLG_FILTERSPEC filters[] = {{L"OhmBench circuit (*.ohm)", L"*.ohm"}};
+    dlg->SetFileTypes(1, filters);
+    dlg->SetDefaultExtension(L"ohm");
+    dlg->SetTitle(L"Save the circuit");
+    const std::wstring sug = wide(suggested);
+    dlg->SetFileName(sug.c_str());
+    if (FAILED(dlg->Show(hwnd_))) return {};
+    PWSTR path = nullptr;
+    if (FAILED(dlg->GetFileName(&path))) return {};
+    const std::wstring out(path);
+    CoTaskMemFree(path);
+    return toUtf8(out);
+}
+
+Host::Answer Window::askUnsaved(const std::string& name) {
+    TASKDIALOGCONFIG cfg = {};
+    cfg.cbSize = sizeof(cfg);
+    cfg.hwndParent = hwnd_;
+    cfg.pszWindowTitle = L"OhmBench";
+    const std::wstring text = L"Save the changes to " + wide(name) + L"?";
+    cfg.pszMainInstruction = text.c_str();
+    cfg.pszMainIcon = TD_WARNING_ICON;
+    static const TASKDIALOG_BUTTON buttons[] = {{1, L"&&Save"}, {2, L"&&Don't save"}, {3, L"Cancel"}};
+    cfg.pButtons = buttons;
+    cfg.cButtons = static_cast<UINT>(std::size(buttons));
+    int pressed = 0;
+    if (FAILED(TaskDialogIndirect(&cfg, &pressed, nullptr, nullptr))) return Host::Answer::Cancel;
+    if (pressed == 1) return Host::Answer::Save;
+    if (pressed == 2) return Host::Answer::Discard;
+    return Host::Answer::Cancel;
+}
+
+/// The edit box subclass: Enter and Escape end the edit, losing the focus commits it.
+/// A friend of Window (window.h), in namespace ohm so that the friend declaration names it.
+LRESULT CALLBACK editSubclassProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, DWORD_PTR, DWORD_PTR refData) {
+    auto* self = reinterpret_cast<Window*>(refData);
+    if (self != nullptr) {
+        if (msg == WM_KEYDOWN) {
+            if (wp == VK_RETURN) {
+                self->finishEdit(true);
+                return 0;
+            }
+            if (wp == VK_ESCAPE) {
+                self->finishEdit(false);
+                return 0;
+            }
+        } else if (msg == WM_KILLFOCUS && !self->editHandled_) {
+            self->finishEdit(true);  // losing the focus commits, exactly once
+        }
+    }
+    return DefSubclassProc(h, msg, wp, lp);
+}
+
+void Window::finishEdit(bool commit) {
+    if (edit_ == nullptr || editHandled_) return;
+    editHandled_ = true;
+    wchar_t buf[1024];
+    const int n = GetWindowTextW(edit_, buf, static_cast<int>(std::size(buf)));
+    const std::string text = toUtf8(std::wstring(buf, n > 0 ? static_cast<size_t>(n) : 0));
+    if (commit) app_.editDone(text);
+    else app_.editCancelled();
+    // The App hides the edit box through hideEdit(); editHandled_ keeps this from firing twice.
+}
+
+void Window::showEdit(const Rc& r, const std::string& text) {
+    if (edit_ == nullptr) {
+        edit_ = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | ES_AUTOHSCROLL, 0, 0, 0, 0, hwnd_, nullptr, instance_,
+                                nullptr);
+        if (edit_ == nullptr) return;
+        SetWindowSubclass(edit_, editSubclassProc, 1, reinterpret_cast<DWORD_PTR>(this));
+        if (editFont_ != nullptr) DeleteObject(editFont_);
+        // The font size of the properties panel, in device-independent pixels: the same
+        // size the renderer draws the values at.
+        const int px = -MulDiv(static_cast<int>(theme::kFont), static_cast<int>(GetDpiForWindow(hwnd_)), 96);
+        editFont_ = CreateFontW(px, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                                CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+        if (editFont_ != nullptr) SendMessageW(edit_, WM_SETFONT, reinterpret_cast<WPARAM>(editFont_), TRUE);
+    }
+    editHandled_ = false;
+    const float s = dpiScale();
+    SetWindowPos(edit_, nullptr, static_cast<int>(r.x0 * s), static_cast<int>(r.y0 * s),
+                 static_cast<int>(r.w() * s), static_cast<int>(r.h() * s), SWP_NOZORDER);
+    SetWindowTextW(edit_, wide(text).c_str());
+    SetFocus(edit_);
+    SendMessageW(edit_, EM_SETSEL, 0, -1);  // all text selected, with the focus
+    SendMessageW(edit_, EM_SCROLLCARET, 0, 0);
+}
+
+void Window::hideEdit() {
+    if (edit_ != nullptr) {
+        RemoveWindowSubclass(edit_, editSubclassProc, 1);
+        DestroyWindow(edit_);
+        edit_ = nullptr;
+    }
+    editHandled_ = false;
+}
+
+LRESULT Window::editColours(HDC hdc) {
+    const COLORREF text = RGB((theme::kText >> 16) & 0xFF, (theme::kText >> 8) & 0xFF, theme::kText & 0xFF);
+    const COLORREF panel = RGB((theme::kPanel >> 16) & 0xFF, (theme::kPanel >> 8) & 0xFF, theme::kPanel & 0xFF);
+    SetTextColor(hdc, text);
+    SetBkColor(hdc, panel);
+    if (editBrush_ == nullptr) editBrush_ = CreateSolidBrush(panel);
+    return reinterpret_cast<LRESULT>(editBrush_);
+}
+
+void Window::buildMenu() {
+    const HMENU bar = CreateMenu();
+    const HMENU file = CreatePopupMenu();
+    AppendMenuW(file, MF_STRING, kCmdNew, L"New\tCtrl+N");
+    AppendMenuW(file, MF_STRING, kCmdOpen, L"Open\tCtrl+O");
+    AppendMenuW(file, MF_STRING, kCmdSave, L"Save\tCtrl+S");
+    AppendMenuW(file, MF_STRING, kCmdSaveAs, L"Save as\tCtrl+Shift+S");
+    AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(file, MF_STRING, kCmdExit, L"Exit");
+    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(file), L"File");
+
+    const HMENU edit = CreatePopupMenu();
+    AppendMenuW(edit, MF_STRING, kCmdUndo, L"Undo\tCtrl+Z");
+    AppendMenuW(edit, MF_STRING, kCmdRedo, L"Redo\tCtrl+Y");
+    AppendMenuW(edit, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(edit, MF_STRING, kCmdCopy, L"Copy\tCtrl+C");
+    AppendMenuW(edit, MF_STRING, kCmdPaste, L"Paste\tCtrl+V");
+    AppendMenuW(edit, MF_STRING, kCmdDuplicate, L"Duplicate\tCtrl+D");
+    AppendMenuW(edit, MF_STRING, kCmdSelectAll, L"Select all\tCtrl+A");
+    AppendMenuW(edit, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(edit, MF_STRING, kCmdRotate, L"Rotate\tCtrl+R");
+    AppendMenuW(edit, MF_STRING, kCmdDelete, L"Delete\tDel");
+    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(edit), L"Edit");
+
+    const HMENU view = CreatePopupMenu();
+    AppendMenuW(view, MF_STRING, kCmdFit, L"Fit\tF");
+    AppendMenuW(view, MF_STRING, kCmdScope, L"Scope");
+    AppendMenuW(view, MF_STRING, kCmdBode, L"Bode");
+    AppendMenuW(view, MF_STRING, kCmdPause, L"Pause\tSpace");
+    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(view), L"View");
+
+    const HMENU ex = CreatePopupMenu();
+    const std::vector<Example>& list = examples();
+    for (size_t i = 0; i < list.size(); ++i)
+        AppendMenuW(ex, MF_STRING, kCmdExample0 + static_cast<int>(i), wide(list[i].name).c_str());
+    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(ex), L"Examples");
+
+    const HMENU help = CreatePopupMenu();
+    AppendMenuW(help, MF_STRING, kCmdKeys, L"Keys");
+    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(help), L"Help");
+
+    SetMenu(hwnd_, bar);
+}
+
+void Window::menuCommand(int id) {
+    const Mods ctrl{true, false, false};
+    switch (id) {
+        case kCmdNew:
+            app_.newFile();
+            break;
+        case kCmdOpen:
+            app_.openFile();
+            break;
+        case kCmdSave:
+            app_.save();
+            break;
+        case kCmdSaveAs:
+            app_.saveAs();
+            break;
+        case kCmdExit:
+            PostMessageW(hwnd_, WM_CLOSE, 0, 0);
+            break;
+        case kCmdUndo:
+            app_.command(Act::Undo);
+            break;
+        case kCmdRedo:
+            app_.command(Act::Redo);
+            break;
+        case kCmdCopy:
+            app_.key('C', ctrl, false);
+            break;
+        case kCmdPaste:
+            app_.key('V', ctrl, false);
+            break;
+        case kCmdDuplicate:
+            app_.key('D', ctrl, false);
+            break;
+        case kCmdSelectAll:
+            app_.key('A', ctrl, false);
+            break;
+        case kCmdRotate:
+            app_.key('R', ctrl, false);
+            break;
+        case kCmdDelete:
+            app_.key(App::kDelete, {}, false);
+            break;
+        case kCmdFit:
+            app_.command(Act::Fit);
+            break;
+        case kCmdScope:
+            app_.command(Act::TabScope);
+            break;
+        case kCmdBode:
+            app_.command(Act::TabBode);
+            break;
+        case kCmdPause:
+            app_.command(Act::Pause);
+            break;
+        case kCmdKeys:
+            MessageBoxW(hwnd_, kKeysText, L"OhmBench keys", MB_OK | MB_ICONINFORMATION);
+            break;
+        default: {
+            const std::vector<Example>& list = examples();
+            const int i = id - kCmdExample0;
+            if (i >= 0 && i < static_cast<int>(list.size())) app_.openExample(list[static_cast<size_t>(i)].key);
+            break;
+        }
+    }
+}
+
+}  // namespace ohm
