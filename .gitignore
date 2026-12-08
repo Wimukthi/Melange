@@ -1,0 +1,4 @@
+build/
+.qw/
+build-configure.log
+*.exe
