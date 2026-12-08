@@ -48,10 +48,20 @@ namespace {
 
 char lowerAscii(char c) { return (c >= 'A' && c <= 'Z') ? static_cast<char>(c + 32) : c; }
 
+std::string lowerAscii(const std::string& s) {
+    std::string r = s;
+    for (char& c : r) c = lowerAscii(c);
+    return r;
+}
+
 bool isDigit(char c) { return c >= '0' && c <= '9'; }
 
-/// True when `c` may stand in front of a decimal point: a digit or a point.
-bool isNumberChar(char c) { return isDigit(c) || c == '.'; }
+bool allDigits(const std::string& s) {
+    if (s.empty()) return false;
+    for (char c : s)
+        if (!isDigit(c)) return false;
+    return true;
+}
 
 /// The text without leading and trailing blanks and tabs.
 std::string trimBlanks(const std::string& text) {
@@ -62,7 +72,7 @@ std::string trimBlanks(const std::string& text) {
 }
 
 /// The number in `word`, or false when the whole of it is not a plain number.  strtod alone decides what is
-/// a number, which is what rejects "1..2", "1.2.3", "1e", "inf" and "nan".
+/// a number, which is what rejects "1..2", "1.2.3", "1e" and empty text.
 bool readNumber(const std::string& word, double& out) {
     if (word.empty()) return false;
     const char* begin = word.c_str();
@@ -74,34 +84,26 @@ bool readNumber(const std::string& word, double& out) {
     return true;
 }
 
-/// A plain number with an exponent and no unit: "1e-3", "1.5e3", "-2E+6".  An exponent without digits
-/// ("1e") is not one and falls through to the unit path, where "e" is not a unit either.
-bool readExponentForm(const std::string& text, double& out) {
-    size_t pos = 0;
-    const size_t n = text.size();
-    if (pos < n && (text[pos] == '-' || text[pos] == '+')) ++pos;
-    while (pos < n && isDigit(text[pos])) ++pos;
-    if (pos >= n || (text[pos] != 'e' && text[pos] != 'E')) return false;
-    return readNumber(text, out);
-}
-
-/// The SI multiplier of a prefix, or 0 when `word` (lower case) is not one.  "mfd" and "mf" are the
-/// old-style microfarad abbreviations.
-double prefixScale(const std::string& word) {
-    if (word == "m") return 1e-3;
-    if (word == "meg") return 1e6;
-    if (word == "k") return 1e3;
-    if (word == "g") return 1e9;
-    if (word == "t") return 1e12;
-    if (word == "u" || word == "\xC2\xB5") return 1e-6;   // u and the UTF-8 micro sign
-    if (word == "mfd" || word == "mf") return 1e-6;
-    if (word == "n") return 1e-9;
-    if (word == "p") return 1e-12;
-    if (word == "f") return 1e-15;
+/// The SI multiplier of a prefix.  Lower case except "M", which is mega while a lower-case "m" is milli.
+/// "mfd" and "mf" are the old-style microfarad abbreviations.  0 when `w` is not a prefix.
+double prefixScale(const std::string& w) {
+    if (w == "M") return 1e6;
+    const std::string l = lowerAscii(w);
+    if (l == "m") return 1e-3;
+    if (l == "meg") return 1e6;
+    if (l == "k") return 1e3;
+    if (l == "g") return 1e9;
+    if (l == "t") return 1e12;
+    if (l == "u" || l == "\xC2\xB5") return 1e-6;  // u and the UTF-8 micro sign
+    if (l == "mfd" || l == "mf") return 1e-6;
+    if (l == "n") return 1e-9;
+    if (l == "p") return 1e-12;
+    if (l == "f") return 1e-15;
+    if (l == "r") return 1;
     return 0;
 }
 
-/// True when `word` is a unit name without a factor of its own, and so closes a unit token.
+/// True when `word` (lower case) is a unit name without a factor of its own.
 bool isUnitWord(const std::string& word) {
     static const char* const units[] = {"", "r", "ohm", "ohms", "f", "farad", "farads", "h", "henry",
                                         "henrys", "v", "volt", "volts", "a", "amp", "amps", "hz", "hertz",
@@ -111,49 +113,60 @@ bool isUnitWord(const std::string& word) {
     return false;
 }
 
-/// Splits a unit word into a prefix and a unit name and returns mant * prefix: "k" -> 1e3, "meg" -> 1e6,
-/// "u" -> 1e-6, "f" -> 1 (a unit without a factor), "r" -> 1.  The longest prefix wins, so "meg" is not
-/// read as "m" plus the unit "eg".  False when the word is not a prefix followed by a unit name.
-bool readScale(const std::string& word, double& scale) {
-    static const int lengths[] = {3, 2, 1, 0};
-    for (const int len : lengths) {
-        if (len > 0 && word.size() < static_cast<size_t>(len)) continue;
-        const double s = prefixScale(word.substr(0, static_cast<size_t>(len)));
-        if (s == 0) continue;
-        if (isUnitWord(word.substr(static_cast<size_t>(len)))) {
-            scale = s;
-            return true;
-        }
-    }
-    return false;
-}
-
 }  // namespace
 
 bool parseValue(const std::string& text, double& out) {
     const std::string word = trimBlanks(text);
-    if (readExponentForm(word, out)) return true;                     // "1e3" and friends: no unit
-    // Split the word into a number part and a unit part.  A sign belongs to the number part.
-    size_t split = 0;
-    while (split < word.size() && isNumberChar(word[split])) ++split;
-    const std::string number = word.substr(0, split);
-    const std::string unit = word.substr(split);
-    double scale = 1;
-    if (!unit.empty() && !readScale(unit, scale)) return false;
-    // "4k7" and "4R7": the digit behind the prefix is the last significant one, so it joins the mantissa.
-    if (split < word.size() && isDigit(word[split])) {
-        std::string digits;
-        size_t p = split;
-        while (p < word.size() && isDigit(word[p])) digits += word[p++];
-        // Only a digit may follow: "1k2k" has a second unit and is not a value.
-        if (p != word.size()) return false;
-        if (!readNumber(number + "." + digits, out)) return false;
-        out *= scale;
-        return true;
+    if (word.empty()) return false;
+
+    // The number part: an optional sign, digits and a point, and an optional exponent.
+    size_t pos = 0;
+    if (word[pos] == '-' || word[pos] == '+') ++pos;
+    while (pos < word.size() && (isDigit(word[pos]) || word[pos] == '.')) ++pos;
+    if (pos + 1 < word.size() && (word[pos] == 'e' || word[pos] == 'E')) {
+        size_t q = pos + 1;
+        if (q < word.size() && (word[q] == '-' || word[q] == '+')) ++q;
+        if (q < word.size() && isDigit(word[q])) {
+            while (q < word.size() && isDigit(word[q])) ++q;
+            pos = q;
+        }
     }
-    if (split != word.size()) return false;                           // junk after the unit ("5 apples")
-    if (!readNumber(number, out)) return false;
-    out *= scale;
+    const std::string number = word.substr(0, pos);
+
+    // Blanks between the number and the unit are allowed: "0.1 uF".
+    while (pos < word.size() && (word[pos] == ' ' || word[pos] == '\t')) ++pos;
+    const std::string unit = word.substr(pos);
+
+    double scale = 1;
+    std::string mantissa = number;
+    if (!unit.empty()) {
+        scale = prefixScale(unit);  // a whole word can be a prefix: "m", "k", "meg", "mf", ...
+        if (scale == 0) {
+            bool ok = false;
+            for (int len = 3; len >= 1 && !ok; --len) {
+                if (unit.size() < static_cast<size_t>(len)) continue;
+                const double s = prefixScale(unit.substr(0, static_cast<size_t>(len)));
+                if (s == 0) continue;
+                const std::string rest = unit.substr(static_cast<size_t>(len));
+                if (rest.empty() || isUnitWord(lowerAscii(rest))) {
+                    scale = s;  // a prefix followed by a unit name: "khz", "uF", ...
+                    ok = true;
+                } else if (allDigits(rest)) {
+                    mantissa = number + "." + rest;  // "4k7": the digit behind the prefix joins the mantissa
+                    scale = s;
+                    ok = true;
+                }
+            }
+            if (!ok) {
+                if (isUnitWord(lowerAscii(unit))) scale = 1;  // a bare unit: "V", "Hz", ...
+                else return false;
+            }
+        }
+    }
+    if (mantissa.empty()) return false;
+    double v = 0;
+    if (!readNumber(mantissa, v)) return false;
+    out = v * scale;
     return true;
 }
 

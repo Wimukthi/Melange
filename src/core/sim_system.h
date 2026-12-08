@@ -27,6 +27,7 @@ struct Pass {
     bool trapezoidal = false;       ///< Transient: false = backward Euler
     double gmin = kGmin;            ///< from every node to ground
     double sourceScale = 1;         ///< for source stepping
+    bool snapOpAmps = false;        ///< op-amps only choose between vmin and vmax (sign of in+ - in-), never the linear region
 };
 
 /// The equations A x = b.  Unknowns: node voltages first, then branch currents.  A is dense, row major, dim x dim.
