@@ -32,6 +32,7 @@ struct Engine::Impl {
         std::vector<EngineSlice> ring;       // kRingSize slices, allocated once
         int head = 0, count = 0;
         double curLo = 0, curHi = 0;
+        double last = 0;                     // the newest sample: what an empty slice shows
         bool curValid = false;
     };
     std::vector<Probe> probes;
@@ -43,9 +44,13 @@ struct Engine::Impl {
     std::string err;
     std::vector<std::string> warns;
 
+    /// A slice is never shorter than a step, or most slices would be empty.
+    void setSliceWidth() { sliceW = std::max(spDiv * 10.0 / kSlicesPerScreen, dt); }
+
     void sample() {
         for (Probe& pr : probes) {
             const double v = pr.ground || !pr.node ? 0.0 : sim->voltage(*pr.node);
+            pr.last = v;
             if (!pr.curValid) {
                 pr.curLo = pr.curHi = v;
                 pr.curValid = true;
@@ -58,7 +63,7 @@ struct Engine::Impl {
 
     void pushSlice() {
         for (Probe& pr : probes) {
-            const EngineSlice s{curSliceT, pr.curValid ? pr.curLo : 0.0, pr.curValid ? pr.curHi : 0.0};
+            const EngineSlice s{curSliceT, pr.curValid ? pr.curLo : pr.last, pr.curValid ? pr.curHi : pr.last};
             if (pr.count < kRingSize) {
                 pr.ring[static_cast<size_t>((pr.head + pr.count) % kRingSize)] = s;
                 ++pr.count;

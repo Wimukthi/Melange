@@ -160,20 +160,15 @@ void Editor::redo() {
 /// Bounding box of a part's symbol including its pins: the pins' box, one grid unit of margin,
 /// rotation applied.  Ground and Probe have a single pin.
 Box partBox(const Part& p) {
-    const std::vector<Pt> pins = pinPositions(p);
-    Box b{static_cast<double>(pins.front().x), static_cast<double>(pins.front().y),
-          static_cast<double>(pins.front().x), static_cast<double>(pins.front().y)};
-    for (const Pt q : pins) {
-        b.x0 = std::min(b.x0, static_cast<double>(q.x));
-        b.y0 = std::min(b.y0, static_cast<double>(q.y));
-        b.x1 = std::max(b.x1, static_cast<double>(q.x));
-        b.y1 = std::max(b.y1, static_cast<double>(q.y));
-    }
-    b.x0 -= 1;
-    b.y0 -= 1;
-    b.x1 += 1;
-    b.y1 += 1;
-    return b;
+    Box b{-2, -1, 2, 1};  // the symbol at rot 0, pins included
+    if (p.type == Part::Type::Ground) b = {-1, 0, 1, 1.5};
+    else if (p.type == Part::Type::Probe) b = {-0.3, -1.3, 1.1, 0.3};
+    else if (p.comp.kind == Kind::OpAmp) b = {-3, -1.8, 3, 1.8};
+    else if (p.comp.kind == Kind::NPN || p.comp.kind == Kind::PNP) b = {-2, -2, 2.05, 2};
+    else if (p.comp.kind == Kind::NMOS) b = {-2, -2, 1.3, 2};
+    else if (p.comp.kind == Kind::V || p.comp.kind == Kind::I) b = {-2, -1.3, 2, 1.3};
+    for (int r = ((p.rot % 4) + 4) % 4; r > 0; --r) b = {-b.y1, b.x0, -b.y0, b.x1};
+    return {b.x0 + p.pos.x, b.y0 + p.pos.y, b.x1 + p.pos.x, b.y1 + p.pos.y};
 }
 
 }  // namespace ohm

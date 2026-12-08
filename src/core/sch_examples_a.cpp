@@ -75,7 +75,7 @@ Example halfWave() {
                      "across R1. Change the source frequency or R1 to see what happens.");
     Layout lay(e.schematic);
     e.schematic.dt = 2e-6;
-    e.schematic.secondsPerDiv = 2e-4;
+    e.schematic.secondsPerDiv = 5e-4;
     Part& v1 = lay.comp("V1", Kind::V, 0, 0, 1);
     v1.comp.wave = {Wave::Type::Sine, 0, 5, 500, 0, 0.5};
     Part& d1 = lay.comp("D1", Kind::D, 8, -4);
@@ -146,7 +146,7 @@ Example invertingAmp() {
     Layout lay(e.schematic);
     e.schematic.dt = 2e-6;
     e.schematic.secondsPerDiv = 1e-3;
-    Part& v1 = lay.comp("V1", Kind::V, 0, 0, 1);
+    Part& v1 = lay.comp("V1", Kind::V, 0, 2, 1);
     v1.comp.wave = {Wave::Type::Sine, 0, 1, 1000, 0, 0.5};
     Part& r1 = lay.comp("R1", Kind::R, 6, 0);
     r1.comp.value = 10000;
@@ -154,11 +154,9 @@ Example invertingAmp() {
     r2.comp.value = 20000;
     Part& u1 = lay.comp("U1", Kind::OpAmp, 16, 0);
     Part& gnd1 = lay.ground("GND1", 13, 4);
-    Part& gnd2 = lay.ground("GND2", 0, 4);
+    Part& gnd2 = lay.ground("GND2", 0, 6);
     Part& p1 = lay.probe("P1", 23, 0);
-    lay.wire({0, -2}, {2, -2});  // the source drives R1 straight into the inverting input
-    lay.wire({2, -2}, {2, 0});
-    lay.wire({2, 0}, {4, 0});
+    lay.wire({0, 0}, {4, 0});  // the source drives R1 straight into the inverting input
     lay.connect(r1, 1, u1, 2);
     lay.connect(r2, 0, u1, 2);  // the feedback resistor joins the same input
     lay.connect(r2, 1, u1, 0);  // and reaches back over the top to the output

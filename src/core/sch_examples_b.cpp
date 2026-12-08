@@ -25,11 +25,11 @@ Example ceAmp() {
     Layout lay(e.schematic);
     e.schematic.dt = 2e-6;
     e.schematic.secondsPerDiv = 1e-3;
-    Part& v1 = lay.comp("V1", Kind::V, 0, 0, 1);
+    Part& v1 = lay.comp("V1", Kind::V, 30, 0, 1);
     v1.comp.wave = {Wave::Type::DC, 12, 0, 1000, 0, 0.5};
-    Part& v2 = lay.comp("V2", Kind::V, -6, -2, 1);
+    Part& v2 = lay.comp("V2", Kind::V, -5, 1, 1);
     v2.comp.wave = {Wave::Type::Sine, 0, 0.02, 1000, 0, 0.5};
-    Part& c1 = lay.comp("C1", Kind::C, -3, -1);
+    Part& c1 = lay.comp("C1", Kind::C, -1, -3);
     c1.comp.value = 1e-4;
     c1.comp.ic = -2.75;  // pre-biased: the base sits at its working point from the first step
     Part& r1 = lay.comp("R1", Kind::R, 6, -5, 1);
@@ -51,24 +51,22 @@ Example ceAmp() {
     Part& r5 = lay.comp("R5", Kind::R, 24, 2, 1);
     r5.comp.value = 10000;
     lay.ground("GND1", 10, 10);
-    lay.ground("GND2", -6, 2);
     lay.probe("P1", 23, -4);
     // The supply rail and the ground rail.
-    lay.wire({0, -2}, {0, -8});
-    lay.wire({0, -8}, {17, -8});
-    lay.wire({0, 2}, {0, 8});
-    lay.wire({0, 8}, {24, 8});
+    lay.wire({6, -8}, {30, -8});
+    lay.wire({30, -8}, {30, -2});
+    lay.wire({30, 2}, {30, 8});
+    lay.wire({-5, 8}, {30, 8});
     lay.wire({10, 8}, {10, 10});
     // The input coupling and the bias divider.
-    lay.wire({-6, -4}, {-5, -4});
-    lay.wire({-5, -4}, {-5, -1});
-    lay.wire({-1, -1}, {-1, -3});
-    lay.wire({-1, -3}, {14, -3});
+    lay.wire({-5, -1}, {-5, -3});
+    lay.wire({-5, -3}, {-3, -3});
+    lay.wire({1, -3}, {14, -3});
     lay.wire({6, -7}, {6, -8});
     lay.wire({6, 0}, {6, -3});
     lay.wire({6, 4}, {6, 8});
     lay.wire({14, -3}, {14, 0});
-    lay.wire({-6, 0}, {-6, 2});
+    lay.wire({-5, 3}, {-5, 8});
     // The collector, the emitter and the output.
     lay.wire({17, -7}, {17, -8});
     lay.wire({17, -3}, {17, -2});
@@ -107,13 +105,13 @@ Example astable() {
     r3.comp.value = 47000;
     Part& r4 = lay.comp("R4", Kind::R, 24, -5, 1);
     r4.comp.value = 47000;
-    Part& c1 = lay.comp("C1", Kind::C, 13, -2, 1);
+    Part& c1 = lay.comp("C1", Kind::C, 13, -2);
     c1.comp.value = 1e-7;
     c1.comp.ic = 1;  // the unsymmetrical start: one capacitor is charged, so the circuit oscillates
-    Part& c2 = lay.comp("C2", Kind::C, 17, -2, 1);
+    Part& c2 = lay.comp("C2", Kind::C, 13, 3);
     c2.comp.value = 1e-7;
     lay.ground("GND1", 14, 10);
-    lay.probe("P1", 25, -4);
+    lay.probe("P1", 27, -2);
     // The supply rail, the ground rail and the two emitters.
     lay.wire({0, -2}, {0, -8});
     lay.wire({0, -8}, {24, -8});
@@ -132,24 +130,19 @@ Example astable() {
     lay.wire({24, -7}, {24, -8});
     lay.wire({24, -3}, {24, 3});
     lay.wire({24, 3}, {18, 3});
-    lay.wire({18, 3}, {18, 1});
+    lay.wire({18, 3}, {18, 0});
     // The coupling capacitors feed across the middle; their wires cross, as textbooks draw them.
     lay.wire({9, -2}, {11, -2});
-    lay.wire({11, -2}, {11, -4});
-    lay.wire({11, -4}, {13, -4});
-    lay.wire({13, 0}, {16, 0});
-    lay.wire({16, 0}, {16, 1});
-    lay.wire({16, 1}, {18, 1});
-    lay.wire({18, 1}, {18, 0});
-    lay.wire({17, -4}, {19, -4});
-    lay.wire({19, -4}, {19, -3});
-    lay.wire({19, -3}, {21, -3});
-    lay.wire({17, 0}, {17, 3});
-    lay.wire({17, 3}, {6, 3});
+    lay.wire({15, -2}, {16, -2});
+    lay.wire({16, -2}, {16, 0});
+    lay.wire({16, 0}, {18, 0});
+    lay.wire({21, -3}, {17, -3});
+    lay.wire({17, -3}, {17, 3});
+    lay.wire({17, 3}, {15, 3});
+    lay.wire({11, 3}, {6, 3});
     lay.wire({6, 3}, {6, 0});
     // The probe watches the second collector.
-    lay.wire({21, -2}, {25, -2});
-    lay.wire({25, -2}, {25, -4});
+    lay.wire({21, -2}, {27, -2});
     return e;
 }
 
@@ -161,9 +154,9 @@ Example buck() {
     Layout lay(e.schematic);
     e.schematic.dt = 5e-7;
     e.schematic.secondsPerDiv = 2e-3;
-    Part& v1 = lay.comp("V1", Kind::V, 0, 0, 1);
+    Part& v1 = lay.comp("V1", Kind::V, -6, 0, 1);
     v1.comp.wave = {Wave::Type::DC, 12, 0, 1000, 0, 0.5};
-    Part& v2 = lay.comp("V2", Kind::V, -2, -6, 1);
+    Part& v2 = lay.comp("V2", Kind::V, 0, -6, 1);
     v2.comp.wave = {Wave::Type::Square, 6, 6, 20000, 0, 0.5};
     Part& m1 = lay.comp("M1", Kind::NMOS, 6, -6);
     m1.comp.vth = 2;
@@ -179,16 +172,16 @@ Example buck() {
     lay.ground("GND1", 10, 6);
     lay.probe("P1", 16, -6);
     // The supply rail and the ground rail.
-    lay.wire({0, -2}, {0, -9});
-    lay.wire({-2, -9}, {7, -9});
-    lay.wire({7, -8}, {7, -9});
-    lay.wire({0, 2}, {0, 4});
-    lay.wire({0, 4}, {19, 4});
+    lay.wire({-6, -2}, {-6, -10});
+    lay.wire({-6, -10}, {7, -10});
+    lay.wire({7, -8}, {7, -10});
+    lay.wire({-6, 2}, {-6, 4});
+    lay.wire({-6, 4}, {19, 4});
     lay.wire({10, 4}, {10, 6});
     // The gate drive floats between the gate and the switch node, so the NMOS really turns on.
-    lay.wire({-2, -8}, {4, -8});
+    lay.wire({0, -8}, {4, -8});
     lay.wire({4, -8}, {4, -6});
-    lay.wire({-2, -4}, {7, -4});
+    lay.wire({0, -4}, {7, -4});
     // The switch node, the freewheel diode and the output.
     lay.wire({7, -4}, {10, -4});
     lay.wire({9, -2}, {9, -4});
@@ -205,7 +198,7 @@ Example buck() {
 /// The Sallen-Key low-pass: the op-amp buffers the RC ladder.
 Example sallenKey() {
     Example e = make("sallen-key", "Sallen-Key low-pass",
-                     "The op-amp buffers an RC ladder: frequencies above about 1.6 kHz are attenuated. "
+                     "The op-amp buffers an RC ladder: frequencies above about 1.1 kHz are attenuated. "
                      "Change R1, R2, C1 or C2 to change the cutoff frequency.");
     Layout lay(e.schematic);
     e.schematic.dt = 2e-6;
@@ -217,14 +210,14 @@ Example sallenKey() {
     Part& r2 = lay.comp("R2", Kind::R, 12, -4);
     r2.comp.value = 10000;
     Part& c1 = lay.comp("C1", Kind::C, 8, -1, 1);
-    c1.comp.value = 1e-8;
+    c1.comp.value = 2.2e-8;
     Part& c2 = lay.comp("C2", Kind::C, 14, -1, 1);
     c2.comp.value = 1e-8;
     lay.comp("U1", Kind::OpAmp, 20, 0);
     Part& r3 = lay.comp("R3", Kind::R, 20, 6, 1);
     r3.comp.value = 10000;
     lay.ground("GND1", 0, 4);
-    lay.ground("GND2", 14, 3);
+    lay.ground("GND2", 14, 1);
     lay.ground("GND3", 20, 10);
     lay.probe("P1", 27, 0);
     // The RC ladder.
@@ -246,7 +239,6 @@ Example sallenKey() {
     lay.wire({23, 0}, {27, 0});
     lay.wire({20, 8}, {20, 10});
     lay.wire({0, 2}, {0, 4});
-    lay.wire({14, 1}, {14, 3});
     return e;
 }
 
@@ -257,7 +249,7 @@ Example diodeClipper() {
                      "Change R1 to change the current, or the source frequency to see it.");
     Layout lay(e.schematic);
     e.schematic.dt = 2e-6;
-    e.schematic.secondsPerDiv = 2e-3;
+    e.schematic.secondsPerDiv = 5e-4;
     Part& v1 = lay.comp("V1", Kind::V, 0, 0, 1);
     v1.comp.wave = {Wave::Type::Sine, 0, 5, 1000, 0, 0.5};
     Part& r1 = lay.comp("R1", Kind::R, 8, -4);

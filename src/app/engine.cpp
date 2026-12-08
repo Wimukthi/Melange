@@ -27,7 +27,7 @@ void Engine::restart(const Schematic& s) {
         I.sim = std::make_unique<Simulator>(I.net.circuit, s.dt);
         I.dt = s.dt;
         I.spDiv = s.secondsPerDiv > 0 ? s.secondsPerDiv : 1e-3;
-        I.sliceW = I.spDiv / kSlicesPerScreen * 10.0;
+        I.setSliceWidth();
         I.components = I.net.circuit.components;
         for (size_t i = 0; i < I.components.size(); ++i) I.compIndex[I.components[i].id] = static_cast<int>(i);
         // The probes in document order; their node strings live in I.net.probes and stay put.
@@ -69,7 +69,7 @@ void Engine::setSecondsPerDiv(double s) {
     Impl& I = *p;
     if (!(s > 0) || !std::isfinite(s)) return;
     I.spDiv = s;  // keeps running; the history stays as far as it fits
-    I.sliceW = s / kSlicesPerScreen * 10.0;
+    I.setSliceWidth();
 }
 
 double Engine::secondsPerDiv() const { return p->spDiv; }
