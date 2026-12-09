@@ -14,7 +14,8 @@ struct Layout {
     }
     Schematic& s;
 
-    Part& comp(const char* id, Kind kind, int x, int y, int rot = 0);
+    /// `type` is a TypeInfo name ("R", "NPN", ...); parameters are set on the returned part.
+    Part& comp(const char* id, const char* type, int x, int y, int rot = 0);
     Part& ground(const char* id, int x, int y);
     Part& probe(const char* id, int x, int y);
 

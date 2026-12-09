@@ -45,12 +45,7 @@ std::string suggestName(const std::string& name) {
 
 /// True when the two components agree in everything the simulation uses (not the id, not the nodes).
 bool sameComponent(const Component& a, const Component& b) {
-    return a.kind == b.kind && a.value == b.value && a.ic == b.ic && a.closed == b.closed &&
-           a.is == b.is && a.n == b.n && a.beta == b.beta && a.betaR == b.betaR && a.vth == b.vth &&
-           a.kp == b.kp && a.gain == b.gain && a.vmax == b.vmax && a.vmin == b.vmin &&
-           a.wave.type == b.wave.type && a.wave.offset == b.wave.offset &&
-           a.wave.amplitude == b.wave.amplitude && a.wave.freq == b.wave.freq &&
-           a.wave.phaseDeg == b.wave.phaseDeg && a.wave.duty == b.wave.duty;
+    return a.type == b.type && a.params == b.params;
 }
 
 /// Read a whole file in binary.  False when it cannot be opened or read.

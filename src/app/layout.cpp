@@ -4,6 +4,7 @@
 #include "editor_internal.h"
 
 #include <algorithm>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -12,31 +13,40 @@ namespace ohm {
 
 namespace {
 
-/// A palette entry: what it does, which kind it places, and how it is labelled.
+/// A palette entry: what it does, which type it places, and how it is labelled.
 struct PaletteEntry {
     Act act;
-    Kind kind;
+    std::string kind;
     const char* name;
     const char* key;
 };
 
-const PaletteEntry kPalette[] = {
-    {Act::Select, Kind::R, "Select", "Esc"},
-    {Act::Wire, Kind::R, "Wire", "W"},
-    {Act::PlaceKind, Kind::R, "Resistor", "R"},
-    {Act::PlaceKind, Kind::C, "Capacitor", "C"},
-    {Act::PlaceKind, Kind::L, "Inductor", "L"},
-    {Act::PlaceKind, Kind::V, "Volt source", "V"},
-    {Act::PlaceKind, Kind::I, "Curr source", "I"},
-    {Act::PlaceKind, Kind::D, "Diode", "D"},
-    {Act::PlaceKind, Kind::NPN, "NPN", "N"},
-    {Act::PlaceKind, Kind::PNP, "PNP", "P"},
-    {Act::PlaceKind, Kind::NMOS, "NMOS", "M"},
-    {Act::PlaceKind, Kind::OpAmp, "Op-amp", "O"},
-    {Act::PlaceKind, Kind::Switch, "Switch", "S"},
-    {Act::PlaceGround, Kind::R, "Ground", "G"},
-    {Act::PlaceProbe, Kind::R, "Probe", "T"},
-};
+/// The palette: Select and Wire, then every part type of the table in its order with its short
+/// name and key, then the two markers.  A type the table gains appears here without a change.
+const std::vector<PaletteEntry>& palette() {
+    static const std::map<std::string, const char*> kNames = {
+        {"R", "Resistor"},   {"C", "Capacitor"},  {"L", "Inductor"},  {"V", "Volt source"},
+        {"I", "Curr source"}, {"D", "Diode"},      {"NPN", "NPN"},     {"PNP", "PNP"},
+        {"NMOS", "NMOS"},    {"OpAmp", "Op-amp"},  {"Switch", "Switch"}};
+    static const std::map<std::string, const char*> kKeys = {
+        {"R", "R"}, {"C", "C"}, {"L", "L"}, {"V", "V"}, {"I", "I"}, {"D", "D"},
+        {"NPN", "N"}, {"PNP", "P"}, {"NMOS", "M"}, {"OpAmp", "O"}, {"Switch", "S"}};
+    static const std::vector<PaletteEntry> entries = [] {
+        std::vector<PaletteEntry> out;
+        out.push_back({Act::Select, "R", "Select", "Esc"});
+        out.push_back({Act::Wire, "R", "Wire", "W"});
+        for (const TypeInfo& ti : partTypes()) {
+            const auto name = kNames.find(ti.name);
+            const auto key = kKeys.find(ti.name);
+            out.push_back({Act::PlaceKind, ti.name, name == kNames.end() ? ti.title.c_str() : name->second,
+                           key == kKeys.end() ? "" : key->second});
+        }
+        out.push_back({Act::PlaceGround, "", "Ground", "G"});
+        out.push_back({Act::PlaceProbe, "", "Probe", "T"});
+        return out;
+    }();
+    return entries;
+}
 
 /// An estimated character width; the layout has no text measurement, the drawing does.
 float charWidth(float fontSize) { return 0.6f * fontSize; }
@@ -140,7 +150,8 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
     // The palette: two columns, each entry with symbol, name and key.
     {
         const float cellW = theme::kPaletteW / 2, cellH = 54;
-        for (size_t i = 0; i < sizeof(kPalette) / sizeof(kPalette[0]); ++i) {
+        const std::vector<PaletteEntry>& kPalette = palette();
+        for (size_t i = 0; i < kPalette.size(); ++i) {
             const PaletteEntry& pe = kPalette[i];
             const int col = static_cast<int>(i) % 2, row = static_cast<int>(i) / 2;
             Button b;

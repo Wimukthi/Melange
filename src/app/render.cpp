@@ -64,19 +64,21 @@ std::wstring num(double v, const char* unit) {
 }
 
 std::wstring mainValue(const Component& c) {
-    switch (c.kind) {
-        case Kind::R: return num(c.value, "Ohm");
-        case Kind::C: return num(c.value, "F");
-        case Kind::L: return num(c.value, "H");
-        case Kind::V:
-        case Kind::I: {
-            const char* unit = c.kind == Kind::V ? "V" : "A";
-            if (c.wave.type == Wave::Type::DC) return num(c.wave.offset, unit);
-            return num(c.wave.amplitude, unit) + L" " + num(c.wave.freq, "Hz");
-        }
-        case Kind::Switch: return c.closed ? L"closed" : L"open";
-        default: return {};  // D, NPN, PNP, NMOS, OpAmp: the id alone is enough
+    const TypeInfo* ti = findType(c.type);
+    if (ti == nullptr) return {};
+    if (!ti->mainParam.empty()) {
+        for (const ParamDef& pd : ti->params)
+            if (pd.name == ti->mainParam) return num(c.get(pd.name) * pd.display, pd.unit.c_str());
+        return {};
     }
+    if (c.type == "V" || c.type == "I") {
+        const Wave w = c.wave();
+        const char* unit = c.type == "V" ? "V" : "A";
+        if (w.type == Wave::Type::DC) return num(w.offset, unit);
+        return num(w.amplitude, unit) + L" " + num(w.freq, "Hz");
+    }
+    if (c.type == "Switch") return c.get("closed") != 0 ? L"closed" : L"open";
+    return {};  // D, NPN, PNP, NMOS, OpAmp: the id alone is enough
 }
 
 namespace {
@@ -101,23 +103,11 @@ void panel(ID2D1RenderTarget& rt, StyleCache& sc, Rc r, int edge) {
     else rt.DrawLine({r.x0 + w / 2, r.y0}, {r.x0 + w / 2, r.y1}, line, w);
 }
 
-/// The name of a part kind for the properties title.
-const wchar_t* kindName(Part::Type type, Kind kind) {
+/// The name of a part for the properties title: the title of its type.
+std::wstring partName(Part::Type type, const std::string& typeName) {
     if (type == Part::Type::Ground) return L"Ground";
     if (type == Part::Type::Probe) return L"Probe";
-    switch (kind) {
-        case Kind::R: return L"Resistor";
-        case Kind::C: return L"Capacitor";
-        case Kind::L: return L"Inductor";
-        case Kind::V: return L"Voltage source";
-        case Kind::I: return L"Current source";
-        case Kind::D: return L"Diode";
-        case Kind::NPN: return L"NPN transistor";
-        case Kind::PNP: return L"PNP transistor";
-        case Kind::NMOS: return L"NMOS transistor";
-        case Kind::OpAmp: return L"Op-amp";
-        case Kind::Switch: return L"Switch";
-    }
+    if (const TypeInfo* ti = findType(typeName)) return wide(ti->title);
     return L"Part";
 }
 
@@ -163,7 +153,7 @@ void drawPaletteCell(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, boo
         d.cx = cx;
         d.cy = cy;
         d.scale = 5.5;
-        d.kind = b.kind;
+        d.type = b.kind;
         d.probe = b.act == Act::PlaceProbe;
         d.ground = b.act == Act::PlaceGround;
         d.ink = sc.brush(rt, inkColor);
@@ -245,7 +235,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     const std::vector<int>& sel = e.selectedParts();
     if (sel.size() == 1 && sel[0] >= 0 && sel[0] < static_cast<int>(e.doc().parts.size())) {
         const Part& q = e.doc().parts[static_cast<size_t>(sel[0])];
-        std::wstring title = kindName(q.type, q.comp.kind);
+        std::wstring title = partName(q.type, q.comp.type);
         title += L" ";
         title += wide(q.comp.id);
         drawText(rt, sc, title, l.props.x0 + 10, l.props.y0 + 9, theme::kText, theme::kFont, l.props.w() - 20);

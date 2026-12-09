@@ -29,12 +29,13 @@ inline void togglePause(App& a) {
 }
 
 /// Enter place mode.  A fresh entry and the ground start the ghost at rotation 0; the other
-/// kinds keep the last ghost rotation of this mode.
-inline void enterPlace(App& a, Part::Type type, Kind kind) {
+/// kinds keep the last ghost rotation of this mode.  `typeName` is a TypeInfo name and is only
+/// used for components; the markers keep the last type.
+inline void enterPlace(App& a, Part::Type type, const std::string& typeName) {
     if (a.ui.mode != Mode::Place || type == Part::Type::Ground) a.ui.placeRot = 0;
     a.ui.mode = Mode::Place;
     a.ui.placeType = type;
-    a.ui.placeKind = kind;
+    if (type == Part::Type::Component) a.ui.placeKind = typeName;
 }
 
 /// A std::filesystem path from a UTF-8 string.

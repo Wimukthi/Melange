@@ -280,7 +280,7 @@ void App::doubleClick(float x, float y, Mods m) {
     if ((h.type == Hit::Type::Part || h.type == Hit::Type::Pin) && h.index >= 0 &&
         h.index < static_cast<int>(ed.doc().parts.size())) {
         const Part& p = ed.doc().parts[static_cast<size_t>(h.index)];
-        if (p.type == Part::Type::Component && p.comp.kind == Kind::Switch) {
+        if (p.type == Part::Type::Component && p.comp.type == "Switch") {
             ed.toggleSwitch(h.index);
             sync();
             dirtyPicture_ = true;

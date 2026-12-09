@@ -138,7 +138,7 @@ static bool sameStructure(const Schematic& a, const Schematic& b) {
     if (a.parts.size() != b.parts.size() || a.wires.size() != b.wires.size()) return false;
     for (size_t i = 0; i < a.parts.size(); ++i) {
         const Part &p = a.parts[i], &q = b.parts[i];
-        if (p.type != q.type || p.comp.id != q.comp.id || p.comp.kind != q.comp.kind || p.pos != q.pos || p.rot != q.rot)
+        if (p.type != q.type || p.comp.id != q.comp.id || p.comp.type != q.comp.type || p.pos != q.pos || p.rot != q.rot)
             return false;
     }
     for (size_t i = 0; i < a.wires.size(); ++i)
@@ -185,10 +185,10 @@ Box partBox(const Part& p) {
     Box b{-2, -1, 2, 1};  // the symbol at rot 0, pins included
     if (p.type == Part::Type::Ground) b = {-1, 0, 1, 1.5};
     else if (p.type == Part::Type::Probe) b = {-0.3, -1.3, 1.1, 0.3};
-    else if (p.comp.kind == Kind::OpAmp) b = {-3, -1.8, 3, 1.8};
-    else if (p.comp.kind == Kind::NPN || p.comp.kind == Kind::PNP) b = {-2, -2, 1.85, 2};
-    else if (p.comp.kind == Kind::NMOS) b = {-2, -2, 1.3, 2};
-    else if (p.comp.kind == Kind::V || p.comp.kind == Kind::I) b = {-2, -1.3, 2, 1.3};
+    else if (p.comp.type == "OpAmp") b = {-3, -1.8, 3, 1.8};
+    else if (p.comp.type == "NPN" || p.comp.type == "PNP") b = {-2, -2, 1.85, 2};
+    else if (p.comp.type == "NMOS") b = {-2, -2, 1.3, 2};
+    else if (p.comp.type == "V" || p.comp.type == "I") b = {-2, -1.3, 2, 1.3};
     for (int r = ((p.rot % 4) + 4) % 4; r > 0; --r) b = {-b.y1, b.x0, -b.y0, b.x1};
     return {b.x0 + p.pos.x, b.y0 + p.pos.y, b.x1 + p.pos.x, b.y1 + p.pos.y};
 }

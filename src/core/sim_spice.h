@@ -1,0 +1,84 @@
+// src/core/sim_spice.h - the inside of the SPICE reader: the shared parsing helpers and the deck
+// builder that sim_spice.cpp, sim_spice_elements.cpp and sim_spice_dot.cpp work with.  Internal
+// to the simulator core.
+#pragma once
+#include <map>
+#include <string>
+#include <vector>
+#include "spice.h"
+
+namespace ohm {
+
+std::string spiceLower(const std::string& s);
+std::string spiceTrim(const std::string& s);
+bool spiceStartsWith(const std::string& s, const std::string& p);
+
+/// A SPICE number: [sign] digits [. digits] [e [sign] digits] [suffix]; the suffixes f p n u m k
+/// meg g t mil are case-insensitive, so "M" and "m" are milli and "MEG" is mega.  Letters after
+/// the number or the suffix are ignored ("10uF", "1kOhm", "4p7").  False for anything else.
+bool spiceNumber(const std::string& word, double& out);
+
+/// The words inside a "name(...)" token, or false when the token has no closing parenthesis.
+bool spiceParenContents(const std::string& tok, std::vector<std::string>& out);
+
+/// One logical line: its text and the number of its first physical line.
+struct SpiceLogical {
+    int number;
+    std::string text;
+};
+
+/// The reader's state across the lines: the deck being built, the models, and the checks that
+/// happen once every line is read.
+struct SpiceDeckBuilder {
+    SpiceDeck deck;
+
+    struct ModelDef {
+        std::string type;
+        std::map<std::string, double> params;
+    };
+    std::map<std::string, ModelDef> models;  ///< by model name, lower case
+
+    std::vector<std::string> ids;  ///< every part id, for the "a name used twice" check
+
+    /// A D, Q or M element waiting for its model.
+    struct Pending {
+        size_t comp;
+        char letter;
+        std::string model;
+        int line;
+        double w = 1, l = 1;
+    };
+    std::vector<Pending> pending;
+    std::vector<int> compLines;  ///< the line of every component, for the error messages
+
+    std::string acSource;  ///< the part marked AC, "" when none is
+
+    /// A .dc or .ac line whose source is checked once every part is known.
+    struct SrcRef {
+        size_t analysis;
+        int line;
+        bool needAc;  ///< true: the source must carry an AC mark
+    };
+    std::vector<SrcRef> srcRefs;
+
+    /// Throws CircuitError "line N: ..." naming what is wrong or not supported yet.
+    static void fail(int line, const std::string& what);
+
+    /// The SPICE number in a token, or a CircuitError naming the token.
+    double number(const std::string& tok, int line, const std::string& who);
+
+    /// Adds a component, checking that its id is new; returns its index.
+    size_t addComponent(Component comp, int line);
+
+    /// The finished deck: the models resolved, the sources of the .dc and .ac lines checked, every
+    /// component checked.  Throws CircuitError for anything the subset does not allow.
+    SpiceDeck finish();
+};
+
+/// One element line (R C L V I D Q M); throws on anything the subset does not allow.
+void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);
+
+/// One dot line; true when the deck ends there (.end).
+bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);
+
+}  // namespace ohm

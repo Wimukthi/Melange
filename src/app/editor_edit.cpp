@@ -72,7 +72,7 @@ std::vector<Pt> routeCorners(Pt a, Pt b, const std::vector<Wire>& context, const
 
 }  // namespace
 
-int Editor::place(Part::Type type, Kind kind, Pt at, int rot) {
+int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot) {
     Impl& I = *p;
     I.preEdit = I.doc;
     Part part;
@@ -80,16 +80,18 @@ int Editor::place(Part::Type type, Kind kind, Pt at, int rot) {
     part.pos = at;
     part.rot = ((rot % 4) + 4) % 4;
     if (type == Part::Type::Component) {
-        part.comp.kind = kind;
-        // Sensible defaults; the simulator's own validator accepts every one of them.
-        if (kind == Kind::C) part.comp.value = 1e-6;
-        else if (kind == Kind::L) part.comp.value = 1e-3;
-        else if (kind == Kind::V || kind == Kind::I) {
-            part.comp.wave.type = Wave::Type::Sine;
-            part.comp.wave.amplitude = 1;
+        part.comp.type = typeName;
+        // Every parameter of the type, with its default; a V or an I becomes a 1 V sine.  The
+        // simulator's own validator accepts every one of these.
+        if (const TypeInfo* ti = findType(typeName)) {
+            for (const ParamDef& pd : ti->params) part.comp.params[pd.name] = pd.def;
+            if (typeName == "V" || typeName == "I") {
+                part.comp.params["wave"] = static_cast<double>(Wave::Type::Sine);
+                part.comp.params["amplitude"] = 1;
+            }
         }
     }
-    part.comp.id = ed::nextFreeId(I.doc, type, part.type == Part::Type::Component ? kind : Kind::R);
+    part.comp.id = ed::nextFreeId(I.doc, type, part.comp.type);
     I.doc.parts.push_back(std::move(part));
     I.selParts.assign(1, static_cast<int>(I.doc.parts.size()) - 1);
     I.selWires.clear();
@@ -358,7 +360,7 @@ void Editor::paste(Pt offset) {
     for (const Part& src : I.clip.parts) {
         Part np = src;
         np.pos = addPt(np.pos, offset);
-        np.comp.id = ed::nextFreeId(I.doc, np.type, np.type == Part::Type::Component ? np.comp.kind : Kind::R);
+        np.comp.id = ed::nextFreeId(I.doc, np.type, np.comp.type);
         I.doc.parts.push_back(std::move(np));
     }
     for (const Wire& w : I.clip.wires) I.doc.wires.push_back({addPt(w.a, offset), addPt(w.b, offset)});

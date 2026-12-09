@@ -1,7 +1,6 @@
 // src/app/editor_fields.cpp - the properties of a part: fields, setField, stepField, toggleSwitch.
+// Everything here is driven by the table of part types: the fields are the type's ParamDefs.
 #include "editor_internal.h"
-
-#include "../core/sim_devices.h"  // the simulator's own component validation
 
 #include <algorithm>
 #include <cmath>
@@ -13,75 +12,49 @@ namespace ohm {
 
 namespace {
 
-const char* waveName(Wave::Type t) {
-    switch (t) {
-        case Wave::Type::DC: return "DC";
-        case Wave::Type::Sine: return "Sine";
-        case Wave::Type::Square: return "Square";
-        case Wave::Type::Triangle: return "Triangle";
-    }
-    return "DC";
+using Rule = ParamDef::Rule;
+using Wheel = ParamDef::Wheel;
+
+/// The value a parameter holds now: the params entry, or the ParamDef's default.
+double valueOf(const Component& c, const ParamDef& pd) {
+    const auto it = c.params.find(pd.name);
+    return it == c.params.end() ? pd.def : it->second;
 }
 
-Wave::Type nextWaveType(Wave::Type t) {
-    switch (t) {
-        case Wave::Type::DC: return Wave::Type::Sine;
-        case Wave::Type::Sine: return Wave::Type::Square;
-        case Wave::Type::Square: return Wave::Type::Triangle;
-        case Wave::Type::Triangle: return Wave::Type::DC;
-    }
-    return Wave::Type::DC;
+/// The ParamDef a component's type has under this name, or null.
+const ParamDef* findParam(const Component& c, const std::string& name) {
+    const TypeInfo* ti = findType(c.type);
+    if (ti == nullptr) return nullptr;
+    for (const ParamDef& pd : ti->params)
+        if (pd.name == name) return &pd;
+    return nullptr;
 }
 
-Wave::Type prevWaveType(Wave::Type t) {
-    switch (t) {
-        case Wave::Type::DC: return Wave::Type::Triangle;
-        case Wave::Type::Sine: return Wave::Type::DC;
-        case Wave::Type::Square: return Wave::Type::Sine;
-        case Wave::Type::Triangle: return Wave::Type::Square;
-    }
-    return Wave::Type::DC;
-}
-
-bool parseWaveText(const std::string& text, Wave::Type& out) {
-    for (Wave::Type t : {Wave::Type::DC, Wave::Type::Sine, Wave::Type::Square, Wave::Type::Triangle}) {
-        std::string lower;
-        for (char c : std::string(waveName(t))) lower += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        std::string in;
-        for (char c : text) in += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        if (lower == in) {
-            out = t;
-            return true;
-        }
-    }
+/// True when a parameter is shown now: always, or while the parameter named onlyIf has one of
+/// its onlyValues.
+bool shown(const Component& c, const ParamDef& pd) {
+    if (pd.onlyIf.empty()) return true;
+    const ParamDef* other = findParam(c, pd.onlyIf);
+    if (other == nullptr) return false;
+    const int v = static_cast<int>(std::llround(valueOf(c, *other)));
+    for (const int w : pd.onlyValues)
+        if (v == w) return true;
     return false;
 }
 
-/// The editable number of a part that a field key names, or null when the key does not apply to
-/// this part's kind and waveform.
-double* fieldSlot(Part& q, const std::string& key) {
-    if (q.type != Part::Type::Component) return nullptr;
-    Component& c = q.comp;
-    const bool source = c.kind == Kind::V || c.kind == Kind::I;
-    if (key == "value") return (c.kind == Kind::R || c.kind == Kind::C || c.kind == Kind::L) ? &c.value : nullptr;
-    if (key == "ic") return (c.kind == Kind::C || c.kind == Kind::L) ? &c.ic : nullptr;
-    if (key == "offset") return source ? &c.wave.offset : nullptr;
-    if (key == "amplitude") return source && c.wave.type != Wave::Type::DC ? &c.wave.amplitude : nullptr;
-    if (key == "freq") return source && c.wave.type != Wave::Type::DC ? &c.wave.freq : nullptr;
-    if (key == "phaseDeg")
-        return source && (c.wave.type == Wave::Type::Sine || c.wave.type == Wave::Type::Triangle) ? &c.wave.phaseDeg
-                                                                                                  : nullptr;
-    if (key == "duty") return source && c.wave.type == Wave::Type::Square ? &c.wave.duty : nullptr;
-    if (key == "is") return (c.kind == Kind::D || c.kind == Kind::NPN || c.kind == Kind::PNP) ? &c.is : nullptr;
-    if (key == "n") return c.kind == Kind::D ? &c.n : nullptr;
-    if (key == "beta") return (c.kind == Kind::NPN || c.kind == Kind::PNP) ? &c.beta : nullptr;
-    if (key == "betaR") return (c.kind == Kind::NPN || c.kind == Kind::PNP) ? &c.betaR : nullptr;
-    if (key == "vth") return c.kind == Kind::NMOS ? &c.vth : nullptr;
-    if (key == "kp") return c.kind == Kind::NMOS ? &c.kp : nullptr;
-    if (key == "gain") return c.kind == Kind::OpAmp ? &c.gain : nullptr;
-    if (key == "vmax") return c.kind == Kind::OpAmp ? &c.vmax : nullptr;
-    if (key == "vmin") return c.kind == Kind::OpAmp ? &c.vmin : nullptr;
-    return nullptr;
+/// The option a Choice or Flag parameter points at, clamped to its options.
+int optionIndex(const Component& c, const ParamDef& pd) {
+    if (pd.choices.empty()) return 0;
+    const int i = static_cast<int>(std::llround(valueOf(c, pd)));
+    return std::clamp(i, 0, static_cast<int>(pd.choices.size()) - 1);
+}
+
+bool sameText(const std::string& a, const std::string& b) {
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); ++i)
+        if (std::tolower(static_cast<unsigned char>(a[i])) != std::tolower(static_cast<unsigned char>(b[i])))
+            return false;
+    return true;
 }
 
 /// The E12 series; steps move from one value to the next, decade by decade.
@@ -115,6 +88,16 @@ double stepE12(double v, int steps) {
     return v;
 }
 
+/// A short sentence for a value the type's rule forbids: the label, the rule in words, in the
+/// units the person sees.  Rules the sentence does not cover fall through to checkComponent.
+std::string ruleError(const ParamDef& pd, const std::string& verdict) {
+    if (pd.rule == Rule::Positive) return pd.label + " must be greater than 0";
+    if (pd.rule == Rule::Fraction)
+        return pd.label + " must be between 0 and " + formatValue(pd.display) +
+               (pd.unit.empty() ? std::string() : " " + pd.unit);
+    return verdict;
+}
+
 Field makeField(const std::string& key, const std::string& label, const std::string& unit,
                 const std::string& text, bool choice) {
     Field f;
@@ -135,55 +118,17 @@ std::vector<Field> Editor::fields(int part) const {
     out.push_back(makeField("id", "Name", "", q.comp.id, false));
     if (q.type != Part::Type::Component) return out;
     const Component& c = q.comp;
-    auto num = [&](const char* key, const char* label, const char* unit, double v) {
-        out.push_back(makeField(key, label, unit, formatValue(v), false));
-    };
-    switch (c.kind) {
-        case Kind::R:
-            num("value", "Resistance", "Ohm", c.value);
-            break;
-        case Kind::C:
-            num("value", "Capacitance", "F", c.value);
-            num("ic", "Initial voltage", "V", c.ic);
-            break;
-        case Kind::L:
-            num("value", "Inductance", "H", c.value);
-            num("ic", "Initial current", "A", c.ic);
-            break;
-        case Kind::V:
-        case Kind::I:
-            out.push_back(makeField("wave", "Waveform", "", waveName(c.wave.type), true));
-            num("offset", "Offset", "V", c.wave.offset);
-            if (c.wave.type != Wave::Type::DC) {
-                num("amplitude", "Amplitude", "V", c.wave.amplitude);
-                num("freq", "Frequency", "Hz", c.wave.freq);
-                if (c.wave.type == Wave::Type::Sine || c.wave.type == Wave::Type::Triangle)
-                    num("phaseDeg", "Phase", "deg", c.wave.phaseDeg);
-                if (c.wave.type == Wave::Type::Square) num("duty", "Duty", "%", c.wave.duty * 100);
-            }
-            break;
-        case Kind::D:
-            num("is", "Saturation current", "A", c.is);
-            num("n", "Emission coefficient", "", c.n);
-            break;
-        case Kind::NPN:
-        case Kind::PNP:
-            num("is", "Saturation current", "A", c.is);
-            num("beta", "Current gain", "", c.beta);
-            num("betaR", "Reverse current gain", "", c.betaR);
-            break;
-        case Kind::NMOS:
-            num("vth", "Threshold voltage", "V", c.vth);
-            num("kp", "Transconductance", "S", c.kp);
-            break;
-        case Kind::OpAmp:
-            num("gain", "Open-loop gain", "", c.gain);
-            num("vmax", "Output maximum", "V", c.vmax);
-            num("vmin", "Output minimum", "V", c.vmin);
-            break;
-        case Kind::Switch:
-            out.push_back(makeField("closed", "State", "", c.closed ? "Closed" : "Open", true));
-            break;
+    const TypeInfo* ti = findType(c.type);
+    if (ti == nullptr) return out;
+    for (const ParamDef& pd : ti->params) {
+        if (!shown(c, pd)) continue;
+        if (pd.rule == Rule::Choice || pd.rule == Rule::Flag)
+            out.push_back(makeField(pd.name, pd.label, pd.unit,
+                                    pd.choices.empty() ? std::string()
+                                                       : pd.choices[static_cast<size_t>(optionIndex(c, pd))],
+                                    true));
+        else
+            out.push_back(makeField(pd.name, pd.label, pd.unit, formatValue(valueOf(c, pd) * pd.display), false));
     }
     return out;
 }
@@ -212,79 +157,61 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
         I.pushUndo();
         return true;
     }
-    if (key == "wave" || key == "closed") {
-        Component& c = q.comp;
-        if (key == "wave") {
-            if (q.type != Part::Type::Component || (c.kind != Kind::V && c.kind != Kind::I)) {
-                error = "This part has no waveform";
-                return false;
-            }
-            Wave::Type next = c.wave.type;
-            if (text.empty()) next = nextWaveType(c.wave.type);
-            else if (!parseWaveText(text, next)) {
-                error = "Unknown waveform: " + text;
-                return false;
-            }
-            if (next == c.wave.type) return true;  // nothing changes
-            I.preEdit = I.doc;
-            c.wave.type = next;
-            ++I.valueRev;
-            I.pushUndo();
-            return true;
-        }
-        if (q.type != Part::Type::Component || c.kind != Kind::Switch) {
-            error = "This part is not a switch";
-            return false;
-        }
-        bool next = c.closed;
-        if (text.empty()) next = !c.closed;
-        else if (text == "closed" || text == "Closed" || text == "1") next = true;
-        else if (text == "open" || text == "Open" || text == "0") next = false;
-        else {
-            error = "Unknown state: " + text;
-            return false;
-        }
-        if (next == c.closed) return true;  // nothing changes
-        I.preEdit = I.doc;
-        c.closed = next;
-        ++I.valueRev;
-        I.pushUndo();
-        return true;
-    }
-    double* slot = fieldSlot(q, key);
-    if (!slot) {
+    if (q.type != Part::Type::Component) {
         error = "This part has no field named " + key;
         return false;
     }
-    if (text == formatValue(key == "duty" ? *slot * 100 : *slot)) return true;  // untouched text must not round the value
-    double v = 0;
-    if (!parseValue(text, v)) {
-        error = "Not a value: " + text;
+    Component& c = q.comp;
+    const ParamDef* pd = findParam(c, key);
+    if (pd == nullptr) {
+        error = "This part has no field named " + key;
         return false;
     }
-    if (key == "duty") {
-        if (!(v >= 0 && v <= 100)) {
-            error = "Duty must be between 0 and 100 %";
+    const bool choice = pd->rule == Rule::Choice || pd->rule == Rule::Flag;
+    const double old = valueOf(c, *pd);
+    double v = old;
+    if (choice) {
+        const int n = static_cast<int>(pd->choices.size());
+        if (text.empty()) {
+            if (n == 0) return true;
+            v = (static_cast<int>(std::llround(old)) + 1) % n;  // steps to the next option
+        } else {
+            bool found = false;
+            for (int i = 0; i < n; ++i)
+                if (sameText(text, pd->choices[static_cast<size_t>(i)])) {
+                    v = i;
+                    found = true;
+                    break;
+                }
+            if (!found) {
+                double idx = 0;
+                if (!parseValue(text, idx)) {
+                    error = "Unknown " + pd->label + ": " + text;
+                    return false;
+                }
+                v = idx;
+            }
+        }
+    } else {
+        // Numbers are typed in display units; text equal to the shown text changes nothing.
+        if (text == formatValue(old * pd->display)) return true;
+        if (!parseValue(text, v)) {
+            error = "Not a value: " + text;
             return false;
         }
-        v /= 100;
+        v /= pd->display;
     }
-    if (key == "freq" && !(v > 0)) {
-        error = "The frequency must be greater than 0";
-        return false;
-    }
-    if (v == *slot) return true;  // nothing changes
+    if (v == old) return true;  // nothing changes
     I.preEdit = I.doc;
-    const Component backup = q.comp;
-    *slot = v;
-    // The very checks the simulator makes on every component.
-    Component trial = q.comp;
+    const Component backup = c;
+    c.params[pd->name] = v;
+    // The very check the simulator makes on every component, on a copy first.
+    Component trial = c;
     trial.nodes.assign(static_cast<size_t>(ed::pinCount(q)), "x");
-    try {
-        sim::validateComponent(trial);
-    } catch (const CircuitError& e) {
-        q.comp = backup;
-        error = e.what();
+    const std::string verdict = checkComponent(trial);
+    if (!verdict.empty()) {
+        c = backup;
+        error = choice ? verdict : ruleError(*pd, verdict);
         return false;
     }
     ++I.valueRev;
@@ -298,35 +225,32 @@ void Editor::stepField(int part, const std::string& key, int steps) {
     Part& q = I.doc.parts[part];
     if (q.type != Part::Type::Component) return;
     Component& c = q.comp;
-    if (key == "wave" && (c.kind == Kind::V || c.kind == Kind::I)) {
-        I.preEdit = I.doc;
-        for (int s = 0; s < steps; ++s) c.wave.type = nextWaveType(c.wave.type);
-        for (int s = 0; s < -steps; ++s) c.wave.type = prevWaveType(c.wave.type);
-        ++I.valueRev;
-        I.pushUndo();
-        return;
-    }
-    if (key == "closed" && c.kind == Kind::Switch) {
-        I.preEdit = I.doc;
-        for (int s = 0; s < steps; ++s) c.closed = !c.closed;
-        for (int s = 0; s < -steps; ++s) c.closed = !c.closed;
-        ++I.valueRev;
-        I.pushUndo();
-        return;
-    }
-    double* slot = fieldSlot(q, key);
-    if (!slot) return;
-    const double old = *slot;
+    const ParamDef* pd = findParam(c, key);
+    if (pd == nullptr) return;
+    const double old = valueOf(c, *pd);
     double v = old;
-    if (key == "duty")
-        v = std::clamp(old * 100 + 5.0 * steps, 0.0, 100.0) / 100.0;
-    else if (key == "value")
-        v = stepE12(old, steps);
-    else
-        v = old * std::pow(1.1, steps);  // the others by 10 % per step
+    switch (pd->wheel) {
+        case Wheel::Percent:
+            v = old * std::pow(1.1, steps);  // by 10 % per step
+            break;
+        case Wheel::E12:
+            v = stepE12(old, steps);
+            break;
+        case Wheel::Add:
+            v = old + pd->wheelStep * steps;
+            if (pd->rule == Rule::Fraction) v = std::clamp(v, 0.0, 1.0);
+            break;
+        case Wheel::Next: {
+            const int n = static_cast<int>(pd->choices.size());
+            if (n == 0) return;
+            const int i = static_cast<int>(std::llround(old));
+            v = ((i + steps) % n + n) % n;  // to the next option, wrapping
+            break;
+        }
+    }
     if (v == old) return;  // nothing changed
     I.preEdit = I.doc;
-    *slot = v;
+    c.params[pd->name] = v;
     ++I.valueRev;
     I.pushUndo();
 }
@@ -335,9 +259,11 @@ void Editor::toggleSwitch(int part) {
     Impl& I = *p;
     if (part < 0 || part >= static_cast<int>(I.doc.parts.size())) return;
     Part& q = I.doc.parts[part];
-    if (q.type != Part::Type::Component || q.comp.kind != Kind::Switch) return;
+    if (q.type != Part::Type::Component || q.comp.type != "Switch") return;
     I.preEdit = I.doc;
-    q.comp.closed = !q.comp.closed;
+    const auto it = q.comp.params.find("closed");
+    const double closed = it == q.comp.params.end() ? 0 : it->second;
+    q.comp.params["closed"] = closed == 0 ? 1 : 0;
     ++I.valueRev;
     I.pushUndo();
 }

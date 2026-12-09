@@ -10,8 +10,9 @@ namespace ohm {
 
 namespace {
 
-constexpr const char* kHeader = "Melange 1";
-constexpr const char* kOldHeader = "OhmBench 1";  // the same format, from before the program was renamed
+constexpr const char* kHeader = "Melange 2";
+constexpr const char* kOldHeader = "Melange 1";     // every old field on every part line
+constexpr const char* kOlderHeader = "OhmBench 1";  // the same format, from before the rename
 constexpr int kMaxParts = 4096;
 constexpr int kMaxWires = 8192;
 constexpr int kMaxCoord = 1000000;
@@ -103,47 +104,12 @@ std::vector<std::string> split(const std::string& line, size_t) {
     return out;
 }
 
-const char* kindName(Kind k) {
-    switch (k) {
-        case Kind::R: return "R";
-        case Kind::C: return "C";
-        case Kind::L: return "L";
-        case Kind::V: return "V";
-        case Kind::I: return "I";
-        case Kind::D: return "D";
-        case Kind::NPN: return "NPN";
-        case Kind::PNP: return "PNP";
-        case Kind::NMOS: return "NMOS";
-        case Kind::OpAmp: return "OpAmp";
-        case Kind::Switch: return "Switch";
-    }
-    return "part";
-}
-
-Kind kindFromName(const std::string& s, size_t line) {
-    if (s == "R") return Kind::R;
-    if (s == "C") return Kind::C;
-    if (s == "L") return Kind::L;
-    if (s == "V") return Kind::V;
-    if (s == "I") return Kind::I;
-    if (s == "D") return Kind::D;
-    if (s == "NPN") return Kind::NPN;
-    if (s == "PNP") return Kind::PNP;
-    if (s == "NMOS") return Kind::NMOS;
-    if (s == "OpAmp") return Kind::OpAmp;
-    if (s == "Switch") return Kind::Switch;
-    fail(line, "an unknown part kind: " + s);
-}
-
-const char* waveName(Wave::Type t) {
-    switch (t) {
-        case Wave::Type::DC: return "dc";
-        case Wave::Type::Sine: return "sine";
-        case Wave::Type::Square: return "square";
-        case Wave::Type::Triangle: return "triangle";
-    }
-    return "dc";
-}
+/// The fields of an old part line after "part id type x y rot", in their order.  The old type
+/// names are the type names; an old part keeps exactly those fields its type has as parameters.
+constexpr const char* kOldFieldNames[] = {"value", "ic",    "closed", "is",  "n",
+                                          "beta",  "betaR", "vth",    "kp",  "gain",
+                                          "vmax",  "vmin",  "wave",   "offset", "amplitude",
+                                          "freq",  "phase", "duty"};
 
 Wave::Type waveFromName(const std::string& s, size_t line) {
     if (s == "dc") return Wave::Type::DC;
@@ -153,24 +119,45 @@ Wave::Type waveFromName(const std::string& s, size_t line) {
     fail(line, "an unknown waveform: " + s);
 }
 
-/// Every part line carries every field of the part, whatever the kind, so that saving and loading
-/// gives back each field exactly: "part id kind x y rot value ic closed is n beta betaR vth kp
-/// gain vmax vmin wave offset amplitude freq phase duty".
+/// The parameter of a type with this name, or null.
+const ParamDef* paramOf(const TypeInfo& t, const std::string& name) {
+    for (const ParamDef& p : t.params)
+        if (p.name == name) return &p;
+    return nullptr;
+}
+
+/// "part ID TYPE X Y ROT name=value name=value ..." with every entry of comp.params, in the
+/// map's order and the shortest numbers that read back exactly, so that load(save(s)) gives
+/// back every field of every part.
 void savePart(std::string& out, const Part& p) {
     const Component& c = p.comp;
-    out += "part " + escape(p.comp.id, true) + " ";
-    out += kindName(p.comp.kind);
-    out += " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + std::to_string(p.rot);
-    out += " " + fmtDouble(c.value) + " " + fmtDouble(c.ic);
-    out += c.closed ? " 1" : " 0";
-    out += " " + fmtDouble(c.is) + " " + fmtDouble(c.n) + " " + fmtDouble(c.beta) + " " + fmtDouble(c.betaR);
-    out += " " + fmtDouble(c.vth) + " " + fmtDouble(c.kp) + " " + fmtDouble(c.gain) + " " + fmtDouble(c.vmax) + " " +
-           fmtDouble(c.vmin);
-    out += " ";
-    out += waveName(c.wave.type);
-    out += " " + fmtDouble(c.wave.offset) + " " + fmtDouble(c.wave.amplitude);
-    out += " " + fmtDouble(c.wave.freq) + " " + fmtDouble(c.wave.phaseDeg) + " " + fmtDouble(c.wave.duty);
+    out += "part " + escape(c.id, true) + " " + c.type + " " + std::to_string(p.pos.x) + " " +
+           std::to_string(p.pos.y) + " " + std::to_string(p.rot);
+    for (const auto& [name, value] : c.params) out += " " + name + "=" + fmtDouble(value);
     out += "\n";
+}
+
+/// The name=value entries of a "Melange 2" part line: every name must be a parameter of the type.
+void newPartParams(const std::vector<std::string>& t, const TypeInfo& ti, Component& c, size_t line) {
+    for (size_t k = 6; k < t.size(); ++k) {
+        const size_t eq = t[k].find('=');
+        if (eq == std::string::npos) fail(line, "a parameter is not name=value: " + t[k]);
+        const std::string name = t[k].substr(0, eq);
+        if (paramOf(ti, name) == nullptr) fail(line, "a " + ti.title + " has no parameter " + name);
+        c.params[name] = parseDouble(t[k].substr(eq + 1), line, name.c_str());
+    }
+}
+
+/// The 18 old fields of an old-format part line; the ones its type has as parameters are kept,
+/// the others are dropped ("phase" is the old "phaseDeg", "wave" its index).
+void oldPartParams(const std::vector<std::string>& t, const TypeInfo& ti, Component& c, size_t line) {
+    for (size_t k = 0; k < 18; ++k) {
+        const std::string name = kOldFieldNames[k];
+        if (paramOf(ti, name) == nullptr) continue;
+        const std::string& tok = t[6 + k];
+        if (name == "wave") c.params[name] = static_cast<double>(waveFromName(tok, line));
+        else c.params[name] = parseDouble(tok, line, name.c_str());
+    }
 }
 
 }  // namespace
@@ -208,13 +195,19 @@ Schematic loadSchematic(const std::string& text) {
     }
 
     Schematic s;
+    bool oldFormat = false;
     bool haveTitle = false, haveDt = false, haveDiv = false, ended = false;
     size_t ln = 0;
     for (; ln < lines.size(); ++ln) {
         const std::string& line = lines[ln];
         if (line.empty()) continue;  // blank lines carry no fact
         if (!ended && ln == 0) {
-            if (line != kHeader && line != kOldHeader) fail(ln, "expected the \"" + std::string(kHeader) + "\" header");
+            if (line == kHeader)
+                oldFormat = false;
+            else if (line == kOldHeader || line == kOlderHeader)
+                oldFormat = true;
+            else
+                fail(ln, "expected a \"" + std::string(kHeader) + "\" header");
             continue;
         }
         const std::vector<std::string> t = split(line, ln);
@@ -255,36 +248,26 @@ Schematic loadSchematic(const std::string& text) {
                                {parseInt(t[3], ln, "x2"), parseInt(t[4], ln, "y2")}});
         } else if (key == "part") {
             if (static_cast<int>(s.parts.size()) >= kMaxParts) fail(ln, "too many parts");
-            if (t.size() != 24) fail(ln, "a part line needs the 24 fields of savePart");
-            const Kind kind = kindFromName(t[2], ln);
+            if (oldFormat) {
+                if (t.size() != 24) fail(ln, "an old part line needs the 24 fields of the old format");
+            } else if (t.size() < 6) {
+                fail(ln, "a part line needs an id, a type, x, y and rot");
+            }
             Part p;
             p.type = Part::Type::Component;
             p.comp.id = unescape(t[1], true, ln);
-            p.comp.kind = kind;
+            p.comp.type = t[2];
+            const TypeInfo* ti = findType(t[2]);
+            if (ti == nullptr) fail(ln, "an unknown part type: " + t[2]);
             p.pos = {parseInt(t[3], ln, "x"), parseInt(t[4], ln, "y")};
             p.rot = parseInt(t[5], ln, "rot");
             if (p.rot < 0 || p.rot > 3) fail(ln, "rot must be 0 to 3");
-            p.comp.value = parseDouble(t[6], ln, "value");
-            p.comp.ic = parseDouble(t[7], ln, "ic");
-            if (t[8] == "1")
-                p.comp.closed = true;
-            else if (t[8] != "0")
-                fail(ln, "closed must be 0 or 1");
-            p.comp.is = parseDouble(t[9], ln, "is");
-            p.comp.n = parseDouble(t[10], ln, "n");
-            p.comp.beta = parseDouble(t[11], ln, "beta");
-            p.comp.betaR = parseDouble(t[12], ln, "betaR");
-            p.comp.vth = parseDouble(t[13], ln, "vth");
-            p.comp.kp = parseDouble(t[14], ln, "kp");
-            p.comp.gain = parseDouble(t[15], ln, "gain");
-            p.comp.vmax = parseDouble(t[16], ln, "vmax");
-            p.comp.vmin = parseDouble(t[17], ln, "vmin");
-            p.comp.wave.type = waveFromName(t[18], ln);
-            p.comp.wave.offset = parseDouble(t[19], ln, "offset");
-            p.comp.wave.amplitude = parseDouble(t[20], ln, "amplitude");
-            p.comp.wave.freq = parseDouble(t[21], ln, "freq");
-            p.comp.wave.phaseDeg = parseDouble(t[22], ln, "phase");
-            p.comp.wave.duty = parseDouble(t[23], ln, "duty");
+            if (oldFormat) oldPartParams(t, *ti, p.comp, ln);
+            else newPartParams(t, *ti, p.comp, ln);
+            // The pin count is checked here; the netlist computes the node names later.
+            p.comp.nodes = ti->pins;
+            const std::string error = checkComponent(p.comp);
+            if (!error.empty()) fail(ln, error);
             s.parts.push_back(std::move(p));
         } else {
             fail(ln, "an unknown line: " + line);

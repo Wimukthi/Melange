@@ -9,21 +9,21 @@ namespace ohm {
 
 namespace {
 
-/// The Kind a placing letter stands for.
-Kind kindOfLetter(int k) {
+/// The type name a placing letter stands for.
+const char* typeOfLetter(int k) {
     switch (k) {
-        case 'R': return Kind::R;
-        case 'C': return Kind::C;
-        case 'L': return Kind::L;
-        case 'V': return Kind::V;
-        case 'I': return Kind::I;
-        case 'D': return Kind::D;
-        case 'N': return Kind::NPN;
-        case 'P': return Kind::PNP;
-        case 'M': return Kind::NMOS;
-        case 'O': return Kind::OpAmp;
-        case 'S': return Kind::Switch;
-        default: return Kind::R;
+        case 'R': return "R";
+        case 'C': return "C";
+        case 'L': return "L";
+        case 'V': return "V";
+        case 'I': return "I";
+        case 'D': return "D";
+        case 'N': return "NPN";
+        case 'P': return "PNP";
+        case 'M': return "NMOS";
+        case 'O': return "OpAmp";
+        case 'S': return "Switch";
+        default: return "R";
     }
 }
 
@@ -195,7 +195,7 @@ bool App::key(int k, Mods m, bool repeat) {
         case 'M':
         case 'O':
         case 'S':
-            enterPlace(*this, Part::Type::Component, kindOfLetter(k));
+            enterPlace(*this, Part::Type::Component, typeOfLetter(k));
             dirtyPicture_ = true;
             return true;
         case 'G':

@@ -41,7 +41,7 @@ TEST(an_ac) {
     Analysis a; a.type = Analysis::Type::AC; a.source = "V1"; a.sweep = {Sweep::Scale::Decade, fc / 100, fc * 100, 10}; const Dataset d = run(c, a);
     EQ(d.xName, "frequency"); EQ(d.xUnit, "Hz"); CHECK(d.x.size() == 41); const size_t k = 20; NEAR(d.x[k], fc, fc * 1e-9);
     NEAR(magnitudeDb(*d.find("V(o)"), k), -3.0103, 1e-3); NEAR(phaseDeg(*d.find("V(o)"), k), -45, 1e-3); NEAR(magnitudeDb(*d.find("V(o)"), 0), 0, 1e-3); NEAR(magnitudeDb(*d.find("V(o)"), 40), -40, 0.01);
-    for (size_t i = 0; i < d.x.size(); ++i) { const auto ir = cat(d, "I(R1)", i), ic = cat(d, "I(C1)", i), iv = cat(d, "I(V1)", i); NEAR(std::abs(ir - ic), 0, 1e-12); NEAR(std::abs(iv + ir), 0, 1e-12); }
+    for (size_t i = 0; i < d.x.size(); ++i) { const auto ir = cat(d, "I(R1)", i), ic = cat(d, "I(C1)", i), iv = cat(d, "I(V1)", i); NEAR(std::abs(ir - ic), 0, 1e-11); NEAR(std::abs(iv + ir), 0, 1e-11); }   // gmin leaks 1e-12 A per volt at every node
     NEAR(std::abs(cat(d, "I(C1)", k)), 2 * PI * fc * 1e-6 / std::sqrt(2.0), 1e-9); NEAR(std::abs(cat(d, "V(in)", k) - std::complex<double>(1, 0)), 0, 1e-12);
     Component ib = make("IB", "I", {"0", "b"}).set("offset", 10e-6); Circuit amp{{V("VCC", "vcc", "0", 12), R("RC", "vcc", "c", 5000), ib, make("Q1", "NPN", {"c", "b", "0"})}};
     a.source = "IB"; a.sweep = {Sweep::Scale::Linear, 1000, 1000, 1}; const Dataset q = run(amp, a); NEAR(std::abs(cat(q, "I(Q1)", 0)), 100, 0.5);   // small-signal current gain beta

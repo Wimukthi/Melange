@@ -1,98 +1,22 @@
 // src/core/sim_transient.cpp - the live transient simulation: fixed step, trapezoidal with backward
 // Euler for the first step and for the step after a change; failed steps are retried as backward
-// Euler substeps before an error is thrown.
+// Euler substeps before an error is thrown.  The stepping itself lives in sim_stepper.h and is
+// shared with the transient analysis of analysis.h.
 #include "circuit.h"
-#include "sim_settle.h"
-#include "sim_snap.h"
-#include "sim_system.h"
+#include "sim_stepper.h"
 
 #include <cmath>
-#include <cstddef>
 #include <memory>
 #include <string>
 #include <utility>
 
 namespace ohm {
 
-namespace {
-
-struct State {
-    explicit State(const Circuit& c)
-        : sys(c), x(static_cast<size_t>(sys.dim()), 0.0), saveX(x), stepX(x),
-          saveNow(sys.now), savePrev(sys.prev), stepNow(sys.now), stepPrev(sys.prev) {
-        sys.startTransient(x, false);  // the simulation starts from the ic values, no operating point
-        for (const std::unique_ptr<sim::Device>& d : sys.devices)
-            if (d->snaps()) opAmps = true;
-        settleBuffers.anchor.resize(x.size());
-        settleBuffers.anchorNow.resize(sys.now.size());
-    }
-
-    void save() {
-        saveX = x;
-        saveNow = sys.now;
-        savePrev = sys.prev;
-        savedTime = time;
-    }
-
-    void restore() {
-        x = saveX;
-        sys.now = saveNow;
-        sys.prev = savePrev;
-        time = savedTime;
-    }
-
-    /// One step of size h; backwardEuler picks the stiff integration.  True when it converged.
-    /// `mayFlip` also looks for a state far from the present one, see sim_settle.h.
-    bool runStep(double h, bool backwardEuler, bool mayFlip = false) {
-        sim::Pass p;
-        p.mode = sim::Pass::Mode::Transient;
-        p.t = time + h;  // sources are evaluated at the end of the step
-        p.h = h;
-        p.trapezoidal = !backwardEuler;
-        p.gmin = sim::kGmin;
-        p.sourceScale = 1;
-        stepX = x;
-        stepNow = sys.now;
-        stepPrev = sys.prev;  // the starting state, for the retries below
-        bool ok = sys.newton(p, x, 50, false);
-        // Positive feedback can make Newton jump for ever between the linear region and a limit:
-        // try again from the starting state with every op-amp at a rail, and accept the result
-        // only when it is a true solution.
-        if (!ok && opAmps) ok = sim::snapRetry(sys, p, x, stepX, stepNow, 50, false);
-        if (!ok && mayFlip) {
-            x = stepX;
-            sys.now = stepNow;
-            ok = sim::settle(sys, p, x, settleBuffers);
-        }
-        if (!ok) return false;
-        sys.accept();  // the state of every C and L moves to the end of the step
-        time += h;
-        return true;
-    }
-
-    /// The same span of time as `count` backward Euler substeps.
-    bool runSubsteps(double h, int count, bool mayFlip) {
-        for (int k = 0; k < count; ++k)
-            if (!runStep(h / static_cast<double>(count), true, mayFlip)) return false;
-        return true;
-    }
-
-    sim::System sys;
-    std::vector<double> x, saveX, stepX, saveNow, savePrev, stepNow, stepPrev;
-    double time = 0, savedTime = 0;
-    long long stepCount = 0;
-    sim::SettleBuffers settleBuffers;
-    bool opAmps = false;
-    bool beNext = true;  // the first step, and the step after update(), is backward Euler
-};
-
-}  // namespace
-
 struct Simulator::Impl {
     Impl(const Circuit& c, double step) : st(c), dt(step) {
         if (!(dt > 0) || !std::isfinite(dt)) throw CircuitError("The time step must be a positive number");
     }
-    State st;
+    sim::Stepper st;
     double dt;
 };
 
@@ -103,7 +27,7 @@ Simulator::Simulator(Simulator&&) noexcept = default;
 Simulator& Simulator::operator=(Simulator&&) noexcept = default;
 
 void Simulator::step() {
-    State& st = p->st;
+    sim::Stepper& st = p->st;
     st.save();
     const bool be = st.beNext;
     st.beNext = false;
@@ -152,7 +76,7 @@ double Simulator::current(const std::string& id) const {
 }
 
 void Simulator::update(const Component& changed) {
-    State& st = p->st;
+    sim::Stepper& st = p->st;
     const auto it = st.sys.deviceIndex.find(changed.id);
     if (it == st.sys.deviceIndex.end()) throw CircuitError("There is no part named " + changed.id);
     sim::Device& d = *st.sys.devices[static_cast<size_t>(it->second)];

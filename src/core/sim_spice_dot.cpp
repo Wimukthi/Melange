@@ -1,0 +1,125 @@
+// src/core/sim_spice_dot.cpp - the dot lines of the SPICE reader: .op, .dc, .ac, .tran and
+// .model, and the ones that are only skipped.  The sources of the .dc and .ac lines are recorded
+// and checked when the deck is finished, so that the order of the lines does not matter.
+#include "sim_spice.h"
+
+#include <cmath>
+#include <string>
+#include <vector>
+
+namespace ohm {
+
+bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line) {
+    const std::string& head = tokens[0];
+    if (head == ".end") return true;
+    if (head == ".op") {
+        Analysis an;
+        an.type = Analysis::Type::OP;
+        b.deck.analyses.push_back(an);
+        return false;
+    }
+    if (head == ".options" || head == ".save" || head == ".print" || head == ".probe" ||
+        head == ".plot" || head == ".width") {
+        b.deck.warnings.push_back("line " + std::to_string(line) + ": " + head + " is skipped");
+        return false;
+    }
+    if (head == ".model") {
+        if (tokens.size() < 3) b.fail(line, ".model needs a name and a type");
+        std::string type = tokens[2];
+        std::string paramsText;
+        const size_t par = type.find('(');
+        if (par != std::string::npos) {
+            paramsText = type.substr(par + 1);
+            type = type.substr(0, par);
+        }
+        for (size_t t = 3; t < tokens.size(); ++t) paramsText += " " + tokens[t];
+        for (char& ch : paramsText)
+            if (ch == ')') ch = ' ';
+        if (type != "d" && type != "npn" && type != "pnp" && type != "nmos")
+            b.fail(line, ".model " + tokens[1] + ": " + type + " is not a model type");
+        SpiceDeckBuilder::ModelDef md;
+        md.type = type;
+        size_t p = 0;
+        while (p < paramsText.size()) {
+            while (p < paramsText.size() && (paramsText[p] == ' ' || paramsText[p] == '\t')) ++p;
+            size_t e = p;
+            while (e < paramsText.size() && paramsText[e] != ' ' && paramsText[e] != '\t') ++e;
+            const std::string word = paramsText.substr(p, e - p);
+            p = e;
+            if (word.empty()) continue;
+            const size_t eq = word.find('=');
+            if (eq == std::string::npos)
+                b.fail(line, ".model " + tokens[1] + ": " + word + " is not a parameter");
+            const std::string key = word.substr(0, eq);
+            const bool known = (type == "d" && (key == "is" || key == "n")) ||
+                               ((type == "npn" || type == "pnp") && (key == "is" || key == "bf" || key == "br")) ||
+                               (type == "nmos" && (key == "level" || key == "vto" || key == "kp"));
+            if (!known) b.fail(line, ".model " + tokens[1] + ": " + key + " is not supported yet");
+            md.params[key] = b.number(word.substr(eq + 1), line, ".model " + tokens[1]);
+        }
+        if (b.models.count(tokens[1]) != 0) b.fail(line, ".model " + tokens[1] + " is defined twice");
+        b.models[tokens[1]] = md;
+        return false;
+    }
+    if (head == ".dc") {
+        if (tokens.size() != 5) b.fail(line, ".dc needs a source, a start, a stop and a step");
+        const double start = b.number(tokens[2], line, ".dc");
+        const double stop = b.number(tokens[3], line, ".dc");
+        const double step = b.number(tokens[4], line, ".dc");
+        if (step == 0) b.fail(line, ".dc: the step must not be 0");
+        const double count = static_cast<double>(std::llround((stop - start) / step)) + 1;
+        if (!(count >= 1)) b.fail(line, ".dc: the step does not fit between the start and the stop");
+        if (count > 1000000) b.fail(line, ".dc: the sweep has more than 1,000,000 points");
+        Analysis an;
+        an.type = Analysis::Type::DC;
+        an.part = tokens[1];
+        an.param = "offset";
+        an.sweep = Sweep{ Sweep::Scale::Linear, start, stop, static_cast<int>(count) };
+        b.srcRefs.push_back({ b.deck.analyses.size(), line, false });
+        b.deck.analyses.push_back(an);
+        return false;
+    }
+    if (head == ".ac") {
+        if (tokens.size() != 5)
+            b.fail(line, ".ac needs dec, oct or lin, a number of points, a start and a stop");
+        const std::string& scale = tokens[1];
+        if (scale != "dec" && scale != "oct" && scale != "lin")
+            b.fail(line, ".ac: " + scale + " is not a sweep scale");
+        const double n = b.number(tokens[2], line, ".ac");
+        if (!(n >= 1)) b.fail(line, ".ac: the number of points must be at least 1");
+        if (n > 1000000) b.fail(line, ".ac: the sweep has more than 1,000,000 points");
+        const double f1 = b.number(tokens[3], line, ".ac");
+        const double f2 = b.number(tokens[4], line, ".ac");
+        Analysis an;
+        an.type = Analysis::Type::AC;
+        an.sweep = Sweep{ scale == "dec" ? Sweep::Scale::Decade
+                         : scale == "oct" ? Sweep::Scale::Octave
+                                          : Sweep::Scale::Linear,
+                         f1, f2, static_cast<int>(n) };
+        b.srcRefs.push_back({ b.deck.analyses.size(), line, true });
+        b.deck.analyses.push_back(an);
+        return false;
+    }
+    if (head == ".tran") {
+        if (tokens.size() < 3) b.fail(line, ".tran needs a time step and an end time");
+        Analysis an;
+        an.type = Analysis::Type::Tran;
+        an.tstep = b.number(tokens[1], line, ".tran");
+        an.tstop = b.number(tokens[2], line, ".tran");
+        for (size_t t = 3; t < tokens.size(); ++t) {
+            if (tokens[t] == "uic") {
+                an.uic = true;
+                continue;
+            }
+            const double v = b.number(tokens[t], line, ".tran");
+            if (t == 3 && v != 0) b.fail(line, ".tran: a tstart other than 0 is not supported yet");
+            // a fourth number is tmax: accepted and ignored
+        }
+        b.deck.analyses.push_back(an);
+        return false;
+    }
+    b.fail(line, head + " is not supported yet");
+    return false;
+}
+
+}  // namespace ohm

@@ -45,18 +45,6 @@ bool onWire(Pt p, const Wire& w) {
     return p == w.a || p == w.b;
 }
 
-int pinCount(Kind k) {
-    switch (k) {
-        case Kind::NPN:
-        case Kind::PNP:
-        case Kind::NMOS:
-        case Kind::OpAmp:
-            return 3;
-        default:
-            return 2;
-    }
-}
-
 }  // namespace
 
 std::vector<Pt> pinPositions(const Part& p) {
@@ -69,19 +57,12 @@ std::vector<Pt> pinPositions(const Part& p) {
         return add(p.pos, o);
     };
     std::vector<Pt> pins;
-    switch (p.comp.kind) {
-        case Kind::NPN:
-        case Kind::PNP:
-        case Kind::NMOS:
-            pins = {turned({1, -2}), turned({-2, 0}), turned({1, 2})};
-            break;
-        case Kind::OpAmp:
-            pins = {turned({3, 0}), turned({-3, 1}), turned({-3, -1})};
-            break;
-        default:
-            pins = {turned({-2, 0}), turned({2, 0})};
-            break;
-    }
+    if (p.comp.type == "NPN" || p.comp.type == "PNP" || p.comp.type == "NMOS")
+        pins = {turned({1, -2}), turned({-2, 0}), turned({1, 2})};
+    else if (p.comp.type == "OpAmp")
+        pins = {turned({3, 0}), turned({-3, 1}), turned({-3, -1})};
+    else
+        pins = {turned({-2, 0}), turned({2, 0})};
     return pins;
 }
 
@@ -164,8 +145,11 @@ Netlist buildNetlist(const Schematic& s) {
     size_t pin = 0;  // the index of the first pin of the part being visited; pins are in part order
     for (size_t i = 0; i < s.parts.size(); ++i) {
         const Part& p = s.parts[i];
-        const int npins = p.type == Part::Type::Component ? pinCount(p.comp.kind) : 1;
+        int npins = 1;
         if (p.type == Part::Type::Component) {
+            const TypeInfo* ti = findType(p.comp.type);
+            if (ti == nullptr) throw CircuitError(p.comp.id + ": there is no part type " + p.comp.type);
+            npins = static_cast<int>(ti->pins.size());
             Component c = p.comp;
             c.nodes.clear();  // the saved nodes are stale; every pin gets its computed node below
             for (int k = 0; k < npins; ++k) c.nodes.push_back(nodeName[pin + k]);

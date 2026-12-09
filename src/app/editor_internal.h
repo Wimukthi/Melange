@@ -41,43 +41,24 @@ inline double distToWire(Vec at, const Wire& w) {
     return std::sqrt(qx * qx + qy * qy);
 }
 
-/// The number of pins a part has.
+/// The number of pins a part has: the pin count of its type, 1 for Ground and Probe.
 inline int pinCount(const Part& p) {
     if (p.type != Part::Type::Component) return 1;
-    switch (p.comp.kind) {
-        case Kind::NPN:
-        case Kind::PNP:
-        case Kind::NMOS:
-        case Kind::OpAmp:
-            return 3;
-        default:
-            return 2;
-    }
+    const TypeInfo* ti = findType(p.comp.type);
+    return ti == nullptr ? 2 : static_cast<int>(ti->pins.size());
 }
 
-/// The id prefix of a part: R, C, L, V, I, D, Q, M, U, S, GND or P.
-inline const char* idPrefix(Part::Type type, Kind kind) {
+/// The id prefix of a part: TypeInfo::idPrefix for its type, GND or P for the markers.
+inline std::string idPrefix(Part::Type type, const std::string& typeName) {
     if (type == Part::Type::Ground) return "GND";
     if (type == Part::Type::Probe) return "P";
-    switch (kind) {
-        case Kind::R: return "R";
-        case Kind::C: return "C";
-        case Kind::L: return "L";
-        case Kind::V: return "V";
-        case Kind::I: return "I";
-        case Kind::D: return "D";
-        case Kind::NPN:
-        case Kind::PNP: return "Q";
-        case Kind::NMOS: return "M";
-        case Kind::OpAmp: return "U";
-        case Kind::Switch: return "S";
-    }
-    return "P";
+    const TypeInfo* ti = findType(typeName);
+    return ti == nullptr ? std::string("P") : ti->idPrefix;
 }
 
 /// The first id prefix+number that no part of the document uses; deleted ids are reused.
-inline std::string nextFreeId(const Schematic& s, Part::Type type, Kind kind) {
-    const std::string prefix = idPrefix(type, kind);
+inline std::string nextFreeId(const Schematic& s, Part::Type type, const std::string& typeName) {
+    const std::string prefix = idPrefix(type, typeName);
     for (int n = 1;; ++n) {
         const std::string candidate = prefix + std::to_string(n);
         bool used = false;

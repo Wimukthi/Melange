@@ -1,0 +1,145 @@
+// src/core/sim_spice_elements.cpp - the element lines of the SPICE reader: R C L V I D Q M.  The
+// D, Q and M parts only record the model they name; the model is resolved when the deck is
+// finished, so that the order of the lines does not matter.
+#include "sim_spice.h"
+
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace ohm {
+
+void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line) {
+    const std::string id = tokens[0];
+    const char letter = id[0];
+    switch (letter) {
+        case 'r':
+        case 'c':
+        case 'l': {
+            if (tokens.size() < 4) b.fail(line, id + ": too few nodes");
+            Component comp;
+            comp.id = id;
+            comp.type = letter == 'r' ? "R" : letter == 'c' ? "C" : "L";
+            comp.nodes = { tokens[1], tokens[2] };
+            comp.set("value", b.number(tokens[3], line, id));
+            if (tokens.size() > 4) {
+                if (!spiceStartsWith(tokens[4], "ic="))
+                    b.fail(line, id + ": " + tokens[4] + " is not supported yet");
+                comp.set("ic", b.number(tokens[4].substr(3), line, id));
+            }
+            if (tokens.size() > 5) b.fail(line, id + ": " + tokens[5] + " is not supported yet");
+            b.addComponent(std::move(comp), line);
+            break;
+        }
+        case 'v':
+        case 'i': {
+            if (tokens.size() < 4) b.fail(line, id + ": too few nodes");
+            Component comp;
+            comp.id = id;
+            comp.type = letter == 'v' ? "V" : "I";
+            comp.nodes = { tokens[1], tokens[2] };
+            Wave w;
+            bool haveDc = false;
+            double dcValue = 0;
+            size_t k = 3;
+            if (k < tokens.size() && tokens[k] == "dc") {
+                if (k + 1 >= tokens.size()) b.fail(line, id + ": DC needs a value");
+                dcValue = b.number(tokens[k + 1], line, id);
+                w.type = Wave::Type::DC;
+                w.offset = dcValue;
+                haveDc = true;
+                k += 2;
+            }
+            bool sineSeen = false;
+            if (k < tokens.size() && spiceStartsWith(tokens[k], "sin(")) {
+                std::vector<std::string> inside;
+                if (!spiceParenContents(tokens[k], inside)) b.fail(line, id + ": " + tokens[k] + " is not a number");
+                if (inside.size() < 3) b.fail(line, id + ": SIN needs vo, va and freq");
+                w.type = Wave::Type::Sine;
+                w.offset = b.number(inside[0], line, id);
+                w.amplitude = b.number(inside[1], line, id);
+                w.freq = b.number(inside[2], line, id);
+                if (inside.size() > 3 && b.number(inside[3], line, id) != 0)
+                    b.fail(line, id + ": a delayed sine is not supported yet");
+                if (inside.size() > 4 && b.number(inside[4], line, id) != 0)
+                    b.fail(line, id + ": a sine with theta is not supported yet");
+                if (inside.size() > 5) w.phaseDeg = b.number(inside[5], line, id);
+                sineSeen = true;
+                ++k;
+            }
+            if (!sineSeen && !haveDc) {
+                if (tokens[k].find('(') != std::string::npos)
+                    b.fail(line, id + ": " + tokens[k] + " is not supported yet");
+                w.type = Wave::Type::DC;
+                w.offset = b.number(tokens[k], line, id);
+                ++k;
+            }
+            if (haveDc && sineSeen && w.offset != dcValue)
+                b.fail(line, id + ": the DC value is unlike the sine's offset");
+            if (k < tokens.size()) {
+                if (tokens[k] != "ac") b.fail(line, id + ": " + tokens[k] + " is not supported yet");
+                ++k;
+                if (k >= tokens.size()) b.fail(line, id + ": AC needs a magnitude");
+                (void)b.number(tokens[k], line, id);  // the excitation is always 1 (analysis.h)
+                ++k;
+                if (k < tokens.size()) {
+                    if (b.number(tokens[k], line, id) != 0) b.fail(line, id + ": the AC phase must be 0");
+                    ++k;
+                }
+                if (!b.acSource.empty() && b.acSource != id) b.fail(line, id + ": only one source may have AC");
+                b.acSource = id;
+            }
+            if (k != tokens.size()) b.fail(line, id + ": " + tokens[k] + " is not supported yet");
+            comp.setWave(w);
+            b.addComponent(std::move(comp), line);
+            break;
+        }
+        case 'd': {
+            if (tokens.size() != 4)
+                b.fail(line, tokens.size() < 4 ? id + ": too few nodes" : id + ": too many tokens");
+            Component comp;
+            comp.id = id;
+            comp.type = "D";
+            comp.nodes = { tokens[1], tokens[2] };
+            const size_t index = b.addComponent(std::move(comp), line);
+            b.pending.push_back({ index, 'd', tokens[3], line });
+            break;
+        }
+        case 'q': {
+            if (tokens.size() < 5) b.fail(line, id + ": too few nodes");
+            if (tokens.size() > 5) b.fail(line, id + ": a substrate node is not supported yet");
+            Component comp;
+            comp.id = id;
+            comp.type = "NPN";  // the model decides NPN or PNP
+            comp.nodes = { tokens[1], tokens[2], tokens[3] };
+            const size_t index = b.addComponent(std::move(comp), line);
+            b.pending.push_back({ index, 'q', tokens[4], line });
+            break;
+        }
+        case 'm': {
+            if (tokens.size() < 6) b.fail(line, id + ": too few nodes");
+            if (tokens[4] != tokens[3]) b.fail(line, id + ": the bulk must be on the source");
+            Component comp;
+            comp.id = id;
+            comp.type = "NMOS";
+            comp.nodes = { tokens[1], tokens[2], tokens[3] };
+            SpiceDeckBuilder::Pending pe;
+            pe.letter = 'm';
+            pe.model = tokens[5];
+            pe.line = line;
+            for (size_t t = 6; t < tokens.size(); ++t) {
+                if (spiceStartsWith(tokens[t], "w=")) pe.w = b.number(tokens[t].substr(2), line, id);
+                else if (spiceStartsWith(tokens[t], "l=")) pe.l = b.number(tokens[t].substr(2), line, id);
+                else b.fail(line, id + ": " + tokens[t] + " is not supported yet");
+            }
+            pe.comp = b.addComponent(std::move(comp), line);
+            b.pending.push_back(pe);
+            break;
+        }
+        default:
+            b.fail(line, id + ": the element " + std::string(1, letter) + " is not supported yet");
+            break;
+    }
+}
+
+}  // namespace ohm

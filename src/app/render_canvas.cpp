@@ -21,11 +21,11 @@ double circuitMaxVoltage(const Editor& e, const Engine& g) {
     double m = 0;
     bool anyV = false;
     for (const Part& p : e.doc().parts) {
-        if (p.type != Part::Type::Component || p.comp.kind != Kind::V) continue;
+        if (p.type != Part::Type::Component || p.comp.type != "V") continue;
         anyV = true;
-        const double peak = p.comp.wave.type == Wave::Type::DC
-                                ? std::abs(p.comp.wave.offset)
-                                : std::abs(p.comp.wave.offset) + std::abs(p.comp.wave.amplitude);
+        const Wave w = p.comp.wave();
+        const double peak = w.type == Wave::Type::DC ? std::abs(w.offset)
+                                                     : std::abs(w.offset) + std::abs(w.amplitude);
         m = std::max(m, peak);
     }
     if (!anyV) m = 1.0;
@@ -152,9 +152,9 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             d.ink = sc.brush(rt, labelColor[i]);
             ++probeIndex;
         } else {
-            d.kind = q.comp.kind;
-            d.wave = q.comp.wave.type;
-            d.closed = q.comp.closed;
+            d.type = q.comp.type;
+            if (q.comp.type == "V" || q.comp.type == "I") d.wave = q.comp.wave().type;
+            if (q.comp.type == "Switch") d.closed = q.comp.get("closed") != 0;
             d.ink = sc.brush(rt, selected ? theme::kAccent : theme::kText);
         }
         drawSymbol(rt, d);
@@ -172,8 +172,8 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
         ID2D1SolidColorBrush* dotInk = sc.brush(rt, theme::kCurrentDot);
         for (const Part& q : sch.parts) {
             if (q.type != Part::Type::Component) continue;
-            const bool twoTerminal = q.comp.kind != Kind::NPN && q.comp.kind != Kind::PNP &&
-                                     q.comp.kind != Kind::NMOS && q.comp.kind != Kind::OpAmp;
+            const bool twoTerminal = q.comp.type != "NPN" && q.comp.type != "PNP" && q.comp.type != "NMOS" &&
+                                     q.comp.type != "OpAmp";
             if (!twoTerminal) continue;
             const double cur = g.current(q.comp.id);
             if (std::abs(cur) < 1e-9) continue;  // no dots below 1 nA
@@ -184,11 +184,11 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             if (len <= 0) continue;
             // The dots skip the symbol's own area: the circle of a V or I source, the plates of a
             // capacitor, the triangle of a diode.
-            const double skip = q.comp.kind == Kind::V || q.comp.kind == Kind::I
+            const double skip = q.comp.type == "V" || q.comp.type == "I"
                                     ? 1.25
-                                    : q.comp.kind == Kind::C
+                                    : q.comp.type == "C"
                                         ? 0.3
-                                        : q.comp.kind == Kind::D ? 0.6 : 0.0;
+                                        : q.comp.type == "D" ? 0.6 : 0.0;
             // The speed follows the logarithm of the current: 0.25 to 3 divisions per second.
             const double spd = std::clamp(0.4 + 0.4 * std::log10(std::max(std::abs(cur), 1e-9) * 1e6), 0.25, 3.0);
             double phase = std::fmod(s.animation * spd, 0.9);
@@ -337,7 +337,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
         if (s.placeType == Part::Type::Ground) d.ground = true;
         else if (s.placeType == Part::Type::Probe) d.probe = true;
         else {
-            d.kind = s.placeKind;
+            d.type = s.placeKind;
             d.closed = false;
         }
         drawSymbol(rt, d);

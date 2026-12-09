@@ -136,8 +136,8 @@ BodeData computeBode(const Schematic& s) {
         const Netlist net = buildNetlist(s);
         std::string source;
         for (const Part& part : s.parts)
-            if (part.type == Part::Type::Component && (part.comp.kind == Kind::V || part.comp.kind == Kind::I) &&
-                part.comp.wave.type != Wave::Type::DC) {
+            if (part.type == Part::Type::Component && (part.comp.type == "V" || part.comp.type == "I") &&
+                part.comp.wave().type != Wave::Type::DC) {
                 source = part.comp.id;
                 break;
             }

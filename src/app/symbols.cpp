@@ -314,19 +314,18 @@ void drawSymbol(ID2D1RenderTarget& rt, const SymbolSpec& d) {
         probe(c);
         return;
     }
-    switch (d.kind) {
-        case Kind::R: resistor(c); break;
-        case Kind::C: capacitor(c); break;
-        case Kind::L: coil(c); break;
-        case Kind::V: voltageSource(c); break;
-        case Kind::I: currentSource(c); break;
-        case Kind::D: diode(c); break;
-        case Kind::NPN: bipolar(c, false); break;
-        case Kind::PNP: bipolar(c, true); break;
-        case Kind::NMOS: nmos(c); break;
-        case Kind::OpAmp: opAmp(c); break;
-        case Kind::Switch: swapSwitch(c); break;
-    }
+    const std::string& t = d.type;  // the drawing is chosen by the type name
+    if (t == "R") resistor(c);
+    else if (t == "C") capacitor(c);
+    else if (t == "L") coil(c);
+    else if (t == "V") voltageSource(c);
+    else if (t == "I") currentSource(c);
+    else if (t == "D") diode(c);
+    else if (t == "NPN") bipolar(c, false);
+    else if (t == "PNP") bipolar(c, true);
+    else if (t == "NMOS") nmos(c);
+    else if (t == "OpAmp") opAmp(c);
+    else if (t == "Switch") swapSwitch(c);
 }
 
 }  // namespace ohm

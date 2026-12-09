@@ -7,10 +7,10 @@ namespace ohm {
 
 Pt Layout::pin(const Part& p, int k) { return pinPositions(p)[static_cast<size_t>(k)]; }
 
-Part& Layout::comp(const char* id, Kind kind, int x, int y, int rot) {
+Part& Layout::comp(const char* id, const char* type, int x, int y, int rot) {
     Part p;
     p.comp.id = id;
-    p.comp.kind = kind;
+    p.comp.type = type;
     p.pos = {x, y};
     p.rot = rot;
     s.parts.push_back(p);
