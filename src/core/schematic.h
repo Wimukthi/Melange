@@ -10,7 +10,7 @@ namespace ohm {
 /// Integer grid coordinates, y grows downwards.
 struct Pt { int x = 0, y = 0; bool operator==(const Pt&) const = default; auto operator<=>(const Pt&) const = default; };
 
-/// A placed part.  comp.kind and the values are used; comp.nodes is ignored.  Ground and Probe have no Component.
+/// A placed part.  comp.type and comp.params are used; comp.nodes is ignored.  Ground and Probe have no Component (comp.id only).
 struct Part {
     enum class Type { Component, Ground, Probe } type = Type::Component;
     Component comp;                 ///< comp.id is the part's unique id for all three types ("R1", "GND1", "P1")
@@ -28,7 +28,7 @@ struct Schematic {
 };
 
 /// Pin positions in the order of Component::nodes.  Offsets at rot 0:
-///   two-terminal parts: (-2,0) (2,0)      NPN / PNP / NMOS: (1,-2) (-2,0) (1,2)      OpAmp {out, in+, in-}: (3,0) (-3,1) (-3,-1)
+///   two-terminal types: (-2,0) (2,0)      NPN / PNP / NMOS: (1,-2) (-2,0) (1,2)      OpAmp {out, in+, in-}: (3,0) (-3,1) (-3,-1)
 ///   Ground, Probe: (0,0)
 std::vector<Pt> pinPositions(const Part& p);
 
@@ -42,7 +42,11 @@ struct Netlist {
 /// two wires that merely cross do NOT connect.  Every Ground is node "0".  Throws CircuitError without a Ground or with duplicate ids.
 Netlist buildNetlist(const Schematic& s);
 
-/// Text file format (your design, human-readable, versioned first line).  load(save(s)) gives back every field exactly.
+/// Text file format, human-readable, first line "Melange 2"; each part line carries its type and every entry of comp.params by
+/// name, so that load(save(s)) gives back every field exactly (the params maps compare equal).  Unknown types, unknown
+/// parameter names and values that are not finite numbers are errors with a line number.
+/// Files whose first line is "Melange 1" or "OhmBench 1" (every field of the old Component on each part line) still load:
+/// each part keeps exactly those old fields that its type has as parameters ("phaseDeg" becomes "phase", "closed" 0 or 1).
 std::string saveSchematic(const Schematic& s);
 Schematic loadSchematic(const std::string& text);               ///< throws CircuitError with a line number for bad input, never crashes
 

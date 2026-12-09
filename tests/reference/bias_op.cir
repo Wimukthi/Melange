@@ -1,0 +1,15 @@
+Common-emitter bias point with a diode string
+* melange-tolerance abs=1e-6 rel=1e-4
+VCC vcc 0 DC 12
+R1 vcc b 47k
+R2 b 0 10k
+RC vcc c 4.7k
+RE e 0 1k
+Q1 c b e qn
+R3 vcc d1 2.2k
+D1 d1 d2 dm
+D2 d2 0 dm
+.model qn NPN(IS=1e-14 BF=100 BR=1)
+.model dm D(IS=2e-15 N=1.8)
+.op
+.end

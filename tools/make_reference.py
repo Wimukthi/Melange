@@ -1,0 +1,115 @@
+# Runs every tests/reference/*.cir in ngspice and writes the matching .csv that tests/test_reference.cpp compares with.
+# Read-only.  Not part of the program: a developer runs it once per new deck, and after an ngspice update.
+#   py -3 -I tools/make_reference.py [path to ngspice_con.exe or ngspice.exe] [deck name ...]
+# The ngspice path can also come from the environment variable NGSPICE.  ngspice runs each deck with
+#   - temp = tnom = 26.85 C (300 K), so that its thermal voltage is Melange's 25.852 mV,
+#   - tight tolerances, and output interpolated to the .tran step, so the times are Melange's.
+import os, pathlib, re, shutil, subprocess, sys, tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DECKS = ROOT / 'tests' / 'reference'
+OPTIONS = '.options temp=26.85 tnom=26.85 reltol=1e-6 abstol=1e-15 vntol=1e-9 interp\n'
+
+
+def find_ngspice(argv):
+    for a in argv:
+        if a.lower().endswith('.exe') or os.sep in a or '/' in a:
+            return a
+    if os.environ.get('NGSPICE'):
+        return os.environ['NGSPICE']
+    for name in ('ngspice_con', 'ngspice'):
+        if shutil.which(name):
+            return shutil.which(name)
+    sys.exit('ngspice not found: give its path, or set NGSPICE')
+
+
+def signal_name(raw):
+    """ngspice vector name -> the name Melange's run() uses, or None for vectors that are not compared."""
+    n = raw.lower()
+    m = re.fullmatch(r'v\((\w+)\)', n)
+    if m:
+        return f'V({m.group(1)})'
+    m = re.fullmatch(r'i\((\w+)\)', n) or re.fullmatch(r'(\w+)#branch', n)
+    if m:
+        return f'I({m.group(1)})'
+    if re.fullmatch(r'\w+', n) and n not in ('time', 'frequency', 'v-sweep', 'i-sweep'):
+        return f'V({n})'                      # older ngspice writes node voltages by bare name
+    return None
+
+
+def read_raw(text):
+    """The last plot of an ASCII rawfile: (names, points, complex), points as lists of numbers or (re, im) pairs."""
+    plots = text.split('Title:')[1:]
+    if not plots:
+        raise ValueError('no plot in the rawfile')
+    lines = plots[-1].splitlines()
+    flags, nvars, names, i = '', 0, [], 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith('Flags:'):
+            flags = line.split(':', 1)[1].strip()
+        elif line.startswith('No. Variables:'):
+            nvars = int(line.split(':', 1)[1])
+        elif line.startswith('Variables:'):
+            for k in range(nvars):
+                names.append(lines[i + 1 + k].split()[1])
+            i += nvars
+        elif line.startswith('Values:'):
+            break
+        i += 1
+    cplx = 'complex' in flags
+    values = ' '.join(lines[i + 1:]).split()
+    pts, k = [], 0
+    while k < len(values):
+        k += 1                                 # the point index
+        row = []
+        for _ in range(nvars):
+            v = values[k]; k += 1
+            row.append(tuple(float(p) for p in v.split(',')) if cplx else float(v))
+        pts.append(row)
+    return names, pts, cplx
+
+
+def run_deck(ngspice, cir, work):
+    text = cir.read_text(encoding='utf-8')
+    raw = work / (cir.stem + '.raw')
+    control = f'{OPTIONS}.control\nset filetype=ascii\nrun\nwrite {raw.as_posix()}\n.endc\n'
+    body = re.split(r'(?im)^\.end\s*$', text)[0]
+    deck = work / cir.name
+    deck.write_text(body + control + '.end\n', encoding='utf-8')
+    r = subprocess.run([ngspice, '-b', str(deck)], capture_output=True, text=True, timeout=600)
+    if r.returncode != 0 or not raw.exists():
+        sys.exit(f'{cir.name}: ngspice failed\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}')
+    names, pts, cplx = read_raw(raw.read_text(encoding='utf-8', errors='replace'))
+    keep = [(k, signal_name(n)) for k, n in enumerate(names) if k > 0 and signal_name(n)]
+    is_op = len(pts) == 1 and not cplx
+    head = ['x']
+    for _, s in keep:
+        head += [s + '.re', s + '.im'] if cplx else [s]
+    out = [','.join(head)]
+    if is_op:                                  # an operating point has no scale: variable 0 is a signal too
+        keep = [(k, signal_name(n)) for k, n in enumerate(names) if signal_name(n)]
+        head = ['x'] + [s for _, s in keep]
+        out = [','.join(head), ','.join(['0'] + [repr(pts[0][k]) for k, _ in keep])]
+    else:
+        for row in pts:
+            x = row[0][0] if cplx else row[0]
+            cells = [repr(x)]
+            for k, _ in keep:
+                cells += [repr(row[k][0]), repr(row[k][1])] if cplx else [repr(row[k])]
+            out.append(','.join(cells))
+    cir.with_suffix('.csv').write_text('\n'.join(out) + '\n', encoding='utf-8')
+    print(f'{cir.name}: {len(pts)} points, {len(keep)} signals')
+
+
+def main():
+    args = sys.argv[1:]
+    ngspice = find_ngspice(args)
+    wanted = {a for a in args if not (a.lower().endswith('.exe') or os.sep in a or '/' in a)}
+    with tempfile.TemporaryDirectory() as tmp:
+        for cir in sorted(DECKS.glob('*.cir')):
+            if not wanted or cir.stem in wanted:
+                run_deck(ngspice, cir, pathlib.Path(tmp))
+
+
+main()

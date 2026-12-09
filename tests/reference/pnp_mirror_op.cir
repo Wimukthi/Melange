@@ -1,0 +1,10 @@
+PNP current mirror feeding a load
+* melange-tolerance abs=1e-6 rel=1e-4
+VCC vcc 0 DC 9
+Q1 b b vcc qp
+Q2 o b vcc qp
+RREF b 0 8.2k
+RL o 0 2.2k
+.model qp PNP(IS=1e-14 BF=80 BR=2)
+.op
+.end

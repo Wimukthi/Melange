@@ -1,0 +1,7 @@
+Ringing LC tank discharged into a resistor, from initial conditions
+* melange-tolerance abs=2e-3 rel=1e-3
+C1 a 0 1u IC=5
+L1 a b 1m IC=0
+R1 b 0 2
+.tran 0.1u 500u 0 0.1u uic
+.end

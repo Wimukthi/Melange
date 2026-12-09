@@ -4,20 +4,40 @@ A native Windows circuit simulator: draw a circuit, press Run, and watch the vol
 C++20, Win32, Direct2D, DirectWrite, standard library. No other libraries, one small .exe.
 
 ## Rules for all code
-- Read-only: `src/core/circuit.h`, `src/core/schematic.h`, `tests/`, `tools/`, `CMakeLists.txt`, `check.cmd`, `SPEC.md`.
+- Read-only: every header whose first line says FIXED CONTRACT or FIXED DESIGN (`src/core/circuit.h`, `analysis.h`, `spice.h`, `schematic.h`, `sparse.h`, `sim_system.h`, `src/app/editor.h`, `engine.h`, `app.h`, `ui.h`), `tests/`, `tools/`, `tasks/`, `CMakeLists.txt`, `check.cmd`, `SPEC.md`.
 - Source files are found by name: simulator `src/core/sim_*.cpp`, schematic `src/core/sch_*.cpp`, app `src/app/*.cpp` and `.rc`. Own headers go beside them.
 - Every source file stays under 18,000 bytes. Split by topic before a file gets big.
-- The core has no Windows headers and no global mutable state.
+- The core has no Windows headers and no global mutable state: two analyses may run at the same time on different threads.
 - No warnings at /W4. Readable code, short functions, a comment where the reason is not obvious. No placeholders, no TODOs, no special cases that only satisfy a test.
 - The program never starts processes, uses the network, deletes files or touches the registry.
 
+## Part types
+- Every part type is one entry in the table of `partTypes()` (circuit.h): name, title, id prefix, pin names and its parameters (`ParamDef`: name, label, unit, default, rule, choices, display factor, wheel step, when it is shown).
+- A part (`Component`) is an id, a type name, its nodes and a map of parameter values; a missing entry means the default. `checkComponent` is the one place that decides whether a part is valid; the editor, the file loader and the simulator all call it.
+- The editor's properties panel, the mouse wheel, the file format and validation are all driven by the table, so a new part type needs a table entry, a device class, a symbol and its pin positions, and nothing else.
+
 ## Simulator method
-- Modified nodal analysis: one unknown per node except "0", one extra unknown (a branch current) for each V, L (in DC) and OpAmp.
+- Modified nodal analysis: one unknown per node except "0", one extra unknown (a branch current) for each V, L and OpAmp. Node voltages first in order of first appearance, then branch currents in part order.
+- One `Device` class per part type or family (`sim_system.h`), each in its own `sim_dev_*.cpp`, made by `makeDevice`. A device asks for its matrix slots and state values once, in `setup()`, and adds into them by slot in every `load()`. Nothing outside the device files knows the equations of a part.
+- Sparse LU (`sparse.h`, `sim_sparse.cpp`): Markowitz pivot order with threshold 1e-3, chosen on the first factorisation and reused until a pivot becomes too small. A refactorisation and a solve allocate nothing.
+- Everything a device remembers lives in the System's two state vectors: `now` (the time point being solved) and `prev` (the last accepted one). Charges and fluxes are integrated by `Load::integrate` (backward Euler or trapezoidal); saving and restoring a step is a copy.
 - Newton iteration for D, NPN, PNP, NMOS and the op-amp limits. Junction voltages are limited between iterations (the usual pnjlim with the critical voltage), exponentials are capped so nothing overflows.
 - A conductance of 1e-12 S from every node to ground, so half-drawn circuits still solve. Operating point: plain Newton first, then gmin stepping, then source stepping.
 - Converged when every voltage changes by less than 1e-6 V + 1e-6 relative, and no limiting was active. A step that does not converge is retried as smaller backward Euler substeps before an error is thrown.
-- Dense LU with partial pivoting is right for up to about 60 unknowns. Names are turned into indices once, in the constructor; `step()` allocates nothing and looks up no strings.
-- A singular matrix gives a CircuitError in plain words ("V1 and V2 are connected in a loop of voltage sources", or as close as can be told).
+- Names are turned into indices once, in the constructor; `step()` and `newton()` allocate nothing and look up no strings.
+- A singular matrix gives a CircuitError in plain words naming the node or branch that has no pivot ("node out cannot be solved: ..."), as close as can be told.
+
+## Analyses (`analysis.h`, `sim_analysis*.cpp`)
+- `run(circuit, analysis)` does OP, DC sweep (any numeric parameter of any part), AC sweep (any V or I as the source, linear, decade or octave) and a fixed-step transient (from the operating point, or from the ic values with uic). One result type: `Dataset`, signals named `V(node)` and `I(part)`.
+- `run` is synchronous, safe to call from any thread, checks a cancel flag at least every 10 ms and reports progress. A worker thread for the app comes with the analysis window (Phase 3).
+- `solveDC`, `Simulator` and `solveAC` keep their behaviour; they are built on the same System.
+
+## SPICE netlists (`spice.h`, `sim_spice*.cpp`)
+- `readSpice` reads the subset that the part types can represent (see spice.h) and refuses everything else with a line number, so nothing is ever silently simulated differently from what the netlist says.
+
+## Checking against ngspice (`tests/reference`)
+- Each `NAME.cir` is a deck in that subset with one analysis and a tolerance; `NAME.csv` is ngspice's result, made by `tools/make_reference.py` with the temperature set so that its thermal voltage equals Melange's 25.852 mV. `tests/test_reference.cpp` runs every deck and compares point by point.
+- A new model or analysis is finished only when a reference deck for it passes.
 
 ## The app (src/app)
 One window, dark theme, crisp at any DPI (per-monitor v2 manifest), standard Windows behaviour. Layout: toolbar on top, part palette on the left (about 150 px), drawing in the middle,
@@ -37,13 +57,13 @@ While running, wires are coloured by voltage (green positive, grey zero, red neg
 **Editing**: click a palette entry or press its key (R, C, L, V, I, D, N npn, P pnp, M nmos, O op-amp, S switch, G ground, T probe, W wire), then click to place; Escape stops; Ctrl+R or the right button rotates before and after placing.
 Del, Ctrl+Z, Ctrl+Y, Ctrl+C/V/D, Ctrl+A, box selection, drag moves the selection and wires attached to a moved pin follow it. Double-click a switch toggles it, also while running.
 
-**Properties**: the fields of the selected part as label and value ("Resistance 4.7k"), click to type ("4k7" works), wheel over a value steps through E12 values or 10 %. A change goes to the running simulation at once through `Simulator::update` without a restart.
+**Properties**: the fields of the selected part as label and value ("Resistance 4.7k"), taken from its type's ParamDefs, click to type ("4k7" works), the wheel steps a value by its ParamDef rule (E12, 10 %, a fixed step, the next option). A change goes to the running simulation at once through `Simulator::update` without a restart.
 
 **Oscilloscope**: 10 x 8 divisions, one trace per probe in its own colour, trigger on the first probe's rising edge, volts per division per trace (auto by default), time base from the toolbar or the wheel,
 readout of min, max, peak-to-peak, mean and frequency per trace, pause with the space key, cursor readout under the mouse.
 A second tab shows the Bode plot (`solveAC` from the first V or I source that is not DC, 10 Hz to 1 MHz, 200 points): gain in dB and phase per probe.
 
-**Files**: File menu and Ctrl+N/O/S/Shift+S, extension `.ohm`, asks before losing changes, an Examples menu with all `examples()`, the title bar shows name and a dot when changed. Starts with the "ce-amp" example running.
+**Files**: File menu and Ctrl+N/O/S/Shift+S, extension `.ohm` (format "Melange 2"; "Melange 1" and "OhmBench 1" files still open), asks before losing changes, an Examples menu with all `examples()`, the title bar shows name and a dot when changed. Starts with the "ce-amp" example running.
 
 **Errors**: a CircuitError stops the run and is shown in the status bar in red; the program never crashes because of a circuit.
 

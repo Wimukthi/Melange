@@ -1,0 +1,71 @@
+// src/core/analysis.h - the analyses: operating point, DC sweep, AC sweep and transient, with one result type.
+// FIXED CONTRACT: do not edit.  Platform-free; run() is synchronous and may be called from any thread, one circuit
+// per call: nothing is shared between calls.
+#pragma once
+#include <atomic>
+#include <string>
+#include <vector>
+#include "circuit.h"
+
+namespace ohm {
+
+/// The points of a sweep.  Linear: `points` values from start to stop, both included (points >= 2, or 1 when start == stop).
+/// Decade / Octave: `points` per decade / octave, from start upwards (start * ratio^k), while the value is at most
+/// stop * (1 + 1e-9); start and stop > 0 and stop >= start.
+struct Sweep {
+    enum class Scale { Linear, Decade, Octave } scale = Scale::Linear;
+    double start = 0, stop = 1;
+    int points = 11;
+};
+/// The values of a sweep; throws CircuitError for a sweep that breaks the rules above or has more than 1,000,000 points.
+std::vector<double> sweepValues(const Sweep& s);
+
+struct Analysis {
+    enum class Type { OP, DC, AC, Tran } type = Type::OP;
+    /// DC: the part and the parameter that are swept; any numeric parameter of any part ("V1" "offset", "R2" "value").
+    std::string part, param = "offset";
+    Sweep sweep;                    ///< DC: the parameter's values.  AC: the frequencies in Hz.
+    std::string source;             ///< AC: the V or I that is the only excitation, amplitude 1, phase 0
+    double tstop = 1e-3;            ///< Tran: the end time
+    double tstep = 1e-6;            ///< Tran: the step, fixed; one point is kept per step.  tstep > 0, tstop >= tstep, at most 10,000,000 steps
+    bool uic = false;               ///< Tran: start from the parts' ic values (like Simulator) instead of the operating point
+    /// Signals to keep, by name: "V(node)" and "I(part)".  Empty: every node voltage except ground, and the current
+    /// of every part.  An unknown name is a CircuitError before anything is solved.
+    std::vector<std::string> save;
+};
+
+/// One curve.  "V(out)" unit "V", "I(R1)" unit "A".  Currents follow the sign rules of ohm::Solution.
+struct Signal {
+    std::string name, unit;
+    std::vector<double> re;         ///< one value per point of Dataset::x
+    std::vector<double> im;         ///< AC only, same length as re; empty otherwise
+};
+
+struct Dataset {
+    Analysis::Type type = Analysis::Type::OP;
+    std::string xName, xUnit;       ///< OP: "" ""; DC: "V1.offset" with the parameter's unit; AC: "frequency" "Hz"; Tran: "time" "s"
+    std::vector<double> x;          ///< OP: {0}; Tran: 0, tstep, 2 tstep ... up to tstop (round(tstop / tstep) steps)
+    std::vector<Signal> signals;    ///< sorted by name
+    const Signal* find(const std::string& name) const;              ///< nullptr when not kept
+};
+
+/// Cancelling and progress for a long run.  Both are optional.  The analysis looks at cancel at least every 10 ms
+/// of work and then throws Cancelled; progress goes from 0 to 1.
+struct RunControl {
+    const std::atomic<bool>* cancel = nullptr;
+    std::atomic<double>* progress = nullptr;
+};
+struct Cancelled : CircuitError { Cancelled() : CircuitError("The analysis was cancelled") {} };
+
+/// Runs one analysis.  Throws CircuitError (or Cancelled) with a sentence for the user.
+///   OP:   the operating point of solveDC.
+///   DC:   one operating point per sweep value, each starting from the solution of the one before.
+///   AC:   the small-signal sweep of solveAC; signals carry re and im.
+///   Tran: from the operating point (or the ic values with uic) to tstop with the method of Simulator.
+Dataset run(const Circuit& c, const Analysis& a, const RunControl& control = {});
+
+/// Gain in dB and phase in degrees (-180, 180] of point k of an AC signal.
+double magnitudeDb(const Signal& s, size_t k);
+double phaseDeg(const Signal& s, size_t k);
+
+}  // namespace ohm

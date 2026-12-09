@@ -1,0 +1,11 @@
+Series RLC band-pass and RC low-pass
+* melange-tolerance abs=1e-9 rel=1e-5
+V1 in 0 DC 0 AC 1
+R1 in a 50
+L1 a b 10m
+C1 b o 100n
+R2 o 0 50
+R3 in f 10k
+C2 f 0 10n
+.ac dec 50 10 10meg
+.end

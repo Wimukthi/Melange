@@ -1,0 +1,8 @@
+Diode forward and reverse sweep
+* melange-tolerance abs=1e-6 rel=1e-4
+V1 in 0 DC 0
+R1 in a 1k
+D1 a 0 dm
+.model dm D(IS=1e-14 N=1)
+.dc V1 -5 5 0.05
+.end

@@ -1,0 +1,8 @@
+NPN output curve: collector voltage sweep at a fixed base current, saturation included
+* melange-tolerance abs=1e-9 rel=1e-4
+IB 0 b DC 20u
+VCE c 0 DC 0
+Q1 c b 0 qn
+.model qn NPN(IS=5e-15 BF=150 BR=3)
+.dc VCE 0 2 0.01
+.end

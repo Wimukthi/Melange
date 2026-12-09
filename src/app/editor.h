@@ -18,7 +18,7 @@ struct Hit {
 
 /// One editable value of a part, for the properties panel.
 struct Field {
-    std::string key, label;         ///< "value" "Resistance"; choice fields: "wave" "Waveform", "closed" "State"
+    std::string key, label;         ///< "id" "Name", then the ParamDef name and label: "value" "Resistance", "wave" "Waveform", "closed" "State"
     std::string unit;               ///< "Ohm", "V", "Hz", "%" ...
     std::string text;               ///< formatted for display, e.g. "4.7k", "Sine", "Closed"
     bool choice = false;            ///< clicking steps through the options instead of typing
@@ -47,7 +47,10 @@ public:
     Hit hit(Vec at) const;
 
     // Editing.  Every call that changes something is one undo step.  Nothing changed: no undo step.
-    int place(Part::Type type, Kind kind, Pt at, int rot);      ///< sensible default values, the next free id (R1, R2 ...; Q for transistors, M, U, S, GND, P); returns the index and selects it
+    /// `type` is a TypeInfo name (ignored for Ground and Probe).  Writes every parameter of the type into params, with
+    /// sensible values for placing (a V or I is a 1 V sine); the next free id from TypeInfo::idPrefix (GND, P for the
+    /// markers); returns the index and selects it.
+    int place(Part::Type what, const std::string& type, Pt at, int rot);
     void addWire(Pt a, Pt b, bool horizontalFirst);             ///< straight, or two wires with one corner; a == b: nothing
     void deleteSelection();
     void rotateSelection();                                     ///< one part: about its own centre; several: the group about its centre (rounded to the grid), wires included
@@ -66,11 +69,13 @@ public:
     void redo();
 
     // Values.
-    std::vector<Field> fields(int part) const;                  ///< id first ("id" "Name"), then only what matters for this kind and waveform
+    std::vector<Field> fields(int part) const;                  ///< id first ("id" "Name"), then the type's ParamDefs in order, those whose onlyIf condition holds
     /// Text typed by the user ("4k7", "10 uF", a new name).  Choice fields: "" steps to the next option.  False with a short reason for bad input; then nothing changes.
+    /// Numbers are typed in display units (ParamDef::display); choices and flags also accept an option name or "0"/"1".
+    /// The result must pass checkComponent.
     bool setField(int part, const std::string& key, const std::string& text, std::string& error);
-    void stepField(int part, const std::string& key, int steps);///< mouse wheel: R, C, L to the next E12 value, others by 10 %, duty by 5 points, choices to the next option
-    void toggleSwitch(int part);
+    void stepField(int part, const std::string& key, int steps);///< mouse wheel, by the ParamDef's Wheel rule
+    void toggleSwitch(int part);                                ///< flips "closed" of a Switch; one undo step
 private:
     struct Impl;
     std::unique_ptr<Impl> p;

@@ -1,0 +1,16 @@
+Common-emitter amplifier small-signal response, coupling and bypass capacitors
+* melange-tolerance abs=1e-6 rel=1e-4
+VCC vcc 0 DC 12
+VIN in 0 DC 0 AC 1
+CIN in b 10u
+R1 vcc b 47k
+R2 b 0 10k
+RC vcc c 4.7k
+RE e 0 1k
+CE e 0 100u
+COUT c o 10u
+RL o 0 10k
+Q1 c b e qn
+.model qn NPN(IS=1e-14 BF=100 BR=1)
+.ac dec 20 1 1meg
+.end

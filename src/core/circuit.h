@@ -10,37 +10,100 @@
 
 namespace ohm {
 
-enum class Kind { R, C, L, V, I, D, NPN, PNP, NMOS, OpAmp, Switch };
+/// Thrown for a circuit that cannot be solved or is malformed; what() is a short sentence for the user.
+struct CircuitError : std::runtime_error { using std::runtime_error::runtime_error; };
 
-/// Source waveform.  DC: offset.  Sine: offset + amplitude*sin(2*pi*freq*t + phaseDeg).  Square: offset+amplitude for the first
+// ---------------------------------------------------------------------------------------------
+// Part types and their parameters.  Every part type is described once, in a table inside the core;
+// the editor, the file format, validation and the simulator all read that table.  A new part type
+// is a new table entry and a new device, nothing else in the core changes.
+// ---------------------------------------------------------------------------------------------
+
+/// One parameter of a part type.  Every value is a double: a choice stores the index of its option, a flag 0 or 1.
+struct ParamDef {
+    std::string name;               ///< key in Component::params, in files and in field keys: "value", "is", "wave"
+    std::string label;              ///< for people: "Resistance", "Saturation current", "Waveform"
+    std::string unit;               ///< "Ohm", "F", "V", "A", "Hz", "deg", "%", "S", "" ...
+    double def = 0;                 ///< the default when params has no entry
+    enum class Rule {
+        Any,                        ///< any finite number
+        Positive,                   ///< finite and > 0
+        Fraction,                   ///< finite, 0 <= v <= 1
+        Choice,                     ///< an integer index into `choices`
+        Flag,                       ///< 0 or 1
+    } rule = Rule::Any;
+    std::vector<std::string> choices;   ///< Choice and Flag: option names for people ("DC", "Sine", ...; a switch: "Open", "Closed")
+    double display = 1;             ///< shown and typed multiplied by this: duty is stored 0..1 and shown in % with display 100
+    enum class Wheel {
+        Percent,                    ///< the mouse wheel steps by 10 %
+        E12,                        ///< to the next E12 value (positive values only)
+        Add,                        ///< by `wheelStep` in stored units (duty: 0.05)
+        Next,                       ///< choices and flags: to the next option, wrapping
+    } wheel = Wheel::Percent;
+    double wheelStep = 0;           ///< Add only
+    /// Shown only while the parameter named `onlyIf` has one of `onlyValues` (amplitude only when wave is not DC).  Empty: always shown.
+    std::string onlyIf;
+    std::vector<int> onlyValues;
+};
+
+/// One part type.
+struct TypeInfo {
+    std::string name;               ///< the key in files and in Component::type: "R", "C", "L", "V", "I", "D", "NPN", "PNP", "NMOS", "OpAmp", "Switch"
+    std::string title;              ///< "Resistor", "NPN transistor" ...
+    std::string idPrefix;           ///< new parts are named prefix + number: "R", "Q" for both transistors, "M", "U", "S" ...
+    std::vector<std::string> pins;  ///< pin names in the order of Component::nodes (see below)
+    std::vector<ParamDef> params;   ///< in the order the properties panel shows them
+    std::string mainParam;          ///< the parameter written beside the symbol ("value"); "" when the type formats its own label
+};
+
+/// Every part type, in palette order: R C L V I D NPN PNP NMOS OpAmp Switch.
+const std::vector<TypeInfo>& partTypes();
+/// The type with this name, or nullptr.
+const TypeInfo* findType(const std::string& name);
+
+/// Source waveform: the parameters wave, offset, amplitude, freq, phase and duty of a V or I, as a struct.
+/// DC: offset.  Sine: offset + amplitude*sin(2*pi*freq*t + phaseDeg).  Square: offset+amplitude for the first
 /// `duty` of each period, offset-amplitude for the rest.  Triangle: starts at offset, rises first, peak +-amplitude.
 struct Wave {
-    enum class Type { DC, Sine, Square, Triangle } type = Type::DC;
+    enum class Type { DC, Sine, Square, Triangle } type = Type::DC;     ///< the value of parameter "wave" is this enum as an index
     double offset = 0, amplitude = 0, freq = 1000, phaseDeg = 0, duty = 0.5;
     double at(double t) const;
 };
 
-/// Nodes are names; "0" is ground.  Node order:
+/// A part of a circuit.  Nodes are names; "0" is ground.  Node order (TypeInfo::pins):
 ///   R C L V I D Switch : {a, b}   D: {anode, cathode}   V: V(a)-V(b) = wave   I: the wave's current flows from a to b through the source
 ///   NPN PNP            : {collector, base, emitter}     NMOS: {drain, gate, source}     OpAmp: {out, in+, in-}
+/// Parameters of the built-in types (name: meaning, default):
+///   R: value 1000.   C: value 1e-6, ic 0 (initial voltage a-b).   L: value 1e-3, ic 0 (initial current a to b).
+///   V, I: wave 0 (DC; 1 Sine, 2 Square, 3 Triangle), offset 0, amplitude 0, freq 1000, phase 0 (degrees), duty 0.5.
+///   D: is 1e-14, n 1 (thermal voltage 25.852 mV).   NPN, PNP: is 1e-14, beta 100, betaR 1 (Ebers-Moll).
+///   NMOS: vth 2, kp 0.1 (level 1: saturation Id = kp/2 * (Vgs-vth)^2; works with drain and source swapped).
+///   OpAmp: gain 1e5, vmax 15, vmin -15 (out = gain*(in+ - in-) limited to vmin..vmax, no input current, no output resistance).
+///   Switch: closed 0 (closed = 10 milliohm, open = 1 gigaohm).
 struct Component {
     std::string id;
-    Kind kind = Kind::R;
+    std::string type = "R";
     std::vector<std::string> nodes;
-    double value = 1000;            ///< R, C, L
-    Wave wave;                      ///< V, I
-    double ic = 0;                  ///< initial C voltage (a-b) or L current (a to b) for a transient
-    bool closed = false;            ///< Switch (closed = 10 milliohm, open = 1 gigaohm)
-    double is = 1e-14, n = 1;       ///< D, NPN, PNP: saturation current; D: emission coefficient (thermal voltage 25.852 mV)
-    double beta = 100, betaR = 1;   ///< NPN, PNP (Ebers-Moll)
-    double vth = 2, kp = 0.1;       ///< NMOS level 1: saturation Id = kp/2 * (Vgs-vth)^2; works with drain and source swapped
-    double gain = 1e5, vmax = 15, vmin = -15;   ///< OpAmp: out = gain*(in+ - in-) limited to vmin..vmax, zero input current, zero output resistance
+    std::map<std::string, double> params;       ///< only what differs from the defaults has to be here; a name the type does not have is an error
+
+    /// The parameter, or its default.  Throws CircuitError when the type or the parameter does not exist.
+    double get(const std::string& name) const;
+    /// Sets one parameter without checking it (checkComponent does that); returns *this, so calls can be chained.
+    Component& set(const std::string& name, double v);
+    /// V and I: the waveform parameters as a struct; setWave writes all six.
+    Wave wave() const;
+    Component& setWave(const Wave& w);
 };
+
+/// "" when the component is fine, otherwise a sentence naming the part: unknown type, wrong pin count, a parameter the
+/// type does not have, a value its rule forbids, and the rules between parameters (an op-amp's vmin below vmax).
+std::string checkComponent(const Component& c);
 
 struct Circuit { std::vector<Component> components; };
 
-/// Thrown for a circuit that cannot be solved or is malformed; what() is a short sentence for the user.
-struct CircuitError : std::runtime_error { using std::runtime_error::runtime_error; };
+// ---------------------------------------------------------------------------------------------
+// Solving.  run() in analysis.h is the general entry point; these three serve the live display and stay simple.
+// ---------------------------------------------------------------------------------------------
 
 /// Operating point: capacitors open, inductors shorted, sources at t = 0.
 /// currents[id]: from nodes[0] to nodes[1] THROUGH the component (a battery feeding a load is therefore negative).
@@ -60,7 +123,7 @@ public:
     double time() const;
     double voltage(const std::string& node) const;                ///< 0 for "0"; throws CircuitError for an unknown node
     double current(const std::string& id) const;                  ///< the sign rules of Solution; throws CircuitError for an unknown id
-    void update(const Component& changed);                        ///< same id, kind and nodes, new values; the state carries on
+    void update(const Component& changed);                        ///< same id, type and nodes, new parameters; the state carries on
 private:
     struct Impl;
     std::unique_ptr<Impl> p;

@@ -1,0 +1,75 @@
+// Acceptance tests of run() (src/core/analysis.h): operating point, DC sweep, AC and transient.  Read-only.
+#include <chrono>
+#include <cmath>
+#include <complex>
+#include <numbers>
+#include <thread>
+#include "../src/core/analysis.h"
+#include "check.h"
+using namespace ohm;
+static const double PI = std::numbers::pi;
+static Component make(const char* id, const char* type, std::vector<std::string> nodes) { Component c; c.id = id; c.type = type; c.nodes = std::move(nodes); return c; }
+static Component R(const char* id, const char* a, const char* b, double v) { return make(id, "R", {a, b}).set("value", v); }
+static Component V(const char* id, const char* a, const char* b, double dc) { return make(id, "V", {a, b}).set("offset", dc); }
+static Circuit divider() { return {{V("V1", "in", "0", 10), R("R1", "in", "out", 1000), R("R2", "out", "0", 3000)}}; }
+static double at(const Dataset& d, const char* sig, size_t k) { const Signal* s = d.find(sig); if (!s || k >= s->re.size()) { CHECK_MSG(false, std::string("no ") + sig); return NAN; } return s->re[k]; }
+static std::complex<double> cat(const Dataset& d, const char* sig, size_t k) { const Signal* s = d.find(sig); if (!s || k >= s->im.size()) { CHECK_MSG(false, std::string("no ") + sig); return NAN; } return {s->re[k], s->im[k]}; }
+
+TEST(an_sweep_values) {
+    auto v = sweepValues({Sweep::Scale::Linear, 0, 1, 11}); CHECK(v.size() == 11); NEAR(v[3], 0.3, 1e-15); NEAR(v.back(), 1, 0); CHECK(sweepValues({Sweep::Scale::Linear, 2, 2, 1}) == std::vector<double>{2});
+    v = sweepValues({Sweep::Scale::Decade, 10, 1000, 2}); CHECK(v.size() == 5); NEAR(v[1], std::sqrt(1000.0), 1e-9); NEAR(v.back(), 1000, 1e-9);
+    v = sweepValues({Sweep::Scale::Octave, 1, 8, 1}); CHECK(v.size() == 4); NEAR(v[3], 8, 1e-12); v = sweepValues({Sweep::Scale::Decade, 10, 50, 1}); CHECK(v.size() == 1);
+    THROWS(sweepValues({Sweep::Scale::Decade, 0, 10, 5})); THROWS(sweepValues({Sweep::Scale::Decade, 10, 1, 5})); THROWS(sweepValues({Sweep::Scale::Linear, 0, 1, 0})); THROWS(sweepValues({Sweep::Scale::Linear, 0, 1, 1}));
+    THROWS(sweepValues({Sweep::Scale::Linear, 0, 1, 2000000})); THROWS(sweepValues({Sweep::Scale::Linear, 0, NAN, 3}));
+}
+TEST(an_operating_point) {
+    Analysis a; const Dataset d = run(divider(), a); CHECK(d.type == Analysis::Type::OP && d.x == std::vector<double>{0}); EQ(d.xName, "");
+    std::vector<std::string> names; for (auto& s : d.signals) names.push_back(s.name); CHECK((names == std::vector<std::string>{"I(R1)", "I(R2)", "I(V1)", "V(in)", "V(out)"}));
+    NEAR(at(d, "V(out)", 0), 7.5, 1e-6); NEAR(at(d, "I(V1)", 0), -2.5e-3, 1e-9); EQ(d.find("V(out)")->unit, "V"); EQ(d.find("I(R1)")->unit, "A"); CHECK(d.find("V(0)") == nullptr && d.find("V(nope)") == nullptr); CHECK(d.find("V(in)")->im.empty());
+    a.save = {"V(out)"}; const Dataset one = run(divider(), a); CHECK(one.signals.size() == 1); a.save = {"V(nope)"}; THROWS(run(divider(), a)); a.save = {"I(R9)"}; THROWS(run(divider(), a)); a.save = {"out"}; THROWS(run(divider(), a));
+}
+TEST(an_dc_sweep) {
+    Analysis a; a.type = Analysis::Type::DC; a.part = "V1"; a.param = "offset"; a.sweep = {Sweep::Scale::Linear, -10, 10, 21}; Dataset d = run(divider(), a);
+    EQ(d.xName, "V1.offset"); EQ(d.xUnit, "V"); CHECK(d.x.size() == 21); for (size_t k = 0; k < d.x.size(); ++k) NEAR(at(d, "V(out)", k), 0.75 * d.x[k], 1e-6);
+    a.part = "R2"; a.param = "value"; a.sweep = {Sweep::Scale::Decade, 100, 1e5, 5}; d = run(divider(), a); EQ(d.xUnit, "Ohm"); for (size_t k = 0; k < d.x.size(); ++k) NEAR(at(d, "V(out)", k), 10 * d.x[k] / (1000 + d.x[k]), 1e-6);
+    Circuit dio{{V("V1", "in", "0", 0), R("R1", "in", "d", 1000), make("D1", "D", {"d", "0"})}}; a.part = "V1"; a.param = "offset"; a.sweep = {Sweep::Scale::Linear, -5, 5, 101}; d = run(dio, a);
+    bool rising = true; for (size_t k = 1; k < d.x.size(); ++k) rising = rising && at(d, "I(D1)", k) >= at(d, "I(D1)", k - 1); CHECK(rising); CHECK(at(d, "V(d)", 100) > 0.6 && at(d, "V(d)", 100) < 0.75); NEAR(at(d, "V(d)", 0), -5, 1e-3);
+    a.part = "R9"; THROWS(run(divider(), a)); a.part = "R1"; a.param = "beta"; THROWS(run(divider(), a)); a.param = "value"; a.sweep = {Sweep::Scale::Linear, -100, 100, 3}; THROWS(run(divider(), a));   // R1 = -100 is not a resistor
+}
+TEST(an_ac) {
+    const double fc = 1 / (2 * PI * 1e-3); Circuit c{{V("V1", "in", "0", 0), R("R1", "in", "o", 1000), make("C1", "C", {"o", "0"}).set("value", 1e-6)}};
+    Analysis a; a.type = Analysis::Type::AC; a.source = "V1"; a.sweep = {Sweep::Scale::Decade, fc / 100, fc * 100, 10}; const Dataset d = run(c, a);
+    EQ(d.xName, "frequency"); EQ(d.xUnit, "Hz"); CHECK(d.x.size() == 41); const size_t k = 20; NEAR(d.x[k], fc, fc * 1e-9);
+    NEAR(magnitudeDb(*d.find("V(o)"), k), -3.0103, 1e-3); NEAR(phaseDeg(*d.find("V(o)"), k), -45, 1e-3); NEAR(magnitudeDb(*d.find("V(o)"), 0), 0, 1e-3); NEAR(magnitudeDb(*d.find("V(o)"), 40), -40, 0.01);
+    for (size_t i = 0; i < d.x.size(); ++i) { const auto ir = cat(d, "I(R1)", i), ic = cat(d, "I(C1)", i), iv = cat(d, "I(V1)", i); NEAR(std::abs(ir - ic), 0, 1e-12); NEAR(std::abs(iv + ir), 0, 1e-12); }
+    NEAR(std::abs(cat(d, "I(C1)", k)), 2 * PI * fc * 1e-6 / std::sqrt(2.0), 1e-9); NEAR(std::abs(cat(d, "V(in)", k) - std::complex<double>(1, 0)), 0, 1e-12);
+    Component ib = make("IB", "I", {"0", "b"}).set("offset", 10e-6); Circuit amp{{V("VCC", "vcc", "0", 12), R("RC", "vcc", "c", 5000), ib, make("Q1", "NPN", {"c", "b", "0"})}};
+    a.source = "IB"; a.sweep = {Sweep::Scale::Linear, 1000, 1000, 1}; const Dataset q = run(amp, a); NEAR(std::abs(cat(q, "I(Q1)", 0)), 100, 0.5);   // small-signal current gain beta
+    NEAR(std::abs(cat(q, "V(c)", 0)), 100 * 5000, 2500); a.source = "RC"; THROWS(run(amp, a)); a.source = "nope"; THROWS(run(amp, a));
+}
+TEST(an_tran_start) {
+    Circuit rc{{V("V1", "in", "0", 5), R("R1", "in", "c", 1000), make("C1", "C", {"c", "0"}).set("value", 1e-6)}};
+    Analysis a; a.type = Analysis::Type::Tran; a.tstop = 1e-3; a.tstep = 1e-6; Dataset d = run(rc, a); EQ(d.xName, "time"); EQ(d.xUnit, "s"); CHECK(d.x.size() == 1001); NEAR(d.x.back(), 1e-3, 1e-15); NEAR(d.x[0], 0, 0);
+    for (size_t k = 0; k < d.x.size(); k += 100) { NEAR(at(d, "V(c)", k), 5, 1e-6); NEAR(at(d, "I(C1)", k), 0, 1e-9); }                       // from the operating point: nothing happens
+    a.uic = true; d = run(rc, a); NEAR(at(d, "V(c)", 0), 0, 1e-9); NEAR(at(d, "V(c)", 1000), 5 * (1 - std::exp(-1.0)), 5e-3);
+    Simulator s(rc, 1e-6); for (size_t k = 1; k <= 1000; ++k) { s.step(); if (k % 97 == 0) NEAR(at(d, "V(c)", k), s.voltage("c"), 1e-9); }  // uic is exactly the live simulator
+    Circuit rl{{V("V1", "in", "0", 10), R("R1", "in", "x", 100), make("L1", "L", {"x", "0"}).set("value", 0.01)}}; a.uic = false; a.tstop = 1e-4; a.tstep = 1e-7; d = run(rl, a); NEAR(at(d, "I(L1)", 0), 0.1, 1e-9); NEAR(at(d, "I(L1)", 1000), 0.1, 1e-9);
+    Circuit bias{{V("V1", "vcc", "0", 12), R("R1", "vcc", "b", 47e3), R("R2", "b", "0", 10e3), R("RC", "vcc", "c", 4700), R("RE", "e", "0", 1000), make("Q1", "NPN", {"c", "b", "e"}), make("CE", "C", {"e", "0"}).set("value", 100e-6)}};
+    const Solution op = solveDC(bias); a.tstop = 1e-3; a.tstep = 1e-5; d = run(bias, a); NEAR(at(d, "V(c)", 0), op.voltages.at("c"), 1e-6); NEAR(at(d, "V(c)", 100), op.voltages.at("c"), 1e-5);
+    a.tstep = 0; THROWS(run(rc, a)); a.tstep = 1e-6; a.tstop = -1; THROWS(run(rc, a));
+}
+TEST(an_cancel_and_progress) {
+    Circuit rc{{make("V1", "V", {"in", "0"}).setWave({Wave::Type::Sine, 0, 1, 1e3, 0, 0.5}), R("R1", "in", "c", 1000), make("C1", "C", {"c", "0"}).set("value", 1e-6)}};
+    Analysis a; a.type = Analysis::Type::Tran; a.tstop = 1e-2; a.tstep = 1e-6; std::atomic<bool> stop{true}; std::atomic<double> progress{-1};
+    bool cancelled = false; try { run(rc, a, {&stop, &progress}); } catch (const Cancelled&) { cancelled = true; } CHECK(cancelled);
+    stop = false; run(rc, a, {&stop, &progress}); NEAR(progress.load(), 1, 0);
+    a.tstop = 5; a.save = {"V(c)"}; stop = false; progress = 0; const auto t0 = std::chrono::steady_clock::now(); std::thread later([&] { std::this_thread::sleep_for(std::chrono::milliseconds(100)); stop = true; });
+    cancelled = false; try { run(rc, a, {&stop, &progress}); } catch (const Cancelled& e) { cancelled = std::string(e.what()).size() > 0; } later.join();
+    const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); CHECK(cancelled); CHECK_MSG(s < 0.5, std::to_string(s) + " s until the cancel was seen"); CHECK(progress.load() > 0 && progress.load() < 0.5);
+}
+TEST(an_threads_share_nothing) {
+    Circuit c{{make("V1", "V", {"in", "0"}).setWave({Wave::Type::Square, 0, 5, 1e3, 0, 0.5}), R("R1", "in", "d", 1000), make("D1", "D", {"d", "o"}), make("C1", "C", {"o", "0"}).set("value", 1e-6), R("R2", "o", "0", 1e4)}};
+    Analysis a; a.type = Analysis::Type::Tran; a.tstop = 5e-3; a.tstep = 1e-6; const Dataset alone = run(c, a); Dataset d[4];
+    std::vector<std::thread> t; for (auto& x : d) t.emplace_back([&] { x = run(c, a); }); for (auto& x : t) x.join();
+    for (auto& x : d) CHECK(x.find("V(o)") && x.find("V(o)")->re == alone.find("V(o)")->re);
+}

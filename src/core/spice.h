@@ -1,0 +1,38 @@
+// src/core/spice.h - reads SPICE netlists: the subset that Melange's part types can represent.  FIXED CONTRACT: do not edit.
+//
+// Accepted, case-insensitive, all names turned to lower case (ids, nodes and model names):
+//   - the first line is the title; '*' starts a comment line, ';' a comment to the end of a line, '+' continues the line before;
+//     blank lines are skipped; ".end" ends the deck; lines from ".control" to ".endc" are skipped (ngspice scripts).
+//   - numbers in SPICE notation: 1e3, 4.7k, 10u, 2meg, 3mil; suffixes f p n u m k meg g t mil, case-insensitive, so "M" and
+//     "m" are milli and "MEG" is mega; letters after a number or suffix are ignored ("10uF", "1kOhm").  Note: unlike parseValue().
+//   - R C L:   Rxx a b value          Cxx a b value [IC=v]        Lxx a b value [IC=i]
+//   - V I:     Vxx a b [DC] value [AC mag [phase]]                Vxx a b [DC v] SIN(vo va freq [td [theta [phase]]]) [AC mag]
+//              td and theta must be 0; a DC value given together with SIN must equal vo; AC phase must be 0;
+//              "AC" marks the AC source of an .ac (only one source may have it).
+//   - D:       Dxx anode cathode model           .model name D(IS= N=)
+//   - Q:       Qxx c b e model                   .model name NPN(IS= BF= BR=)    .model name PNP(...)
+//   - M:       Mxx d g s b model [W=w] [L=l]     .model name NMOS(LEVEL=1 VTO= KP=)   b must be the same node as s;
+//                                                kp of the part = KP * W / L (W and L default 1)
+//   - .op   .dc src start stop step   .ac dec|oct|lin n fstart fstop   .tran tstep tstop [0 [tmax]] [uic]
+//     .dc sweeps the source's DC value (part = src, param = "offset"); .ac lin n: n points in all.
+//   - .options .save .print .probe .plot .width are skipped with a warning naming the line.
+// Anything else (another element letter, another source form such as PULSE, a model parameter not listed, .subckt,
+// .include, a .tran tstart other than 0, td or theta not 0, a missing model, too few nodes, a name used twice, a .dc or
+// .ac whose source does not exist or has no AC, an empty deck) throws CircuitError "line N: ..." naming what is wrong
+// or not supported yet.  Model parameters that are not given take the part type's defaults.
+#pragma once
+#include <string>
+#include <vector>
+#include "analysis.h"
+
+namespace ohm {
+
+struct SpiceDeck {
+    std::string title;
+    Circuit circuit;                ///< in the order of the element lines; types R C L V I D NPN PNP NMOS
+    std::vector<Analysis> analyses; ///< in the order of the dot lines
+    std::vector<std::string> warnings;
+};
+SpiceDeck readSpice(const std::string& text);
+
+}  // namespace ohm

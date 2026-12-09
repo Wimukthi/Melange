@@ -1,0 +1,9 @@
+Half-wave rectifier with a smoothing capacitor, started from the operating point
+* melange-tolerance abs=5e-3 rel=2e-3
+V1 in 0 SIN(0 10 50)
+D1 in o dm
+C1 o 0 100u
+RL o 0 1k
+.model dm D(IS=1e-14 N=1)
+.tran 10u 60m 0 10u
+.end

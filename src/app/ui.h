@@ -28,7 +28,7 @@ struct UiState {
     double originX = 0, originY = 0;            ///< screen position of grid point (0, 0)
     Mode mode = Mode::Select;
     Part::Type placeType = Part::Type::Component;
-    Kind placeKind = Kind::R;
+    std::string placeKind = "R";                ///< a TypeInfo name
     int placeRot = 0;
     Tab tab = Tab::Scope;
     bool scopePaused = false;
@@ -53,7 +53,7 @@ struct UiState {
 struct Button {
     Rc r;
     Act act = Act::None;
-    Kind kind = Kind::R;                        ///< PlaceKind
+    std::string kind;                           ///< PlaceKind: a TypeInfo name
     std::string key;                            ///< Field: the field's key
     std::string label, shortcut, tip;
     bool on = false, enabled = true;
