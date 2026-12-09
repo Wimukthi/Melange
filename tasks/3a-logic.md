@@ -1,4 +1,4 @@
-Write the inner parts of the OhmBench app: the editor (the document and everything that edits it) and the engine (the live simulation and the scope data). No Windows code yet.
+Write the inner parts of the Melange app: the editor (the document and everything that edits it) and the engine (the live simulation and the scope data). No Windows code yet.
 
 Read SPEC.md (section "The app"), src/app/editor.h and src/app/engine.h (the contracts, their comments are the specification), tests/test_app.cpp, src/core/schematic.h and src/core/circuit.h. The core is finished and read-only.
 

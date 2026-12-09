@@ -1,4 +1,4 @@
-Implement the schematic part of OhmBench: pins, netlist, file format and the ten built-in example circuits.
+Implement the schematic part of Melange: pins, netlist, file format and the ten built-in example circuits.
 
 Read SPEC.md, then src/core/schematic.h (the contract), src/core/circuit.h and tests/test_schematic.cpp. The simulator in src/core/sim_*.cpp is finished; do not change it.
 Write src/core/sch_*.cpp and own headers src/core/sch_*.h. A sensible split: pins and netlist; save and load; the examples in two or three files.

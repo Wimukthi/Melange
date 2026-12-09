@@ -103,6 +103,10 @@ TEST(sch_examples_are_tidy) {
         CHECK_MSG(e.schematic.secondsPerDiv * 10 / e.schematic.dt <= 60000, e.key + ": more than 60000 steps for one screen, too slow for a live scope");
     }
 }
+TEST(sch_old_header) {            // files from before the rename still open
+    const std::string now = saveSchematic(examples()[0].schematic); CHECK(now.rfind("Melange 1\n", 0) == 0);
+    EQ(saveSchematic(loadSchematic("OhmBench 1" + now.substr(9))), now); THROWS(loadSchematic("Other 1" + now.substr(9)));
+}
 TEST(sch_odd_input) {
     Schematic s; s.parts = {part("my part 1", Kind::R, 0, 0), gnd(-2, 0), mark("P 1", Part::Type::Probe, 2, 0)}; s.parts[1].rot = 2; s.parts[2].rot = 3; CHECK(same(loadSchematic(saveSchematic(s)), s));
     s.parts[0].comp.nodes = {"old", "junk"}; auto n = buildNetlist(s); CHECK(n.circuit.components[0].nodes.size() == 2); CHECK(n.circuit.components[0].nodes == n.pinNodes["my part 1"]);

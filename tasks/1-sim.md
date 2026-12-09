@@ -1,4 +1,4 @@
-Implement the simulator core of OhmBench.
+Implement the simulator core of Melange.
 
 Read SPEC.md, then src/core/circuit.h (the contract) and tests/test_circuit.cpp (the acceptance tests, all expected values are from textbook formulas and are correct).
 Write src/core/sim_*.cpp and one or more own headers src/core/sim_*.h. A sensible split: waveforms and value text; validation and index building; dense LU; the device models and their stamps;

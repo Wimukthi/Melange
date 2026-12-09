@@ -10,7 +10,8 @@ namespace ohm {
 
 namespace {
 
-constexpr const char* kHeader = "OhmBench 1";
+constexpr const char* kHeader = "Melange 1";
+constexpr const char* kOldHeader = "OhmBench 1";  // the same format, from before the program was renamed
 constexpr int kMaxParts = 4096;
 constexpr int kMaxWires = 8192;
 constexpr int kMaxCoord = 1000000;
@@ -213,7 +214,7 @@ Schematic loadSchematic(const std::string& text) {
         const std::string& line = lines[ln];
         if (line.empty()) continue;  // blank lines carry no fact
         if (!ended && ln == 0) {
-            if (line != kHeader) fail(ln, "expected the \"" + std::string(kHeader) + "\" header");
+            if (line != kHeader && line != kOldHeader) fail(ln, "expected the \"" + std::string(kHeader) + "\" header");
             continue;
         }
         const std::vector<std::string> t = split(line, ln);

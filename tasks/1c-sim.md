@@ -1,4 +1,4 @@
-Write the solver of the OhmBench simulator from scratch, following a given design.
+Write the solver of the Melange simulator from scratch, following a given design.
 
 Read SPEC.md, src/core/circuit.h (public contract), src/core/sim_system.h (the internal design, fixed) and tests/test_circuit.cpp. Read each once, in full; do not re-read files in small pieces.
 src/core/sim_wave.* has Wave::at, parseValue and formatValue; the last two still fail the test `values`: rewrite them simply if that is quicker than patching.

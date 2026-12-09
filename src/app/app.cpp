@@ -342,7 +342,7 @@ std::string App::title() const {
     std::string t;
     if (ed.dirty()) t += "\xE2\x97\x8F ";  // an open circle: the document changed
     t += name_.empty() ? "Untitled" : name_;
-    return t + " - OhmBench";
+    return t + " - Melange";
 }
 
 void App::startEdit(int part, const std::string& key) {

@@ -1,4 +1,4 @@
-// src/core/circuit.h - the public interface of the OhmBench simulator core.  FIXED CONTRACT: do not edit.
+// src/core/circuit.h - the public interface of the Melange simulator core.  FIXED CONTRACT: do not edit.
 // Platform-free C++20, standard library only.  Units are SI (volts, amps, ohms, farads, henries, seconds, hertz).
 #pragma once
 #include <cstddef>

@@ -61,7 +61,7 @@ public:
     bool save();                                ///< false: cancelled or failed.  Writes a temporary file beside the target first, then replaces it
     bool saveAs();
     bool mayClose();                            ///< asks when there are unsaved changes; false: stay open
-    std::string title() const;                  ///< "amp.ohm - OhmBench", "\xE2\x97\x8F amp.ohm - OhmBench" when changed, "Untitled - OhmBench", an example shows its name
+    std::string title() const;                  ///< "amp.ohm - Melange", "\xE2\x97\x8F amp.ohm - Melange" when changed, "Untitled - Melange", an example shows its name
 
     /// Once per frame: simulates, moves the dots.  `wall` is clamped to 0.1 s.  True when the picture must be drawn again.
     bool tick(double wall);

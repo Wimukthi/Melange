@@ -1,4 +1,4 @@
-Finish the simulator core of OhmBench.
+Finish the simulator core of Melange.
 
 Read SPEC.md, src/core/circuit.h (the contract) and tests/test_circuit.cpp (correct, from textbook formulas). src/core/sim_*.cpp holds a first version that was written while the check command was broken, so it has never been compiled or run before.
 The check works now. It currently stops at the linker: parseValue and formatValue do not exist. Run the check first, then fix one problem at a time; with a test name as target only the tests whose name contains it run.

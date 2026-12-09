@@ -23,7 +23,7 @@ using Microsoft::WRL::ComPtr;
 
 /// Prints the message on stderr; the caller returns its code.
 int report(const std::wstring& message) {
-    fwprintf(stderr, L"OhmBench: %s\n", message.c_str());
+    fwprintf(stderr, L"Melange: %s\n", message.c_str());
     return 1;
 }
 
@@ -32,7 +32,7 @@ int report(const std::wstring& message) {
     do {                                                                                    \
         const HRESULT hr_ = (__VA_ARGS__);                                                   \
         if (FAILED(hr_)) {                                                                  \
-            fwprintf(stderr, L"OhmBench: line %d failed (0x%08X)\n", __LINE__, hr_);        \
+            fwprintf(stderr, L"Melange: line %d failed (0x%08X)\n", __LINE__, hr_);        \
             return 1;                                                                       \
         }                                                                                   \
     } while (0)

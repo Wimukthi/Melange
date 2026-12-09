@@ -1,4 +1,4 @@
-Write everything the user sees in OhmBench: layout, symbols, drawing, oscilloscope, Bode plot, and the offscreen screenshot mode. The window itself comes later.
+Write everything the user sees in Melange: layout, symbols, drawing, oscilloscope, Bode plot, and the offscreen screenshot mode. The window itself comes later.
 
 Read SPEC.md (section "The app"), src/app/ui.h (the contract), src/app/editor.h, src/app/engine.h, src/core/schematic.h and tools/shots.py (the check takes these pictures). Everything else is finished and read-only.
 Direct2D and DirectWrite through ID2D1RenderTarget only, Microsoft::WRL::ComPtr for every COM object, HRESULTs checked. The same code draws to the screen and to a WIC bitmap.

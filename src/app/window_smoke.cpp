@@ -25,7 +25,7 @@ namespace {
 
 /// The failure message on stderr; the caller returns its code.
 int report(const std::wstring& message) {
-    fwprintf(stderr, L"OhmBench: %s\n", message.c_str());
+    fwprintf(stderr, L"Melange: %s\n", message.c_str());
     return 1;
 }
 

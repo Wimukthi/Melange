@@ -98,7 +98,7 @@ bool Window::registerClass(HINSTANCE instance) {
                                              GetSystemMetrics(SM_CYICON), LR_SHARED));
     wc.hIconSm = static_cast<HICON>(LoadImageW(instance, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON),
                                                GetSystemMetrics(SM_CYSMICON), LR_SHARED));
-    wc.lpszClassName = L"OhmBench";
+    wc.lpszClassName = L"Melange";
     done = RegisterClassExW(&wc) != 0;
     return done;
 }
@@ -125,7 +125,7 @@ Window::Window(HINSTANCE instance, bool visible) : instance_(instance), app_(*th
     const int x = work.left + (availW - winW) / 2;
     const int y = work.top + (availH - winH) / 2;
 
-    hwnd_ = CreateWindowExW(0, L"OhmBench", L"OhmBench", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, x, y, winW, winH, nullptr, nullptr,
+    hwnd_ = CreateWindowExW(0, L"Melange", L"Melange", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, x, y, winW, winH, nullptr, nullptr,
                             instance_, this);
     if (hwnd_ == nullptr) return;
     DragAcceptFiles(hwnd_, TRUE);  // dropping an .ohm file opens it

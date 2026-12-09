@@ -1,4 +1,4 @@
-Finish the schematic part of OhmBench. Most of it works; a review left a short list.
+Finish the schematic part of Melange. Most of it works; a review left a short list.
 
 Background: the astable failed because the simulator could not follow a circuit that flips suddenly. That was a fault in the simulator and is fixed now, so use normal textbook values again.
 Read src/core/schematic.h, tests/test_schematic.cpp (new: sch_examples_are_tidy and sch_odd_input), src/core/sch_layout.h, then the sch_*.cpp files you change. Run the check first; its messages name each wire and part.

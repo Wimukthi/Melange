@@ -30,7 +30,7 @@ const wchar_t* kKeysText =
 std::string Window::askOpen() {
     Microsoft::WRL::ComPtr<IFileOpenDialog> dlg;
     if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return {};
-    const COMDLG_FILTERSPEC filters[] = {{L"OhmBench circuit (*.ohm)", L"*.ohm"}};
+    const COMDLG_FILTERSPEC filters[] = {{L"Melange circuit (*.ohm)", L"*.ohm"}};
     dlg->SetFileTypes(1, filters);
     dlg->SetDefaultExtension(L"ohm");
     dlg->SetTitle(L"Open a circuit");
@@ -47,7 +47,7 @@ std::string Window::askOpen() {
 std::string Window::askSaveAs(const std::string& suggested) {
     Microsoft::WRL::ComPtr<IFileSaveDialog> dlg;
     if (FAILED(CoCreateInstance(CLSID_FileSaveDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return {};
-    const COMDLG_FILTERSPEC filters[] = {{L"OhmBench circuit (*.ohm)", L"*.ohm"}};
+    const COMDLG_FILTERSPEC filters[] = {{L"Melange circuit (*.ohm)", L"*.ohm"}};
     dlg->SetFileTypes(1, filters);
     dlg->SetDefaultExtension(L"ohm");
     dlg->SetTitle(L"Save the circuit");
@@ -67,7 +67,7 @@ Host::Answer Window::askUnsaved(const std::string& name) {
     TASKDIALOGCONFIG cfg = {};
     cfg.cbSize = sizeof(cfg);
     cfg.hwndParent = hwnd_;
-    cfg.pszWindowTitle = L"OhmBench";
+    cfg.pszWindowTitle = L"Melange";
     const std::wstring text = L"Save the changes to " + wide(name) + L"?";
     cfg.pszMainInstruction = text.c_str();
     cfg.pszMainIcon = TD_WARNING_ICON;
@@ -263,7 +263,7 @@ void Window::menuCommand(int id) {
             app_.command(Act::Pause);
             break;
         case kCmdKeys:
-            MessageBoxW(hwnd_, kKeysText, L"OhmBench keys", MB_OK | MB_ICONINFORMATION);
+            MessageBoxW(hwnd_, kKeysText, L"Melange keys", MB_OK | MB_ICONINFORMATION);
             break;
         default: {
             const std::vector<Example>& list = examples();

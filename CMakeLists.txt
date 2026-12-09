@@ -1,6 +1,6 @@
 # Read-only.  New source files are picked up by name: src/core/sim_*.cpp, src/core/sch_*.cpp, src/app/*.cpp
 cmake_minimum_required(VERSION 3.25)
-project(OhmBench CXX RC)
+project(Melange CXX RC)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -27,7 +27,7 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/src/app/app.cpp)
   target_link_libraries(ui_tests d2d1 dwrite windowscodecs ole32)
 endif()
 if(EXISTS ${CMAKE_SOURCE_DIR}/src/app/main.cpp)
-  add_executable(OhmBench WIN32 ${SIM} ${SCH} ${APP})
-  target_link_options(OhmBench PRIVATE /MANIFEST:NO)  # app.rc has the manifest; a second one from the linker would hide it
-  target_link_libraries(OhmBench d2d1 dwrite windowscodecs comctl32 comdlg32 dwmapi uxtheme ole32 shell32)
+  add_executable(Melange WIN32 ${SIM} ${SCH} ${APP})
+  target_link_options(Melange PRIVATE /MANIFEST:NO)  # app.rc has the manifest; a second one from the linker would hide it
+  target_link_libraries(Melange d2d1 dwrite windowscodecs comctl32 comdlg32 dwmapi uxtheme ole32 shell32)
 endif()

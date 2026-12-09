@@ -10,7 +10,7 @@ u.FindWindowExW.argtypes = [w.HWND, w.HWND, w.LPCWSTR, w.LPCWSTR]
 for f in ('CreateCompatibleDC', 'CreateCompatibleBitmap', 'SelectObject'): getattr(g, f).restype = ctypes.c_void_p
 g.CreateCompatibleDC.argtypes = [ctypes.c_void_p]; g.CreateCompatibleBitmap.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]; g.SelectObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
 g.GetDIBits.argtypes = [ctypes.c_void_p, ctypes.c_void_p, w.UINT, w.UINT, ctypes.c_void_p, ctypes.c_void_p, w.UINT]; u.SetWindowPos.argtypes = [w.HWND, ctypes.c_void_p] + [ctypes.c_int] * 4 + [w.UINT]; g.BitBlt.argtypes = [ctypes.c_void_p] + [ctypes.c_int] * 4 + [ctypes.c_void_p] + [ctypes.c_int] * 2 + [w.DWORD]
-root = pathlib.Path(__file__).resolve().parent.parent; build = pathlib.Path(os.environ.get('OHMBENCH_BUILD', 'C:/QwenProjects/OhmBench-build')); out = build / 'shots'; bad = 0; main = None
+root = pathlib.Path(__file__).resolve().parent.parent; build = pathlib.Path(os.environ.get('MELANGE_BUILD', 'C:/QwenProjects/Melange-build')); out = build / 'shots'; bad = 0; main = None
 def check(ok, what):
     global bad; bad += not ok; print('ok  ' if ok else 'FAIL', what)
 def wait(f, t=8):
@@ -40,10 +40,10 @@ def cpu(p, t):
         k.GetProcessTimes(w.HANDLE(int(p._handle)), *[ctypes.byref(x) for x in f]); v.append(sum((x.dwHighDateTime << 32) + x.dwLowDateTime for x in f[2:]) / 1e7)
         if not i: time.sleep(t)
     return 100 * (v[1] - v[0]) / t
-folder = pathlib.Path(tempfile.mkdtemp(prefix='ohmbench')); src = folder / 'divider.ohm'
-p = subprocess.Popen([str(build / 'OhmBench.exe')], cwd=str(folder))
+folder = pathlib.Path(tempfile.mkdtemp(prefix='melange')); src = folder / 'divider.ohm'
+p = subprocess.Popen([str(build / 'Melange.exe')], cwd=str(folder))
 try:
-    h = wait(lambda: next((x for x, c in windows(p.pid) if c == 'OhmBench'), None)); main = h; check(bool(h), 'the window opens'); time.sleep(1.5); s = u.GetDpiForWindow(h) / 96; cr = w.RECT(); u.GetClientRect(h, ctypes.byref(cr)); print('    client', cr.right, 'x', cr.bottom, 'scale', s, '-', title(h))
+    h = wait(lambda: next((x for x, c in windows(p.pid) if c == 'Melange'), None)); main = h; check(bool(h), 'the window opens'); time.sleep(1.5); s = u.GetDpiForWindow(h) / 96; cr = w.RECT(); u.GetClientRect(h, ctypes.byref(cr)); print('    client', cr.right, 'x', cr.bottom, 'scale', s, '-', title(h))
     pos = lambda x, y: (int(y) & 0xffff) << 16 | (int(x) & 0xffff)
     def click(x, y): u.PostMessageW(h, 0x200, 0, pos(x, y)); u.PostMessageW(h, 0x201, 1, pos(x, y)); u.PostMessageW(h, 0x202, 0, pos(x, y)); time.sleep(0.3)
     def key(v): u.PostMessageW(h, 0x100, v, 1); u.PostMessageW(h, 0x101, v, 0xC0000001 - (1 << 32)); time.sleep(0.2)
@@ -69,13 +69,13 @@ try:
             return True
         u.EnumChildWindows(w.HWND(box), cb, 0)
         if found: t = ctypes.create_unicode_buffer(str(src)); u.SendMessageW(found[0], 0xC, 0, ctypes.addressof(t)); time.sleep(0.2)
-        u.PostMessageW(box, 0x111, 1, 0); check(bool(wait(src.exists)), 'the file is where the dialog said'); time.sleep(0.6); check(title(h) == 'divider.ohm - OhmBench', 'the title shows the file: ' + title(h))
+        u.PostMessageW(box, 0x111, 1, 0); check(bool(wait(src.exists)), 'the file is where the dialog said'); time.sleep(0.6); check(title(h) == 'divider.ohm - Melange', 'the title shows the file: ' + title(h))
         if src.exists(): check('4700' in src.read_text() or '4.7' in src.read_text(), 'the typed 4k7 is in the file')
     menu(201); time.sleep(1); picture(h, 'live-example.png'); menu(16); picture(h, 'live-bode.png'); menu(15); check(title(h).startswith('RLC'), 'an example opens: ' + title(h))
     click(10 * s + 331 * s, 22 * s); time.sleep(0.5); print('    processor while stopped: %.1f %% of one core' % cpu(p, 3)); picture(h, 'live-stopped.png'); u.ShowWindow(h, 6); time.sleep(0.5); print('    minimised: %.1f %%' % cpu(p, 2)); u.ShowWindow(h, 4); time.sleep(0.5)
     u.PostMessageW(h, 0x10, 0, 0); check(wait(lambda: p.poll() is not None) and p.returncode == 0, 'it closes without a question when nothing changed')
     if src.exists():
-        p = subprocess.Popen([str(build / 'OhmBench.exe'), str(src)]); h = wait(lambda: next((x for x, c in windows(p.pid) if c == 'OhmBench'), None)); time.sleep(0.8); check(title(h) == 'divider.ohm - OhmBench', 'a file on the command line opens'); u.PostMessageW(h, 0x10, 0, 0); check(bool(wait(lambda: p.poll() is not None)), 'and closes')
+        p = subprocess.Popen([str(build / 'Melange.exe'), str(src)]); h = wait(lambda: next((x for x, c in windows(p.pid) if c == 'Melange'), None)); time.sleep(0.8); check(title(h) == 'divider.ohm - Melange', 'a file on the command line opens'); u.PostMessageW(h, 0x10, 0, 0); check(bool(wait(lambda: p.poll() is not None)), 'and closes')
 finally:
     if p.poll() is None: p.kill()
     for f in folder.iterdir(): f.unlink()

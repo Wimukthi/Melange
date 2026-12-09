@@ -2,9 +2,9 @@
 rem check.cmd sim|sch|app|all [test name filter]     Read-only.
 setlocal
 cd /d "%~dp0"
-rem The build output stays off this folder (OneDrive, failing drive E:).  Set OHMBENCH_BUILD to put it elsewhere.
-if not defined OHMBENCH_BUILD set "OHMBENCH_BUILD=C:\QwenProjects\OhmBench-build"
-set "B=%OHMBENCH_BUILD%"
+rem The build output stays off this folder (OneDrive, failing drive E:).  Set MELANGE_BUILD to put it elsewhere.
+if not defined MELANGE_BUILD set "MELANGE_BUILD=C:\QwenProjects\Melange-build"
+set "B=%MELANGE_BUILD%"
 if not exist "%B%" mkdir "%B%"
 py -3 -I tools\lint.py || exit /b 1
 if not defined VSCMD_VER call "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1
@@ -36,7 +36,7 @@ cmake --build "%B%" --target ui_tests -- -k 3 --quiet || exit /b 1
 "%B%\ui_tests.exe" %2
 exit /b %errorlevel%
 :app
-cmake --build "%B%" --target OhmBench -- -k 3 --quiet || exit /b 1
+cmake --build "%B%" --target Melange -- -k 3 --quiet || exit /b 1
 py -3 -I tools\shots.py
 exit /b %errorlevel%
 :all
