@@ -12,14 +12,14 @@ namespace ohm::sim {
 bool hasOpAmps(const System& s);
 
 /// The retry for a Newton run that did not converge: solve again from the starting state `x0` (and
-/// the flat junction backup `j0`, two per device) with every op-amp at a rail, and accept the
-/// result only when it is a true solution: an output at vmax needs gain*(in+ - in-) >= vmax, one
-/// at vmin needs gain*(in+ - in-) <= vmin.  When that first snap result is not a true solution the
-/// differential input of every op-amp is reflected in the starting state and the snap is tried once
-/// more, from the other side - near a switching point the iteration can settle in the basin of the
-/// rail the inputs no longer demand.  On success x and the junction voltages hold the accepted
-/// solution; otherwise they are put back to the starting state and false is returned.
+/// the state backup `now0`) with every op-amp at a rail, and accept the result only when it is a
+/// true solution: an output at vmax needs gain*(in+ - in-) >= vmax, one at vmin needs
+/// gain*(in+ - in-) <= vmin.  When that first snap result is not a true solution the differential
+/// input of every op-amp is reflected in the starting state and the snap is tried once more, from
+/// the other side - near a switching point the iteration can settle in the basin of the rail the
+/// inputs no longer demand.  On success x and the state hold the accepted solution; otherwise they
+/// are put back to the starting state and false is returned.
 bool snapRetry(System& s, const Pass& p, std::vector<double>& x, const std::vector<double>& x0,
-               const std::vector<double>& j0, int maxIterations, bool throwSingular);
+               const std::vector<double>& now0, int maxIterations, bool throwSingular);
 
 }  // namespace ohm::sim
