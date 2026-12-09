@@ -1,4 +1,4 @@
-// src/app/window.cpp - the window: class registration, message loop, render target, timer and
+// src/app/window.cpp - the window: class registration, render target and
 // the routing of mouse, keys and file drops to the App.  No logic lives here.
 #include "window.h"
 
@@ -55,18 +55,6 @@ MouseButton buttonOf(UINT msg) {
     if (msg == WM_RBUTTONDOWN || msg == WM_RBUTTONUP || msg == WM_RBUTTONDBLCLK) return MouseButton::Right;
     if (msg == WM_MBUTTONDOWN || msg == WM_MBUTTONUP || msg == WM_MBUTTONDBLCLK) return MouseButton::Middle;
     return MouseButton::Left;
-}
-
-/// The wall clock in seconds, from QueryPerformanceCounter.
-double qpcSeconds() {
-    static const double kFreq = [] {
-        LARGE_INTEGER f;
-        QueryPerformanceFrequency(&f);
-        return static_cast<double>(f.QuadPart);
-    }();
-    LARGE_INTEGER t;
-    QueryPerformanceCounter(&t);
-    return static_cast<double>(t.QuadPart) / kFreq;
 }
 
 /// True when the path ends in .ohm, of any case.
@@ -145,57 +133,11 @@ Window::~Window() {
         if (edit_ != nullptr) DestroyWindow(edit_);
         DestroyWindow(hwnd_);
     }
+    if (frameTimer_ != nullptr) CloseHandle(frameTimer_);
     if (editFont_ != nullptr) DeleteObject(editFont_);
     if (editBrush_ != nullptr) DeleteObject(editBrush_);
     target_.Reset();
     if (comIn_) CoUninitialize();
-}
-
-int Window::run(const std::string& file) {
-    if (hwnd_ == nullptr) return 1;
-    if (!file.empty()) app_.load(file);
-    SetTimer(hwnd_, 1, 100, nullptr);  // wakes the loop so that messages can expire
-    double last = qpcSeconds(), lastPaint = last;
-    int code = 0;
-    bool quit = false;
-    while (!quit) {
-        MSG msg;
-        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
-            if (msg.message == WM_QUIT) {
-                quit = true;
-                code = static_cast<int>(msg.wParam);
-                break;
-            }
-            TranslateMessage(&msg);
-            DispatchMessageW(&msg);
-        }
-        if (quit) break;
-        if (IsIconic(hwnd_)) {
-            // Minimised: no picture and no CPU; wake on any message.
-            MsgWaitForMultipleObjectsEx(0, nullptr, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
-            last = qpcSeconds();
-            continue;
-        }
-        const double now = qpcSeconds();
-        const double wall = now - last;
-        last = now;
-        // A frame drawn while the display is off never arrives: draw again until one does.
-        const bool lost = target_ != nullptr && (target_->CheckWindowState() & D2D1_WINDOW_STATE_OCCLUDED) != 0;
-        const bool again = lost && now - lastPaint >= 0.5;
-        if (app_.tick(wall) || again) {
-            lastPaint = now;
-            paint();  // EndDraw waits for the display's refresh: the frame rate is its
-            // Behind other windows or on a switched-off display EndDraw does not wait: slow down here.
-            if (target_ != nullptr && (target_->CheckWindowState() & D2D1_WINDOW_STATE_OCCLUDED) != 0)
-                MsgWaitForMultipleObjectsEx(0, nullptr, 50, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
-        } else {
-            // Nothing changes: wait for a message or the timer; use no CPU.
-            MsgWaitForMultipleObjectsEx(0, nullptr, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
-        }
-        setTitle();
-    }
-    KillTimer(hwnd_, 1);
-    return code;
 }
 
 LRESULT CALLBACK Window::wndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {

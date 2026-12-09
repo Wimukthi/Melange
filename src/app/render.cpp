@@ -1,5 +1,5 @@
 // src/app/render.cpp - the Renderer: panels, buttons, the properties and the status bar, and the
-// text and brush helpers every render file uses.  All drawing goes through ID2D1RenderTarget.
+// number texts every render file uses.  All drawing goes through ID2D1RenderTarget.
 #include "render_internal.h"
 
 #include "symbols.h"
@@ -77,77 +77,6 @@ std::wstring mainValue(const Component& c) {
         case Kind::Switch: return c.closed ? L"closed" : L"open";
         default: return {};  // D, NPN, PNP, NMOS, OpAmp: the id alone is enough
     }
-}
-
-ID2D1SolidColorBrush* StyleCache::brush(ID2D1RenderTarget& rt, uint32_t argb) {
-    auto it = brushes.find(argb);
-    if (it != brushes.end()) return it->second.Get();
-    ComPtr<ID2D1SolidColorBrush> b;
-    if (FAILED(rt.CreateSolidColorBrush(colorF(argb), &b))) return nullptr;
-    brushes.emplace(argb, b);
-    return b.Get();
-}
-
-IDWriteTextFormat* StyleCache::format(float size, DWRITE_FONT_WEIGHT weight) {
-    if (!dw) {
-        if (FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
-                                       reinterpret_cast<IUnknown**>(dw.GetAddressOf()))))
-            return nullptr;
-    }
-    const FmtKey key{size, static_cast<int>(weight)};
-    auto it = formats.find(key);
-    if (it != formats.end()) return it->second.Get();
-    ComPtr<IDWriteTextFormat> f;
-    if (FAILED(dw->CreateTextFormat(L"Segoe UI", nullptr, weight, DWRITE_FONT_STYLE_NORMAL,
-                                    DWRITE_FONT_STRETCH_NORMAL, size, L"en-us", &f)))
-        return nullptr;
-    f->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
-    f->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
-    f->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-    formats.emplace(key, f);
-    return f.Get();
-}
-
-void textSize(StyleCache& sc, const std::wstring& s, float size, DWRITE_FONT_WEIGHT weight, float& w, float& h) {
-    w = 0.6f * size * static_cast<float>(s.size());
-    h = 1.3f * size;
-    IDWriteTextFormat* f = sc.format(size, weight);
-    if (!f || s.empty() || !sc.dw) return;
-    ComPtr<IDWriteTextLayout> layout;
-    if (FAILED(sc.dw->CreateTextLayout(s.c_str(), static_cast<uint32_t>(s.size()), f, 100000.0f, 10000.0f,
-                                       &layout)))
-        return;
-    DWRITE_TEXT_METRICS m{};
-    if (FAILED(layout->GetMetrics(&m))) return;
-    if (m.widthIncludingTrailingWhitespace > 0) w = m.widthIncludingTrailingWhitespace;
-    if (m.height > 0) h = m.height;
-}
-
-void drawText(ID2D1RenderTarget& rt, StyleCache& sc, const std::wstring& s, float x, float y, uint32_t color,
-              float size, float maxW, DWRITE_FONT_WEIGHT weight) {
-    if (s.empty() || maxW <= 0) return;
-    std::wstring text = s;
-    float w = 0, h = 0;
-    textSize(sc, text, size, weight, w, h);
-    if (w > maxW) {
-        while (w > maxW && size > 8.0f) {  // shrink until it fits
-            size -= 0.5f;
-            textSize(sc, text, size, weight, w, h);
-        }
-        if (w > maxW) {
-            while (!text.empty() && w > maxW) {  // or shorten with an ellipsis
-                text.resize(text.size() - 1);
-                textSize(sc, text + L"…", size, weight, w, h);
-            }
-            text += L"…";
-        }
-    }
-    IDWriteTextFormat* f = sc.format(size, weight);
-    ID2D1SolidColorBrush* b = sc.brush(rt, color);
-    if (!f || !b) return;
-    const D2D1_RECT_F rect = {x, y, x + w + 2.0f, y + h + 2.0f};
-    rt.DrawText(text.c_str(), static_cast<uint32_t>(text.size()), f, rect, b, D2D1_DRAW_TEXT_OPTIONS_NONE,
-                DWRITE_MEASURING_MODE_NATURAL);
 }
 
 namespace {

@@ -9,6 +9,7 @@
 #include <cmath>
 #include <map>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include "editor.h"
@@ -55,10 +56,23 @@ struct StyleCache {
     };
     std::map<FmtKey, Microsoft::WRL::ComPtr<IDWriteTextFormat>> formats;
 
+    /// A laid-out text and its size.  Laying out is the expensive part of drawing text, and most
+    /// texts are the same in every frame.
+    struct Text {
+        Microsoft::WRL::ComPtr<IDWriteTextLayout> layout;
+        float w = 0, h = 0;
+    };
+    std::map<std::tuple<std::wstring, float, int>, Text> texts;
+    static constexpr size_t kMaxTexts = 2000;  ///< changing numbers add new texts: start again when full
+
     void forget() {
         brushes.clear();
         formats.clear();
+        texts.clear();
     }
+
+    /// The laid-out text, made on demand.  The layout is null when it cannot be made; the size is then an estimate.
+    Text text(const std::wstring& s, float size, DWRITE_FONT_WEIGHT weight);
 
     /// The solid brush of a colour, created on demand.  Null when it cannot be created.
     ID2D1SolidColorBrush* brush(ID2D1RenderTarget& rt, uint32_t argb);

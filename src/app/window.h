@@ -69,6 +69,8 @@ private:
     LRESULT onMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
 
     bool createTarget();               ///< (re)creates the D2D target at the window's DPI
+    void waitFor(double seconds);      ///< until the next frame is due or a message comes
+    HANDLE frameTimer_ = nullptr;
     bool paint();                      ///< draws one frame; false when the target could not be made
     void setTitle();
     float dpiScale() const;            ///< the one place that converts pixels to DIPs
