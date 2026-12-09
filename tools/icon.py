@@ -1,5 +1,5 @@
 # Draws src/app/app.ico: a sine trace on a dark rounded square with a grid.  Run by hand after a change.
-import math, pathlib, struct, zlib
+import math, os, pathlib, struct, zlib
 def png(n, big):
     k = 4; N = n * k; rows = []
     pts = [(0.14 + 0.72 * i / 200, 0.5 - 0.25 * math.sin(2 * math.pi * i / 200)) for i in range(201)]
@@ -22,4 +22,4 @@ def png(n, big):
     return bytes([137, 80, 78, 71, 13, 10, 26, 10]) + ch(b'IHDR', struct.pack('>IIBBBBB', n, n, 8, 6, 0, 0, 0)) + ch(b'IDAT', zlib.compress(b''.join(rows), 9)) + ch(b'IEND', b'')
 sizes = [16, 20, 24, 32, 48, 64, 256]; pics = [png(n, n >= 32) for n in sizes]; at = 6 + 16 * len(sizes); head = struct.pack('<HHH', 0, 1, len(sizes))
 for n, d in zip(sizes, pics): head += struct.pack('<BBBBHHII', n % 256, n % 256, 0, 0, 1, 32, len(d), at); at += len(d)
-root = pathlib.Path(__file__).resolve().parent.parent; (root / 'src/app/app.ico').write_bytes(head + b''.join(pics)); (root / 'build/shots/icon.png').write_bytes(pics[-1]); (root / 'build/shots/icon32.png').write_bytes(pics[3])
+root = pathlib.Path(__file__).resolve().parent.parent; (root / 'src/app/app.ico').write_bytes(head + b''.join(pics)); build = pathlib.Path(os.environ.get('OHMBENCH_BUILD', 'C:/QwenProjects/OhmBench-build')); (build / 'shots').mkdir(parents=True, exist_ok=True); (build / 'shots/icon.png').write_bytes(pics[-1]); (build / 'shots/icon32.png').write_bytes(pics[3])

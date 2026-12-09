@@ -1,7 +1,7 @@
 # Takes screenshots with the built program and checks that they are real pictures.  Read-only.
-import pathlib, struct, subprocess, sys, zlib
+import os, pathlib, struct, subprocess, sys, zlib
 root = pathlib.Path(__file__).resolve().parent.parent
-exe, out = root / 'build' / 'OhmBench.exe', root / 'build' / 'shots'
+build = pathlib.Path(os.environ.get('OHMBENCH_BUILD', 'C:/QwenProjects/OhmBench-build')); exe, out = build / 'OhmBench.exe', build / 'shots'
 out.mkdir(exist_ok=True)
 def png(p):
     d = p.read_bytes(); assert d[:8] == b'\x89PNG\r\n\x1a\n', 'not a PNG'

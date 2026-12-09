@@ -10,7 +10,7 @@ u.FindWindowExW.argtypes = [w.HWND, w.HWND, w.LPCWSTR, w.LPCWSTR]
 for f in ('CreateCompatibleDC', 'CreateCompatibleBitmap', 'SelectObject'): getattr(g, f).restype = ctypes.c_void_p
 g.CreateCompatibleDC.argtypes = [ctypes.c_void_p]; g.CreateCompatibleBitmap.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]; g.SelectObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
 g.GetDIBits.argtypes = [ctypes.c_void_p, ctypes.c_void_p, w.UINT, w.UINT, ctypes.c_void_p, ctypes.c_void_p, w.UINT]; u.SetWindowPos.argtypes = [w.HWND, ctypes.c_void_p] + [ctypes.c_int] * 4 + [w.UINT]; g.BitBlt.argtypes = [ctypes.c_void_p] + [ctypes.c_int] * 4 + [ctypes.c_void_p] + [ctypes.c_int] * 2 + [w.DWORD]
-root = pathlib.Path(__file__).resolve().parent.parent; out = root / 'build' / 'shots'; bad = 0; main = None
+root = pathlib.Path(__file__).resolve().parent.parent; build = pathlib.Path(os.environ.get('OHMBENCH_BUILD', 'C:/QwenProjects/OhmBench-build')); out = build / 'shots'; bad = 0; main = None
 def check(ok, what):
     global bad; bad += not ok; print('ok  ' if ok else 'FAIL', what)
 def wait(f, t=8):
@@ -41,7 +41,7 @@ def cpu(p, t):
         if not i: time.sleep(t)
     return 100 * (v[1] - v[0]) / t
 folder = pathlib.Path(tempfile.mkdtemp(prefix='ohmbench')); src = folder / 'divider.ohm'
-p = subprocess.Popen([str(root / 'build' / 'OhmBench.exe')], cwd=str(folder))
+p = subprocess.Popen([str(build / 'OhmBench.exe')], cwd=str(folder))
 try:
     h = wait(lambda: next((x for x, c in windows(p.pid) if c == 'OhmBench'), None)); main = h; check(bool(h), 'the window opens'); time.sleep(1.5); s = u.GetDpiForWindow(h) / 96; cr = w.RECT(); u.GetClientRect(h, ctypes.byref(cr)); print('    client', cr.right, 'x', cr.bottom, 'scale', s, '-', title(h))
     pos = lambda x, y: (int(y) & 0xffff) << 16 | (int(x) & 0xffff)
@@ -75,7 +75,7 @@ try:
     click(10 * s + 331 * s, 22 * s); time.sleep(0.5); print('    processor while stopped: %.1f %% of one core' % cpu(p, 3)); picture(h, 'live-stopped.png'); u.ShowWindow(h, 6); time.sleep(0.5); print('    minimised: %.1f %%' % cpu(p, 2)); u.ShowWindow(h, 4); time.sleep(0.5)
     u.PostMessageW(h, 0x10, 0, 0); check(wait(lambda: p.poll() is not None) and p.returncode == 0, 'it closes without a question when nothing changed')
     if src.exists():
-        p = subprocess.Popen([str(root / 'build' / 'OhmBench.exe'), str(src)]); h = wait(lambda: next((x for x, c in windows(p.pid) if c == 'OhmBench'), None)); time.sleep(0.8); check(title(h) == 'divider.ohm - OhmBench', 'a file on the command line opens'); u.PostMessageW(h, 0x10, 0, 0); check(bool(wait(lambda: p.poll() is not None)), 'and closes')
+        p = subprocess.Popen([str(build / 'OhmBench.exe'), str(src)]); h = wait(lambda: next((x for x, c in windows(p.pid) if c == 'OhmBench'), None)); time.sleep(0.8); check(title(h) == 'divider.ohm - OhmBench', 'a file on the command line opens'); u.PostMessageW(h, 0x10, 0, 0); check(bool(wait(lambda: p.poll() is not None)), 'and closes')
 finally:
     if p.poll() is None: p.kill()
     for f in folder.iterdir(): f.unlink()
