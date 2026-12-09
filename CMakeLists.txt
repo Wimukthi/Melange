@@ -28,5 +28,6 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/src/app/app.cpp)
 endif()
 if(EXISTS ${CMAKE_SOURCE_DIR}/src/app/main.cpp)
   add_executable(OhmBench WIN32 ${SIM} ${SCH} ${APP})
+  target_link_options(OhmBench PRIVATE /MANIFEST:NO)  # app.rc has the manifest; a second one from the linker would hide it
   target_link_libraries(OhmBench d2d1 dwrite windowscodecs comctl32 comdlg32 dwmapi uxtheme ole32 shell32)
 endif()
