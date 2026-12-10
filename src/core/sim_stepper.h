@@ -6,6 +6,8 @@
 #include "sim_snap.h"
 #include "sim_system.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <vector>
 
@@ -25,6 +27,8 @@ struct Stepper {
           savePrev(sys.prev),
           stepNow(sys.now),
           stepPrev(sys.prev) {
+        lastDelta.assign(static_cast<size_t>(sys.nodeCount()), 0.0);
+        flipped.assign(static_cast<size_t>(sys.nodeCount()), 0);
         settleBuffers.anchor.resize(x.size());
         settleBuffers.anchorNow.resize(sys.now.size());
         sys.startTransient(x, false);  // the simulation starts from the ic values, no operating point
@@ -80,7 +84,29 @@ struct Stepper {
         if (!ok) return false;
         sys.accept();  // the state of every C and L moves to the end of the step
         time += h;
+        watchRinging(backwardEuler);
         return true;
+    }
+
+    /// Trapezoidal integration does not damp a mode much faster than the step: when a diode that
+    /// carried an inductor's current turns off, the node it leaves floating jumps up and down on every
+    /// step, for ever.  A node whose change has reversed on two steps in a row, by more than 1 mV and by
+    /// comparable amounts, is ringing like that: the next step is backward Euler, which damps it at once.
+    /// A real waveform reverses at most once in a row unless it has fewer than four steps per period.
+    void watchRinging(bool backwardEuler) {
+        bool ringing = false;
+        for (size_t k = 0; k < lastDelta.size(); ++k) {
+            const double d = x[k] - stepX[k], before = lastDelta[k];
+            const bool flip = !backwardEuler && d * before < 0.0 && std::fabs(d) > 1e-3 + 1e-3 * std::fabs(x[k]) &&
+                              std::fabs(d) < 3.0 * std::fabs(before) && std::fabs(before) < 3.0 * std::fabs(d);
+            if (flip && flipped[k]) ringing = true;
+            flipped[k] = flip ? 1 : 0;
+            lastDelta[k] = d;
+        }
+        if (ringing) {
+            beNext = true;
+            std::fill(flipped.begin(), flipped.end(), static_cast<unsigned char>(0));
+        }
     }
 
     /// The same span of time as `count` backward Euler substeps.
@@ -96,7 +122,9 @@ struct Stepper {
     long long stepCount = 0;
     SettleBuffers settleBuffers;
     bool opAmps = false;
-    bool beNext = true;  // the first step, and the step after update(), is backward Euler
+    std::vector<double> lastDelta;       ///< every node's change in the last step, for watchRinging()
+    std::vector<unsigned char> flipped;  ///< 1: the node's change reversed in the last step
+    bool beNext = true;  // the first step, the step after update() and the step after ringing are backward Euler
 };
 
 }  // namespace ohm::sim

@@ -1,4 +1,6 @@
-NMOS switching an RL load with a freewheeling diode, sine gate drive
+NMOS switching an RL load with a freewheeling diode and a drain capacitor, sine gate drive
+* The drain capacitor makes every edge of V(d) finite: without it the level-1 MOS in saturation is an ideal current
+* source in series with L1, V(d) jumps within one step and no two simulators agree at those points.
 * melange-tolerance abs=5e-3 rel=2e-3
 VDD vdd 0 DC 12
 VG g 0 SIN(2.5 2.5 10k)
@@ -6,6 +8,7 @@ M1 d g 0 0 nm
 L1 vdd x 100u
 R1 x d 10
 D1 d vdd dm
+CD d 0 100n
 .model nm NMOS(LEVEL=1 VTO=2 KP=0.5)
 .model dm D(IS=1e-12 N=1)
 .tran 0.05u 300u 0 0.05u

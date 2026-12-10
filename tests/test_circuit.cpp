@@ -71,6 +71,14 @@ TEST(transient_lc_keeps_energy) {
     while (t < 100 * 2 * PI / w) { s.step(); t = s.time(); if (t > 99 * 2 * PI / w) peak = std::max(peak, std::abs(s.voltage("a"))); }
     NEAR(peak, 1, 0.01);
 }
+TEST(transient_no_trapezoidal_ringing) {   // a MOSFET cuts an inductor's current; once the freewheel diode stops, node d floats
+    Wave w; w.type = Wave::Type::Sine; w.offset = 2.5; w.amplitude = 2.5; w.freq = 10e3;
+    Simulator s({{V("VDD", "vdd", "0", 12), make("VG", "V", {"g", "0"}).setWave(w), Three("M1", "NMOS", "d", "g", "0").set("kp", 0.5), L("L1", "vdd", "x", 100e-6),
+                  R("R1", "x", "d", 10), make("D1", "D", {"d", "vdd"}).set("is", 1e-12)}}, 0.05e-6);
+    double worst = 0, last = 0;
+    for (int k = 1; k <= 1500; ++k) { s.step(); const double v = s.voltage("d"); if (k > 1390) worst = std::max(worst, std::abs(v - last)); last = v; }   // 69.5 .. 75 us
+    CHECK_MSG(worst < 2e-3, "node d jumps by " + std::to_string(worst) + " V from step to step"); NEAR(last, 12, 0.05);   // trapezoidal alone: 0.6 V up and down on every step
+}
 TEST(transient_rectifier) {
     Simulator s({{Sine("V1", "in", "0", 10, 50), D("D1", "in", "out"), R("RL", "out", "0", 1000), C("C1", "out", "0", 100e-6)}}, 1e-5);
     double lo = 1e9, hi = -1e9; for (int i = 0; i < 10000; ++i) { s.step(); if (i > 8000) { lo = std::min(lo, s.voltage("out")); hi = std::max(hi, s.voltage("out")); } }
