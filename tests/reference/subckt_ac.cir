@@ -1,0 +1,17 @@
+Subcircuits: nested parameterised RC stages from a .lib section and a POLY op-amp macromodel, global .param
+* melange-tolerance abs=1e-7 rel=1e-4
+.param rbase=1k gain = 11
+.lib lib/stages.lib stages
+.lib lib/stages.lib amps
+.subckt twostage in out params: rr=2k
+X1 in mid rcstage r={rr} c=10n
+X2 mid out rcstage r={rr*2}
+.ends
+V1 in 0 DC 0 AC 1
+X1 in a twostage rr=1k
+X2 a fb o amp
+R1 o fb {rbase*(gain-1)}
+R2 fb 0 {rbase}
+RL o 0 10k
+.ac dec 10 10 1meg
+.end

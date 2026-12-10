@@ -26,13 +26,13 @@ def find_ngspice(argv):
 def signal_name(raw):
     """ngspice vector name -> the name Melange's run() uses, or None for vectors that are not compared."""
     n = raw.lower()
-    m = re.fullmatch(r'v\((\w+)\)', n)
+    m = re.fullmatch(r'v\(([\w.]+)\)', n)
     if m:
         return f'V({m.group(1)})'
-    m = re.fullmatch(r'i\((\w+)\)', n) or re.fullmatch(r'(\w+)#branch', n)
+    m = re.fullmatch(r'i\(([\w.]+)\)', n) or re.fullmatch(r'([\w.]+)#branch', n)
     if m:
         return f'I({m.group(1)})'
-    if re.fullmatch(r'\w+', n) and n not in ('time', 'frequency', 'v-sweep', 'i-sweep'):
+    if re.fullmatch(r'[\w.]+', n) and n not in ('time', 'frequency', 'v-sweep', 'i-sweep'):
         return f'V({n})'                      # older ngspice writes node voltages by bare name
     return None
 
@@ -75,6 +75,8 @@ def run_deck(ngspice, cir, work):
     raw = work / (cir.stem + '.raw')
     control = f'{OPTIONS}.control\nset filetype=ascii\nrun\nwrite {raw.as_posix()}\n.endc\n'
     body = re.split(r'(?im)^\.end\s*$', text)[0]
+    # .include and .lib files are named relative to the deck; ngspice runs a copy elsewhere
+    body = re.sub(r'(?im)^(\.(?:include|inc|lib)\s+)(\S+)', lambda m: m.group(1) + '"' + (cir.parent / m.group(2).strip('"\'')).as_posix() + '"', body)
     deck = work / cir.name
     deck.write_text(body + control + '.end\n', encoding='utf-8')
     r = subprocess.run([ngspice, '-b', str(deck)], capture_output=True, text=True, timeout=600)
@@ -82,6 +84,9 @@ def run_deck(ngspice, cir, work):
         sys.exit(f'{cir.name}: ngspice failed\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}')
     names, pts, cplx = read_raw(raw.read_text(encoding='utf-8', errors='replace'))
     keep = [(k, signal_name(n)) for k, n in enumerate(names) if k > 0 and signal_name(n)]
+    # ngspice makes E/G VALUE= sources of its own helper parts: a node NAME_int1 and a B source bNAME; not compared
+    helpers = {s[2:-6].lower() for _, s in keep if s.lower().endswith('_int1)')}
+    keep = [(k, s) for k, s in keep if not s.lower().endswith('_int1)') and s.lower() not in {f'i(b{h})' for h in helpers}]
     is_op = len(pts) == 1 and not cplx
     head = ['x']
     for _, s in keep:

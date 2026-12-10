@@ -16,8 +16,10 @@
 //   - .op   .dc src start stop step   .ac dec|oct|lin n fstart fstop   .tran tstep tstop [0 [tmax]] [uic]
 //     .dc sweeps the source's DC value (part = src, param = "offset"); .ac lin n: n points in all.
 //   - .options .save .print .probe .plot .width are skipped with a warning naming the line.
-// Anything else (another element letter, another source form such as PULSE, a model parameter not listed, .subckt,
-// .include, a .tran tstart other than 0, td or theta not 0, a missing model, too few nodes, a name used twice, a .dc or
+//   - .subckt name pins [params: a=1 ...] / .ends and X lines (nested), .param, {expression} and 'expression' values,
+//     .include file, .lib file section; E G F H with POLY(n) or VALUE={expr} become B sources (sim_spice_subckt.cpp).
+// Anything else (another element letter, another source form such as PULSE, a model parameter not listed, a .tran
+// tstart other than 0, td or theta not 0, a missing model, too few nodes, a name used twice, a .dc or
 // .ac whose source does not exist or has no AC, an empty deck) throws CircuitError "line N: ..." naming what is wrong
 // or not supported yet.  Model parameters that are not given take the part type's defaults.
 #pragma once
@@ -33,6 +35,9 @@ struct SpiceDeck {
     std::vector<Analysis> analyses; ///< in the order of the dot lines
     std::vector<std::string> warnings;
 };
-SpiceDeck readSpice(const std::string& text);
+/// `dir`: the folder that relative .include and .lib file names are read from (the working folder when empty).
+SpiceDeck readSpice(const std::string& text, const std::string& dir = std::string());
+/// A deck from a file; its .include and .lib files are found next to it.
+SpiceDeck readSpiceFile(const std::string& path);
 
 }  // namespace ohm

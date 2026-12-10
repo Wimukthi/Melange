@@ -1,0 +1,19 @@
+POLY and VALUE sources: polynomials of voltages and currents, and expressions, over a DC sweep
+* melange-tolerance abs=1e-9 rel=1e-6
+V1 a 0 1
+R1 a 0 1k
+E1 b 0 POLY(1) a 0 0.5 2 0.3
+R2 b 0 1k
+R3 b c1 2k
+Vs c1 c 0
+R4 c 0 1k
+F1 0 d POLY(1) vs 0 100
+R5 d 0 1k
+H1 e 0 POLY(2) vs v1 0 1k 10 5
+R6 e 0 1k
+G1 0 f value={v(a)*v(b)*1m}
+R7 f 0 1k
+E2 g 0 value={sqrt(abs(v(b,c)))}
+R8 g 0 1k
+.dc v1 -2 2 0.1
+.end

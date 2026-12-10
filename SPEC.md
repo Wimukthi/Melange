@@ -46,6 +46,7 @@ C++20, Win32, Direct2D, DirectWrite, standard library. No other libraries, one s
 
 ## SPICE netlists (`spice.h`, `sim_spice*.cpp`)
 - `readSpice` reads the subset that the part types can represent (see spice.h) and refuses everything else with a line number, so nothing is ever silently simulated differently from what the netlist says.
+- Before the element lines are read, `spiceExpand` (`sim_spice_subckt.cpp`) splices in `.include` files and `.lib file section`s (relative to the deck's folder: `readSpice(text, dir)`, `readSpiceFile`), evaluates `.param` and `{expression}` / `'expression'` values with the B-source parser, and flattens every X line into its `.subckt` lines, renamed as ngspice does (node `x1.n`, part `r.x1.r1`, the definition's own model `x1.m`, nested `x1.x2.n`). A definition sees the global parameters and its own (`params:` defaults, the X line's values, its `.param` lines), not its caller's. E G F H with `POLY(n)` or `VALUE={expr}` become B sources (POLY as its polynomial in SPICE's coefficient order). A problem inside an included file is reported at the line that brought it in.
 
 ## Checking against ngspice (`tests/reference`)
 - Each `NAME.cir` is a deck in that subset with one analysis and a tolerance; `NAME.csv` is ngspice's result, made by `tools/make_reference.py` with the temperature set so that its thermal voltage equals Melange's 25.852 mV. `tests/test_reference.cpp` runs every deck and compares point by point.

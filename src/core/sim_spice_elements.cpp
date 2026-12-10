@@ -142,7 +142,21 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             break;
         }
         case 'e':
-        case 'g': {   // E/G out+ out- in+ in- value
+        case 'g':
+        case 'f':
+        case 'h':
+            if (tokens.size() == 4 && tokens[3].rfind("value=", 0) == 0) {   // VALUE= (and POLY, made one): a B source
+                Component comp;
+                comp.id = id;
+                comp.type = "B";
+                comp.nodes = { tokens[1], tokens[2] };
+                comp.set("output", letter == 'e' || letter == 'h' ? 0 : 1);
+                comp.expr = tokens[3].substr(6);
+                b.addComponent(std::move(comp), line);
+                break;
+            }
+            if (letter == 'f' || letter == 'h') goto currentControlled;
+            {   // E/G out+ out- in+ in- value
             if (tokens.size() < 6) b.fail(line, id + ": needs four nodes and a value");
             if (tokens.size() > 6 || tokens[3].rfind("poly", 0) == 0) b.fail(line, id + ": this form is not supported yet");
             Component comp;
@@ -153,8 +167,7 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             b.addComponent(std::move(comp), line);
             break;
         }
-        case 'f':
-        case 'h': {   // F/H out+ out- Vcontrol value
+        currentControlled: {   // F/H out+ out- Vcontrol value
             if (tokens.size() != 5) b.fail(line, id + ": needs two nodes, the controlling source and a value");
             Component comp;
             comp.id = id;

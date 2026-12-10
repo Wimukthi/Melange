@@ -224,82 +224,13 @@ SpiceDeck SpiceDeckBuilder::finish() {
 
 // -------------------------------------------------------------------------------- readSpice
 
-SpiceDeck readSpice(const std::string& text) {
-    // The physical lines.
-    std::vector<std::string> raw;
-    {
-        size_t start = 0;
-        for (;;) {
-            const size_t nl = text.find('\n', start);
-            if (nl == std::string::npos) {
-                raw.push_back(text.substr(start));
-                break;
-            }
-            raw.push_back(text.substr(start, nl - start));
-            start = nl + 1;
-        }
-    }
-
-    // The logical lines: the first non-blank non-comment line is the title; '*' comments, blank
-    // lines and the .control block go away; '+' continues the line before.
+SpiceDeck readSpice(const std::string& text, const std::string& dir) {
     SpiceDeckBuilder b;
     std::string title;
-    bool titleDone = false;
-    bool inControl = false;
-    std::vector<SpiceLogical> logical;
-    for (size_t i = 0; i < raw.size(); ++i) {
-        std::string ln = raw[i];
-        if (!ln.empty() && ln.back() == '\r') ln.pop_back();
-        const size_t semi = ln.find(';');
-        if (semi != std::string::npos) ln.erase(semi);
-        ln = spiceTrim(ln);
-        if (ln.empty()) continue;
-        if (ln[0] == '*') continue;
-        if (inControl) {
-            if (spiceStartsWith(spiceLower(ln), ".endc")) inControl = false;
-            continue;
-        }
-        if (spiceStartsWith(spiceLower(ln), ".control")) {
-            inControl = true;
-            continue;
-        }
-        if (!titleDone) {
-            titleDone = true;
-            title = ln;
-            continue;
-        }
-        if (ln[0] == '+' && !logical.empty()) {
-            logical.back().text += " " + ln.substr(1);
-            continue;
-        }
-        if (ln[0] == '+') continue;  // a stray continuation
-        logical.push_back({ static_cast<int>(i) + 1, ln });
-    }
+    const std::vector<SpiceLogical> logical = spiceExpand(b, spiceLogicalLines(text, &title), dir);
     b.deck.title = title;
-
     for (const SpiceLogical& lg : logical) {
-        const std::string low = spiceLower(lg.text);
-        // The tokens; a parenthesised group ("sin(...)", "npn(...)") stays one token.
-        std::vector<std::string> tokens;
-        {
-            int depth = 0;
-            std::string cur;
-            for (char ch : low) {
-                if ((ch == ' ' || ch == '\t') && depth == 0) {
-                    if (!cur.empty()) {
-                        tokens.push_back(cur);
-                        cur.clear();
-                    }
-                } else {
-                    if (ch == '(') ++depth;
-                    else if (ch == ')') {
-                        if (depth > 0) --depth;
-                    }
-                    cur += ch;
-                }
-            }
-            if (!cur.empty()) tokens.push_back(cur);
-        }
+        const std::vector<std::string> tokens = spiceTokens(spiceLower(lg.text));
         if (tokens.empty()) continue;
         if (tokens[0][0] == '.') {
             if (spiceDotLine(b, tokens, lg.number)) break;
@@ -308,6 +239,10 @@ SpiceDeck readSpice(const std::string& text) {
         }
     }
     return b.finish();
+}
+
+SpiceDeck readSpiceFile(const std::string& path) {
+    return readSpice(spiceReadFile(path, 0), spiceDirOf(path));
 }
 
 }  // namespace ohm

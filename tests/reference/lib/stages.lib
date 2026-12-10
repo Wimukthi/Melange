@@ -1,0 +1,16 @@
+* Subcircuits for the reference decks: an RC stage with parameters and an op-amp macromodel built on POLY
+.lib stages
+.subckt rcstage in out params: r=1k c=1n
+R1 in out {r}
+C1 out 0 {c}
+.ends
+.endl
+
+.lib amps
+.subckt amp inp inn out
+* the gain stage as a vendor macromodel writes it
+E1 int 0 POLY(2) (inp,0) (inn,0) 0 1e5 -1e5
+Rout int out 100
+Rin inp inn 1meg
+.ends amp
+.endl

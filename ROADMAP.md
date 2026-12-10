@@ -9,7 +9,7 @@ DC sweep, AC and transient; SPICE subset reader; file format 2; ngspice referenc
 `tools/make_reference.py`, ngspice 47). Step control with truncation-error estimate and breakpoints for the transient
 of `run()`. The worker-thread job runner moved to Phase 3.
 
-## Phase 1: Accuracy (results you can trust)
+## Phase 1: Accuracy (results you can trust) (done 2026-12-10)
 In this order; each step adds ngspice reference decks for what it adds.
 1. *(done 2026-12-10)* **Diode, full SPICE model:** series resistance RS (internal nodes in the System), junction capacitance CJO VJ M FC,
    transit time TT, breakdown BV IBV (zeners).
@@ -30,7 +30,17 @@ SPICE decks carry them, the property panel does not show them yet (part-specific
 
 ## Phase 2: SPICE interoperability
 `.model` and `.subckt` import, SPICE netlist import and export; a part library with symbol and model binding (1N4148,
-2N3904, BC547, TL072, NE5532, LM358 ...) and user libraries; subcircuit symbols in the schematic.
+2N3904, BC547, TL072, NE5532, LM358 ...) and user libraries; subcircuit symbols in the schematic. In this order:
+
+1. *(done 2026-12-10)* **Reader: subcircuits and parameters.** `.subckt` / `.ends` / `X` lines flattened (nested, with `params:` and
+   defaults), `.param` and `{expression}` values (the B-source parser on constants), `.include` and `.lib` sections
+   from files, POLY forms of E F G H as B sources (vendor op-amp macromodels use them).
+2. **Subcircuits in the circuit model:** an X part names a subcircuit definition that the Circuit carries; the System
+   flattens it, so the live simulator and the schematic can use one. A box symbol with the definition's pins.
+3. **Part library:** built-in models and subcircuits (1N4148, 1N4007, 1N5819, BZX55C5V1, 2N3904, 2N3906, BC547,
+   BC557, 2N7000, BS250, J310, TL072, NE5532, LM358 ...), a part bound to a model by name, user libraries read from
+   .lib files; the properties panel picks the model.
+4. **Netlist export:** a schematic or a Circuit written as a SPICE deck that ngspice runs and that reads back the same.
 
 ## Phase 3: Analyses
 Worker-thread job runner with progress and cancel; parameter stepping, temperature sweep, Monte Carlo and worst case;

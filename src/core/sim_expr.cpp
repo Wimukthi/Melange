@@ -242,8 +242,8 @@ namespace {
 double slope(Expression::Op op, double x, double v) {
     using Op = Expression::Op;
     switch (op) {
-        case Op::Abs: return x >= 0 ? 1.0 : -1.0;
-        case Op::Sqrt: return 0.5 / v;
+        case Op::Abs: return x > 0 ? 1.0 : x < 0 ? -1.0 : 0.0;   // ngspice: sgn(x)
+        case Op::Sqrt: return v > 0 ? 0.5 / v : 0.0;            // none at 0, where it would be infinite
         case Op::Exp: return detail::safeExpSlope(x);
         case Op::Ln: return 1.0 / x;
         case Op::Log10: return 1.0 / (x * std::log(10.0));

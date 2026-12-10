@@ -77,6 +77,30 @@ struct SpiceDeckBuilder {
     SpiceDeck finish();
 };
 
+// --- sim_spice_lines.cpp: the text as lines and tokens, and the files .include and .lib bring in.
+
+/// The logical lines of a text; the first one goes to *title when title is not null.
+std::vector<SpiceLogical> spiceLogicalLines(const std::string& text, std::string* title);
+/// The tokens of a lower-case line; a parenthesised group ("sin(...)", "npn(...)") stays one token.
+std::vector<std::string> spiceTokens(const std::string& low);
+std::string spiceReadFile(const std::string& path, int line);              ///< throws "line N: cannot read"
+std::string spiceResolve(const std::string& name, const std::string& dir);  ///< a (quoted) file name against a folder
+std::string spiceDirOf(const std::string& path);
+/// The lines between ".lib section" and ".endl"; throws when there is no such section.
+std::vector<SpiceLogical> spiceLibSection(const std::vector<SpiceLogical>& lines, const std::string& section, int line);
+std::string spiceFmt(double v);                                            ///< %.17g
+std::string spiceTightEquals(const std::string& s);                        ///< "a = 1" -> "a=1"
+std::string spiceJoin(const std::vector<std::string>& t, size_t from = 0);
+std::vector<std::string> spiceSplitPairs(const std::vector<std::string>& t);   ///< "(3,0)" -> "3" "0"
+/// SPICE's POLY polynomial of the controls x as an expression: p0 + p1 x1 + ... + p11 x1^2 + p12 x1 x2 + ...
+std::string spicePoly(const std::vector<std::string>& x, const std::vector<double>& coef);
+
+// --- sim_spice_subckt.cpp
+
+/// The deck's lines with .include and .lib files spliced in (relative to dir), .param and {expressions} evaluated
+/// and every X line replaced by its subcircuit's lines, renamed (node x1.n, part r.x1.r1, model x1.m).
+std::vector<SpiceLogical> spiceExpand(SpiceDeckBuilder& b, const std::vector<SpiceLogical>& lines, const std::string& dir);
+
 /// One element line (R C L V I D Q M); throws on anything the subset does not allow.
 void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);
 

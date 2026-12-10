@@ -51,7 +51,7 @@ void compare(const fs::path& cir) {
     double abs = 0, rel = 0; if (!tolerance(deck, abs, rel)) { CHECK_MSG(false, name + ": no '* melange-tolerance abs=A rel=R' line"); return; }
     if (!fs::exists(csv)) { CHECK_MSG(false, name + ": no reference data; run  py -3 tools/make_reference.py  (needs ngspice)"); return; }
     Table ref; std::string why; if (!readCsv(slurp(csv), ref, why)) { CHECK_MSG(false, name + ".csv: " + why); return; }
-    SpiceDeck d; try { d = readSpice(deck); } catch (const CircuitError& e) { CHECK_MSG(false, name + ": " + e.what()); return; }
+    SpiceDeck d; try { d = readSpice(deck, cir.parent_path().string()); } catch (const CircuitError& e) { CHECK_MSG(false, name + ": " + e.what()); return; }
     if (d.analyses.size() != 1) { CHECK_MSG(false, name + ": a reference deck has exactly one analysis"); return; }
     const bool ac = d.analyses[0].type == Analysis::Type::AC; std::map<std::string, std::pair<size_t, size_t>> cols;   // signal -> (re column, im column)
     for (size_t c = 1; c < ref.head.size(); ++c) {
