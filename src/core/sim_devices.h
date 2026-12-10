@@ -213,7 +213,7 @@ private:
     void channel(const double j[3], Eval& e) const;
     void acCaps(const AcLoad& l, double j[3], Eval& e, double& cbd, double& cbs, double& cgs, double& cgd, double& cgb) const;
 
-    double s_ = 1, vto_ = 0, beta_ = 0, lambda_ = 0, gamma_ = 0, phi_ = 0.6, grd_ = 0, grs_ = 0, is_ = 0, pb_ = 0.8;
+    double s_ = 1, vbi_ = 0, beta_ = 0, lambda_ = 0, gamma_ = 0, phi_ = 0.6, grd_ = 0, grs_ = 0, is_ = 0, pb_ = 0.8;
     double mj_ = 0.5, mjsw_ = 0.5, fc_ = 0.5, czbd_ = 0, czbs_ = 0, czbdsw_ = 0, czbssw_ = 0, cgso_ = 0, cgdo_ = 0, cgbo_ = 0;
     double cox_ = 0, vcrit_ = 0;
     bool charged_ = false;
@@ -281,7 +281,7 @@ public:
     explicit BSourceDevice(Component c) : Device(std::move(c)), expr_(comp.expr) {}
     int branchCount() const override { return comp.get("output") == 0 ? 1 : 0; }
     void link(System& s) override;
-    void read() override {}
+    void read() override { expr_.setTemper(temp - kCtoK); }
     void setup(Setup& s) override;
     void load(Load& l) override;
     double current(const Load& l) const override;

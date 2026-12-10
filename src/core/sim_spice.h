@@ -52,6 +52,7 @@ struct SpiceDeckBuilder {
     std::vector<int> compLines;  ///< the line of every component, for the error messages
 
     std::string acSource;  ///< the part marked AC, "" when none is
+    double tnom = 27;      ///< .options tnom: the TNOM of every model that gives none
 
     /// A .dc or .ac line whose source is checked once every part is known.
     struct SrcRef {

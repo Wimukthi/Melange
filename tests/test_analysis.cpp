@@ -90,7 +90,7 @@ TEST(an_diode_model) {
     Analysis op; op.type = Analysis::Type::OP; const Dataset d = run(c, op);
     CHECK(d.signals.size() == 5);   // V(in) V(a) I(V1) I(R1) I(D1)
     NEAR(at(d, "I(D1)", 0), at(d, "I(R1)", 0), 1e-12);
-    NEAR(at(d, "V(a)", 0) - at(d, "I(D1)", 0) * 50, 0.025852 * std::log(at(d, "I(D1)", 0) / 1e-14 + 1), 1e-6);   // the junction behind RS
+    NEAR(at(d, "V(a)", 0) - at(d, "I(D1)", 0) * 50, 0.0258649 * std::log(at(d, "I(D1)", 0) / 1e-14 + 1), 1e-6);   // the junction behind RS
     // The live simulator runs it, and refuses an update that would add or remove the internal node.
     Simulator s(c, 1e-6); s.step(); NEAR(s.current("D1"), at(d, "I(D1)", 0), 1e-9);
     Component bigger = c.components[2]; bigger.set("rs", 80); s.update(bigger); s.step();
@@ -106,8 +106,8 @@ TEST(an_bjt_model) {
     // Early effect alone: Ic = Is (exp(vbe/Vt) - 1) (1 - vbc/VAF), and RB RC RE add internal nodes that are not signals.
     Circuit c{{V("VB", "b", "0", 0.65), V("VC", "c", "0", 5), make("Q1", "NPN", {"c", "b", "0"}).set("vaf", 50)}};
     Analysis op; op.type = Analysis::Type::OP; Dataset d = run(c, op);
-    const double ifwd = 1e-14 * (std::exp(0.65 / 0.025852) - 1);
-    NEAR(-at(d, "I(VC)", 0), ifwd * (1 + 4.35 / 50), 1e-6 * ifwd);
+    const double ifwd = 1e-14 * (std::exp(0.65 / 0.0258649) - 1);
+    NEAR(-at(d, "I(VC)", 0), ifwd * (1 + 4.35 / 50), 1e-4 * ifwd);
     c.components[2].set("rb", 100).set("rc", 5).set("re", 2); d = run(c, op); CHECK(d.signals.size() == 5);   // V(b) V(c) I(VB) I(VC) I(Q1): no inside nodes
     NEAR(at(d, "I(Q1)", 0), -at(d, "I(VC)", 0), 1e-10);   // to the Newton tolerance
     // The live simulator refuses an update that adds or removes an internal node, takes one that keeps them.

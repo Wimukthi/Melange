@@ -5,7 +5,7 @@ namespace ohm::sim {
 
 // -------------------------------------------------------------------------------- resistor
 
-void ResistorDevice::read() { g_ = 1.0 / comp.get("value"); }
+void ResistorDevice::read() { g_ = 1.0 / (comp.get("value") * detail::tcFactor(comp.get("tc1"), comp.get("tc2"), temp)); }
 
 void ResistorDevice::setup(Setup& s) { slots_ = detail::twoTermSlots(s, pins[0], pins[1]); }
 
@@ -36,7 +36,7 @@ std::complex<double> SwitchDevice::currentAC(const AcLoad&, const std::complex<d
 
 // -------------------------------------------------------------------------------- capacitor
 
-void CapacitorDevice::read() { c_ = comp.get("value"); }
+void CapacitorDevice::read() { c_ = comp.get("value") * detail::tcFactor(comp.get("tc1"), comp.get("tc2"), temp); }
 
 void CapacitorDevice::setup(Setup& s) {
     slots_ = detail::twoTermSlots(s, pins[0], pins[1]);
@@ -87,7 +87,7 @@ std::complex<double> CapacitorDevice::currentAC(const AcLoad& l, const std::comp
 
 // -------------------------------------------------------------------------------- inductor
 
-void InductorDevice::read() { l_ = comp.get("value"); }
+void InductorDevice::read() { l_ = comp.get("value") * detail::tcFactor(comp.get("tc1"), comp.get("tc2"), temp); }
 
 void InductorDevice::setup(Setup& s) {
     const int br = branches[0];

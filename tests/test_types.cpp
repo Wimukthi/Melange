@@ -32,7 +32,7 @@ TEST(types_table) {
     CHECK(def(v, "amplitude")->onlyIf == "wave" && def(v, "duty")->onlyValues == std::vector<int>{2}); NEAR(def(v, "duty")->display, 100, 0); EQ(def(v, "duty")->unit, "%");
     CHECK(def(*findType("R"), "value")->wheel == ParamDef::Wheel::E12); CHECK(def(*findType("Switch"), "closed")->rule == ParamDef::Rule::Flag); EQ(findType("R")->mainParam, "value");
     std::vector<std::string> np; for (auto& p : findType("NPN")->params) if (!p.advanced) np.push_back(p.name); CHECK((np == std::vector<std::string>{"is", "beta", "betaR"}));   // the Gummel-Poon rest is advanced
-    CHECK(findType("PNP")->params.size() == 30 && def(*findType("NPN"), "vaf")->advanced && def(*findType("D"), "rs")->advanced);
+    CHECK(findType("PNP")->params.size() == 34 && def(*findType("NPN"), "vaf")->advanced && def(*findType("D"), "rs")->advanced);
     CHECK((findType("NMOS")->pins == std::vector<std::string>{"drain", "gate", "source"}));
 }
 TEST(types_get_set_wave) {

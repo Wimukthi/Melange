@@ -155,14 +155,16 @@ SpiceDeck SpiceDeckBuilder::finish() {
         const auto mit = models.find(pe.model);
         if (mit == models.end()) fail(pe.line, comp.id + " names no model " + pe.model);
         const ModelDef& md = mit->second;
+        comp.set("tnom", md.params.count("tnom") ? md.params.at("tnom") : tnom);   // every semiconductor has TNOM
         if (pe.letter == 'd') {
             if (md.type != "d") fail(pe.line, comp.id + ": the model " + pe.model + " is not a diode");
-            for (const char* key : { "is", "n", "rs", "cjo", "vj", "m", "fc", "tt", "bv", "ibv" }) setModelParam(md, key, key, comp);
+            for (const char* key : { "is", "n", "rs", "cjo", "vj", "m", "fc", "tt", "bv", "ibv", "eg", "xti" }) setModelParam(md, key, key, comp);
             setModelParam(md, "cj0", "cjo", comp);   // SPICE's other spelling
         } else if (pe.letter == 'j') {
             if (md.type != "njf" && md.type != "pjf") fail(pe.line, comp.id + ": the model " + pe.model + " is not a JFET");
             comp.type = md.type == "pjf" ? "PJFET" : "NJFET";
-            for (const char* key : { "vto", "beta", "lambda", "b", "rd", "rs", "cgs", "cgd", "pb", "is", "n", "fc" }) setModelParam(md, key, key, comp);
+            for (const char* key : { "vto", "beta", "lambda", "b", "rd", "rs", "cgs", "cgd", "pb", "is", "n", "fc", "vtotc", "betatce" })
+                setModelParam(md, key, key, comp);
         } else if (pe.letter == 'q') {
             if (md.type != "npn" && md.type != "pnp")
                 fail(pe.line, comp.id + ": the model " + pe.model + " is not a transistor");
@@ -170,7 +172,7 @@ SpiceDeck SpiceDeckBuilder::finish() {
             setModelParam(md, "bf", "beta", comp);
             setModelParam(md, "br", "betaR", comp);
             for (const char* key : { "is", "nf", "nr", "vaf", "var", "ikf", "ikr", "ise", "ne", "isc", "nc", "rb", "rbm", "irb", "re",
-                                     "rc", "cje", "vje", "mje", "cjc", "vjc", "mjc", "fc", "tf", "xtf", "vtf", "itf", "tr" })
+                                     "rc", "cje", "vje", "mje", "cjc", "vjc", "mjc", "fc", "tf", "xtf", "vtf", "itf", "tr", "eg", "xti", "xtb" })
                 setModelParam(md, key, key, comp);
             // SPICE's other spellings
             for (const auto& [from, to] : { std::pair<const char*, const char*>{ "va", "vaf" }, { "vb", "var" }, { "ik", "ikf" },

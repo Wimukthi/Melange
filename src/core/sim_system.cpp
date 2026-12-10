@@ -21,6 +21,7 @@ System::System(const Circuit& c) {
         const std::string error = checkComponent(comp);
         if (!error.empty()) throw CircuitError(error);
     }
+    if (!(c.temp > -kCtoK && c.temp < 1000)) throw CircuitError("The circuit temperature must be above -273.15 C and below 1000 C");
     for (size_t i = 0; i < c.components.size(); ++i)
         for (size_t j = i + 1; j < c.components.size(); ++j)
             if (c.components[i].id == c.components[j].id)
@@ -32,6 +33,7 @@ System::System(const Circuit& c) {
     devices.reserve(c.components.size());
     for (const Component& comp : c.components) {
         std::unique_ptr<Device> d = makeDevice(comp);
+        d->temp = c.temp + kCtoK;
         for (const std::string& node : comp.nodes) {
             if (node == "0") {
                 d->pins.push_back(-1);

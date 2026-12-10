@@ -3,7 +3,7 @@
 #include "../src/core/circuit.h"
 #include "check.h"
 using namespace ohm;
-static const double VT = 0.025852;
+static const double VT = 0.0258649;
 static Component two(const char* id, const char* type, const std::string& a, const std::string& b, double v = 1000) {
     Component c; c.id = id; c.type = type; c.nodes = {a, b}; const std::string t = type;
     if (t == "V" || t == "I") c.set("offset", v); else if (t == "R" || t == "C" || t == "L") c.set("value", v); return c; }

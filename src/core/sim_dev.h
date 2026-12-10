@@ -51,6 +51,33 @@ inline std::complex<double> acV(const std::complex<double>* xac, int unknown) {
 
 // ---- junctions, shared by the diode, the transistors, the MOSFETs and the JFETs
 
+/// SPICE's silicon band gap at t kelvin, in eV.
+inline double bandGap(double t) { return 1.16 - 7.02e-4 * t * t / (t + 1108.0); }
+
+/// SPICE's shift of a junction potential with temperature (pbfact of ngspice's *temp.c), at t kelvin.
+inline double potentialShift(double t) {
+    const double arg = -bandGap(t) / (2.0 * kBoltz * t) + 1.1150877 / (kBoltz * 2.0 * kRefTemp);
+    return -2.0 * kKoverQ * t * (1.5 * std::log(t / kRefTemp) + kCharge * arg);
+}
+
+/// A junction potential and zero-bias capacitance (grading m) given at tnom, moved to t (both kelvin), as SPICE does.
+struct JunctionAtT {
+    double pot, cap;
+};
+inline JunctionAtT junctionAt(double pot, double cap, double m, double tnom, double t) {
+    const double pbo = (pot - potentialShift(tnom)) / (tnom / kRefTemp);
+    const double gmaold = (pot - pbo) / pbo;
+    const double tpot = t / kRefTemp * pbo + potentialShift(t);
+    const double gmanew = (tpot - pbo) / pbo;
+    return { tpot, cap / (1.0 + m * (4e-4 * (tnom - kRefTemp) - gmaold)) * (1.0 + m * (4e-4 * (t - kRefTemp) - gmanew)) };
+}
+
+/// R C L: SPICE's TC1 TC2 from the nominal 27 C to t kelvin.
+inline double tcFactor(double tc1, double tc2, double t) {
+    const double dt = t - kRefTemp;
+    return 1.0 + tc1 * dt + tc2 * dt * dt;
+}
+
 /// exp(x) for x < 80, continued as a straight line above that, so no exponential overflows.
 inline double safeExp(double x) {
     constexpr double kCap = 80.0;

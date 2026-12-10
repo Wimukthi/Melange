@@ -33,6 +33,24 @@ ParamDef adv(ParamDef p) {
     return p;
 }
 
+/// The temperature parameters (advanced) of the parts that have them, by name, appended to `params`.
+std::vector<ParamDef> withTemp(std::vector<ParamDef> params, std::initializer_list<const char*> names) {
+    static const ParamDef all[] = {
+        pd("tnom", "Temperature the model was measured at", "degC", 27, Rule::Any, Wheel::Percent),
+        pd("eg", "Activation energy", "eV", 1.11, Rule::Positive, Wheel::Percent),
+        pd("xti", "Saturation current temperature exponent", "", 3, Rule::Any, Wheel::Percent),
+        pd("xtb", "Beta temperature exponent", "", 0, Rule::Any, Wheel::Percent),
+        pd("vtotc", "Threshold temperature coefficient", "V/degC", 0, Rule::Any, Wheel::Percent),
+        pd("betatce", "Beta temperature coefficient", "%/degC", 0, Rule::Any, Wheel::Percent),
+        pd("tc1", "Linear temperature coefficient", "1/degC", 0, Rule::Any, Wheel::Percent),
+        pd("tc2", "Quadratic temperature coefficient", "1/degC^2", 0, Rule::Any, Wheel::Percent),
+    };
+    for (const char* n : names)
+        for (const ParamDef& p : all)
+            if (p.name == n) params.push_back(adv(p));
+    return params;
+}
+
 /// The parameter is shown only while the parameter named `other` has one of `values`.
 ParamDef onlyWhen(ParamDef p, const char* other, std::initializer_list<int> values) {
     p.onlyIf = other;
@@ -72,7 +90,7 @@ std::vector<ParamDef> sourceParams(const char* unit) {
 /// The MOSFET's parameters; vth is SPICE's VTO (negative for a PMOS), kp its KP, the rest level-1 model and instance
 /// parameters at SPICE's defaults (W = L = 100 um, so that kp is the transconductance factor itself).
 std::vector<ParamDef> mosParams(double vth) {
-    return {
+    return withTemp({
         pd("vth", "Threshold voltage", "V", vth, Rule::Any, Wheel::Percent),
         pd("kp", "Transconductance", "A/V\xc2\xb2", 0.1, Rule::Positive, Wheel::Percent),
         adv(pd("w", "Channel width", "m", 0.0001, Rule::Positive, Wheel::Percent)),
@@ -100,7 +118,7 @@ std::vector<ParamDef> mosParams(double vth) {
         adv(pd("as", "Source area", "m^2", 0, Rule::NonNegative, Wheel::Percent)),
         adv(pd("pd", "Drain perimeter", "m", 0, Rule::NonNegative, Wheel::Percent)),
         adv(pd("ps", "Source perimeter", "m", 0, Rule::NonNegative, Wheel::Percent)),
-    };
+    }, { "tnom" });
 }
 
 /// The mouse wheel adds `step` (Wheel::Add).
@@ -130,7 +148,7 @@ TypeInfo hidden(TypeInfo t) {
 /// The JFET's parameters, SPICE's names and defaults: Id = beta (vgs - vto)^2 (1 + lambda vds) in saturation.  vto is
 /// negative for both polarities (the device-polarity pinch-off voltage, as in SPICE).
 std::vector<ParamDef> jfetParams() {
-    return {
+    return withTemp({
         pd("vto", "Pinch-off voltage", "V", -2, Rule::Any, Wheel::Percent),
         pd("beta", "Transconductance", "A/V\xc2\xb2", 1e-4, Rule::Positive, Wheel::Percent),
         adv(pd("lambda", "Channel-length modulation", "1/V", 0, Rule::NonNegative, Wheel::Percent)),
@@ -143,7 +161,7 @@ std::vector<ParamDef> jfetParams() {
         adv(pd("is", "Gate junction saturation current", "A", 1e-14, Rule::Positive, Wheel::Percent)),
         adv(pd("n", "Gate junction emission coefficient", "", 1, Rule::Positive, Wheel::Percent)),
         adv(pd("fc", "Forward-bias capacitance coefficient", "", 0.5, Rule::Fraction, Wheel::Percent)),
-    };
+    }, { "tnom", "vtotc", "betatce" });
 }
 
 std::vector<ParamDef> bjtParams() {
@@ -193,17 +211,17 @@ const char* article(const std::string& title) {
 const std::vector<TypeInfo>& partTypes() {
     static const std::vector<TypeInfo> types = {
         type("R", "Resistor", "R", { "a", "b" }, "value",
-             { pd("value", "Resistance", "Ohm", 1000, Rule::Positive, Wheel::E12) }),
+             withTemp({ pd("value", "Resistance", "Ohm", 1000, Rule::Positive, Wheel::E12) }, { "tc1", "tc2" })),
         type("C", "Capacitor", "C", { "a", "b" }, "value",
-             { pd("value", "Capacitance", "F", 1e-6, Rule::Positive, Wheel::E12),
-               pd("ic", "Initial voltage", "V", 0, Rule::Any, Wheel::Percent) }),
+             withTemp({ pd("value", "Capacitance", "F", 1e-6, Rule::Positive, Wheel::E12),
+                        pd("ic", "Initial voltage", "V", 0, Rule::Any, Wheel::Percent) }, { "tc1", "tc2" })),
         type("L", "Inductor", "L", { "a", "b" }, "value",
-             { pd("value", "Inductance", "H", 1e-3, Rule::Positive, Wheel::E12),
-               pd("ic", "Initial current", "A", 0, Rule::Any, Wheel::Percent) }),
+             withTemp({ pd("value", "Inductance", "H", 1e-3, Rule::Positive, Wheel::E12),
+                        pd("ic", "Initial current", "A", 0, Rule::Any, Wheel::Percent) }, { "tc1", "tc2" })),
         type("V", "Voltage source", "V", { "a", "b" }, "", sourceParams("V")),
         type("I", "Current source", "I", { "a", "b" }, "", sourceParams("A")),
         type("D", "Diode", "D", { "anode", "cathode" }, "",
-             { pd("is", "Saturation current", "A", 1e-14, Rule::Positive, Wheel::Percent),
+             withTemp({ pd("is", "Saturation current", "A", 1e-14, Rule::Positive, Wheel::Percent),
                pd("n", "Emission coefficient", "", 1, Rule::Positive, Wheel::Percent),
                adv(pd("rs", "Series resistance", "Ohm", 0, Rule::NonNegative, Wheel::Percent)),
                adv(pd("cjo", "Zero-bias junction capacitance", "F", 0, Rule::NonNegative, Wheel::Percent)),
@@ -212,9 +230,9 @@ const std::vector<TypeInfo>& partTypes() {
                adv(pd("fc", "Forward-bias capacitance coefficient", "", 0.5, Rule::Fraction, Wheel::Percent)),
                adv(pd("tt", "Transit time", "s", 0, Rule::NonNegative, Wheel::Percent)),
                adv(pd("bv", "Reverse breakdown voltage", "V", 0, Rule::NonNegative, Wheel::Percent)),     // 0: no breakdown
-               adv(pd("ibv", "Current at the breakdown voltage", "A", 1e-3, Rule::Positive, Wheel::Percent)) }),
-        type("NPN", "NPN transistor", "Q", { "collector", "base", "emitter" }, "", bjtParams()),
-        type("PNP", "PNP transistor", "Q", { "collector", "base", "emitter" }, "", bjtParams()),
+               adv(pd("ibv", "Current at the breakdown voltage", "A", 1e-3, Rule::Positive, Wheel::Percent)) }, { "tnom", "eg", "xti" })),
+        type("NPN", "NPN transistor", "Q", { "collector", "base", "emitter" }, "", withTemp(bjtParams(), { "tnom", "eg", "xti", "xtb" })),
+        type("PNP", "PNP transistor", "Q", { "collector", "base", "emitter" }, "", withTemp(bjtParams(), { "tnom", "eg", "xti", "xtb" })),
         type("NMOS", "N-channel MOSFET", "M", { "drain", "gate", "source" }, "", mosParams(2)),
         type("PMOS", "P-channel MOSFET", "M", { "drain", "gate", "source" }, "", mosParams(-2)),
         type("NJFET", "N-channel JFET", "J", { "drain", "gate", "source" }, "", jfetParams()),

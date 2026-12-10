@@ -46,7 +46,8 @@ std::wstring prettyNumber(const std::string& s) {
 /// Number and unit: "68 k" + "Ohm" is "68 kΩ", "12" + "V" is "12 V".
 std::wstring withUnit(const std::wstring& number, const std::string& unit) {
     if (unit.empty()) return number;
-    const std::wstring u = unit == "Ohm" ? L"\u03A9" : wide(unit);
+    std::wstring u = unit == "Ohm" ? L"\u03A9" : wide(unit);
+    for (size_t at = u.find(L"degC"); at != std::wstring::npos; at = u.find(L"degC")) u.replace(at, 4, L"\u00B0C");
     const bool prefix = number.size() >= 2 && number[number.size() - 2] == L' ';
     return prefix ? number + u : number + L" " + u;
 }

@@ -18,14 +18,14 @@ constexpr double kEpsOx = 3.9 * 8.854214871e-12;   // the permittivity of silico
 double capExp(double x) { return std::exp(std::min(x, 80.0)); }
 
 /// A bulk junction (ngspice mos1load): Is (exp(v/Vt) - 1) + gmin v above -3 Vt, gmin v - Is below.
-void bulkDiode(double v, double is, double& i, double& g) {
+void bulkDiode(double v, double is, double vt, double& i, double& g) {
     if (is <= 0) { i = g = 0; return; }
-    if (v <= -3.0 * kVt) {
+    if (v <= -3.0 * vt) {
         g = kGmin;
         i = kGmin * v - is;
     } else {
-        const double e = capExp(v / kVt);
-        g = is * e / kVt + kGmin;
+        const double e = capExp(v / vt);
+        g = is * e / vt + kGmin;
         i = is * (e - 1.0) + kGmin * v;
     }
 }
@@ -92,29 +92,36 @@ int MosDevice::internalNodeCount() const { return (comp.get("rd") > 0 ? 1 : 0) +
 
 void MosDevice::read() {
     s_ = comp.type == "PMOS" || comp.type == "PMOS4" ? -1.0 : 1.0;
-    vto_ = comp.get("vth");
+    // At the circuit's temperature (ngspice mos1temp.c): KP falls as (T/TNOM)^1.5, PHI and the built-in voltage
+    // follow the band gap, the bulk junctions as SPICE's junction rule.
+    const double tnom = comp.get("tnom") + kCtoK, ratio = temp / tnom, vt = this->vt(), vtnom = kKoverQ * tnom;
+    const double eg = detail::bandGap(temp), eg1 = detail::bandGap(tnom), phi = comp.get("phi");
     const double w = comp.get("w"), leff = comp.get("l") - 2.0 * comp.get("ld");
-    beta_ = comp.get("kp") * w / leff;
+    beta_ = comp.get("kp") / (ratio * std::sqrt(ratio)) * w / leff;
     lambda_ = comp.get("lambda");
     gamma_ = comp.get("gamma");
-    phi_ = comp.get("phi");
+    phi_ = temp / kRefTemp * (phi - detail::potentialShift(tnom)) / (tnom / kRefTemp) + detail::potentialShift(temp);
+    // type * tVbi: von = vbi_ + gamma sarg (vto is the PMOS's negative value)
+    vbi_ = s_ * comp.get("vth") - gamma_ * std::sqrt(phi) + s_ * 0.5 * (eg1 - eg) + 0.5 * (phi_ - phi);
     grd_ = comp.get("rd") > 0 ? 1.0 / comp.get("rd") : 0.0;
     grs_ = comp.get("rs") > 0 ? 1.0 / comp.get("rs") : 0.0;
-    is_ = comp.get("is");
-    pb_ = comp.get("pb");
+    is_ = comp.get("is") * std::exp(-eg / vt + eg1 / vtnom);
     mj_ = comp.get("mj");
     mjsw_ = comp.get("mjsw");
+    const detail::JunctionAtT bottom = detail::junctionAt(comp.get("pb"), 1.0, mj_, tnom, temp);
+    const detail::JunctionAtT side = detail::junctionAt(comp.get("pb"), 1.0, mjsw_, tnom, temp);
+    pb_ = bottom.pot;
     fc_ = comp.get("fc");
-    czbd_ = comp.get("cbd") > 0 ? comp.get("cbd") : comp.get("cj") * comp.get("ad");
-    czbs_ = comp.get("cbs") > 0 ? comp.get("cbs") : comp.get("cj") * comp.get("as");
-    czbdsw_ = comp.get("cjsw") * comp.get("pd");
-    czbssw_ = comp.get("cjsw") * comp.get("ps");
+    czbd_ = (comp.get("cbd") > 0 ? comp.get("cbd") : comp.get("cj") * comp.get("ad")) * bottom.cap;
+    czbs_ = (comp.get("cbs") > 0 ? comp.get("cbs") : comp.get("cj") * comp.get("as")) * bottom.cap;
+    czbdsw_ = comp.get("cjsw") * comp.get("pd") * side.cap;
+    czbssw_ = comp.get("cjsw") * comp.get("ps") * side.cap;
     cgso_ = comp.get("cgso") * w;
     cgdo_ = comp.get("cgdo") * w;
     cgbo_ = comp.get("cgbo") * leff;
     cox_ = comp.get("tox") > 0 ? kEpsOx / comp.get("tox") * w * leff : 0.0;
     charged_ = czbd_ > 0 || czbs_ > 0 || czbdsw_ > 0 || czbssw_ > 0 || cgso_ > 0 || cgdo_ > 0 || cgbo_ > 0 || cox_ > 0;
-    vcrit_ = kVt * std::log(kVt / (std::sqrt(2.0) * std::max(is_, 1e-300)));
+    vcrit_ = vt * std::log(vt / (std::sqrt(2.0) * std::max(is_, 1e-300)));
 }
 
 void MosDevice::setup(Setup& s) {
@@ -147,7 +154,7 @@ void MosDevice::channel(const double j[3], Eval& e) const {
         sarg = std::sqrt(phi_);
         sarg = std::max(0.0, sarg - vbs / (sarg + sarg));
     }
-    const double von = s_ * vto_ - gamma_ * std::sqrt(phi_) + gamma_ * sarg;   // vto is the PMOS's negative value
+    const double von = vbi_ + gamma_ * sarg;
     const double vgst = vgs - von;
     e.von = von;
     e.vdsat = std::max(vgst, 0.0);
@@ -182,9 +189,9 @@ void MosDevice::load(Load& l) {
     // Limit the bulk junctions as SPICE does: vbs in normal mode, vbd when drain and source have swapped.
     const double vbsOld = l.now[q_ + 2], vbdOld = vbsOld - l.now[q_ + 1];
     if (j[1] >= 0) {
-        j[2] = detail::limitJunction(j[2], vbsOld, kVt, vcrit_, l.limited);
+        j[2] = detail::limitJunction(j[2], vbsOld, vt(), vcrit_, l.limited);
     } else {
-        const double vbd = detail::limitJunction(j[2] - j[1], vbdOld, kVt, vcrit_, l.limited);
+        const double vbd = detail::limitJunction(j[2] - j[1], vbdOld, vt(), vcrit_, l.limited);
         j[2] = vbd + j[1];
     }
     for (int m = 0; m < 3; ++m) l.now[q_ + m] = j[m];
@@ -195,8 +202,8 @@ void MosDevice::load(Load& l) {
     double g[4][3] = { { e.dId[0], e.dId[1], e.dId[2] }, { 0, 0, 0 }, { -e.dId[0], -e.dId[1], -e.dId[2] }, { 0, 0, 0 } };
     const double vbd = j[2] - j[1];
     double ibd, gbd, ibs, gbs;
-    bulkDiode(vbd, is_, ibd, gbd);
-    bulkDiode(j[2], is_, ibs, gbs);
+    bulkDiode(vbd, is_, vt(), ibd, gbd);
+    bulkDiode(j[2], is_, vt(), ibs, gbs);
     // bulk-drain: into b, out of d'; d vbd = d vbs - d vds
     i[3] += ibd; i[0] -= ibd;
     g[3][2] += gbd; g[3][1] -= gbd; g[0][2] -= gbd; g[0][1] += gbd;
@@ -261,7 +268,7 @@ double MosDevice::current(const Load& l) const {
     Eval e;
     channel(j, e);
     double ibd, gbd;
-    bulkDiode(j[2] - j[1], is_, ibd, gbd);
+    bulkDiode(j[2] - j[1], is_, vt(), ibd, gbd);
     double id = e.id - ibd;
     if (charged_ && l.pass->mode == Pass::Mode::Transient) id -= l.now[q_ + 4] + l.now[q_ + 13];   // the B-D and G-D charges
     return s_ * id;
@@ -328,7 +335,7 @@ std::complex<double> MosDevice::currentAC(const AcLoad& l, const std::complex<do
     Eval e;
     acCaps(l, j, e, cbd, cbs, cgs, cgd, cgb);
     double ibd, gbd;
-    bulkDiode(j[2] - j[1], is_, ibd, gbd);
+    bulkDiode(j[2] - j[1], is_, vt(), ibd, gbd);
     auto v = [xac](int u) { return detail::acV(xac, u); };
     const std::complex<double> vd = v(ip_[0]), vg = v(ip_[1]), vs = v(ip_[2]), vb = v(ip_[3]);
     const std::complex<double> dvgs = vg - vs, dvds = vd - vs, dvbs = vb - vs, w(0.0, l.omega);

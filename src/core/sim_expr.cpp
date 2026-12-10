@@ -185,6 +185,7 @@ private:
         const bool call = p_ < s_.size() && s_[p_] == '(';
         if (!call) {
             if (name == "time") return add(Op::Time);
+            if (name == "temper") return add(Op::Temper);
             if (name == "pi") return add(Op::Const, -1, -1, -1, 3.14159265358979323846);
             p_ = start;
             fail("does not know the name " + name);
@@ -319,6 +320,7 @@ double Expression::eval(const double* values, double time, double* grad) const {
         switch (n.op) {
             case Op::Const: v = n.k; zero(); break;
             case Op::Time: v = time; zero(); break;
+            case Op::Temper: v = temper_; zero(); break;
             case Op::Var:
                 v = values[n.a];
                 zero();

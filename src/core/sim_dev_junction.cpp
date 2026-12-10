@@ -14,14 +14,17 @@ using namespace detail;
 // -------------------------------------------------------------------------------- diode
 
 void DiodeDevice::read() {
-    is_ = comp.get("is");
-    nVt_ = comp.get("n") * kVt;
+    // At the circuit's temperature (ngspice diotemp.c): IS by EG and XTI, VJ and CJO by SPICE's junction rule.
+    const double tnom = comp.get("tnom") + kCtoK, n = comp.get("n");
+    nVt_ = n * vt();
+    is_ = comp.get("is") * std::exp((temp / tnom - 1.0) * comp.get("eg") / nVt_ + comp.get("xti") / n * std::log(temp / tnom));
     vcrit_ = criticalVoltage(is_, nVt_);
     const double rs = comp.get("rs");
     grs_ = rs > 0 ? 1.0 / rs : 0.0;
-    cjo_ = comp.get("cjo");
-    vj_ = comp.get("vj");
     m_ = comp.get("m");
+    const JunctionAtT jt = junctionAt(comp.get("vj"), comp.get("cjo"), m_, tnom, temp);
+    vj_ = jt.pot;
+    cjo_ = jt.cap;
     fc_ = comp.get("fc");
     tt_ = comp.get("tt");
     charged_ = cjo_ > 0 || tt_ > 0;
@@ -155,30 +158,37 @@ void bjtCoef(bool pnp, double coef[2][3]) {
 
 void BjtDevice::read() {
     pnp_ = comp.type == "PNP";
-    is_ = comp.get("is");
-    bf_ = comp.get("beta");
-    br_ = comp.get("betaR");
-    nfVt_ = comp.get("nf") * kVt;
-    nrVt_ = comp.get("nr") * kVt;
+    // At the circuit's temperature (ngspice bjttemp.c): IS by EG and XTI, the betas by XTB, the leakage currents by
+    // both, the junction potentials and capacitances by SPICE's junction rule.
+    const double tnom = comp.get("tnom") + kCtoK, vt = this->vt(), ratlog = std::log(temp / tnom);
+    const double factlog = (temp / tnom - 1.0) * comp.get("eg") / vt + comp.get("xti") * ratlog;
+    const double bfactor = std::exp(ratlog * comp.get("xtb"));
+    is_ = comp.get("is") * std::exp(factlog);
+    bf_ = comp.get("beta") * bfactor;
+    br_ = comp.get("betaR") * bfactor;
+    nfVt_ = comp.get("nf") * vt;
+    nrVt_ = comp.get("nr") * vt;
     ivaf_ = inverse(comp.get("vaf"));
     ivar_ = inverse(comp.get("var"));
     iikf_ = inverse(comp.get("ikf"));
     iikr_ = inverse(comp.get("ikr"));
-    ise_ = comp.get("ise");
-    neVt_ = comp.get("ne") * kVt;
-    isc_ = comp.get("isc");
-    ncVt_ = comp.get("nc") * kVt;
+    ise_ = comp.get("ise") * std::exp(factlog / comp.get("ne")) / bfactor;
+    neVt_ = comp.get("ne") * vt;
+    isc_ = comp.get("isc") * std::exp(factlog / comp.get("nc")) / bfactor;
+    ncVt_ = comp.get("nc") * vt;
     rb_ = comp.get("rb");
     rbm_ = comp.get("rbm") > 0 ? std::min(comp.get("rbm"), rb_) : rb_;   // 0: the same as rb
     irb_ = comp.get("irb");
     gre_ = inverse(comp.get("re"));
     grc_ = inverse(comp.get("rc"));
-    cje_ = comp.get("cje");
-    vje_ = comp.get("vje");
     mje_ = comp.get("mje");
-    cjc_ = comp.get("cjc");
-    vjc_ = comp.get("vjc");
     mjc_ = comp.get("mjc");
+    const JunctionAtT je = junctionAt(comp.get("vje"), comp.get("cje"), mje_, tnom, temp);
+    const JunctionAtT jc = junctionAt(comp.get("vjc"), comp.get("cjc"), mjc_, tnom, temp);
+    cje_ = je.cap;
+    vje_ = je.pot;
+    cjc_ = jc.cap;
+    vjc_ = jc.pot;
     fc_ = comp.get("fc");
     tf_ = comp.get("tf");
     xtf_ = comp.get("xtf");
@@ -186,7 +196,7 @@ void BjtDevice::read() {
     itf_ = comp.get("itf");
     tr_ = comp.get("tr");
     charged_ = cje_ > 0 || cjc_ > 0 || tf_ > 0 || tr_ > 0;
-    vcrit_ = criticalVoltage(is_, kVt);   // SPICE limits both junctions with the plain thermal voltage
+    vcrit_ = criticalVoltage(is_, vt);   // SPICE limits both junctions with the plain thermal voltage
 }
 
 int BjtDevice::internalNodeCount() const {
@@ -278,7 +288,7 @@ void BjtDevice::load(Load& l) {
     double j[2];
     junctions(l.x, j);
     for (int m = 0; m < 2; ++m) {
-        j[m] = limitJunction(j[m], l.now[q_ + m], kVt, vcrit_, l.limited);
+        j[m] = limitJunction(j[m], l.now[q_ + m], vt(), vcrit_, l.limited);
         l.now[q_ + m] = j[m];
     }
     const bool tran = l.pass->mode == Pass::Mode::Transient;

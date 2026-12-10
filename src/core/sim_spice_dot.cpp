@@ -19,7 +19,24 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
         b.deck.analyses.push_back(an);
         return false;
     }
-    if (head == ".options" || head == ".save" || head == ".print" || head == ".probe" ||
+    if (head == ".temp") {   // one temperature; a sweep of them is an analysis of its own (Phase 3)
+        if (tokens.size() != 2) b.fail(line, ".temp needs one temperature");
+        b.deck.circuit.temp = b.number(tokens[1], line, ".temp");
+        return false;
+    }
+    if (head == ".options" || head == ".option") {   // TEMP and TNOM are read; the rest only tune ngspice's own solver
+        bool other = false;
+        for (size_t k = 1; k < tokens.size(); ++k) {
+            const size_t eq = tokens[k].find('=');
+            const std::string key = tokens[k].substr(0, eq);
+            if (eq != std::string::npos && key == "temp") b.deck.circuit.temp = b.number(tokens[k].substr(eq + 1), line, ".options");
+            else if (eq != std::string::npos && key == "tnom") b.tnom = b.number(tokens[k].substr(eq + 1), line, ".options");
+            else other = true;
+        }
+        if (other) b.deck.warnings.push_back("line " + std::to_string(line) + ": the other .options are skipped");
+        return false;
+    }
+    if (head == ".save" || head == ".print" || head == ".probe" ||
         head == ".plot" || head == ".width") {
         b.deck.warnings.push_back("line " + std::to_string(line) + ": " + head + " is skipped");
         return false;
@@ -52,25 +69,25 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             if (eq == std::string::npos)
                 b.fail(line, ".model " + tokens[1] + ": " + word + " is not a parameter");
             const std::string key = word.substr(0, eq);
-            static const char* const kDiode[] = { "is", "n", "rs", "cjo", "cj0", "vj", "m", "fc", "tt", "bv", "ibv" };
+            static const char* const kDiode[] = { "is", "n", "rs", "cjo", "cj0", "vj", "m", "fc", "tt", "bv", "ibv", "tnom", "eg", "xti" };
 static const char* const kBjt[] = { "is", "bf", "br", "nf", "nr", "vaf", "va", "var", "vb", "ikf", "ik", "ikr",
                                                "ise", "ne", "isc", "nc", "rb", "rbm", "irb", "re", "rc", "cje", "vje", "pe",
-                                               "mje", "me", "cjc", "vjc", "pc", "mjc", "mc", "fc", "tf", "xtf", "vtf", "itf", "tr" };
-            // Only at another temperature (xti, eg, xtb) or in a noise analysis (kf, af) would these change a result,
-            // and Melange has neither yet: read and dropped.
+                                               "mje", "me", "cjc", "vjc", "pc", "mjc", "mc", "fc", "tf", "xtf", "vtf", "itf", "tr",
+                                               "tnom", "eg", "xti", "xtb" };
             static const char* const kMos[] = { "level", "vto", "kp", "lambda", "gamma", "phi", "rd", "rs", "is", "cbd", "cbs", "pb", "cj",
-                                                "mj", "cjsw", "mjsw", "fc", "cgso", "cgdo", "cgbo", "tox", "u0", "ld" };
-            static const char* const kJfet[] = { "vto", "beta", "lambda", "b", "rd", "rs", "cgs", "cgd", "pb", "is", "n", "fc" };
-            static const char* const kNoEffect[] = { "xti", "eg", "xtb", "kf", "af", "tnom", "vtotc", "betatce" };
-            const bool junction = type != "";
-            if (junction && std::find(std::begin(kNoEffect), std::end(kNoEffect), key) != std::end(kNoEffect)) {
-                (void) b.number(word.substr(eq + 1), line, ".model " + tokens[1]);
-                continue;
-            }
+                                                "mj", "cjsw", "mjsw", "fc", "cgso", "cgdo", "cgbo", "tox", "u0", "ld", "tnom" };
+            static const char* const kJfet[] = { "vto", "beta", "lambda", "b", "rd", "rs", "cgs", "cgd", "pb", "is", "n", "fc", "tnom",
+                                                 "vtotc", "betatce" };
+            // Noise (kf, af) is not analysed yet; the temperature keys a model type does not use are ignored, as in SPICE.
+            static const char* const kNoEffect[] = { "kf", "af", "xti", "eg", "xtb", "vtotc", "betatce" };
             const bool known = (type == "d" && std::find(std::begin(kDiode), std::end(kDiode), key) != std::end(kDiode)) ||
                                ((type == "npn" || type == "pnp") && std::find(std::begin(kBjt), std::end(kBjt), key) != std::end(kBjt)) ||
                                ((type == "nmos" || type == "pmos") && std::find(std::begin(kMos), std::end(kMos), key) != std::end(kMos)) ||
                                ((type == "njf" || type == "pjf") && std::find(std::begin(kJfet), std::end(kJfet), key) != std::end(kJfet));
+            if (!known && std::find(std::begin(kNoEffect), std::end(kNoEffect), key) != std::end(kNoEffect)) {
+                (void) b.number(word.substr(eq + 1), line, ".model " + tokens[1]);
+                continue;
+            }
             if (!known) b.fail(line, ".model " + tokens[1] + ": " + key + " is not supported yet");
             md.params[key] = b.number(word.substr(eq + 1), line, ".model " + tokens[1]);
         }

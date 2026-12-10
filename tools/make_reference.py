@@ -2,13 +2,13 @@
 # Read-only.  Not part of the program: a developer runs it once per new deck, and after an ngspice update.
 #   py -3 -I tools/make_reference.py [path to ngspice_con.exe or ngspice.exe] [deck name ...]
 # The ngspice path can also come from the environment variable NGSPICE.  ngspice runs each deck with
-#   - temp = tnom = 26.85 C (300 K), so that its thermal voltage is Melange's 25.852 mV,
+#   - the deck's own temperature (ngspice's 27 C unless the deck sets .temp or .options temp, as Melange),
 #   - tight tolerances, and output interpolated to the .tran step, so the times are Melange's.
 import os, pathlib, re, shutil, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DECKS = ROOT / 'tests' / 'reference'
-OPTIONS = '.options temp=26.85 tnom=26.85 reltol=1e-6 abstol=1e-15 vntol=1e-9 interp\n'
+OPTIONS = '.options reltol=1e-6 abstol=1e-15 vntol=1e-9 interp\n'
 
 
 def find_ngspice(argv):

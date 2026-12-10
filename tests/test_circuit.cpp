@@ -5,7 +5,7 @@
 #include "../src/core/circuit.h"
 #include "check.h"
 using namespace ohm;
-static const double PI = std::numbers::pi, VT = 0.025852;
+static const double PI = std::numbers::pi, VT = 0.0258649;
 
 static Component make(const char* id, const char* type, std::vector<std::string> nodes) { Component c; c.id = id; c.type = type; c.nodes = std::move(nodes); return c; }
 static Component R(const char* id, const char* a, const char* b, double v) { return make(id, "R", {a, b}).set("value", v); }

@@ -14,21 +14,25 @@ int JfetDevice::internalNodeCount() const { return (comp.get("rd") > 0 ? 1 : 0) 
 
 void JfetDevice::read() {
     s_ = comp.type == "PJFET" ? -1.0 : 1.0;
-    vto_ = comp.get("vto");
-    beta_ = comp.get("beta");
+    // At the circuit's temperature (ngspice jfettemp.c): VTO by VTOTC, BETA by BETATCE, IS by the band gap, PB and the
+    // gate capacitances by SPICE's junction rule (grading 0.5).  B's factor stays at TNOM, as in ngspice.
+    const double tnom = comp.get("tnom") + kCtoK, vt = this->vt(), dt = temp - tnom;
+    vto_ = comp.get("vto") - comp.get("vtotc") * dt;
+    beta_ = comp.get("beta") * std::pow(1.01, comp.get("betatce") * dt);
     lambda_ = comp.get("lambda");
     b_ = comp.get("b");
-    pb_ = comp.get("pb");
-    bfac_ = (1.0 - b_) / (pb_ - vto_);
-    is_ = comp.get("is");
-    nVt_ = comp.get("n") * kVt;
+    bfac_ = (1.0 - b_) / (comp.get("pb") - comp.get("vto"));
+    is_ = comp.get("is") * std::exp((temp / tnom - 1.0) * 1.11 / vt);
+    nVt_ = comp.get("n") * vt;
     fc_ = comp.get("fc");
-    cgs_ = comp.get("cgs");
-    cgd_ = comp.get("cgd");
+    const JunctionAtT jgs = junctionAt(comp.get("pb"), comp.get("cgs"), 0.5, tnom, temp);
+    pb_ = jgs.pot;
+    cgs_ = jgs.cap;
+    cgd_ = junctionAt(comp.get("pb"), comp.get("cgd"), 0.5, tnom, temp).cap;
     grd_ = comp.get("rd") > 0 ? 1.0 / comp.get("rd") : 0.0;
     grs_ = comp.get("rs") > 0 ? 1.0 / comp.get("rs") : 0.0;
     charged_ = cgs_ > 0 || cgd_ > 0;
-    vcrit_ = criticalVoltage(is_, kVt);   // ngspice limits with the plain thermal voltage
+    vcrit_ = criticalVoltage(is_, vt);   // ngspice limits with the plain thermal voltage
 }
 
 void JfetDevice::setup(Setup& s) {
@@ -109,7 +113,7 @@ void JfetDevice::load(Load& l) {
     double j[2];
     voltages(l.x, j);
     for (int m = 0; m < 2; ++m) {
-        j[m] = limitJunction(j[m], l.now[q_ + m], kVt, vcrit_, l.limited);
+        j[m] = limitJunction(j[m], l.now[q_ + m], vt(), vcrit_, l.limited);
         l.now[q_ + m] = j[m];
     }
     double i[3], g[3][2];

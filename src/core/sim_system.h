@@ -20,7 +20,11 @@
 
 namespace ohm::sim {
 
-inline constexpr double kVt = 0.025852, kGmin = 1e-12, kClosed = 0.01, kOpen = 1e9;
+/// SPICE's physical constants (ngspice const.h) and its reference temperature, 27 C.
+inline constexpr double kBoltz = 1.38064852e-23, kCharge = 1.6021766208e-19, kKoverQ = kBoltz / kCharge;
+inline constexpr double kCtoK = 273.15, kRefTemp = 300.15;
+inline constexpr double kVt = kKoverQ * kRefTemp;   ///< the thermal voltage at 27 C, 25.865 mV
+inline constexpr double kGmin = 1e-12, kClosed = 0.01, kOpen = 1e9;
 
 /// What one loading pass needs to know.
 struct Pass {
@@ -100,6 +104,8 @@ public:
     std::vector<int> pins;          ///< the unknown of each of comp.nodes, -1 for ground; set before setup()
     std::vector<int> branches;      ///< branchCount() unknowns; set before setup()
     std::vector<int> inner;         ///< internalNodeCount() node unknowns of the device's own; set before setup()
+    double temp = kRefTemp;         ///< kelvin: the circuit's temperature (Circuit::temp), set before read()
+    double vt() const { return kKoverQ * temp; }   ///< the thermal voltage at temp
 
     /// Node unknowns inside the device, from comp: a diode with RS > 0 has 1 (between RS and the junction).  Fixed for
     /// the life of the System: update() refuses a change of it.

@@ -108,7 +108,10 @@ struct Component {
 /// type does not have, a value its rule forbids, and the rules between parameters (an op-amp's vmin below vmax).
 std::string checkComponent(const Component& c);
 
-struct Circuit { std::vector<Component> components; };
+struct Circuit {
+    std::vector<Component> components;
+    double temp = 27;               ///< degrees C: the temperature of every part (SPICE's .temp); the models' TNOM is where they were measured
+};
 
 // ---------------------------------------------------------------------------------------------
 // Solving.  run() in analysis.h is the general entry point; these three serve the live display and stay simple.

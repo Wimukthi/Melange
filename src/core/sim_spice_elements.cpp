@@ -22,12 +22,20 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             comp.type = letter == 'r' ? "R" : letter == 'c' ? "C" : "L";
             comp.nodes = { tokens[1], tokens[2] };
             comp.set("value", b.number(tokens[3], line, id));
-            if (tokens.size() > 4) {
-                if (!spiceStartsWith(tokens[4], "ic="))
-                    b.fail(line, id + ": " + tokens[4] + " is not supported yet");
-                comp.set("ic", b.number(tokens[4].substr(3), line, id));
+            for (size_t k = 4; k < tokens.size(); ++k) {   // ic= (C, L), tc1= tc2= or tc=a[,b]
+                const std::string& t = tokens[k];
+                const size_t eq = t.find('=');
+                const std::string key = t.substr(0, eq == std::string::npos ? 0 : eq), value = eq == std::string::npos ? "" : t.substr(eq + 1);
+                if ((key == "ic" && letter != 'r') || key == "tc1" || key == "tc2") {
+                    comp.set(key, b.number(value, line, id));
+                } else if (key == "tc") {
+                    const size_t comma = value.find(',');
+                    comp.set("tc1", b.number(value.substr(0, comma), line, id));
+                    if (comma != std::string::npos) comp.set("tc2", b.number(value.substr(comma + 1), line, id));
+                } else {
+                    b.fail(line, id + ": " + t + " is not supported yet");
+                }
             }
-            if (tokens.size() > 5) b.fail(line, id + ": " + tokens[5] + " is not supported yet");
             b.addComponent(std::move(comp), line);
             break;
         }

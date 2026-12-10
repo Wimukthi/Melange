@@ -2,7 +2,7 @@
 // derivatives (forward mode) at every Newton iteration, allocating nothing.
 //
 //   numbers with SPICE suffixes (1k 2meg 3m 4u 5n 6p 7f 1g 1t 1mil; letters after them are a unit and ignored)
-//   v(node) v(node, node) i(part)   time   pi
+//   v(node) v(node, node) i(part)   time   temper (the circuit temperature, C)   pi
 //   ?: || && == != < > <= >= + - * / ^ ** (right to left; -2^2 = -4) unary - + !
 //   abs sqrt exp (straight on above e^80, as the junctions) ln log (natural) log10 sin cos tan asin acos atan sinh cosh tanh asinh acosh atanh
 //   u (0.5 at 0) u2 (0 1 ramp) uramp sgn floor ceil nint (half to even)   min max pow pwr (sign(x) |x|^y)
@@ -29,11 +29,13 @@ public:
 
     const std::vector<Var>& vars() const { return vars_; }
     bool empty() const { return nodes_.empty(); }
+    /// What `temper` reads, in degrees C (the circuit's temperature; 27 until set).
+    void setTemper(double celsius) { temper_ = celsius; }
     /// The value at these var values (by vars()) and this time; grad[k] = d value / d vars()[k].  Allocates nothing.
     double eval(const double* values, double time, double* grad) const;
 
     enum class Op : uint8_t {
-        Const, Var, Time, Neg, Not, Add, Sub, Mul, Div, Pow, Pwr, Lt, Gt, Le, Ge, Eq, Ne, And, Or, Cond, Min, Max,
+        Const, Var, Time, Temper, Neg, Not, Add, Sub, Mul, Div, Pow, Pwr, Lt, Gt, Le, Ge, Eq, Ne, And, Or, Cond, Min, Max,
         Abs, Sqrt, Exp, Ln, Log10, Sin, Cos, Tan, Asin, Acos, Atan, Sinh, Cosh, Tanh, Asinh, Acosh, Atanh,
         U, U2, Uramp, Sgn, Floor, Ceil, Nint
     };
@@ -48,6 +50,7 @@ private:
     std::vector<Node> nodes_;         ///< operands before their users; the last is the result
     std::vector<Var> vars_;
     mutable std::vector<double> val_, der_;   ///< by node; der_ nodes x vars
+    double temper_ = 27;
 };
 
 }  // namespace ohm::sim
