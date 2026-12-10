@@ -58,7 +58,7 @@ analysis):
 3. *(done 2026-12-10)* **Stepping:** any analysis repeated over a part parameter (list, linear, decade, octave) or the temperature, nested
    up to three deep, the runs spread over the job runner; `.step` (LTspice syntax) and `.temp` lists read from decks.  Each
    run's measurements give a table.
-4. **Monte Carlo and worst case:** tolerances per part parameter (uniform or Gaussian, a default per part type), N runs
+4. *(done 2026-12-10)* **Monte Carlo and worst case:** tolerances per part parameter (uniform or Gaussian, a default per part type), N runs
    from a seed whose results do not depend on the number of threads; worst case at the tolerance ends, every corner
    when there are few, else the corners the sensitivities choose.  Statistics of the measurements.
 5. **Noise:** `.noise` of resistors (thermal), junctions (shot and flicker) and the transistors' channels, the output

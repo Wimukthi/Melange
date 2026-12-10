@@ -62,7 +62,12 @@ Circuit stepCircuit(const Circuit& base, const std::vector<StepAxis>& axes, cons
 
 std::vector<StepResult> runSteps(const CircuitAt& circuitAt, const std::vector<StepAxis>& axes, const Analysis& a,
                                  const std::vector<Measure>& measures, JobPool* pool, const RunControl& control) {
-    const std::vector<std::vector<double>> points = stepPoints(axes);
+    return runPoints(circuitAt, stepPoints(axes), a, measures, pool, control);
+}
+
+std::vector<StepResult> runPoints(const CircuitAt& circuitAt, const std::vector<std::vector<double>>& points, const Analysis& a,
+                                  const std::vector<Measure>& measures, JobPool* pool, const RunControl& control) {
+    if (points.empty()) return {};
     Analysis an = a;
     if (!an.save.empty())   // the measurements read their signals too
         for (const Measure& m : measures)

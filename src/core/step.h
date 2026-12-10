@@ -45,6 +45,10 @@ struct StepResult {
 std::vector<StepResult> runSteps(const CircuitAt& circuitAt, const std::vector<StepAxis>& axes, const Analysis& a,
                                  const std::vector<Measure>& measures, JobPool* pool, const RunControl& control = {});
 
+/// What runSteps does for any list of points: the circuit of each from circuitAt, the same order, pool and errors.
+std::vector<StepResult> runPoints(const CircuitAt& circuitAt, const std::vector<std::vector<double>>& points, const Analysis& a,
+                                  const std::vector<Measure>& measures, JobPool* pool, const RunControl& control = {});
+
 /// One line per run: the axes' values, then the measurements ("" for one without a value), comma-separated, under a
 /// header of the axes' labels and the measurements' names.
 std::string stepTable(const std::vector<StepAxis>& axes, const std::vector<StepResult>& runs);
