@@ -14,6 +14,34 @@
 
 namespace ohm {
 
+void sim::acFactor(sim::System& s, sim::SparseLU<std::complex<double>>& lu, const sim::Device& src, const std::vector<double>& x, double f) {
+    // One load at the operating point in DC mode: that real matrix is the AC matrix except for the reactive parts,
+    // which are complex.
+    sim::Pass p;
+    p.mode = sim::Pass::Mode::DC;
+    p.t = 0;
+    p.gmin = sim::kGmin;
+    p.sourceScale = 1;
+    bool limited = false;
+    s.load(p, x, limited);
+    const std::vector<double>& real = s.matrix().values();
+    std::complex<double>* const A = lu.values().data();
+    for (size_t k = 0; k < real.size(); ++k) A[k] = std::complex<double>(real[k], 0.0);
+
+    sim::AcLoad al;
+    al.omega = 2.0 * std::numbers::pi * f;
+    al.source = &src;
+    al.x = x.data();
+    al.state = s.now.data();
+    al.A = A;
+    for (const std::unique_ptr<sim::Device>& d : s.devices) d->loadAC(al);
+    if (!lu.factor()) {
+        const int k = lu.singularUnknown();
+        throw CircuitError(k >= 0 ? s.unknownNames[static_cast<size_t>(k)] + " cannot be solved at " + std::to_string(f) + " Hz"
+                                  : "The AC analysis is singular at " + std::to_string(f) + " Hz");
+    }
+}
+
 std::vector<std::vector<std::complex<double>>> sim::acSolutions(sim::System& s, const sim::Device& src,
                                                                 const std::vector<double>& freqs,
                                                                 const std::vector<double>& x) {
@@ -21,38 +49,10 @@ std::vector<std::vector<std::complex<double>>> sim::acSolutions(sim::System& s, 
     sim::SparseLU<std::complex<double>> zlu(s.pattern());  // made once from the same pattern
     std::vector<std::vector<std::complex<double>>> out;
     out.reserve(freqs.size());
-
     for (const double f : freqs) {
-        // One load at the operating point in DC mode: that real matrix is the AC matrix except for
-        // the reactive parts, which are complex.
-        sim::Pass p;
-        p.mode = sim::Pass::Mode::DC;
-        p.t = 0;
-        p.gmin = sim::kGmin;
-        p.sourceScale = 1;
-        bool limited = false;
-        s.load(p, x, limited);
-        const std::vector<double>& real = s.matrix().values();
-        std::complex<double>* const A = zlu.values().data();
-        for (size_t k = 0; k < real.size(); ++k) A[k] = std::complex<double>(real[k], 0.0);
-
-        sim::AcLoad al;
-        al.omega = 2.0 * std::numbers::pi * f;
-        al.source = &src;
-        al.x = x.data();
-        al.state = s.now.data();
-        al.A = A;
-        for (const std::unique_ptr<sim::Device>& d : s.devices) d->loadAC(al);
-
+        acFactor(s, zlu, src, x, f);
         std::fill(zrhs.begin(), zrhs.end(), std::complex<double>(0.0, 0.0));
         src.exciteAC(zrhs.data());
-
-        if (!zlu.factor()) {
-            const int k = zlu.singularUnknown();
-            throw CircuitError(k >= 0 ? s.unknownNames[static_cast<size_t>(k)] + " cannot be solved at " +
-                                              std::to_string(f) + " Hz"
-                                      : "The AC analysis is singular at " + std::to_string(f) + " Hz");
-        }
         zlu.solve(zrhs);
         out.push_back(zrhs);
     }

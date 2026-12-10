@@ -163,6 +163,8 @@ SpiceDeck SpiceDeckBuilder::finish() {
         if (mit == models.end()) fail(pe.line, comp.id + " names no model " + pe.model);
         const ModelDef& md = mit->second;
         comp.set("tnom", md.params.count("tnom") ? md.params.at("tnom") : tnom);   // every semiconductor has TNOM
+        setModelParam(md, "kf", "kf", comp);   // and the flicker noise
+        setModelParam(md, "af", "af", comp);
         if (pe.letter == 'd') {
             if (md.type != "d") fail(pe.line, comp.id + ": the model " + pe.model + " is not a diode");
             for (const char* key : { "is", "n", "rs", "cjo", "vj", "m", "fc", "tt", "bv", "ibv", "eg", "xti" }) setModelParam(md, key, key, comp);
@@ -217,8 +219,9 @@ SpiceDeck SpiceDeckBuilder::finish() {
         } else {
             const auto it = std::find_if(deck.circuit.components.begin(), deck.circuit.components.end(),
                                          [&an](const Component& comp) { return comp.id == an.part; });
-            if (it == deck.circuit.components.end()) fail(sr.line, ".dc " + an.part + " is not a part");
-            if (it->type != "V" && it->type != "I") fail(sr.line, ".dc " + an.part + " is not a source");
+            const std::string head = an.type == Analysis::Type::Noise ? ".noise " : ".dc ";
+            if (it == deck.circuit.components.end()) fail(sr.line, head + an.part + " is not a part");
+            if (it->type != "V" && it->type != "I") fail(sr.line, head + an.part + " is not a source");
         }
     }
 

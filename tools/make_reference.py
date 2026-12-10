@@ -27,6 +27,8 @@ def find_ngspice(argv):
 def signal_name(raw):
     """ngspice vector name -> the name Melange's run() uses, or None for vectors that are not compared."""
     n = raw.lower()
+    if n in ('onoise_spectrum', 'inoise_spectrum'):   # the noise analysis' densities
+        return n.split('_')[0]
     m = re.fullmatch(r'v\(([\w.]+)\)', n)
     if m:
         return f'V({m.group(1)})'
@@ -75,6 +77,10 @@ def run_deck(ngspice, cir, work):
     text = cir.read_text(encoding='utf-8')
     raw = work / (cir.stem + '.raw')
     control = f'{OPTIONS}.control\nset filetype=ascii\nrun\nwrite {raw.as_posix()}\n.endc\n'
+    noise = re.search(r'(?im)^\.noise\s', text) is not None
+    if noise:   # the densities are plot noise1, the totals plot noise2
+        control = (f'{OPTIONS}.control\nset filetype=ascii\nrun\nsetplot noise1\nwrite {raw.as_posix()}\n'
+                   'setplot noise2\nprint onoise_total inoise_total\n.endc\n')
     body = re.split(r'(?im)^\.end\s*$', text)[0]
     # .include and .lib files are named relative to the deck; ngspice runs a copy elsewhere
     body = re.sub(r'(?im)^(\.(?:include|inc|lib)\s+)(\S+)', lambda m: m.group(1) + '"' + (cir.parent / m.group(2).strip('"\'')).as_posix() + '"', body)
@@ -107,6 +113,8 @@ def run_deck(ngspice, cir, work):
     cir.with_suffix('.csv').write_text('\n'.join(out) + '\n', encoding='utf-8')
     # .meas lines: ngspice prints "name = value ..." for each; they go to NAME.meas as "name value" lines
     wanted = [m.lower() for m in re.findall(r'(?im)^\.meas(?:ure)?\s+\w+\s+(\w+)', text)]
+    if noise:
+        wanted += ['onoise_total', 'inoise_total']
     if wanted:
         got = {}
         for line in r.stdout.splitlines():

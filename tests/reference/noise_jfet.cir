@@ -1,0 +1,14 @@
+Noise of a JFET stage: channel thermal and flicker, RD and RS of the model
+* melange-tolerance abs=1e-15 rel=1e-3
+* melange-meas-tolerance abs=1e-15 rel=2e-3
+VDD vdd 0 DC 15
+V1 in 0 DC 0 AC 1
+C1 in g 1u
+RG g 0 1meg
+RD vdd d 2.2k
+J1 d g s jn
+RS s 0 470
+CS s 0 100u
+.model jn NJF(VTO=-2 BETA=1m LAMBDA=0.01 RD=10 RS=10 KF=1e-16 AF=0.8 CGS=3p CGD=1p)
+.noise v(d,0) v1 dec 10 1 100meg
+.end

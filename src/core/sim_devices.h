@@ -16,6 +16,7 @@ public:
     void load(Load& l) override;
     double current(const Load& l) const override;
     std::complex<double> currentAC(const AcLoad& l, const std::complex<double>* xac) const override;
+    void noise(const double* x, double f, std::vector<NoiseSource>& out) const override;
 
 private:
     double g_ = 0;
@@ -31,6 +32,7 @@ public:
     void load(Load& l) override;
     double current(const Load& l) const override;
     std::complex<double> currentAC(const AcLoad& l, const std::complex<double>* xac) const override;
+    void noise(const double* x, double f, std::vector<NoiseSource>& out) const override;
 
 private:
     double g_ = 0;
@@ -133,6 +135,7 @@ public:
     void resetGuess(double* state) const override;
     void loadAC(AcLoad& l) const override;
     std::complex<double> currentAC(const AcLoad& l, const std::complex<double>* xac) const override;
+    void noise(const double* x, double f, std::vector<NoiseSource>& out) const override;
 
     /// The junction current and its slope at the junction voltage v (no limiting).
     void junction(double v, double& i, double& g) const;
@@ -164,6 +167,7 @@ public:
     void resetGuess(double* state) const override;
     void loadAC(AcLoad& l) const override;
     std::complex<double> currentAC(const AcLoad& l, const std::complex<double>* xac) const override;
+    void noise(const double* x, double f, std::vector<NoiseSource>& out) const override;
 
 private:
     /// At vbe, vbc (device polarity): the DC currents into collector and base and their slopes by vbe and vbc, the
@@ -202,6 +206,7 @@ public:
     void startTransient(double* prev, double* x, bool fromOperatingPoint) override;
     void loadAC(AcLoad& l) const override;
     std::complex<double> currentAC(const AcLoad& l, const std::complex<double>* xac) const override;
+    void noise(const double* x, double f, std::vector<NoiseSource>& out) const override;
 
 private:
     struct Eval {
@@ -237,6 +242,7 @@ public:
     void resetGuess(double* state) const override;
     void loadAC(AcLoad& l) const override;
     std::complex<double> currentAC(const AcLoad& l, const std::complex<double>* xac) const override;
+    void noise(const double* x, double f, std::vector<NoiseSource>& out) const override;
 
 private:
     void voltages(const double* x, double j[2]) const;   ///< vgs, vgd at the internal nodes, device polarity

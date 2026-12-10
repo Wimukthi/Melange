@@ -1,0 +1,15 @@
+Noise of a common-source stage: channel thermal and flicker, RD and RS of the model
+* melange-tolerance abs=1e-15 rel=1e-3
+* melange-meas-tolerance abs=1e-15 rel=2e-3
+VDD vdd 0 DC 10
+V1 in 0 DC 0 AC 1
+C1 in g 1u
+R1 vdd g 1meg
+R2 g 0 470k
+RD vdd d 10k
+M1 d g s s nm W=20u L=2u
+RS s 0 1k
+CS s 0 100u
+.model nm NMOS(LEVEL=1 VTO=1 KP=50u LAMBDA=0.02 RD=10 RS=10 TOX=50n KF=1e-25 AF=1)
+.noise v(d) v1 dec 10 1 100meg
+.end

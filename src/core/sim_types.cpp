@@ -33,7 +33,7 @@ ParamDef adv(ParamDef p) {
     return p;
 }
 
-/// The temperature parameters (advanced) of the parts that have them, by name, appended to `params`.
+/// The temperature and noise parameters (advanced) of the parts that have them, by name, appended to `params`.
 std::vector<ParamDef> withTemp(std::vector<ParamDef> params, std::initializer_list<const char*> names) {
     static const ParamDef all[] = {
         pd("tnom", "Temperature the model was measured at", "degC", 27, Rule::Any, Wheel::Percent),
@@ -44,6 +44,8 @@ std::vector<ParamDef> withTemp(std::vector<ParamDef> params, std::initializer_li
         pd("betatce", "Beta temperature coefficient", "%/degC", 0, Rule::Any, Wheel::Percent),
         pd("tc1", "Linear temperature coefficient", "1/degC", 0, Rule::Any, Wheel::Percent),
         pd("tc2", "Quadratic temperature coefficient", "1/degC^2", 0, Rule::Any, Wheel::Percent),
+        pd("kf", "Flicker noise coefficient", "", 0, Rule::NonNegative, Wheel::Percent),
+        pd("af", "Flicker noise exponent", "", 1, Rule::Positive, Wheel::Percent),
     };
     for (const char* n : names)
         for (const ParamDef& p : all)
@@ -118,7 +120,7 @@ std::vector<ParamDef> mosParams(double vth) {
         adv(pd("as", "Source area", "m^2", 0, Rule::NonNegative, Wheel::Percent)),
         adv(pd("pd", "Drain perimeter", "m", 0, Rule::NonNegative, Wheel::Percent)),
         adv(pd("ps", "Source perimeter", "m", 0, Rule::NonNegative, Wheel::Percent)),
-    }, { "tnom" });
+    }, { "tnom", "kf", "af" });
 }
 
 /// The mouse wheel adds `step` (Wheel::Add).
@@ -161,7 +163,7 @@ std::vector<ParamDef> jfetParams() {
         adv(pd("is", "Gate junction saturation current", "A", 1e-14, Rule::Positive, Wheel::Percent)),
         adv(pd("n", "Gate junction emission coefficient", "", 1, Rule::Positive, Wheel::Percent)),
         adv(pd("fc", "Forward-bias capacitance coefficient", "", 0.5, Rule::Fraction, Wheel::Percent)),
-    }, { "tnom", "vtotc", "betatce" });
+    }, { "tnom", "vtotc", "betatce", "kf", "af" });
 }
 
 std::vector<ParamDef> bjtParams() {
@@ -230,9 +232,9 @@ const std::vector<TypeInfo>& partTypes() {
                adv(pd("fc", "Forward-bias capacitance coefficient", "", 0.5, Rule::Fraction, Wheel::Percent)),
                adv(pd("tt", "Transit time", "s", 0, Rule::NonNegative, Wheel::Percent)),
                adv(pd("bv", "Reverse breakdown voltage", "V", 0, Rule::NonNegative, Wheel::Percent)),     // 0: no breakdown
-               adv(pd("ibv", "Current at the breakdown voltage", "A", 1e-3, Rule::Positive, Wheel::Percent)) }, { "tnom", "eg", "xti" })),
-        type("NPN", "NPN transistor", "Q", { "collector", "base", "emitter" }, "", withTemp(bjtParams(), { "tnom", "eg", "xti", "xtb" })),
-        type("PNP", "PNP transistor", "Q", { "collector", "base", "emitter" }, "", withTemp(bjtParams(), { "tnom", "eg", "xti", "xtb" })),
+               adv(pd("ibv", "Current at the breakdown voltage", "A", 1e-3, Rule::Positive, Wheel::Percent)) }, { "tnom", "eg", "xti", "kf", "af" })),
+        type("NPN", "NPN transistor", "Q", { "collector", "base", "emitter" }, "", withTemp(bjtParams(), { "tnom", "eg", "xti", "xtb", "kf", "af" })),
+        type("PNP", "PNP transistor", "Q", { "collector", "base", "emitter" }, "", withTemp(bjtParams(), { "tnom", "eg", "xti", "xtb", "kf", "af" })),
         type("NMOS", "N-channel MOSFET", "M", { "drain", "gate", "source" }, "", mosParams(2)),
         type("PMOS", "P-channel MOSFET", "M", { "drain", "gate", "source" }, "", mosParams(-2)),
         type("NJFET", "N-channel JFET", "J", { "drain", "gate", "source" }, "", jfetParams()),

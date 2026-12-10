@@ -4,6 +4,7 @@
 #pragma once
 #include <atomic>
 #include <string>
+#include <utility>
 #include <vector>
 #include "circuit.h"
 
@@ -21,11 +22,12 @@ struct Sweep {
 std::vector<double> sweepValues(const Sweep& s);
 
 struct Analysis {
-    enum class Type { OP, DC, AC, Tran } type = Type::OP;
+    enum class Type { OP, DC, AC, Tran, Noise } type = Type::OP;
     /// DC: the part and the parameter that are swept; any numeric parameter of any part ("V1" "offset", "R2" "value").
     std::string part, param = "offset";
-    Sweep sweep;                    ///< DC: the parameter's values.  AC: the frequencies in Hz.
-    std::string source;             ///< AC: the V or I that is the only excitation, amplitude 1, phase 0
+    Sweep sweep;                    ///< DC: the parameter's values.  AC, Noise: the frequencies in Hz.
+    std::string source;             ///< AC: the V or I that is the only excitation, amplitude 1, phase 0.  Noise: the input it is referred to
+    std::string output, outputRef;  ///< Noise: the output is v(output) - v(outputRef); outputRef "" is ground
     double tstop = 1e-3;            ///< Tran: the end time
     double tstep = 1e-6;            ///< Tran: the output step; one point is kept per step.  tstep > 0, tstop >= tstep, at most 10,000,000 steps
     /// Tran: the largest internal step, 0 = tstep.  The internal steps follow the truncation error, land on every output
@@ -50,6 +52,8 @@ struct Dataset {
     std::string xName, xUnit;       ///< OP: "" ""; DC: "V1.offset" with the parameter's unit; AC: "frequency" "Hz"; Tran: "time" "s"
     std::vector<double> x;          ///< OP: {0}; Tran: 0, tstep, 2 tstep ... up to tstop (round(tstop / tstep) steps)
     std::vector<Signal> signals;    ///< sorted by name
+    /// Noise: "onoise_total" and "inoise_total", the noise integrated over the sweep (V or A RMS, as ngspice's).
+    std::vector<std::pair<std::string, double>> totals;
     const Signal* find(const std::string& name) const;              ///< nullptr when not kept
 };
 
@@ -65,6 +69,9 @@ struct Cancelled : CircuitError { Cancelled() : CircuitError("The analysis was c
 ///   OP:   the operating point of solveDC.
 ///   DC:   one operating point per sweep value, each starting from the solution of the one before.
 ///   AC:   the small-signal sweep of solveAC; signals carry re and im.
+///   Noise: at every frequency of the sweep, around the operating point: "onoise" the output noise density (V/sqrt(Hz)),
+///         "inoise" it referred to the input (divided by the gain from the source: V or A /sqrt(Hz)), and
+///         "onoise(PART)" each noisy part's share of the output; `save` is not used.  See SPEC.md.
 ///   Tran: from the operating point (or the ic values with uic) to tstop, with Simulator's devices and integration but
 ///         the step chosen by the truncation error (SPEC.md, "Simulator method").
 Dataset run(const Circuit& c, const Analysis& a, const RunControl& control = {});

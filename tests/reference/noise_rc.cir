@@ -1,0 +1,11 @@
+Noise of a resistor divider with a capacitor: thermal noise only
+* melange-tolerance abs=1e-15 rel=1e-4
+* melange-meas-tolerance abs=1e-15 rel=1e-3
+V1 in 0 DC 0 AC 1
+R1 in out 10k
+R2 out 0 10k
+C1 out 0 1n
+R3 out mid 47k
+R4 mid 0 100k
+.noise v(out) v1 dec 10 10 10meg
+.end

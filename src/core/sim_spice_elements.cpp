@@ -87,7 +87,10 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
                 k += repeats ? 2 : 1;
                 sineSeen = true;
             }
-            if (!sineSeen && !haveDc) {
+            if (!sineSeen && !haveDc && (k >= tokens.size() || tokens[k] == "ac")) {   // no value: DC 0, as ngspice
+                w.type = Wave::Type::DC;
+                w.offset = 0;
+            } else if (!sineSeen && !haveDc) {
                 if (tokens[k].find('(') != std::string::npos)
                     b.fail(line, id + ": " + tokens[k] + " is not supported yet");
                 w.type = Wave::Type::DC;

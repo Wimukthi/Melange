@@ -47,6 +47,14 @@ Dataset runAC(System& s, const Analysis& a, const std::vector<SavedSignal>& sign
 Dataset runTran(const Circuit& c, const Analysis& a, const std::vector<SavedSignal>& signals,
                 const RunControl& control);
 
+/// The AC matrix at f around the operating point x, factored in lu (made from s.pattern()); `src` is the excited source.
+/// Throws CircuitError naming the frequency when it is singular.
+void acFactor(System& s, SparseLU<std::complex<double>>& lu, const Device& src, const std::vector<double>& x, double f);
+
+/// The noise analysis (sim_noise.cpp): at every frequency the output noise of every device's noise sources, and the
+/// gain from the input source that refers it to the input.
+Dataset runNoise(System& s, const Analysis& a, const RunControl& control);
+
 /// The AC solutions around the operating point x: one complex solution of every unknown per
 /// frequency.  One implementation for solveAC and the analysis; throws CircuitError naming the
 /// frequency a solve failed at.

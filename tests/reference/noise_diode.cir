@@ -1,0 +1,9 @@
+Noise of a forward-biased diode: shot, flicker and its series resistance, referred to a current source
+* melange-tolerance abs=1e-15 rel=1e-3
+* melange-meas-tolerance abs=1e-15 rel=2e-3
+I1 0 a DC 1m AC 1
+D1 a 0 dn
+R1 a 0 100k
+.model dn D(IS=1e-14 N=1.2 RS=20 KF=1e-16 AF=1.1 CJO=2p)
+.noise v(a) i1 dec 10 1 100meg
+.end

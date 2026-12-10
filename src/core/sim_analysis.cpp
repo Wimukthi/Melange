@@ -131,6 +131,10 @@ Dataset run(const Circuit& c, const Analysis& a, const RunControl& control) {
             if (!error.empty()) throw CircuitError(error);
             break;
         }
+        case Analysis::Type::Noise:
+            if (s.nodeIndex.count(a.output) == 0 || (!a.outputRef.empty() && s.nodeIndex.count(a.outputRef) == 0))
+                throw CircuitError("There is no node named " + (s.nodeIndex.count(a.output) == 0 ? a.output : a.outputRef) + " for the noise output");
+            [[fallthrough]];
         case Analysis::Type::AC: {
             const auto it = s.deviceIndex.find(a.source);
             if (it == s.deviceIndex.end()) throw CircuitError("There is no part named " + a.source);
@@ -152,7 +156,7 @@ Dataset run(const Circuit& c, const Analysis& a, const RunControl& control) {
         }
     }
 
-    const std::vector<sim::SavedSignal> signals = sim::resolveSignals(s, a.save);
+    const std::vector<sim::SavedSignal> signals = a.type == Analysis::Type::Noise ? std::vector<sim::SavedSignal>{} : sim::resolveSignals(s, a.save);
     if (control.cancel && control.cancel->load()) throw Cancelled();
 
     Dataset d;
@@ -161,6 +165,7 @@ Dataset run(const Circuit& c, const Analysis& a, const RunControl& control) {
         case Analysis::Type::DC: d = sim::runDC(c, a, signals, control); break;
         case Analysis::Type::AC: d = sim::runAC(s, a, signals, control); break;
         case Analysis::Type::Tran: d = sim::runTran(c, a, signals, control); break;
+        case Analysis::Type::Noise: d = sim::runNoise(s, a, control); break;
     }
     if (control.progress) control.progress->store(1.0);
     return d;

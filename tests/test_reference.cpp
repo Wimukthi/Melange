@@ -46,14 +46,16 @@ std::complex<double> valueAt(const Dataset& d, const Signal& s, double x) {
     const auto it = std::lower_bound(d.x.begin(), d.x.end(), x); if (it == d.x.begin()) return s.re.front(); if (it == d.x.end()) return s.re.back();
     const size_t k = (size_t) (it - d.x.begin()); const double f = (x - d.x[k - 1]) / (d.x[k] - d.x[k - 1]); return s.re[k - 1] + f * (s.re[k] - s.re[k - 1]);
 }
-/// NAME.meas ("name value" lines from ngspice) against Melange's .meas values, with "* melange-meas-tolerance abs= rel=".
+/// NAME.meas ("name value" lines from ngspice) against Melange's .meas values and noise totals, with "* melange-meas-tolerance abs= rel=".
 void compareMeasures(const fs::path& cir, const std::string& deck, const SpiceDeck& d, const Dataset& got) {
     const std::string name = cir.stem().string(); const fs::path file = fs::path(cir).replace_extension(".meas");
-    if (d.measures.empty()) return; if (!fs::exists(file)) { CHECK_MSG(false, name + ": no .meas reference; run  py -3 tools/make_reference.py"); return; }
+    if (d.measures.empty() && got.totals.empty()) return; if (!fs::exists(file)) { CHECK_MSG(false, name + ": no .meas reference; run  py -3 tools/make_reference.py"); return; }
     const auto t = deck.find("melange-meas-tolerance abs="); if (t == std::string::npos) { CHECK_MSG(false, name + ": no '* melange-meas-tolerance abs=A rel=R' line"); return; }
     double abs = 0, rel = 0; if (!tolerance("melange-tolerance" + deck.substr(t + 22), abs, rel)) { CHECK_MSG(false, name + ": bad melange-meas-tolerance"); return; }
     std::map<std::string, double> want; std::istringstream in(slurp(file)); std::string n; double v; while (in >> n >> v) want[n] = v;
-    for (const MeasureResult& r : measureAll(d.measures, got)) {
+    std::vector<MeasureResult> results = measureAll(d.measures, got);
+    for (const auto& [n2, v2] : got.totals) results.push_back({ n2, v2, "" });   // the noise totals
+    for (const MeasureResult& r : results) {
         const auto w = want.find(r.name); if (w == want.end()) { CHECK_MSG(false, name + ": ngspice has no " + r.name); continue; }
         if (!r.error.empty()) { CHECK_MSG(false, name + ": " + r.error); continue; }
         const double err = std::abs(r.value - w->second), allowed = abs + rel * std::abs(w->second);

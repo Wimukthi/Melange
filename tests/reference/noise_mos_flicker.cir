@@ -1,0 +1,14 @@
+Flicker noise of two MOSFETs: ngspice 47's level 1 gives KF gm^2 / (f^AF Cox' W Leff), here with AF 1.2 and 0.9
+* melange-tolerance abs=1e-15 rel=1e-3
+* melange-meas-tolerance abs=1e-15 rel=2e-3
+VDD vdd 0 DC 10
+VG g 0 DC 3 AC 1
+M1 d g 0 0 nm W=40u L=4u
+RD vdd d 1k
+M2 d2 g 0 0 nm2 W=20u L=2u
+RD2 vdd d2 1k
+R12 d d2 10k
+.model nm NMOS(LEVEL=1 VTO=1 KP=50u TOX=50n KF=1e-20 AF=1.2)
+.model nm2 NMOS(LEVEL=1 VTO=1 KP=50u TOX=100n KF=3e-20 AF=0.9 LAMBDA=0.01)
+.noise v(d) vg dec 10 1 10meg
+.end

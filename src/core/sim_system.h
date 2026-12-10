@@ -113,6 +113,12 @@ struct AcLoad {
     void add(int slot, std::complex<double> y) const { A[slot] += y; }
 };
 
+/// A noise current between two unknowns (-1: ground): its one-sided power spectral density in A^2/Hz.
+struct NoiseSource {
+    int a = -1, b = -1;
+    double psd = 0;
+};
+
 /// One part in the equations.  One class per part type (or family), each in its own file, made by makeDevice().
 class Device {
 public:
@@ -162,6 +168,10 @@ public:
     virtual std::complex<double> currentAC(const AcLoad& l, const std::complex<double>* xac) const = 0;
     /// V and I: puts an excitation of amplitude 1, phase 0 into rhs and returns true.  Every other device: false.
     virtual bool exciteAC(std::complex<double>* rhs) const { (void) rhs; return false; }
+
+    /// Adds the device's noise currents at the operating point x and the frequency f (Hz): thermal 4kT/R of its
+    /// resistances, shot 2qI and flicker KF I^AF / f of its junctions and channels, as ngspice (sim_noise.cpp).
+    virtual void noise(const double* x, double f, std::vector<NoiseSource>& out) const { (void) x; (void) f; (void) out; }
 
     /// Op-amps: true.  See sim_snap.h.
     virtual bool snaps() const { return false; }

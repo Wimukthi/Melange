@@ -98,17 +98,17 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             if (eq == std::string::npos)
                 b.fail(line, ".model " + tokens[1] + ": " + word + " is not a parameter");
             const std::string key = word.substr(0, eq);
-            static const char* const kDiode[] = { "is", "n", "rs", "cjo", "cj0", "vj", "m", "fc", "tt", "bv", "ibv", "tnom", "eg", "xti" };
+            static const char* const kDiode[] = { "is", "n", "rs", "cjo", "cj0", "vj", "m", "fc", "tt", "bv", "ibv", "tnom", "eg", "xti", "kf", "af" };
 static const char* const kBjt[] = { "is", "bf", "br", "nf", "nr", "vaf", "va", "var", "vb", "ikf", "ik", "ikr",
                                                "ise", "ne", "isc", "nc", "rb", "rbm", "irb", "re", "rc", "cje", "vje", "pe",
                                                "mje", "me", "cjc", "vjc", "pc", "mjc", "mc", "fc", "tf", "xtf", "vtf", "itf", "tr",
-                                               "tnom", "eg", "xti", "xtb" };
+                                               "tnom", "eg", "xti", "xtb", "kf", "af" };
             static const char* const kMos[] = { "level", "vto", "kp", "lambda", "gamma", "phi", "rd", "rs", "is", "cbd", "cbs", "pb", "cj",
-                                                "mj", "cjsw", "mjsw", "fc", "cgso", "cgdo", "cgbo", "tox", "u0", "ld", "tnom" };
+                                                "mj", "cjsw", "mjsw", "fc", "cgso", "cgdo", "cgbo", "tox", "u0", "ld", "tnom", "kf", "af" };
             static const char* const kJfet[] = { "vto", "beta", "lambda", "b", "rd", "rs", "cgs", "cgd", "pb", "is", "n", "fc", "tnom",
-                                                 "vtotc", "betatce" };
-            // Noise (kf, af) is not analysed yet; the temperature keys a model type does not use are ignored, as in SPICE.
-            static const char* const kNoEffect[] = { "kf", "af", "xti", "eg", "xtb", "vtotc", "betatce" };
+                                                 "vtotc", "betatce", "kf", "af" };
+            // The temperature keys a model type does not use are ignored, as in SPICE.
+            static const char* const kNoEffect[] = { "xti", "eg", "xtb", "vtotc", "betatce" };
             const bool known = (type == "d" && std::find(std::begin(kDiode), std::end(kDiode), key) != std::end(kDiode)) ||
                                ((type == "npn" || type == "pnp") && std::find(std::begin(kBjt), std::end(kBjt), key) != std::end(kBjt)) ||
                                ((type == "nmos" || type == "pmos") && std::find(std::begin(kMos), std::end(kMos), key) != std::end(kMos)) ||
@@ -160,6 +160,28 @@ static const char* const kBjt[] = { "is", "bf", "br", "nf", "nr", "vaf", "va", "
                                           : Sweep::Scale::Linear,
                          f1, f2, static_cast<int>(n) };
         b.srcRefs.push_back({ b.deck.analyses.size(), line, true });
+        b.deck.analyses.push_back(an);
+        return false;
+    }
+    if (head == ".noise") {   // .noise v(out[,ref]) SOURCE dec|oct|lin N F1 F2 [points per summary, ignored]
+        if (tokens.size() != 7 && tokens.size() != 8) b.fail(line, ".noise needs v(out), a source, dec, oct or lin, a number of points, a start and a stop");
+        const std::string& o = tokens[1];
+        if (o.size() < 4 || o.compare(0, 2, "v(") != 0 || o.back() != ')') b.fail(line, ".noise: the output must be v(node) or v(node,node)");
+        const std::string in = o.substr(2, o.size() - 3);
+        const size_t comma = in.find(',');
+        Analysis an;
+        an.type = Analysis::Type::Noise;
+        an.output = spiceTrim(in.substr(0, comma));
+        if (comma != std::string::npos) an.outputRef = spiceTrim(in.substr(comma + 1));
+        if (an.outputRef == "0") an.outputRef.clear();
+        an.source = an.part = tokens[2];
+        const std::string& scale = tokens[3];
+        if (scale != "dec" && scale != "oct" && scale != "lin") b.fail(line, ".noise: " + scale + " is not a sweep scale");
+        const double n = b.number(tokens[4], line, ".noise");
+        if (!(n >= 1) || n > 1000000) b.fail(line, ".noise: the number of points must be 1 to 1,000,000");
+        an.sweep = Sweep{ scale == "dec" ? Sweep::Scale::Decade : scale == "oct" ? Sweep::Scale::Octave : Sweep::Scale::Linear,
+                          b.number(tokens[5], line, ".noise"), b.number(tokens[6], line, ".noise"), static_cast<int>(n) };
+        b.srcRefs.push_back({ b.deck.analyses.size(), line, false });
         b.deck.analyses.push_back(an);
         return false;
     }
