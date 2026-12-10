@@ -177,3 +177,100 @@ int Window::smoke(const std::vector<std::wstring>& args) {
 }
 
 }  // namespace ohm
+namespace ohm {
+
+namespace {
+
+/// A picture of the window drawn by itself (PrintWindow: never what lies in front of it on the screen), and of an open
+/// drop-down menu (a "#32768" window) at its place over it; as a PNG.
+bool captureWindow(HWND hwnd, const std::wstring& path, HWND menu = nullptr) {
+    RECT r = {};
+    GetWindowRect(hwnd, &r);
+    const int w = r.right - r.left, h = r.bottom - r.top;
+    if (w <= 0 || h <= 0) return false;
+    const HDC screen = GetDC(nullptr);
+    const HDC mem = CreateCompatibleDC(screen);
+    const HBITMAP bmp = CreateCompatibleBitmap(screen, w, h);
+    const HGDIOBJ old = SelectObject(mem, bmp);
+    BOOL copied = PrintWindow(hwnd, mem, PW_RENDERFULLCONTENT);
+    if (copied && menu != nullptr) {
+        RECT m = {};
+        GetWindowRect(menu, &m);
+        const int mw = m.right - m.left, mh = m.bottom - m.top;
+        const HDC mdc = CreateCompatibleDC(screen);
+        const HBITMAP mb = CreateCompatibleBitmap(screen, mw, mh);
+        const HGDIOBJ mold = SelectObject(mdc, mb);
+        copied = PrintWindow(menu, mdc, 0) && BitBlt(mem, m.left - r.left, m.top - r.top, mw, mh, mdc, 0, 0, SRCCOPY);
+        SelectObject(mdc, mold);
+        DeleteObject(mb);
+        DeleteDC(mdc);
+    }
+    SelectObject(mem, old);
+    DeleteDC(mem);
+    ReleaseDC(nullptr, screen);
+    bool ok = false;
+    ComPtr<IWICImagingFactory> wic;
+    ComPtr<IWICBitmap> bitmap;
+    if (copied && SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic))) &&
+        SUCCEEDED(wic->CreateBitmapFromHBITMAP(bmp, nullptr, WICBitmapIgnoreAlpha, &bitmap)))
+        ok = writePng(path, *wic.Get(), bitmap.Get(), static_cast<uint32_t>(w), static_cast<uint32_t>(h), 96.0);
+    DeleteObject(bmp);
+    return ok;
+}
+
+HWND gShotWindow = nullptr;
+std::wstring gShotPath;
+bool gShotDone = false, gShotOk = false;
+
+/// Fires inside the menu's own message loop: the picture with the menu open, then the menu closes.
+void CALLBACK menuShotTimer(HWND hwnd, UINT, UINT_PTR id, DWORD) {
+    KillTimer(hwnd, id);
+    const HWND menu = FindWindowW(L"#32768", nullptr);   // the open drop-down
+    gShotOk = menu != nullptr && captureWindow(gShotWindow, gShotPath, menu);
+    gShotDone = true;
+    EndMenu();
+}
+
+}  // namespace
+
+int Window::windowShot(const std::vector<std::wstring>& args) {
+    std::wstring out;
+    for (size_t i = 1; i < args.size(); ++i)
+        if (args[i] == L"--window-shot" && i + 1 < args.size()) out = args[++i];
+    if (out.empty()) return report(L"--window-shot needs an output path");
+    if (hwnd_ == nullptr) return report(L"the window could not be created");
+    const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    ShowWindow(hwnd_, SW_SHOWNOACTIVATE);   // shown, without taking the focus from what the person is doing
+    // Frames for a second: the window settles, the simulation runs.
+    auto pump = [&](double seconds) {
+        const auto end = std::chrono::steady_clock::now() + std::chrono::duration<double>(seconds);
+        while (std::chrono::steady_clock::now() < end) {
+            MSG msg;
+            while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+            app_.tick(0.016);
+            paint();
+            Sleep(16);
+        }
+    };
+    pump(1.0);
+    if (!captureWindow(hwnd_, out)) return report(L"the window picture could not be written");
+    // The Edit menu open below its place on the bar (the window does not have the focus, so Alt cannot open it; the
+    // drop-down is the same).  The timer takes the picture inside the menu's own loop and closes it.
+    const size_t dot = out.find_last_of(L'.');
+    gShotPath = dot == std::wstring::npos ? out + L"-menu" : out.substr(0, dot) + L"-menu" + out.substr(dot);
+    gShotWindow = hwnd_;
+    SetTimer(hwnd_, 77, 600, menuShotTimer);
+    RECT item = {};
+    const HMENU bar = GetMenu(hwnd_);
+    GetMenuItemRect(hwnd_, bar, 1, &item);
+    TrackPopupMenu(GetSubMenu(bar, 1), TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RETURNCMD, item.left, item.bottom, 0, hwnd_, nullptr);
+    pump(0.2);
+    if (SUCCEEDED(com)) CoUninitialize();
+    if (!gShotDone || !gShotOk) return report(L"the picture with the menu open could not be written");
+    return 0;
+}
+
+}  // namespace ohm

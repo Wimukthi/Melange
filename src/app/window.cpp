@@ -147,6 +147,7 @@ Window::Window(HINSTANCE instance, bool visible) : instance_(instance), app_(*th
     if (hwnd_ == nullptr) return;
     DragAcceptFiles(hwnd_, TRUE);  // dropping an .ohm file opens it
     buildMenu();
+    darkenMenus();
     setTitle();
 
     // A dark title bar; attribute 19 is the same setting on older Windows.
@@ -163,6 +164,9 @@ Window::~Window() {
         DestroyWindow(hwnd_);
     }
     if (frameTimer_ != nullptr) CloseHandle(frameTimer_);
+    if (menuTheme_ != nullptr) CloseThemeData(menuTheme_);
+    if (menuFont_ != nullptr) DeleteObject(menuFont_);
+    if (menuBrush_ != nullptr) DeleteObject(menuBrush_);
     if (editFont_ != nullptr) DeleteObject(editFont_);
     if (editBrush_ != nullptr) DeleteObject(editBrush_);
     target_.Reset();
@@ -237,6 +241,8 @@ bool Window::paint() {
 }
 
 LRESULT Window::onMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    LRESULT dark = 0;
+    if (darkMenuMessage(hwnd, msg, wp, lp, dark)) return dark;
     switch (msg) {
         case WM_ERASEBKGND:
             return 1;  // every pixel is drawn; no flicker

@@ -187,7 +187,7 @@ void Window::buildMenu() {
     AppendMenuW(file, MF_STRING, kCmdExport, L"Export SPICE netlist...");
     AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(file, MF_STRING, kCmdExit, L"Exit");
-    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(file), L"File");
+    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(file), L"&File");
 
     const HMENU edit = CreatePopupMenu();
     AppendMenuW(edit, MF_STRING, kCmdUndo, L"Undo\tCtrl+Z");
@@ -202,7 +202,7 @@ void Window::buildMenu() {
     AppendMenuW(edit, MF_STRING, kCmdDelete, L"Delete\tDel");
     AppendMenuW(edit, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(edit, MF_STRING, kCmdRenumber, L"Renumber parts");
-    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(edit), L"Edit");
+    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(edit), L"&Edit");
 
     const HMENU view = CreatePopupMenu();
     AppendMenuW(view, MF_STRING, kCmdFit, L"Fit\tF");
@@ -210,7 +210,7 @@ void Window::buildMenu() {
     AppendMenuW(view, MF_STRING, kCmdBode, L"Bode");
     AppendMenuW(view, MF_STRING, kCmdResults, L"Results");
     AppendMenuW(view, MF_STRING, kCmdPause, L"Pause\tSpace");
-    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(view), L"View");
+    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(view), L"&View");
 
     const HMENU sim = CreatePopupMenu();
     static const struct {
@@ -223,17 +223,17 @@ void Window::buildMenu() {
     AppendMenuW(sim, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(sim, MF_STRING, kCmdSimRun, L"Run the chosen analysis\tF5 in Results");
     AppendMenuW(sim, MF_STRING, kCmdSimCancel, L"Cancel");
-    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(sim), L"Simulate");
+    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(sim), L"&Simulate");
 
     const HMENU ex = CreatePopupMenu();
     const std::vector<Example>& list = examples();
     for (size_t i = 0; i < list.size(); ++i)
         AppendMenuW(ex, MF_STRING, kCmdExample0 + static_cast<int>(i), wide(list[i].name).c_str());
-    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(ex), L"Examples");
+    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(ex), L"E&xamples");
 
     const HMENU help = CreatePopupMenu();
     AppendMenuW(help, MF_STRING, kCmdKeys, L"Keys");
-    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(help), L"Help");
+    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(help), L"&Help");
 
     SetMenu(hwnd_, bar);
 }

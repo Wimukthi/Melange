@@ -5,6 +5,7 @@
 #include <commctrl.h>
 #include <d2d1.h>
 #include <dwmapi.h>
+#include <uxtheme.h>
 #include <wrl/client.h>
 
 #include <memory>
@@ -58,6 +59,9 @@ public:
     int run(const std::string& file);
     /// --smoke: the real window, hidden, driven by its own messages (tasks/4-window.md).
     int smoke(const std::vector<std::wstring>& args);
+    /// --window-shot PATH: the real window shown, a picture of it as the screen has it (the dark title and menu bar),
+    /// then of it with the File menu open (PATH with "-menu" before the extension).  For checking the parts Windows draws.
+    int windowShot(const std::vector<std::wstring>& args);
 
     HWND hwnd() const { return hwnd_; }
     App& app() { return app_; }
@@ -91,6 +95,15 @@ private:
     friend LRESULT CALLBACK editSubclassProc(HWND, UINT, WPARAM, LPARAM, UINT_PTR, DWORD_PTR);
     LRESULT editColours(HDC hdc);      ///< WM_CTLCOLOREDIT: dark colours, the font of the panel
     void buildMenu();                  ///< the menu bar (window_menu.cpp)
+    /// The dark menu bar (window_dark.cpp): true when it handled the message, with its result.
+    bool darkMenuMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT& result);
+    HTHEME menuTheme_ = nullptr;       ///< the "Menu" theme, for the bar's text
+    void darkenMenus();                ///< every drop-down entry owner-drawn, on the dark background (after buildMenu)
+    HFONT menuFont();                  ///< the menu font at the window's DPI
+    HFONT menuFont_ = nullptr;
+    UINT menuFontDpi_ = 0;
+    HBRUSH menuBrush_ = nullptr;
+    std::vector<std::wstring> menuTexts_;   ///< the drop-down entries' texts; an entry's item data is its index + 1
     void menuCommand(int id);          ///< a menu entry (window_menu.cpp)
 
     HINSTANCE instance_ = nullptr;

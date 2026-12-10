@@ -32,6 +32,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
 
     for (const std::wstring& a : args) {
         if (a == L"--screenshot") return ohm::runScreenshot(args);
+        if (a == L"--window-shot") {
+            ohm::Window w(instance, false);
+            return w.windowShot(args);
+        }
         if (a == L"--smoke") {
             ohm::Window w(instance, false);
             return w.smoke(args);

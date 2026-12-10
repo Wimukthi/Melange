@@ -95,7 +95,7 @@ a message panel with click-to-locate.  In order, each step tested and committed 
 9. **Export and printing:** the schematic and the plots as SVG and PDF, and printing through the Windows dialog.
 10. *(done 2026-12-11)* **Context menus:** a right click on a part, a wire, the empty sheet, a trace or a pane offers what can be done
     there (rotate, delete, properties, probe, add to a pane, remove a trace ...), the shortcuts shown beside them.
-11. **Dark menu bar:** the menu bar and its menus drawn in the window's dark theme instead of the white Windows
+11. *(done 2026-12-11)* **Dark menu bar:** the menu bar and its menus drawn in the window's dark theme instead of the white Windows
     standard, keyboard access (Alt, letters, arrows) kept.
 12. **Detachable panels:** the scope/results panel and the properties panel can be undocked into their own windows
     (a second monitor) and docked back; the layout is remembered between runs.
