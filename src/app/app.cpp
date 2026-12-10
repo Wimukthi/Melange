@@ -479,6 +479,10 @@ void App::command(Act a) {
             enterPlace(*this, a == Act::PlaceLabel ? Part::Type::Label : Part::Type::Note, ui.placeKind);
             dirtyPicture_ = true;
             break;
+        case Act::DetachScope:
+        case Act::DetachProps:
+            detach(a == Act::DetachScope ? Surface::Scope : Surface::Props);
+            break;
         case Act::Renumber: {
             const int n = ed.renumber();
             sync();

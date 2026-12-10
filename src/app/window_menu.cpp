@@ -133,9 +133,15 @@ void Window::finishEdit(bool commit) {
     // The App hides the edit box through hideEdit(); editHandled_ keeps this from firing twice.
 }
 
-void Window::showEdit(const Rc& r, const std::string& text) {
+void Window::showEdit(const Rc& rIn, const std::string& text) {
+    // The row may be in a detached panel's window: the box goes there, at the row's place in that window.
+    const Surface where = surfaceAt(app_.ui, rIn.x0, rIn.y0);
+    const HWND parent = surfaceWindow(where);
+    const Rc area = parent == hwnd_ ? Rc{} : surfaceRect(app_.ui, where);
+    const Rc r = {rIn.x0 - area.x0, rIn.y0 - area.y0, rIn.x1 - area.x0, rIn.y1 - area.y0};
+    if (edit_ != nullptr && GetParent(edit_) != parent) SetParent(edit_, parent);
     if (edit_ == nullptr) {
-        edit_ = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_CLIPSIBLINGS | ES_AUTOHSCROLL | ES_RIGHT, 0, 0, 0, 0, hwnd_, nullptr, instance_,
+        edit_ = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_CLIPSIBLINGS | ES_AUTOHSCROLL | ES_RIGHT, 0, 0, 0, 0, parent, nullptr, instance_,
                                 nullptr);
         if (edit_ == nullptr) return;
         SetWindowSubclass(edit_, editSubclassProc, 1, reinterpret_cast<DWORD_PTR>(this));
@@ -144,13 +150,13 @@ void Window::showEdit(const Rc& r, const std::string& text) {
         if (editFont_ != nullptr) DeleteObject(editFont_);
         // The font size of the properties panel, in device-independent pixels: the same
         // size the renderer draws the values at.
-        const int px = -MulDiv(static_cast<int>(theme::kFont), static_cast<int>(GetDpiForWindow(hwnd_)), 96);
+        const int px = -MulDiv(static_cast<int>(theme::kFont), static_cast<int>(GetDpiForWindow(parent)), 96);
         editFont_ = CreateFontW(px, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
                                 CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
         if (editFont_ != nullptr) SendMessageW(edit_, WM_SETFONT, reinterpret_cast<WPARAM>(editFont_), TRUE);
     }
     editHandled_ = false;
-    const float s = dpiScale();
+    const float s = static_cast<float>(GetDpiForWindow(parent)) / 96.0f;
     // The right half of the row, where the value is; as high as the text, in the middle of the row.
     const float h = theme::kFont * 1.5f, y = r.y0 + (r.h() - h) / 2, x = r.x0 + r.w() / 2;
     SetWindowTextW(edit_, wide(text).c_str());
@@ -164,7 +170,7 @@ void Window::showEdit(const Rc& r, const std::string& text) {
 void Window::hideEdit() {
     if (edit_ == nullptr) return;
     editHandled_ = true;  // hiding takes the focus away; that must not count as a second end
-    if (GetFocus() == edit_) SetFocus(hwnd_);
+    if (GetFocus() == edit_) SetFocus(GetParent(edit_));
     ShowWindow(edit_, SW_HIDE);
 }
 
@@ -210,6 +216,9 @@ void Window::buildMenu() {
     AppendMenuW(view, MF_STRING, kCmdBode, L"Bode");
     AppendMenuW(view, MF_STRING, kCmdResults, L"Results");
     AppendMenuW(view, MF_STRING, kCmdPause, L"Pause\tSpace");
+    AppendMenuW(view, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(view, MF_STRING, kCmdUndockScope, L"Scope in its own window");
+    AppendMenuW(view, MF_STRING, kCmdUndockProps, L"Properties in their own window");
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(view), L"&View");
 
     const HMENU sim = CreatePopupMenu();
@@ -301,6 +310,11 @@ void Window::menuCommand(int id) {
             break;
         case kCmdRenumber:
             app_.command(Act::Renumber);
+            break;
+        case kCmdUndockScope:
+        case kCmdUndockProps:
+            app_.command(id == kCmdUndockScope ? Act::DetachScope : Act::DetachProps);
+            syncFloats();
             break;
         case kCmdSimRun:
             app_.command(Act::RunAnalysis);

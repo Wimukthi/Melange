@@ -235,9 +235,14 @@ void CALLBACK menuShotTimer(HWND hwnd, UINT, UINT_PTR id, DWORD) {
 
 int Window::windowShot(const std::vector<std::wstring>& args) {
     std::wstring out;
-    for (size_t i = 1; i < args.size(); ++i)
+    bool undock = false;
+    for (size_t i = 1; i < args.size(); ++i) {
         if (args[i] == L"--window-shot" && i + 1 < args.size()) out = args[++i];
+        else if (args[i] == L"--undock") undock = true;
+    }
     if (out.empty()) return report(L"--window-shot needs an output path");
+    const size_t dot = out.find_last_of(L'.');
+    auto named = [&](const wchar_t* tag) { return dot == std::wstring::npos ? out + tag : out.substr(0, dot) + tag + out.substr(dot); };
     if (hwnd_ == nullptr) return report(L"the window could not be created");
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     ShowWindow(hwnd_, SW_SHOWNOACTIVATE);   // shown, without taking the focus from what the person is doing
@@ -255,12 +260,21 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
             Sleep(16);
         }
     };
+    if (undock) {   // both panels in windows of their own, without the focus, beside the main window
+        app_.detach(Surface::Scope);
+        app_.detach(Surface::Props);
+        syncFloats();
+        for (const Float& f : floats_)
+            if (f.hwnd != nullptr) ShowWindow(f.hwnd, SW_SHOWNOACTIVATE);
+    }
     pump(1.0);
     if (!captureWindow(hwnd_, out)) return report(L"the window picture could not be written");
+    if (undock && (floats_[0].hwnd == nullptr || floats_[1].hwnd == nullptr || !captureWindow(floats_[0].hwnd, named(L"-scope")) ||
+                   !captureWindow(floats_[1].hwnd, named(L"-props"))))
+        return report(L"the pictures of the panels' windows could not be written");
     // The Edit menu open below its place on the bar (the window does not have the focus, so Alt cannot open it; the
     // drop-down is the same).  The timer takes the picture inside the menu's own loop and closes it.
-    const size_t dot = out.find_last_of(L'.');
-    gShotPath = dot == std::wstring::npos ? out + L"-menu" : out.substr(0, dot) + L"-menu" + out.substr(dot);
+    gShotPath = named(L"-menu");
     gShotWindow = hwnd_;
     SetTimer(hwnd_, 77, 600, menuShotTimer);
     RECT item = {};

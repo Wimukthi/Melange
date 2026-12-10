@@ -122,16 +122,6 @@ void panel(ID2D1RenderTarget& rt, StyleCache& sc, Rc r, int edge) {
     else rt.DrawLine({r.x0 + w / 2, r.y0}, {r.x0 + w / 2, r.y1}, line, w);
 }
 
-/// The name of a part for the properties title: the title of its type.
-std::wstring partName(Part::Type type, const std::string& typeName) {
-    if (type == Part::Type::Ground) return L"Ground";
-    if (type == Part::Type::Probe) return L"Probe";
-    if (type == Part::Type::Label) return L"Net label";
-    if (type == Part::Type::Note) return L"Text note";
-    if (const TypeInfo* ti = findType(typeName)) return wide(ti->title);
-    return L"Part";
-}
-
 bool isPaletteAct(Act a) {
     return a == Act::Select || a == Act::Wire || a == Act::PlaceKind || a == Act::PlaceGround ||
            a == Act::PlaceProbe || a == Act::PlaceLabel || a == Act::PlaceNote;
@@ -233,75 +223,10 @@ Renderer::~Renderer() = default;
 
 void Renderer::forget() { p->sc.forget(); }
 
-bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g,
-                    const BodeData& bode, const std::vector<SimRun>& runs) {
-    StyleCache& sc = p->sc;
-    rt.BeginDraw();
-    rt.FillRectangle(D2D1::RectF(0, 0, s.w, s.h), sc.brush(rt, theme::kBg));
-    panel(rt, sc, l.toolbar, 2);
-    panel(rt, sc, l.palette, 1);
-    panel(rt, sc, l.props, 3);
-    panel(rt, sc, l.scope, 0);
-    panel(rt, sc, l.status, 0);
-
-    // The drawing area, clipped to the canvas.
-    rt.PushAxisAlignedClip(D2D1::RectF(l.canvas.x0, l.canvas.y0, l.canvas.x1, l.canvas.y1),
-                           D2D1_ANTIALIAS_MODE_ALIASED);
-    drawCanvas(rt, sc, s, l, e, g);
-    rt.PopAxisAlignedClip();
-
-    if (s.tab == Tab::Scope) drawScopePanel(rt, sc, s, l, e, g);
-    else if (s.tab == Tab::Bode) drawBodePanel(rt, sc, s, l, e, bode);
-    else drawResultsPanel(rt, sc, s, l, e, runs);
-
-    // The properties title and help.
-    const std::vector<int>& sel = e.selectedParts();
-    if (sel.size() == 1 && sel[0] >= 0 && sel[0] < static_cast<int>(e.doc().parts.size())) {
-        const Part& q = e.doc().parts[static_cast<size_t>(sel[0])];
-        std::wstring title = partName(q.type, q.comp.type);
-        title += L" ";
-        title += wide(q.comp.id);
-        drawText(rt, sc, title, l.props.x0 + 10, l.props.y0 + 9, theme::kText, theme::kFont, l.props.w() - 20);
-    } else if (const PanelTarget t = panelTarget(s, e); t.analysis >= 0) {
-        const Analysis& a = e.doc().analyses[static_cast<size_t>(t.analysis)];
-        drawText(rt, sc, wide(std::string("Analysis: ") + analysisName(a.type)), l.props.x0 + 10, l.props.y0 + 9, theme::kText, theme::kFont,
-                 l.props.w() - 20);
-        if (analysisParams(a).empty())
-            drawText(rt, sc, L"It has no settings.", l.props.x0 + 10, l.props.y0 + 34, theme::kDim, theme::kFontSmall, l.props.w() - 20);
-    } else if (sel.empty()) {
-        static const struct {
-            const wchar_t* key;
-            const wchar_t* meaning;
-        } kHelp[] = {
-            {L"W", L"wire"},
-            {L"F", L"fit the view"},
-            {L"Space", L"pause the scope"},
-            {L"Ctrl+R", L"rotate"},
-            {L"Del", L"delete"},
-            {L"Ctrl+Z", L"undo"},
-            {L"Ctrl+Y", L"redo"},
-            {L"Esc", L"select"},
-            {L"Right click", L"what you can do there"},
-        };
-        float y = l.props.y0 + 12;
-        drawText(rt, sc, L"Click a part to see its properties.", l.props.x0 + 10, y, theme::kDim, theme::kFontSmall,
-                 l.props.w() - 20);
-        y += 19;
-        drawText(rt, sc, L"The most useful keys:", l.props.x0 + 10, y, theme::kDim, theme::kFontSmall,
-                 l.props.w() - 20);
-        y += 19;
-        for (const auto& row : kHelp) {
-            drawText(rt, sc, row.key, l.props.x0 + 10, y, theme::kDim, theme::kFontSmall, 64.0f);
-            drawText(rt, sc, row.meaning, l.props.x0 + 80, y, theme::kDim, theme::kFontSmall, l.props.w() - 90);
-            y += 19;
-        }
-        y += 6;
-        drawText(rt, sc, L"Letters in the palette place parts.", l.props.x0 + 10, y, theme::kDim, theme::kFontSmall,
-                 l.props.w() - 20);
-    }
-
-    // Every button.  The one under the mouse is drawn a little lighter.
+/// The buttons of one surface.  The one under the mouse is drawn a little lighter.
+void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, Surface surface) {
     for (const Button& b : l.buttons) {
+        if (surfaceAt(s, b.r.x0, b.r.y0) != surface) continue;
         const bool hover = !s.menu.open && s.mouseX >= 0 && s.mouseY >= 0 && b.r.has(s.mouseX, s.mouseY);
         if (b.act == Act::Splitter) {
             const float cy = b.r.y0 + b.r.h() / 2;
@@ -319,6 +244,56 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
             drawPlainButton(rt, sc, b, hover);
         }
     }
+
+}
+
+bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g,
+                    const BodeData& bode, const std::vector<SimRun>& runs, Surface surface) {
+    StyleCache& sc = p->sc;
+    rt.BeginDraw();
+    if (surface != Surface::Main) {   // a detached panel: only it, shifted to the window's origin
+        const Rc a = surfaceRect(s, surface);
+        rt.SetTransform(D2D1::Matrix3x2F::Translation(-a.x0, -a.y0));
+        rt.FillRectangle(D2D1::RectF(a.x0, a.y0, a.x1, a.y1), sc.brush(rt, theme::kPanel));
+        if (surface == Surface::Props) {
+            drawPropsText(rt, sc, s, l, e);
+        } else if (s.tab == Tab::Scope) {
+            drawScopePanel(rt, sc, s, l, e, g);
+        } else if (s.tab == Tab::Bode) {
+            drawBodePanel(rt, sc, s, l, e, bode);
+        } else {
+            drawResultsPanel(rt, sc, s, l, e, runs);
+        }
+        drawButtons(rt, sc, s, l, e, surface);
+        if (s.menu.open && surfaceAt(s, s.menu.x, s.menu.y) == surface) drawMenu(rt, sc, s);
+        rt.SetTransform(D2D1::Matrix3x2F::Identity());
+        const HRESULT end = rt.EndDraw();
+        if (FAILED(end)) forget();
+        return SUCCEEDED(end);
+    }
+    rt.FillRectangle(D2D1::RectF(0, 0, s.w, s.h), sc.brush(rt, theme::kBg));
+    panel(rt, sc, l.toolbar, 2);
+    panel(rt, sc, l.palette, 1);
+    if (!s.propsFloat) panel(rt, sc, l.props, 3);
+    if (!s.scopeFloat) panel(rt, sc, l.scope, 0);
+    panel(rt, sc, l.status, 0);
+
+    // The drawing area, clipped to the canvas.
+    rt.PushAxisAlignedClip(D2D1::RectF(l.canvas.x0, l.canvas.y0, l.canvas.x1, l.canvas.y1),
+                           D2D1_ANTIALIAS_MODE_ALIASED);
+    drawCanvas(rt, sc, s, l, e, g);
+    rt.PopAxisAlignedClip();
+
+    if (s.scopeFloat) {
+    } else if (s.tab == Tab::Scope) {
+        drawScopePanel(rt, sc, s, l, e, g);
+    } else if (s.tab == Tab::Bode) {
+        drawBodePanel(rt, sc, s, l, e, bode);
+    } else {
+        drawResultsPanel(rt, sc, s, l, e, runs);
+    }
+    if (!s.propsFloat) drawPropsText(rt, sc, s, l, e);
+    drawButtons(rt, sc, s, l, e, Surface::Main);
 
     // The status bar: on the right, while there is a simulation, its time and step, or "stopped"
     // when it is not running.  On the left, the message, or the tip of the button under the mouse
@@ -353,7 +328,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
         drawText(rt, sc, status, l.status.x0 + 10, l.status.y0 + 4, statusColor, theme::kFontSmall,
                  l.status.w() - 20 - rightW - 12);
 
-    drawMenu(rt, sc, s);
+    if (s.menu.open && surfaceAt(s, s.menu.x, s.menu.y) == Surface::Main) drawMenu(rt, sc, s);
     const HRESULT end = rt.EndDraw();
     if (FAILED(end)) forget();
     return SUCCEEDED(end);

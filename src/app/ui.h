@@ -21,7 +21,8 @@ enum class Mode { Select, Wire, Place };
 enum class Tab { Scope, Bode, Results };
 enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, Wire, PlaceKind, PlaceGround, PlaceProbe, Field, TabScope, TabBode, Slower, Faster, Pause, Splitter,
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
-                 ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber };
+                 ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
+                 DetachScope, DetachProps };   ///< Detach*: the panel into its own window, or back
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
 inline constexpr int kAnalysisEdit = 1 << 20;
@@ -87,6 +88,13 @@ struct ContextMenu {
     double atX = 0;                             ///< plot menus: the x value clicked
 };
 
+/// The surfaces the picture is drawn on: the main window, and the scope panel and the properties panel when each is in a
+/// window of its own.  All of them share one coordinate space: a detached panel lies far to the right of any main window
+/// (at kScopeFloatX or kPropsFloatX, from y 0), so its window adds that offset to its mouse positions and draws shifted
+/// back, and the layout, the clicks and the menus need nothing else.
+enum class Surface { Main, Scope, Props };
+inline constexpr float kScopeFloatX = 100000, kPropsFloatX = 200000;
+
 struct UiState {
     float w = 1600, h = 1000;
     float scopeShare = 0.35f;                   ///< of the height below the toolbar, 0.15 to 0.7
@@ -114,6 +122,9 @@ struct UiState {
     bool analysesRunning = false;               ///< an analysis of the Simulate menu is running (the App keeps this current)
     Viewer view;                                ///< the Results tab's plot of the shown run (the App keeps it in step)
     ContextMenu menu;
+    bool scopeFloat = false, propsFloat = false;   ///< the panel is in a window of its own
+    float scopeFW = 900, scopeFH = 420;            ///< the size of each such window's client area
+    float propsFW = 280, propsFH = 640;
 
     Vec toGrid(float x, float y) const { return {(x - originX) / zoom, (y - originY) / zoom}; }
     float sx(double gx) const { return static_cast<float>(originX + gx * zoom); }
@@ -167,6 +178,26 @@ void fitView(UiState& s, const Editor& e, const Engine& g);
 /// The node of every wire of the schematic in this netlist of it ("" when unknown).
 std::vector<std::string> wireNodesOf(const Schematic& sch, const Netlist& net);
 
+/// The area of a surface in the shared coordinates, and the surface a point lies on.
+Rc surfaceRect(const UiState& s, Surface which);
+Surface surfaceAt(const UiState& s, float x, float y);
+
+/// The window layout kept between runs (the window keeps it in %LOCALAPPDATA%\Melange\layout.txt): the main window's
+/// place, the splitter, and each panel's window when it is detached.  Rectangles in screen pixels.
+struct SavedLayout {
+    struct Place {
+        int x = 0, y = 0, w = 0, h = 0;
+        bool valid() const { return w > 0 && h > 0; }
+    };
+    Place main;
+    bool maximized = false;
+    float scopeShare = 0.35f;
+    bool scopeFloat = false, propsFloat = false;
+    Place scope, props;                         ///< the last place of each panel's window, also while docked
+};
+std::string formatLayout(const SavedLayout& l);
+bool parseLayout(const std::string& text, SavedLayout& l);   ///< false: not a layout of this program; l is then unchanged
+
 /// Where the open context menu is: its box and one row per item (a separator's is thin), inside the window.
 struct MenuGeom { Rc box; std::vector<Rc> rows; };
 MenuGeom menuGeom(const UiState& s);
@@ -186,8 +217,9 @@ public:
     Renderer();
     ~Renderer();
     /// False: the render target is lost; the caller makes a new one and draws again.
+    /// `surface`: what this target shows (the main window, or a detached panel's window, drawn shifted to its origin).
     bool draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g, const BodeData& bode,
-              const std::vector<SimRun>& runs = {});
+              const std::vector<SimRun>& runs = {}, Surface surface = Surface::Main);
     void forget();
 private:
     struct Impl;

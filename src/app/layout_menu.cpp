@@ -1,5 +1,6 @@
-// src/app/layout_menu.cpp - where the open context menu is: its box, kept inside the window, and its rows.  Drawing
-// (render_menu.cpp) and clicking (app_menu.cpp) both use it.
+// src/app/layout_menu.cpp - the surfaces (the main window and the detached panels' windows), and where the open
+// context menu is: its box, kept inside the surface it was opened on, and its rows.  Drawing (render_menu.cpp) and
+// clicking (app_menu.cpp) both use it.
 #include "ui.h"
 
 #include <algorithm>
@@ -20,6 +21,20 @@ size_t chars(const std::string& s) {
 
 }  // namespace
 
+Rc surfaceRect(const UiState& s, Surface which) {
+    switch (which) {
+        case Surface::Scope: return {kScopeFloatX, 0, kScopeFloatX + std::max(s.scopeFW, 320.0f), std::max(s.scopeFH, 160.0f)};
+        case Surface::Props: return {kPropsFloatX, 0, kPropsFloatX + std::max(s.propsFW, 200.0f), std::max(s.propsFH, 200.0f)};
+        default: return {0, 0, s.w, s.h};
+    }
+}
+
+Surface surfaceAt(const UiState& s, float x, float) {
+    if (s.propsFloat && x >= kPropsFloatX) return Surface::Props;
+    if (s.scopeFloat && x >= kScopeFloatX && x < kPropsFloatX) return Surface::Scope;
+    return Surface::Main;
+}
+
 MenuGeom menuGeom(const UiState& s) {
     MenuGeom g;
     const ContextMenu& m = s.menu;
@@ -35,12 +50,13 @@ MenuGeom menuGeom(const UiState& s) {
     float w = 30 + 7.0f * static_cast<float>(label) + 16;
     if (shortcut > 0) w += 24 + 6.5f * static_cast<float>(shortcut);
     w = std::max(w, 170.0f);
-    // Below and right of the click; above or left of it when there is no room, and never outside the window.
+    // Below and right of the click; above or left of it when there is no room, and never outside its window.
+    const Rc a = surfaceRect(s, surfaceAt(s, m.x, m.y));
     float x = m.x + 2, y = m.y + 2;
-    if (x + w > s.w - 2) x = m.x - w - 2;
-    if (y + h > s.h - 2) y = m.y - h - 2;
-    x = std::clamp(x, 2.0f, std::max(2.0f, s.w - w - 2));
-    y = std::clamp(y, 2.0f, std::max(2.0f, s.h - h - 2));
+    if (x + w > a.x1 - 2) x = m.x - w - 2;
+    if (y + h > a.y1 - 2) y = m.y - h - 2;
+    x = std::clamp(x, a.x0 + 2, std::max(a.x0 + 2, a.x1 - w - 2));
+    y = std::clamp(y, a.y0 + 2, std::max(a.y0 + 2, a.y1 - h - 2));
     g.box = {x, y, x + w, y + h};
     float top = y + kPad;
     for (const MenuItem& it : m.items) {

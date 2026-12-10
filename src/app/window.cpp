@@ -19,48 +19,6 @@ namespace {
 int coordX(LPARAM lp) { return static_cast<int>(static_cast<short>(LOWORD(lp))); }
 int coordY(LPARAM lp) { return static_cast<int>(static_cast<short>(HIWORD(lp))); }
 
-/// The cursor a Cursor becomes.
-HCURSOR cursorFor(Cursor c) {
-    switch (c) {
-        case Cursor::Cross: return LoadCursorW(nullptr, IDC_CROSS);
-        case Cursor::Hand: return LoadCursorW(nullptr, IDC_HAND);
-        case Cursor::Move: return LoadCursorW(nullptr, IDC_SIZEALL);
-        case Cursor::SizeNS: return LoadCursorW(nullptr, IDC_SIZENS);
-        case Cursor::SizeWE: return LoadCursorW(nullptr, IDC_SIZEWE);
-        case Cursor::Arrow: break;
-    }
-    return LoadCursorW(nullptr, IDC_ARROW);
-}
-
-/// The App key code a virtual-key code stands for, or -1 for the keys the App does not know.
-int appKeyOf(int vk) {
-    if (vk >= 'A' && vk <= 'Z') return vk;
-    if (vk >= '0' && vk <= '9') return vk;
-    switch (vk) {
-        case VK_ESCAPE: return App::kEscape;
-        case VK_RETURN: return App::kEnter;
-        case VK_SPACE: return App::kSpace;
-        case VK_DELETE: return App::kDelete;
-        case VK_LEFT: return App::kLeft;
-        case VK_RIGHT: return App::kRight;
-        case VK_UP: return App::kUp;
-        case VK_DOWN: return App::kDown;
-        case VK_OEM_PLUS:
-        case VK_ADD: return App::kPlus;
-        case VK_OEM_MINUS:
-        case VK_SUBTRACT: return App::kMinus;
-        case VK_F5: return App::kF5;
-        case VK_APPS: return App::kMenu;
-    }
-    return -1;
-}
-
-MouseButton buttonOf(UINT msg) {
-    if (msg == WM_RBUTTONDOWN || msg == WM_RBUTTONUP || msg == WM_RBUTTONDBLCLK) return MouseButton::Right;
-    if (msg == WM_MBUTTONDOWN || msg == WM_MBUTTONUP || msg == WM_MBUTTONDBLCLK) return MouseButton::Middle;
-    return MouseButton::Left;
-}
-
 /// True when the path ends in .ohm, of any case.
 bool endsOhm(const std::string& path) {
     return path.size() >= 4 && _stricmp(path.c_str() + path.size() - 4, ".ohm") == 0;
@@ -139,8 +97,21 @@ Window::Window(HINSTANCE instance, bool visible) : instance_(instance), app_(*th
     const int availW = work.right - work.left, availH = work.bottom - work.top;
     winW = std::min(winW, availW);
     winH = std::min(winH, availH);
-    const int x = work.left + (availW - winW) / 2;
-    const int y = work.top + (availH - winH) / 2;
+    int x = work.left + (availW - winW) / 2;
+    int y = work.top + (availH - winH) / 2;
+    // The shown window starts as it was left: its place, the splitter, the detached panels (the tests never read it).
+    keepLayout_ = visible;
+    bool maximized = false;
+    if (visible) {
+        loadLayout();
+        RECT last = {};
+        if (savedMain(last, maximized)) {
+            x = last.left;
+            y = last.top;
+            winW = last.right - last.left;
+            winH = last.bottom - last.top;
+        }
+    }
 
     hwnd_ = CreateWindowExW(0, L"Melange", L"Melange", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, x, y, winW, winH, nullptr, nullptr,
                             instance_, this);
@@ -154,7 +125,7 @@ Window::Window(HINSTANCE instance, bool visible) : instance_(instance), app_(*th
     const BOOL dark = TRUE;
     if (FAILED(DwmSetWindowAttribute(hwnd_, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark))))
         DwmSetWindowAttribute(hwnd_, static_cast<DWMWINDOWATTRIBUTE>(19), &dark, sizeof(dark));
-    if (visible) ShowWindow(hwnd_, SW_SHOWNORMAL);
+    if (visible) ShowWindow(hwnd_, maximized ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
 }
 
 Window::~Window() {
@@ -236,13 +207,17 @@ bool Window::paint() {
         ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs);
     }
     // draw() ends with EndDraw, which presents the frame; with the default present option
-    // that wait is for the display's refresh, so the frame rate is the display's.
+    // that wait is for the display's refresh, so the frame rate is the display's.  The detached panels follow.
+    syncFloats();
+    paintFloat(0);
+    paintFloat(1);
     return ok;
 }
 
 LRESULT Window::onMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     LRESULT dark = 0;
     if (darkMenuMessage(hwnd, msg, wp, lp, dark)) return dark;
+    if (inputMessage(hwnd, msg, wp, lp, 0, dark)) return dark;
     switch (msg) {
         case WM_ERASEBKGND:
             return 1;  // every pixel is drawn; no flicker
@@ -280,92 +255,24 @@ LRESULT Window::onMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }
         case WM_CLOSE:
-            if (app_.mayClose()) DestroyWindow(hwnd);
+            if (app_.mayClose()) {
+                if (keepLayout_) saveLayout();
+                DestroyWindow(hwnd);
+            }
             return 0;
         case WM_DESTROY:
-            edit_ = nullptr;  // Windows destroys the child itself
+            edit_ = nullptr;  // Windows destroys the child itself, and the panels' windows it owns
+            for (Float& f : floats_) {
+                f.hwnd = nullptr;
+                f.target.Reset();
+                f.renderer.reset();
+            }
             KillTimer(hwnd, 1);
             PostQuitMessage(0);
-            return 0;
-        case WM_SETCURSOR:
-            if (LOWORD(lp) == HTCLIENT) {
-                SetCursor(cursorFor(app_.cursor()));
-                return TRUE;
-            }
-            break;
-        case WM_MOUSEMOVE:
-            if (!trackingLeave_) {
-                TRACKMOUSEEVENT t = {sizeof(t), TME_LEAVE, hwnd, 0};
-                TrackMouseEvent(&t);
-                trackingLeave_ = true;
-            }
-            app_.mouseMove(static_cast<float>(coordX(lp)) / dpiScale(), static_cast<float>(coordY(lp)) / dpiScale(),
-                           mods());
-            return 0;
-        case WM_MOUSELEAVE:
-            trackingLeave_ = false;
-            app_.mouseLeave();
-            return 0;
-        case WM_LBUTTONDOWN:
-        case WM_RBUTTONDOWN:
-        case WM_MBUTTONDOWN:
-        case WM_RBUTTONDBLCLK:
-        case WM_MBUTTONDBLCLK:
-            SetFocus(hwnd);  // an open edit box loses the focus and takes its text over
-            SetCapture(hwnd);
-            selfReleased_ = false;
-            app_.mouseDown(buttonOf(msg), static_cast<float>(coordX(lp)) / dpiScale(),
-                           static_cast<float>(coordY(lp)) / dpiScale(), mods());
-            return 0;
-        case WM_LBUTTONUP:
-        case WM_RBUTTONUP:
-        case WM_MBUTTONUP:
-            app_.mouseUp(buttonOf(msg), static_cast<float>(coordX(lp)) / dpiScale(),
-                         static_cast<float>(coordY(lp)) / dpiScale(), mods());
-            if ((wp & (MK_LBUTTON | MK_RBUTTON | MK_MBUTTON)) == 0 && GetCapture() == hwnd) {
-                selfReleased_ = true;
-                ReleaseCapture();
-                selfReleased_ = false;
-            }
-            return 0;
-        case WM_LBUTTONDBLCLK:
-            SetFocus(hwnd);
-            SetCapture(hwnd);
-            selfReleased_ = false;
-            app_.doubleClick(static_cast<float>(coordX(lp)) / dpiScale(), static_cast<float>(coordY(lp)) / dpiScale(),
-                             mods());
-            return 0;
-        case WM_CAPTURECHANGED:
-            // A drag the window did not release itself is cancelled.
-            if (!selfReleased_) app_.captureLost();
-            return 0;
-        case WM_MOUSEWHEEL: {
-            // High-resolution wheels: fractions of WHEEL_DELTA.
-            const double notches = static_cast<short>(HIWORD(wp)) / static_cast<double>(WHEEL_DELTA);
-            POINT at = {coordX(lp), coordY(lp)};  // this message has screen positions, unlike the others
-            ScreenToClient(hwnd, &at);
-            app_.wheel(static_cast<float>(at.x) / dpiScale(), static_cast<float>(at.y) / dpiScale(), notches, mods());
-            return 0;
-        }
-        case WM_KEYDOWN: {  // Alt and F10 stay with Windows: the menu, Alt+F4
-            const int code = appKeyOf(static_cast<int>(wp));
-            if (code >= 0) app_.key(code, mods(), (lp & (1 << 30)) != 0);  // bit 30: the key was already down
-            return 0;
-        }
-        case WM_SYSKEYDOWN:   // Shift+F10 is the menu key; Alt and F10 alone stay with Windows
-            if (wp == VK_F10 && (GetKeyState(VK_SHIFT) & 0x8000) != 0) {
-                app_.key(App::kMenu, mods(), false);
-                return 0;
-            }
-            break;
-        case WM_KEYUP:
-            if (wp == VK_SPACE) app_.keyUp(App::kSpace);
             return 0;
         case WM_COMMAND:
             if (HIWORD(wp) == 0) menuCommand(static_cast<int>(LOWORD(wp)));
             return 0;
-        case WM_CTLCOLOREDIT:
-            return editColours(reinterpret_cast<HDC>(wp));
         case WM_DROPFILES: {
             const HDROP drop = reinterpret_cast<HDROP>(wp);
             const UINT len = DragQueryFileW(drop, 0, nullptr, 0);

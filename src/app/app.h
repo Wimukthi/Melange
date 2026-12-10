@@ -43,6 +43,8 @@ public:
 
     // Events.  Positions in device-independent pixels.  The window captures the mouse while a button is down.
     void resize(float w, float h);              ///< the first call with a real size fits the view, later ones keep the middle of the canvas where it is
+    void resizeSurface(Surface which, float w, float h);   ///< a detached panel's window has this client size now
+    void detach(Surface which);                 ///< the scope or the properties into a window of their own, or back; the drawing keeps its middle
     void mouseDown(MouseButton b, float x, float y, Mods m);
     void mouseMove(float x, float y, Mods m);
     void mouseUp(MouseButton b, float x, float y, Mods m);

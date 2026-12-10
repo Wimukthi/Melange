@@ -123,6 +123,9 @@ void drawAnnotation(ID2D1RenderTarget& rt, StyleCache& sc, Part::Type type, cons
 /// The moving dots of the current through the two-terminal parts of a running simulation (render_marks.cpp).
 void drawCurrentDots(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Schematic& sch, const Engine& g);
 
+/// The properties panel's title, or the help when nothing is selected (render_props.cpp).
+void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e);
+
 /// The open context menu, over everything (render_menu.cpp).
 void drawMenu(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 

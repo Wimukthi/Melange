@@ -225,6 +225,32 @@ void App::runMenu(int index) {
     }
 }
 
+void App::resizeSurface(Surface which, float w, float h) {
+    if (!(w > 0) || !(h > 0)) return;
+    if (which == Surface::Scope) {
+        ui.scopeFW = w;
+        ui.scopeFH = h;
+    } else if (which == Surface::Props) {
+        ui.propsFW = w;
+        ui.propsFH = h;
+    }
+    ui.menu.open = false;
+    dirtyPicture_ = true;
+}
+
+void App::detach(Surface which) {
+    if (which == Surface::Main) return;
+    if (ui.editPart >= 0) editCancelled();
+    ui.menu.open = false;
+    const Rc before = layoutUi(ui, ed, eng).canvas;
+    bool& flag = which == Surface::Scope ? ui.scopeFloat : ui.propsFloat;
+    flag = !flag;
+    const Rc after = layoutUi(ui, ed, eng).canvas;
+    ui.originX += static_cast<double>((after.x0 + after.x1) - (before.x0 + before.x1)) / 2;
+    ui.originY += static_cast<double>((after.y0 + after.y1) - (before.y0 + before.y1)) / 2;
+    dirtyPicture_ = true;
+}
+
 Cursor App::cursor() const {
     switch (drag_) {
         case DragKind::Pan: return Cursor::Hand;

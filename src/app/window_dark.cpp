@@ -286,6 +286,16 @@ bool Window::darkMenuMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT&
                 SelectObject(dc, oldPen);
                 DeleteObject(b);
             }
+            if ((dis->itemState & ODS_CHECKED) != 0) {   // a tick in the first column
+                const HPEN pen = CreatePen(PS_SOLID, std::max(2, static_cast<int>(1.8f * k)), cref(off ? theme::kDim : theme::kAccent));
+                const HGDIOBJ oldPen = SelectObject(dc, pen);
+                const int cx = r.left + static_cast<int>(14 * k), cy = (r.top + r.bottom) / 2;
+                MoveToEx(dc, cx - static_cast<int>(5 * k), cy, nullptr);
+                LineTo(dc, cx - static_cast<int>(1.5f * k), cy + static_cast<int>(3.5f * k));
+                LineTo(dc, cx + static_cast<int>(5 * k), cy - static_cast<int>(4 * k));
+                SelectObject(dc, oldPen);
+                DeleteObject(pen);
+            }
             const HGDIOBJ old = SelectObject(dc, menuFont());
             SetBkMode(dc, TRANSPARENT);
             const UINT hide = (dis->itemState & ODS_NOACCEL) != 0 ? DT_HIDEPREFIX : 0;
@@ -319,6 +329,8 @@ bool Window::darkMenuMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT&
             set(kCmdDelete, sel);
             set(kCmdPaste, ed.canPaste());
             set(kCmdSimCancel, app_.ui.analysesRunning);
+            CheckMenuItem(m, kCmdUndockScope, MF_BYCOMMAND | (app_.ui.scopeFloat ? MF_CHECKED : MF_UNCHECKED));
+            CheckMenuItem(m, kCmdUndockProps, MF_BYCOMMAND | (app_.ui.propsFloat ? MF_CHECKED : MF_UNCHECKED));
             EnumThreadWindows(GetCurrentThreadId(), darkFrameOf, 0);
             return false;
         }

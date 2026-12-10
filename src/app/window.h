@@ -45,6 +45,8 @@ enum MenuCmd {
     kCmdSimRun,
     kCmdSimCancel,
     kCmdRenumber,
+    kCmdUndockScope,
+    kCmdUndockProps,
     kCmdKeys = 100,
     kCmdExample0 = 200,
     kCmdSim0 = 300,       ///< + Analysis::Type: the Simulate menu's analyses
@@ -117,8 +119,27 @@ private:
     HWND edit_ = nullptr;
     bool editHandled_ = false;  ///< editDone or editCancelled was already forwarded, exactly once
     bool selfReleased_ = false;  ///< the window released the mouse capture itself
-    bool trackingLeave_ = false;
+    unsigned tracking_ = 0;      ///< the windows (1 main, 2 scope, 4 properties) that asked for WM_MOUSELEAVE
+    /// The mouse and keys of the main window (ox 0) or of a detached panel's (ox its offset) (window_input.cpp).
+    bool inputMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, float ox, LRESULT& result);
+    // The detached panels' windows (window_float.cpp): 0 the scope, 1 the properties.
+    struct Float {
+        HWND hwnd = nullptr;
+        Microsoft::WRL::ComPtr<ID2D1HwndRenderTarget> target;
+        std::unique_ptr<Renderer> renderer;
+    };
+    Float floats_[2];
+    static LRESULT CALLBACK floatProc(HWND, UINT, WPARAM, LPARAM);
+    LRESULT floatMessage(int k, HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
+    void syncFloats();                 ///< opens and closes the panels' windows as app_.ui says
+    void paintFloat(int k);
+    HWND surfaceWindow(Surface which) const;   ///< the window a surface is drawn in
+    SavedLayout saved_;                ///< the layout read at the start, the places of the panels' windows
+    void loadLayout();                 ///< before the main window exists
+    bool savedMain(RECT& r, bool& maximized) const;   ///< the main window's last place, when it is still on a monitor
+    void saveLayout();                 ///< when the main window closes
     bool comIn_ = false;
+    bool keepLayout_ = false;          ///< the shown window reads and writes the layout file; --smoke and --window-shot do not
     std::string lastTitle_;
 };
 
