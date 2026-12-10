@@ -26,6 +26,7 @@
 #include <string>
 #include <vector>
 #include "analysis.h"
+#include "fourier.h"
 #include "measure.h"
 #include "step.h"
 
@@ -36,6 +37,7 @@ struct SpiceDeck {
     Circuit circuit;                ///< in the order of the element lines; types R C L V I D NPN PNP NMOS
     std::vector<Analysis> analyses; ///< in the order of the dot lines
     std::vector<Measure> measures;  ///< the .meas (.measure) lines of tran, ac and dc, in order (measure.h)
+    std::vector<FourierRequest> fouriers;   ///< the .four lines: .four F0 v(n) v(n,m) i(part) ... (fourier.h)
     /// .step lines (LTspice's syntax) and a .temp with more than one value: the axes every analysis is repeated over
     /// (step.h).  .step [dec|oct] param NAME | temp | SOURCE  then  START STOP STEP (dec, oct: points per decade or
     /// octave) or  list V1 V2 ...;  SOURCE is a V or I part, its DC value stepped.  At most three.

@@ -1,0 +1,13 @@
+Fourier analysis of a soft diode clipper between two nodes and of a source current: odd harmonics
+* melange-tolerance abs=1e-4 rel=1e-3
+* melange-meas-tolerance abs=1e-6 rel=1e-3
+V1 in 0 SIN(0.1 2 500)
+R1 in a 1k
+D1 a b dn
+D2 b a dn
+R2 b 0 100
+C1 a b 10n
+.model dn D(IS=1e-12 N=1.5)
+.tran 2u 10m 0 2u
+.four 500 v(a,b) i(v1) v(b)
+.end

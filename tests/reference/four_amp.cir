@@ -1,0 +1,16 @@
+Fourier analysis of an overdriven common-emitter stage: the last period of its output
+* melange-tolerance abs=1e-3 rel=1e-3
+* melange-meas-tolerance abs=1e-5 rel=2e-3
+VCC vcc 0 DC 12
+V1 in 0 SIN(0 0.05 2k)
+C1 in b 10u
+R1 vcc b 100k
+R2 b 0 22k
+RC vcc c 4.7k
+RE e 0 470
+CE e 0 100u
+Q1 c b e qn
+.model qn NPN(IS=1e-15 BF=150 VAF=80 CJE=5p CJC=2p TF=0.3n)
+.tran 1u 20m 0 1u
+.four 2k v(c)
+.end

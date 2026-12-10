@@ -65,7 +65,7 @@ analysis):
    noise density and the input-referred one, and the total over the band; ngspice references.
 6. *(done 2026-12-10)* **Transfer function and impedance:** `.tf` (DC gain, input and output resistance) and the AC impedance seen at a
    port; ngspice references.
-7. **FFT and Fourier:** the spectrum of a transient signal (window, resampling onto an even grid), THD, SINAD, SNR and
+7. *(done 2026-12-10)* **FFT and Fourier:** the spectrum of a transient signal (window, resampling onto an even grid), THD, SINAD, SNR and
    ENOB; `.four` with its harmonic table, checked against ngspice's.
 8. **Sensitivity:** `.sens` DC and AC sensitivity of an output to every parameter; ngspice references.
 

@@ -6,6 +6,7 @@
 // NAME.csv: the header "x,SIG,SIG..." (AC: "x,SIG.re,SIG.im,..."), then one line per point; SIG are the names of run():
 //   "V(node)", "I(part)".  Transient values of Melange are interpolated linearly at the reference times.
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <complex>
@@ -49,16 +50,29 @@ std::complex<double> valueAt(const Dataset& d, const Signal& s, double x) {
 /// NAME.meas ("name value" lines from ngspice) against Melange's .meas values and noise totals, with "* melange-meas-tolerance abs= rel=".
 void compareMeasures(const fs::path& cir, const std::string& deck, const SpiceDeck& d, const Dataset& got) {
     const std::string name = cir.stem().string(); const fs::path file = fs::path(cir).replace_extension(".meas");
-    if (d.measures.empty() && got.totals.empty()) return; if (!fs::exists(file)) { CHECK_MSG(false, name + ": no .meas reference; run  py -3 tools/make_reference.py"); return; }
+    if (d.measures.empty() && got.totals.empty() && d.fouriers.empty()) return; if (!fs::exists(file)) { CHECK_MSG(false, name + ": no .meas reference; run  py -3 tools/make_reference.py"); return; }
     const auto t = deck.find("melange-meas-tolerance abs="); if (t == std::string::npos) { CHECK_MSG(false, name + ": no '* melange-meas-tolerance abs=A rel=R' line"); return; }
     double abs = 0, rel = 0; if (!tolerance("melange-tolerance" + deck.substr(t + 22), abs, rel)) { CHECK_MSG(false, name + ": bad melange-meas-tolerance"); return; }
     std::map<std::string, double> want; std::istringstream in(slurp(file)); std::string n; double v; while (in >> n >> v) want[n] = v;
     std::vector<MeasureResult> results = measureAll(d.measures, got);
-    for (const auto& [n2, v2] : got.totals) results.push_back({ n2, v2, "" });   // the noise totals
+    for (const auto& [n2, v2] : got.totals) results.push_back({ n2, v2, "" });   // the noise totals and .tf values
+    std::map<std::string, double> phaseOk;   // .four phases are compared only where the harmonic is above 1e-3 of the fundamental, to 0.05 degrees
+    for (const FourierRequest& fr : d.fouriers) {
+        std::vector<FourierResult> fs; try { fs = fourierAll(fr, got); } catch (const CircuitError& e) { CHECK_MSG(false, name + ": " + e.what()); continue; }
+        for (const FourierResult& f : fs) {
+            std::string sig = f.signal; for (char& ch : sig) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            results.push_back({ "four_" + sig + "_thd", f.thdPercent, "" });
+            for (size_t j = 0; j < f.harmonics.size(); ++j) {
+                results.push_back({ "four_" + sig + "_mag" + std::to_string(j), f.harmonics[j].mag, "" });
+                if (j > 0 && f.harmonics[j].normMag > 1e-3) { results.push_back({ "four_" + sig + "_phase" + std::to_string(j), f.harmonics[j].phaseDeg, "" }); phaseOk[results.back().name] = 1; }
+            }
+        }
+    }
     for (const MeasureResult& r : results) {
         const auto w = want.find(r.name); if (w == want.end()) { CHECK_MSG(false, name + ": ngspice has no " + r.name); continue; }
         if (!r.error.empty()) { CHECK_MSG(false, name + ": " + r.error); continue; }
-        const double err = std::abs(r.value - w->second), allowed = abs + rel * std::abs(w->second);
+        const bool phase = phaseOk.count(r.name) != 0;
+        const double err = phase ? std::abs(std::remainder(r.value - w->second, 360.0)) : std::abs(r.value - w->second), allowed = phase ? 0.05 : abs + rel * std::abs(w->second);
         std::printf("  %-18s %-10s worst %.3g of the tolerance\n", name.c_str(), r.name.c_str(), err / allowed);
         CHECK_MSG(err <= allowed, name + " .meas " + r.name + ": Melange " + std::to_string(r.value) + ", ngspice " + std::to_string(w->second));
     }
@@ -77,6 +91,7 @@ void compare(const fs::path& cir) {
         h.resize(h.size() - 3); (re ? cols[h].first : cols[h].second) = c;
     }
     Analysis a = d.analyses[0]; for (auto& [sig, c] : cols) a.save.push_back(sig);
+    for (const FourierRequest& fr : d.fouriers) for (const std::string& sig : fourierSignals(fr)) if (std::find(a.save.begin(), a.save.end(), sig) == a.save.end() && !cols.count(sig)) a.save.push_back(sig);
     for (const Measure& m : d.measures) for (const std::string& sig : measureSignals(m)) if (std::find(a.save.begin(), a.save.end(), sig) == a.save.end() && !cols.count(sig)) a.save.push_back(sig);
     Dataset got; try { got = run(d.circuit, a); } catch (const CircuitError& e) { CHECK_MSG(false, name + ": " + e.what()); return; }
 #pragma warning(suppress : 4996)   // getenv: only read, never kept

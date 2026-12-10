@@ -13,6 +13,27 @@ namespace ohm {
 bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line) {
     const std::string& head = tokens[0];
     if (head == ".end") return true;
+    if (head == ".four" || head == ".fourier") {   // .four F0 OUTPUT...: on the transient result (fourier.h)
+        if (tokens.size() < 3) b.fail(line, head + " needs a fundamental frequency and at least one output");
+        FourierRequest r;
+        r.f0 = b.number(tokens[1], line, head);
+        if (!(r.f0 > 0)) b.fail(line, head + ": the fundamental must be above 0 Hz");
+        r.text = spiceJoin(tokens, 0);
+        for (size_t k = 2; k < tokens.size(); ++k) {
+            const std::string& o = tokens[k];
+            if (o.size() < 4 || (o[0] != 'v' && o[0] != 'i') || o[1] != '(' || o.back() != ')') b.fail(line, head + ": " + o + " is not v(node), v(node,node) or i(part)");
+            const std::string in = o.substr(2, o.size() - 3);
+            const size_t comma = in.find(',');
+            MeasureSignal sg;
+            sg.current = o[0] == 'i';
+            sg.a = spiceTrim(in.substr(0, comma));
+            if (comma != std::string::npos) sg.b = spiceTrim(in.substr(comma + 1));
+            if (sg.current && !sg.b.empty()) b.fail(line, head + ": i( ) takes one part");
+            r.signals.push_back(sg);
+        }
+        b.deck.fouriers.push_back(r);
+        return false;
+    }
     if (head == ".meas" || head == ".measure") {
         if (tokens.size() < 4) b.fail(line, head + " needs an analysis (tran, ac, dc), a name and what to measure");
         const std::string& an = tokens[1];

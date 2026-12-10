@@ -145,6 +145,30 @@ def run_deck(ngspice, cir, work):
         if missing:
             sys.exit(f'{cir.name}: ngspice gave no value for ' + ', '.join(missing) + '\n' + r.stdout[-3000:])
         cir.with_suffix('.meas').write_text(''.join(f'{w} {got[w]}\n' for w in wanted), encoding='utf-8')
+    # .four: ngspice prints a table per output; its THD, magnitudes and phases go to NAME.meas as four_SIG_thd,
+    # four_SIG_magN and four_SIG_phaseN (N from 0; the phase from 1)
+    if re.search(r'(?im)^\.four(?:ier)?\s', text):
+        lines, sig, four = r.stdout.splitlines(), None, []
+        for line in lines:
+            m = re.match(r'^Fourier analysis for (\S+):', line)
+            if m:
+                sig = m.group(1).lower()
+                continue
+            m = re.search(r'THD:\s*([-+0-9.eE]+)\s*%', line)
+            if m and sig:
+                four.append(f'four_{sig}_thd {m.group(1)}')
+                continue
+            m = re.match(r'^\s*(\d+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s*$', line)
+            if m and sig:
+                four.append(f'four_{sig}_mag{m.group(1)} {m.group(3)}')
+                if m.group(1) != '0':
+                    four.append(f'four_{sig}_phase{m.group(1)} {m.group(4)}')
+        if not four:
+            sys.exit(f'{cir.name}: ngspice printed no Fourier table\n' + r.stdout[-3000:])
+        meas = cir.with_suffix('.meas')
+        old = meas.read_text(encoding='utf-8') if wanted and meas.exists() else ''
+        meas.write_text(old + ''.join(f + '\n' for f in four), encoding='utf-8')
+        wanted = list(wanted) + four
     print(f'{cir.name}: {len(pts)} points, {len(keep)} signals' + (f', {len(wanted)} measurements' if wanted else ''))
 
 

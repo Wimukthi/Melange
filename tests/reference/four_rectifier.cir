@@ -1,0 +1,10 @@
+Fourier analysis of a half-wave rectifier: DC, the even harmonics and THD
+* melange-tolerance abs=1e-4 rel=1e-3
+* melange-meas-tolerance abs=1e-5 rel=1e-3
+V1 in 0 SIN(0 1 1k)
+D1 in out dn
+R1 out 0 1k
+.model dn D(IS=1e-14)
+.tran 1u 5m 0 1u
+.four 1k v(out) v(in)
+.end
