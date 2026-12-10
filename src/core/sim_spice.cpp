@@ -163,9 +163,15 @@ SpiceDeck SpiceDeckBuilder::finish() {
             if (md.type != "npn" && md.type != "pnp")
                 fail(pe.line, comp.id + ": the model " + pe.model + " is not a transistor");
             comp.type = md.type == "pnp" ? "PNP" : "NPN";
-            setModelParam(md, "is", "is", comp);
             setModelParam(md, "bf", "beta", comp);
             setModelParam(md, "br", "betaR", comp);
+            for (const char* key : { "is", "nf", "nr", "vaf", "var", "ikf", "ikr", "ise", "ne", "isc", "nc", "rb", "rbm", "irb", "re",
+                                     "rc", "cje", "vje", "mje", "cjc", "vjc", "mjc", "fc", "tf", "xtf", "vtf", "itf", "tr" })
+                setModelParam(md, key, key, comp);
+            // SPICE's other spellings
+            for (const auto& [from, to] : { std::pair<const char*, const char*>{ "va", "vaf" }, { "vb", "var" }, { "ik", "ikf" },
+                                            { "pe", "vje" }, { "me", "mje" }, { "pc", "vjc" }, { "mc", "mjc" } })
+                setModelParam(md, from, to, comp);
         } else {
             if (md.type != "nmos") fail(pe.line, comp.id + ": the model " + pe.model + " is not a MOSFET");
             const auto level = md.params.find("level");

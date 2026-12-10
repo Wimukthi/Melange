@@ -53,8 +53,19 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
                 b.fail(line, ".model " + tokens[1] + ": " + word + " is not a parameter");
             const std::string key = word.substr(0, eq);
             static const char* const kDiode[] = { "is", "n", "rs", "cjo", "cj0", "vj", "m", "fc", "tt", "bv", "ibv" };
+static const char* const kBjt[] = { "is", "bf", "br", "nf", "nr", "vaf", "va", "var", "vb", "ikf", "ik", "ikr",
+                                               "ise", "ne", "isc", "nc", "rb", "rbm", "irb", "re", "rc", "cje", "vje", "pe",
+                                               "mje", "me", "cjc", "vjc", "pc", "mjc", "mc", "fc", "tf", "xtf", "vtf", "itf", "tr" };
+            // Only at another temperature (xti, eg, xtb) or in a noise analysis (kf, af) would these change a result,
+            // and Melange has neither yet: read and dropped.
+            static const char* const kNoEffect[] = { "xti", "eg", "xtb", "kf", "af", "tnom" };
+            const bool junction = type == "d" || type == "npn" || type == "pnp";
+            if (junction && std::find(std::begin(kNoEffect), std::end(kNoEffect), key) != std::end(kNoEffect)) {
+                (void) b.number(word.substr(eq + 1), line, ".model " + tokens[1]);
+                continue;
+            }
             const bool known = (type == "d" && std::find(std::begin(kDiode), std::end(kDiode), key) != std::end(kDiode)) ||
-                               ((type == "npn" || type == "pnp") && (key == "is" || key == "bf" || key == "br")) ||
+                               ((type == "npn" || type == "pnp") && std::find(std::begin(kBjt), std::end(kBjt), key) != std::end(kBjt)) ||
                                (type == "nmos" && (key == "level" || key == "vto" || key == "kp"));
             if (!known) b.fail(line, ".model " + tokens[1] + ": " + key + " is not supported yet");
             md.params[key] = b.number(word.substr(eq + 1), line, ".model " + tokens[1]);

@@ -1,0 +1,17 @@
+Common-emitter amplifier with a Gummel-Poon NPN: junction capacitances and bias-dependent transit time set the high-frequency roll-off
+* melange-tolerance abs=1e-7 rel=1e-4
+VCC vcc 0 DC 12
+VIN in 0 DC 0 AC 1
+RS in s 600
+CIN s b 10u
+R1 vcc b 47k
+R2 b 0 10k
+RC vcc c 4.7k
+RE e 0 1k
+CE e 0 100u
+COUT c o 10u
+RL o 0 10k
+Q1 c b e qa
+.model qa NPN(IS=1e-14 BF=200 VAF=80 IKF=50m ISE=1e-13 NE=1.6 BR=2 RB=50 RBM=10 IRB=1m RE=0.5 RC=5 CJE=8p VJE=0.75 MJE=0.33 TF=400p XTF=3 VTF=5 ITF=0.3 CJC=4p VJC=0.75 MJC=0.33 TR=50n FC=0.5)
+.ac dec 20 10 1g
+.end

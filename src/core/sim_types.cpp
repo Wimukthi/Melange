@@ -74,6 +74,34 @@ std::vector<ParamDef> bjtParams() {
         pd("is", "Saturation current", "A", 1e-14, Rule::Positive, Wheel::Percent),
         pd("beta", "Current gain", "", 100, Rule::Positive, Wheel::Percent),
         pd("betaR", "Reverse current gain", "", 1, Rule::Positive, Wheel::Percent),
+        // Gummel-Poon model parameters, at SPICE's defaults (with which the model is Ebers-Moll)
+        adv(pd("nf", "Forward emission coefficient", "", 1, Rule::Positive, Wheel::Percent)),
+        adv(pd("vaf", "Forward Early voltage (0: none)", "V", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("ikf", "Forward knee current (0: none)", "A", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("ise", "B-E leakage saturation current", "A", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("ne", "B-E leakage emission coefficient", "", 1.5, Rule::Positive, Wheel::Percent)),
+        adv(pd("nr", "Reverse emission coefficient", "", 1, Rule::Positive, Wheel::Percent)),
+        adv(pd("var", "Reverse Early voltage (0: none)", "V", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("ikr", "Reverse knee current (0: none)", "A", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("isc", "B-C leakage saturation current", "A", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("nc", "B-C leakage emission coefficient", "", 2, Rule::Positive, Wheel::Percent)),
+        adv(pd("rb", "Base resistance at zero bias", "Ohm", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("rbm", "Minimum base resistance (0: the same as RB)", "Ohm", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("irb", "Current where the base resistance is halfway to its minimum (0: none)", "A", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("re", "Emitter resistance", "Ohm", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("rc", "Collector resistance", "Ohm", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("cje", "B-E zero-bias junction capacitance", "F", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("vje", "B-E junction potential", "V", 0.75, Rule::Positive, Wheel::Percent)),
+        adv(pd("mje", "B-E grading coefficient", "", 0.33, Rule::Fraction, Wheel::Percent)),
+        adv(pd("cjc", "B-C zero-bias junction capacitance", "F", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("vjc", "B-C junction potential", "V", 0.75, Rule::Positive, Wheel::Percent)),
+        adv(pd("mjc", "B-C grading coefficient", "", 0.33, Rule::Fraction, Wheel::Percent)),
+        adv(pd("fc", "Forward-bias capacitance coefficient", "", 0.5, Rule::Fraction, Wheel::Percent)),
+        adv(pd("tf", "Forward transit time", "s", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("xtf", "Transit time bias coefficient", "", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("vtf", "Transit time B-C voltage dependence (0: none)", "V", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("itf", "Transit time high-current parameter", "A", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("tr", "Reverse transit time", "s", 0, Rule::NonNegative, Wheel::Percent)),
     };
 }
 
@@ -223,6 +251,10 @@ std::string checkComponent(const Component& c) {
     // A diode's grading and forward-bias capacitance coefficients divide by 1 - m and 1 - fc.
     if (c.type == "D") {
         if (c.get("m") >= 0.95) return c.id + ": the grading coefficient must be below 0.95";
+        if (c.get("fc") >= 0.95) return c.id + ": the forward-bias capacitance coefficient must be below 0.95";
+    }
+    if (c.type == "NPN" || c.type == "PNP") {
+        if (c.get("mje") >= 0.95 || c.get("mjc") >= 0.95) return c.id + ": the grading coefficients must be below 0.95";
         if (c.get("fc") >= 0.95) return c.id + ": the forward-bias capacitance coefficient must be below 0.95";
     }
     // The rules between parameters: an op-amp's vmin must be below its vmax.

@@ -131,28 +131,48 @@ private:
     int junctionNode() const { return inner.empty() ? pins[0] : inner[0]; }
     double is_ = 0, nVt_ = 0, vcrit_ = 0, grs_ = 0;
     double cjo_ = 0, vj_ = 1, m_ = 0.5, fc_ = 0.5, tt_ = 0, bvEff_ = 0;   // bvEff_ 0: no breakdown
-    double f1_ = 0, f2_ = 1, f3_ = 1;   // the depletion charge above fc*vj
     bool charged_ = false;               // cjo or tt > 0
     int q_ = 0;
     detail::TwoTerm slots_, rs_;
 };
 
-/// NPN and PNP: the Ebers-Moll equations, pnjlim on both junction voltages.  Two state values.
+/// NPN and PNP: SPICE Gummel-Poon (ngspice bjtload.c) without substrate, excess phase or quasi-saturation.  Pins
+/// {collector, base, emitter}; an internal node behind each of RC, RB and RE that is > 0.  With every model parameter at
+/// its default it is the Ebers-Moll transport model.  State: vbe and vbc of the last iteration, the B-E charge and its
+/// derivative, the B-C charge and its derivative.
 class BjtDevice final : public Device {
 public:
     explicit BjtDevice(Component c) : Device(std::move(c)) {}
+    int internalNodeCount() const override;
     void read() override;
     void setup(Setup& s) override;
     void load(Load& l) override;
     double current(const Load& l) const override;
+    void startTransient(double* prev, double* x, bool fromOperatingPoint) override;
     void resetGuess(double* state) const override;
+    void loadAC(AcLoad& l) const override;
     std::complex<double> currentAC(const AcLoad& l, const std::complex<double>* xac) const override;
 
 private:
-    double is_ = 0, beta_ = 0, betaR_ = 0, vcrit_ = 0;
-    bool pnp_ = false;
+    /// At vbe, vbc (device polarity): the DC currents into collector and base and their slopes by vbe and vbc, the
+    /// base conductance, and with withCharge the two charges, their capacitances and d(B-E charge)/d vbc.
+    struct Eval {
+        double i[2] = { 0, 0 }, g[2][2] = { { 0, 0 }, { 0, 0 } }, gx = 0;
+        double qbe = 0, qbc = 0, cbe = 0, cbeVbc = 0, cbc = 0;
+    };
+    void evaluate(double vbe, double vbc, bool withCharge, Eval& e) const;
+    void junctions(const double* x, double j[2]) const;   ///< vbe, vbc at the internal nodes, device polarity
+    void acTerms(const AcLoad& l, double j[2], Eval& e, std::complex<double> y[3][2]) const;
+
+    bool pnp_ = false, charged_ = false;
+    double is_ = 0, bf_ = 0, br_ = 0, nfVt_ = 0, nrVt_ = 0, ivaf_ = 0, ivar_ = 0, iikf_ = 0, iikr_ = 0;
+    double ise_ = 0, neVt_ = 0, isc_ = 0, ncVt_ = 0, rb_ = 0, rbm_ = 0, irb_ = 0, gre_ = 0, grc_ = 0;
+    double cje_ = 0, vje_ = 0, mje_ = 0, cjc_ = 0, vjc_ = 0, mjc_ = 0, fc_ = 0, tf_ = 0, xtf_ = 0, ovtf_ = 0, itf_ = 0, tr_ = 0;
+    double vcrit_ = 0;
     int q_ = 0;
+    int ip_[3] = { -1, -1, -1 };          ///< collector, base, emitter behind RC, RB, RE (the pins when there is none)
     int slots_[3][3] = {};
+    detail::TwoTerm rslots_[3];
 };
 
 /// NMOS level 1, pins {drain, gate, source}; works with drain and source swapped.  No state.

@@ -1,0 +1,8 @@
+Gummel plot of a Gummel-Poon NPN: leakage (ISE NE), high injection (IKF), base resistance falling with current (RB RBM IRB), RE, RC
+* melange-tolerance abs=1e-9 rel=1e-4
+VBE b 0 DC 0
+VCE c 0 DC 2
+Q1 c b 0 qg
+.model qg NPN(IS=5e-15 BF=150 NF=1.02 ISE=2e-13 NE=1.6 IKF=30m BR=3 VAF=60 RB=200 RBM=20 IRB=2m RE=1.5 RC=8)
+.dc VBE 0 1.2 0.01
+.end

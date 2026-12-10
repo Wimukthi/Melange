@@ -102,6 +102,20 @@ TEST(an_diode_model) {
     bad = c; bad.components[2].set("bv", 0).set("cjo", 0); (void) run(bad, op);   // 0: no breakdown, no capacitance
 }
 
+TEST(an_bjt_model) {
+    // Early effect alone: Ic = Is (exp(vbe/Vt) - 1) (1 - vbc/VAF), and RB RC RE add internal nodes that are not signals.
+    Circuit c{{V("VB", "b", "0", 0.65), V("VC", "c", "0", 5), make("Q1", "NPN", {"c", "b", "0"}).set("vaf", 50)}};
+    Analysis op; op.type = Analysis::Type::OP; Dataset d = run(c, op);
+    const double ifwd = 1e-14 * (std::exp(0.65 / 0.025852) - 1);
+    NEAR(-at(d, "I(VC)", 0), ifwd * (1 + 4.35 / 50), 1e-6 * ifwd);
+    c.components[2].set("rb", 100).set("rc", 5).set("re", 2); d = run(c, op); CHECK(d.signals.size() == 5);   // V(b) V(c) I(VB) I(VC) I(Q1): no inside nodes
+    NEAR(at(d, "I(Q1)", 0), -at(d, "I(VC)", 0), 1e-10);   // to the Newton tolerance
+    // The live simulator refuses an update that adds or removes an internal node, takes one that keeps them.
+    Simulator s(c, 1e-6); s.step(); Component q = c.components[2]; q.set("rb", 150); s.update(q); s.step();
+    q.set("re", 0); THROWS(s.update(q));
+    Circuit bad = c; bad.components[2].set("mjc", 0.96); THROWS(run(bad, op));
+}
+
 TEST(an_cancel_and_progress) {
     Circuit rc{{make("V1", "V", {"in", "0"}).setWave({Wave::Type::Sine, 0, 1, 1e3, 0, 0.5}), R("R1", "in", "c", 1000), make("C1", "C", {"c", "0"}).set("value", 1e-6)}};
     Analysis a; a.type = Analysis::Type::Tran; a.tstop = 1e-2; a.tstep = 1e-6; std::atomic<bool> stop{true}; std::atomic<double> progress{-1};

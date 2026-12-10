@@ -47,7 +47,7 @@ TEST(spice_analyses) {
 }
 TEST(spice_refuses) {
     fails("t\nX1 a b sub\n", "a subcircuit instance"); fails("t\n.subckt foo a b\n.ends\n", ".subckt"); fails("t\n.include models.lib\n", ".include");
-    fails("t\nD1 a 0 nomodel\n", "a missing model"); fails("t\nD1 a 0 dm\n.model dm D(IS=1e-14 KF=1e-16)\n", "a model parameter not supported yet"); fails("t\nQ1 c b e s qn\n.model qn NPN\n", "a substrate node");
+    fails("t\nD1 a 0 nomodel\n", "a missing model"); fails("t\nD1 a 0 dm\n.model dm D(IS=1e-14 ISR=1e-16)\n", "a model parameter not supported yet"); fails("t\nQ1 c b e s qn\n.model qn NPN\n", "a substrate node");
     fails("t\nM1 d g s 0 nm\n.model nm NMOS(VTO=1)\nV1 s 0 1\n", "a bulk not on the source"); fails("t\nM1 d g s s nm\n.model nm NMOS(LEVEL=3)\n", "MOS level 3"); fails("t\nV1 a 0 SIN(0 1 1k 1m)\n", "a delayed sine");
     fails("t\nV1 a 0 DC 1 SIN(0 1 1k)\n", "DC unlike the sine's offset"); fails("t\nV1 a 0 PULSE(0 1 0 1n 1n 1u 2u)\n", "PULSE (not yet)"); fails("t\nV1 a 0 1 AC 1\nV2 b 0 1 AC 1\n.ac dec 1 1 10\n", "two AC sources");
     fails("t\n.ac dec 1 1 10\nV1 a 0 1\n", ".ac without an AC source"); fails("t\n.tran 1u 1m 0.5m\n", "tstart"); fails("t\nR1 a\n", "too few nodes"); fails("t\nR1 a 0 abc\n", "not a number"); fails("t\n.dc V9 0 1 0.1\nR1 a 0 1\n", ".dc of an unknown source");

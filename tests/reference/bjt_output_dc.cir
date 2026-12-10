@@ -1,0 +1,11 @@
+Output curves of a Gummel-Poon NPN and PNP at a fixed base current: saturation, Early (VAF VAR), reverse (NR ISC NC IKR)
+* melange-tolerance abs=1e-9 rel=1e-4
+VCE c 0 DC 0
+IB 0 b DC 20u
+Q1 c b 0 qn
+IBP bp 0 DC 20u
+Q2 0 bp c qp
+.model qn NPN(IS=1e-14 BF=200 BR=4 NR=1.05 VAF=50 VAR=8 ISC=1e-13 NC=1.8 IKR=5m RC=3)
+.model qp PNP(IS=2e-14 BF=120 BR=2 VAF=35 IKF=20m ISE=1e-14 NE=1.5 RE=2 RB=30)
+.dc VCE 0 10 0.05
+.end
