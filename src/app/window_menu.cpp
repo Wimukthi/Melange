@@ -199,6 +199,8 @@ void Window::buildMenu() {
     AppendMenuW(edit, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(edit, MF_STRING, kCmdRotate, L"Rotate\tCtrl+R");
     AppendMenuW(edit, MF_STRING, kCmdDelete, L"Delete\tDel");
+    AppendMenuW(edit, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(edit, MF_STRING, kCmdRenumber, L"Renumber parts");
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(edit), L"Edit");
 
     const HMENU view = CreatePopupMenu();
@@ -295,6 +297,9 @@ void Window::menuCommand(int id) {
             break;
         case kCmdResults:
             app_.command(Act::TabResults);
+            break;
+        case kCmdRenumber:
+            app_.command(Act::Renumber);
             break;
         case kCmdSimRun:
             app_.command(Act::RunAnalysis);

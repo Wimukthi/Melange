@@ -397,6 +397,10 @@ void App::press(const Button& b, float, float) {
             enterPlace(*this, Part::Type::Probe, b.kind);
             dirtyPicture_ = true;
             break;
+        case Act::PlaceLabel:
+        case Act::PlaceNote:
+            command(b.act);
+            break;
         case Act::Splitter:
             break;  // the drag does the work
         default:
@@ -469,6 +473,17 @@ void App::command(Act a) {
             enterPlace(*this, Part::Type::Probe, ui.placeKind);
             dirtyPicture_ = true;
             break;
+        case Act::PlaceLabel:
+        case Act::PlaceNote:
+            enterPlace(*this, a == Act::PlaceLabel ? Part::Type::Label : Part::Type::Note, ui.placeKind);
+            dirtyPicture_ = true;
+            break;
+        case Act::Renumber: {
+            const int n = ed.renumber();
+            sync();
+            say(n == 0 ? std::string("Every part is numbered in order already") : "Renumbered " + std::to_string(n) + (n == 1 ? " part" : " parts"), false);
+            break;
+        }
         case Act::Slower:
         case Act::Faster:
             eng.setSecondsPerDiv(stepTimeBase(eng.secondsPerDiv(), a == Act::Slower ? 1 : -1));

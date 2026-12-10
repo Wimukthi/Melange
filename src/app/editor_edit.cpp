@@ -102,6 +102,10 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot) 
             }
         }
     }
+    if (type == Part::Type::Label) part.comp.expr = ed::freeNetName(I.doc);
+    if (type == Part::Type::Note) part.comp.expr = "Text";
+    if (type == Part::Type::Note) part.rot = 0;   // never turned
+    if (type == Part::Type::Label) part.rot = ed::labelDirection(I.doc, at, part.rot);
     part.comp.id = ed::nextFreeId(I.doc, type, part.comp.type);
     I.doc.parts.push_back(std::move(part));
     I.selParts.assign(1, static_cast<int>(I.doc.parts.size()) - 1);
@@ -153,7 +157,9 @@ void Editor::rotateSelection() {
     I.preEdit = I.doc;
     if (I.selParts.size() == 1 && I.selWires.empty()) {
         // One part turns about its own centre; its attached wires stay where they are.
-        I.doc.parts[I.selParts[0]].rot = (I.doc.parts[I.selParts[0]].rot + 1) & 3;
+        Part& q = I.doc.parts[I.selParts[0]];
+        if (q.type == Part::Type::Note) return;   // never turned: nothing to do
+        q.rot = (q.rot + 1) & 3;
     } else {
         // The selection turns about the centre of its extent, rounded to the grid.
         int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
@@ -164,7 +170,8 @@ void Editor::rotateSelection() {
         const auto turned = [&](Pt q) { return addPt(c, turn(subPt(q, c))); };
         for (const int i : I.selParts) {
             I.doc.parts[i].pos = turned(I.doc.parts[i].pos);
-            I.doc.parts[i].rot = (I.doc.parts[i].rot + 1) & 3;
+            const Part::Type t = I.doc.parts[i].type;
+            if (t != Part::Type::Note) I.doc.parts[i].rot = (I.doc.parts[i].rot + 1) & 3;
         }
         for (const int i : I.selWires) I.doc.wires[i] = {turned(I.doc.wires[i].a), turned(I.doc.wires[i].b)};
     }

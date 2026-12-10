@@ -225,6 +225,10 @@ bool App::key(int k, Mods m, bool repeat) {
             enterPlace(*this, Part::Type::Probe, ui.placeKind);
             dirtyPicture_ = true;
             return true;
+        case 'A':
+        case 'Q':
+            command(k == 'A' ? Act::PlaceLabel : Act::PlaceNote);
+            return true;
         case 'W':
             command(Act::Wire);
             return true;

@@ -144,6 +144,15 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
     for (size_t i = 0; i < sch.parts.size(); ++i) {
         const Part& q = sch.parts[i];
         const bool selected = std::binary_search(selParts.begin(), selParts.end(), static_cast<int>(i));
+        if (q.type == Part::Type::Label || q.type == Part::Type::Note) {
+            drawAnnotation(rt, sc, q.type, q.comp.expr, s.sx(q.pos.x), s.sy(q.pos.y), q.rot, s.zoom,
+                           selected ? theme::kAccent : q.type == Part::Type::Label ? theme::mix(theme::kText, theme::kAccent, 0.45) : theme::kDim);
+            if (selected) {
+                const Box b = partBox(q);
+                rt.DrawRectangle(D2D1::RectF(s.sx(b.x0), s.sy(b.y0), s.sx(b.x1), s.sy(b.y1)), sc.brush(rt, theme::kAccent), 1.2f);
+            }
+            continue;
+        }
         SymbolSpec d;
         d.cx = s.sx(q.pos.x);
         d.cy = s.sy(q.pos.y);
@@ -177,40 +186,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
     }
 
     // The moving dots that show the current through the two-terminal parts, below the labels.
-    if (running) {
-        ID2D1SolidColorBrush* dotInk = sc.brush(rt, theme::kCurrentDot);
-        for (const Part& q : sch.parts) {
-            if (q.type != Part::Type::Component) continue;
-            const bool twoTerminal = q.comp.nodes.size() == 2;
-            if (!twoTerminal) continue;
-            const double cur = g.current(q.comp.id);
-            if (std::abs(cur) < 1e-9) continue;  // no dots below 1 nA
-            const std::vector<Pt> pins = pinPositions(q);
-            if (pins.size() != 2) continue;
-            const Pt a = pins[0], b = pins[1];  // a positive current flows from a to b
-            const double len = std::hypot(b.x - a.x, b.y - a.y);
-            if (len <= 0) continue;
-            // The dots skip the symbol's own area: the circle of a V or I source, the plates of a
-            // capacitor, the triangle of a diode.
-            const double skip = q.comp.type == "V" || q.comp.type == "I"
-                                    ? 1.25
-                                    : q.comp.type == "C"
-                                        ? 0.3
-                                        : q.comp.type == "D" ? 0.6 : 0.0;
-            // The speed follows the logarithm of the current: 0.25 to 3 divisions per second.
-            const double spd = std::clamp(0.4 + 0.4 * std::log10(std::max(std::abs(cur), 1e-9) * 1e6), 0.25, 3.0);
-            double phase = std::fmod(s.animation * spd, 0.9);
-            if (phase < 0) phase += 0.9;
-            for (double u = phase; u < len; u += 0.9) {
-                const double t = cur > 0 ? u / len : 1.0 - u / len;
-                const double gx = a.x + (b.x - a.x) * t, gy = a.y + (b.y - a.y) * t;
-                if (skip > 0 && std::hypot(gx - q.pos.x, gy - q.pos.y) < skip) continue;
-                const float x = s.sx(a.x) + (s.sx(b.x) - s.sx(a.x)) * static_cast<float>(t);
-                const float y = s.sy(a.y) + (s.sy(b.y) - s.sy(a.y)) * static_cast<float>(t);
-                rt.FillEllipse(D2D1::Ellipse({x, y}, 2.6f, 2.6f), dotInk);
-            }
-        }
-    }
+    if (running) drawCurrentDots(rt, sc, s, sch, g);
 
     // The labels, after every part: they avoid the wires, the parts and the labels already placed
     // in this frame.  A vertical part: the id, the value below it; a horizontal one: one line.
@@ -219,7 +195,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
         std::vector<D2D1_RECT_F> placed;
         for (size_t i = 0; i < sch.parts.size(); ++i) {
             const Part& q = sch.parts[i];
-            if (q.type == Part::Type::Ground) continue;
+            if (q.type == Part::Type::Ground || q.type == Part::Type::Label || q.type == Part::Type::Note) continue;
             std::wstring id = wide(q.comp.id);
             std::wstring value;
             uint32_t color = theme::kText;
@@ -342,14 +318,18 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
         d.rot = s.placeRot;
         d.width = width;
         d.ink = sc.brush(rt, theme::mix(theme::kBg, theme::kAccent, 0.75));
-        if (s.placeType == Part::Type::Ground) d.ground = true;
-        else if (s.placeType == Part::Type::Probe) d.probe = true;
-        else {
-            d.type = s.placeKind;
-            d.closed = false;
-            d.pins = 5;   // X: the library's first definition, an op-amp
+        if (s.placeType == Part::Type::Label || s.placeType == Part::Type::Note) {
+            drawAnnotation(rt, sc, s.placeType, s.placeType == Part::Type::Label ? "NET" : "Text", d.cx, d.cy, s.placeRot, s.zoom, theme::mix(theme::kBg, theme::kAccent, 0.75));
+        } else {
+            if (s.placeType == Part::Type::Ground) d.ground = true;
+            else if (s.placeType == Part::Type::Probe) d.probe = true;
+            else {
+                d.type = s.placeKind;
+                d.closed = false;
+                d.pins = 5;   // X: the library's first definition, an op-amp
+            }
+            drawSymbol(rt, d);
         }
-        drawSymbol(rt, d);
     }
 
     // The selection box.

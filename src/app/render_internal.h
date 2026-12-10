@@ -115,6 +115,14 @@ void drawAnalysisRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, boo
 void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc& plot, const Dataset& d);
 void drawSignalRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover, const Viewer& v);
 
+/// Draws a net label's tag (its pin at x, y, pointing as rot says, the name inside) or a note's text (from x, y), `zoom`
+/// pixels a grid unit (render_marks.cpp).
+void drawAnnotation(ID2D1RenderTarget& rt, StyleCache& sc, Part::Type type, const std::string& text, float x, float y, int rot,
+                    double zoom, uint32_t color);
+
+/// The moving dots of the current through the two-terminal parts of a running simulation (render_marks.cpp).
+void drawCurrentDots(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Schematic& sch, const Engine& g);
+
 /// Draws the Bode plot panel.
 void drawBodePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
                    const BodeData& b);

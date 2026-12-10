@@ -21,7 +21,7 @@ enum class Mode { Select, Wire, Place };
 enum class Tab { Scope, Bode, Results };
 enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, Wire, PlaceKind, PlaceGround, PlaceProbe, Field, TabScope, TabBode, Slower, Faster, Pause, Splitter,
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
-                 ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath };
+                 ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber };
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
 inline constexpr int kAnalysisEdit = 1 << 20;

@@ -42,8 +42,9 @@ inline double distToWire(Vec at, const Wire& w) {
     return std::sqrt(qx * qx + qy * qy);
 }
 
-/// The number of pins a part has: the pin count of its type, 1 for Ground and Probe.
+/// The number of pins a part has: the pin count of its type, 1 for Ground, Probe and Label, 0 for a Note.
 inline int pinCount(const Part& p) {
+    if (p.type == Part::Type::Note) return 0;
     if (p.type != Part::Type::Component) return 1;
     if (p.comp.type == "X") return static_cast<int>(p.comp.nodes.size());   // its definition's pins
     const TypeInfo* ti = findType(p.comp.type);
@@ -54,6 +55,8 @@ inline int pinCount(const Part& p) {
 inline std::string idPrefix(Part::Type type, const std::string& typeName) {
     if (type == Part::Type::Ground) return "GND";
     if (type == Part::Type::Probe) return "P";
+    if (type == Part::Type::Label) return "LBL";
+    if (type == Part::Type::Note) return "NOTE";
     const TypeInfo* ti = findType(typeName);
     return ti == nullptr ? std::string("P") : ti->idPrefix;
 }
@@ -86,6 +89,14 @@ bool setModel(Schematic& doc, const Library& lib, int part, const std::string& t
 Change stepModel(Schematic& doc, const Library& lib, int part, int steps);
 /// A library definition into the document, in place of one of the same name.
 void bringSubckt(Schematic& doc, const Subcircuit& s);
+/// A Label's or Note's own fields (editor_annotate.cpp): a label's "net", a note's "text".
+std::vector<Field> annotationFields(const Part& p);
+/// Sets one; false with an error for bad text.  `changed`: the document changed (one undo step for the caller).
+bool setAnnotationField(Part& p, const std::string& key, const std::string& text, std::string& error, bool& changed);
+/// The way a new label at `at` points: away from the part whose pin is there, else `rot`.
+int labelDirection(const Schematic& s, Pt at, int rot);
+/// A new label's name: NET1, NET2 ... the first no label of the document has.
+std::string freeNetName(const Schematic& s);
 }  // namespace ed
 
 struct Editor::Impl {

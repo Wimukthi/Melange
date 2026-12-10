@@ -2,6 +2,7 @@
 #include "sch_net.h"
 
 #include <algorithm>
+#include <cctype>
 #include <map>
 #include <string>
 #include <vector>
@@ -48,7 +49,8 @@ bool onWire(Pt p, const Wire& w) {
 }  // namespace
 
 std::vector<Pt> pinPositions(const Part& p) {
-    if (p.type != Part::Type::Component) return {p.pos};  // Ground and Probe have a single pin
+    if (p.type == Part::Type::Note) return {};
+    if (p.type != Part::Type::Component) return {p.pos};  // Ground, Probe and Label have a single pin
     int rot = p.rot & 3;
     Pt o;
     auto turned = [&](Pt offset) {
@@ -80,6 +82,15 @@ std::vector<Pt> pinPositions(const Part& p) {
     return pins;
 }
 
+std::string checkLabelName(const std::string& name) {
+    if (name.empty()) return "A net label needs a name";
+    if (name.size() > 40) return "A net name has at most 40 characters";
+    for (char c : name)
+        if (!std::isalnum(static_cast<unsigned char>(c)) && c != '_' && c != '+' && c != '-')
+            return "A net name has only letters, digits, _ + and -: " + name;
+    return {};
+}
+
 Netlist buildNetlist(const Schematic& s) {
     for (size_t i = 0; i < s.parts.size(); ++i)
         for (size_t j = i + 1; j < s.parts.size(); ++j)
@@ -87,7 +98,7 @@ Netlist buildNetlist(const Schematic& s) {
                 throw CircuitError("Two parts named " + s.parts[i].comp.id);
     bool hasGround = false;
     for (const Part& p : s.parts)
-        if (p.type == Part::Type::Ground) hasGround = true;
+        if (p.type == Part::Type::Ground || (p.type == Part::Type::Label && p.comp.expr == "0")) hasGround = true;
     if (!hasGround) throw CircuitError("The circuit has no ground");
 
     // Pins of every part, in part order.  Union-find elements: the pins, then two wire-end nodes
@@ -132,11 +143,29 @@ Netlist buildNetlist(const Schematic& s) {
             uf.unite(pinNode(i), pinNode(it->second));
     }
 
-    // Every net that holds a Ground is node "0"; the other nets take the id of their first pin.
+    // Labels of the same name join their nets.
+    std::map<std::string, size_t> labelPin;
+    for (size_t i = 0; i < P; ++i) {
+        const Part& q = s.parts[pins[i].part];
+        if (q.type != Part::Type::Label) continue;
+        const auto it = labelPin.find(q.comp.expr);
+        if (it == labelPin.end()) labelPin.emplace(q.comp.expr, i);
+        else uf.unite(pinNode(i), pinNode(it->second));
+    }
+
+    // Every net that holds a Ground (or a label "0") is node "0"; a labelled net takes the label's name, the other
+    // nets the id of their first pin.
     std::vector<char> isGround(uf.parent.size(), 0);
-    for (size_t i = 0; i < P; ++i)
-        if (s.parts[pins[i].part].type == Part::Type::Ground) isGround[uf.find(pinNode(i))] = 1;
+    for (size_t i = 0; i < P; ++i) {
+        const Part& q = s.parts[pins[i].part];
+        if (q.type == Part::Type::Ground || (q.type == Part::Type::Label && q.comp.expr == "0")) isGround[uf.find(pinNode(i))] = 1;
+    }
     std::map<int, std::string> names;
+    for (size_t i = 0; i < P; ++i) {
+        const Part& q = s.parts[pins[i].part];
+        const int r = uf.find(pinNode(i));
+        if (q.type == Part::Type::Label && !isGround[r] && !names.count(r)) names.emplace(r, q.comp.expr);
+    }
     for (size_t i = 0; i < P; ++i) {
         const int r = uf.find(pinNode(i));
         if (!isGround[r] && !names.count(r))
@@ -159,7 +188,7 @@ Netlist buildNetlist(const Schematic& s) {
     size_t pin = 0;  // the index of the first pin of the part being visited; pins are in part order
     for (size_t i = 0; i < s.parts.size(); ++i) {
         const Part& p = s.parts[i];
-        int npins = 1;
+        int npins = p.type == Part::Type::Note ? 0 : 1;
         if (p.type == Part::Type::Component) {
             const TypeInfo* ti = findType(p.comp.type);
             if (ti == nullptr) throw CircuitError(p.comp.id + ": there is no part type " + p.comp.type);

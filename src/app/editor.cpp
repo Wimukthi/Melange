@@ -184,6 +184,19 @@ void Editor::redo() {
 
 /// Bounding box of a part's symbol including its pins, rotation applied.
 Box partBox(const Part& p) {
+    if (p.type == Part::Type::Label || p.type == Part::Type::Note) {   // unturned; as wide as the text (annotationWidth)
+        const double w = annotationWidth(p);
+        Box a{0, -0.8, w, 0.4};   // a note
+        if (p.type == Part::Type::Label) {
+            switch (p.rot & 3) {
+                case 1: a = {-w / 2 + 0.25, 0, w / 2 - 0.25, 1.6}; break;    // down: the point at the top
+                case 2: a = {-w, -0.5, 0, 0.5}; break;
+                case 3: a = {-w / 2 + 0.25, -1.6, w / 2 - 0.25, 0}; break;
+                default: a = {0, -0.5, w, 0.5}; break;
+            }
+        }
+        return {a.x0 + p.pos.x, a.y0 + p.pos.y, a.x1 + p.pos.x, a.y1 + p.pos.y};
+    }
     Box b{-2, -1, 2, 1};  // the symbol at rot 0, pins included
     if (p.type == Part::Type::Ground) b = {-1, 0, 1, 1.5};
     else if (p.type == Part::Type::Probe) b = {-0.3, -1.3, 1.1, 0.3};

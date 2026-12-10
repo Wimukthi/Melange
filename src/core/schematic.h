@@ -13,8 +13,11 @@ struct Pt { int x = 0, y = 0; bool operator==(const Pt&) const = default; auto o
 
 /// A placed part.  comp.type and comp.params are used; comp.nodes is ignored, except that an X part keeps its
 /// definition's pin names there (their count places its pins).  Ground and Probe have no Component (comp.id only).
+/// A Label (one pin) names its net with comp.expr: every net with a label of that name is one net, called by that
+/// name ("0" is ground); its rot is the way its tag points from the pin (0 right, 1 down, 2 left, 3 up), the text
+/// always upright.  A Note has no pin and takes no part in the circuit: comp.expr is its text; it is never turned.
 struct Part {
-    enum class Type { Component, Ground, Probe } type = Type::Component;
+    enum class Type { Component, Ground, Probe, Label, Note } type = Type::Component;
     Component comp;                 ///< comp.id is the part's unique id for all three types ("R1", "GND1", "P1")
     Pt pos;
     int rot = 0;                    ///< quarter turns clockwise on screen, 0..3: an offset (dx, dy) becomes (-dy, dx) per turn
@@ -34,8 +37,11 @@ struct Schematic {
 /// Pin positions in the order of Component::nodes.  Offsets at rot 0:
 ///   two-terminal types: (-2,0) (2,0)      NPN / PNP / NMOS: (1,-2) (-2,0) (1,2)      OpAmp {out, in+, in-}: (3,0) (-3,1) (-3,-1)
 ///   X with n pins: the first (n+1)/2 down the left at x -3, the rest down the right at x 3, 2 apart, centred on y 0
-///   Ground, Probe: (0,0)
+///   Ground, Probe, Label: (0,0)      Note: none
 std::vector<Pt> pinPositions(const Part& p);
+
+/// "" when the text can name a net (1 to 40 letters, digits, _ + -), else a sentence saying why not.
+std::string checkLabelName(const std::string& name);
 
 struct Netlist {
     Circuit circuit;
@@ -44,7 +50,8 @@ struct Netlist {
     std::vector<std::string> warnings;                          ///< e.g. "R3 has an unconnected pin"; not fatal
 };
 /// Connection rules: pins at the same point connect; a pin anywhere on a wire connects; a wire end touching another wire anywhere connects;
-/// two wires that merely cross do NOT connect.  Every Ground is node "0".  Throws CircuitError without a Ground or with duplicate ids.
+/// two wires that merely cross do NOT connect; nets with labels of the same name connect.  Every Ground is node "0",
+/// a labelled net is called by its label (the first label of it in part order).  A label "0" counts as a ground.  Throws CircuitError without a Ground or with duplicate ids.
 Netlist buildNetlist(const Schematic& s);
 
 /// Text file format, human-readable, first line "Melange 2"; each part line carries its type and every entry of comp.params by

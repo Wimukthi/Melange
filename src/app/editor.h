@@ -79,6 +79,11 @@ public:
     bool setField(int part, const std::string& key, const std::string& text, std::string& error);
     void stepField(int part, const std::string& key, int steps);///< mouse wheel, by the ParamDef's Wheel rule
     void toggleSwitch(int part);                                ///< flips "closed" of a Switch; one undo step
+    /// Annotation: every part whose id is its prefix and a number gets the next number of its prefix in reading order
+    /// (by rows top to bottom, then left to right); other names stay, and no new id takes one of them.  The parts and
+    /// analyses that name a part (refs, source, output, the part of a DC sweep, node names "R1.1") follow.  One undo
+    /// step; returns how many ids changed.
+    int renumber();
 
     // Analyses (Schematic::analyses, sch_analysis.h).  Each change is one undo step and changes neither revision.
     int addAnalysis(const Analysis& a);                         ///< at the end; returns its index
@@ -95,5 +100,8 @@ private:
 /// Bounding box of a part's symbol including its pins, in grid units, rotation applied.
 struct Box { double x0 = 0, y0 = 0, x1 = 0, y1 = 0; };
 Box partBox(const Part& p);
+/// The length in grid units of a Label's tag or a Note's text: 0.36 a character (a label's text is drawn 0.6 grid
+/// units high, a note's 0.7, and shrinks to fit), plus the tag's point for a label.
+double annotationWidth(const Part& p);
 
 }  // namespace ohm

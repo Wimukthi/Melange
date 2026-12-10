@@ -126,13 +126,15 @@ void panel(ID2D1RenderTarget& rt, StyleCache& sc, Rc r, int edge) {
 std::wstring partName(Part::Type type, const std::string& typeName) {
     if (type == Part::Type::Ground) return L"Ground";
     if (type == Part::Type::Probe) return L"Probe";
+    if (type == Part::Type::Label) return L"Net label";
+    if (type == Part::Type::Note) return L"Text note";
     if (const TypeInfo* ti = findType(typeName)) return wide(ti->title);
     return L"Part";
 }
 
 bool isPaletteAct(Act a) {
     return a == Act::Select || a == Act::Wire || a == Act::PlaceKind || a == Act::PlaceGround ||
-           a == Act::PlaceProbe;
+           a == Act::PlaceProbe || a == Act::PlaceLabel || a == Act::PlaceNote;
 }
 
 /// A plain button: the toolbar and the scope controls.  No shortcut text: the status bar shows
@@ -167,6 +169,9 @@ void drawPaletteCell(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, boo
         rt.DrawLine({cx - 14, cy}, {cx + 14, cy}, sc.brush(rt, inkColor), 2.0f);
         rt.FillEllipse(D2D1::Ellipse({cx - 14, cy}, 2.2f, 2.2f), sc.brush(rt, inkColor));
         rt.FillEllipse(D2D1::Ellipse({cx + 14, cy}, 2.2f, 2.2f), sc.brush(rt, inkColor));
+    } else if (b.act == Act::PlaceLabel || b.act == Act::PlaceNote) {
+        drawAnnotation(rt, sc, b.act == Act::PlaceLabel ? Part::Type::Label : Part::Type::Note, b.act == Act::PlaceLabel ? "net" : "Abc", cx - 12, cy, 0, 15,
+                       inkColor);
     } else {
         SymbolSpec d;
         d.cx = cx;

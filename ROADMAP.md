@@ -85,7 +85,7 @@ a message panel with click-to-locate.  In order, each step tested and committed 
    difference, and CSV export of what is shown.
 4. *(done 2026-12-11)* **Probing and trace math:** clicking a net or a part while results exist adds its voltage or current, a
    differential probe between two nets, and traces that are expressions of other traces.
-5. **Net labels and annotation:** a label part that joins every net with the same name, text notes on the sheet,
+5. *(done 2026-12-11)* **Net labels and annotation:** a label part that joins every net with the same name, text notes on the sheet,
    and renumbering of part ids.
 6. **Message panel:** the errors and warnings of runs, the reader and the checks in one list; a message that names a
    part selects it and brings it into view.
@@ -93,6 +93,12 @@ a message panel with click-to-locate.  In order, each step tested and committed 
    chosen; a source editor with a preview of its waveform; a model picker for semiconductors.
 8. **Hierarchical sheets and buses:** a sheet as a block with pins that is itself a schematic; buses of named nets.
 9. **Export and printing:** the schematic and the plots as SVG and PDF, and printing through the Windows dialog.
+10. **Context menus:** a right click on a part, a wire, the empty sheet, a trace or a pane offers what can be done
+    there (rotate, delete, properties, probe, add to a pane, remove a trace ...), the shortcuts shown beside them.
+11. **Dark menu bar:** the menu bar and its menus drawn in the window's dark theme instead of the white Windows
+    standard, keyboard access (Alt, letters, arrows) kept.
+12. **Detachable panels:** the scope/results panel and the properties panel can be undocked into their own windows
+    (a second monitor) and docked back; the layout is remembered between runs.
 
 ## Phase 5: Mixed-signal (optional)
 Event-driven digital gates and flip-flops with analog/digital bridges; a simple MCU/PWM block.

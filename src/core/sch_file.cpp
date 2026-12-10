@@ -196,6 +196,11 @@ std::string saveSchematic(const Schematic& s) {
             out += "ground " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + std::to_string(p.rot) + "\n";
         else if (p.type == Part::Type::Probe)
             out += "probe " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + std::to_string(p.rot) + "\n";
+        else if (p.type == Part::Type::Label)
+            out += "label " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + std::to_string(p.rot) + " " +
+                   escape(p.comp.expr, true) + "\n";
+        else if (p.type == Part::Type::Note)
+            out += "note " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + escape(p.comp.expr, true) + "\n";
         else
             savePart(out, p);
     }
@@ -265,6 +270,22 @@ Schematic loadSchematic(const std::string& text) {
             p.pos = {parseInt(t[2], ln, "x"), parseInt(t[3], ln, "y")};
             p.rot = parseInt(t[4], ln, "rot");
             if (p.rot < 0 || p.rot > 3) fail(ln, "rot must be 0 to 3");
+            s.parts.push_back(std::move(p));
+        } else if (key == "label" || key == "note") {
+            if (static_cast<int>(s.parts.size()) >= kMaxParts) fail(ln, "too many parts");
+            const bool label = key == "label";
+            if (t.size() != (label ? 6u : 5u)) fail(ln, label ? std::string("label takes an id, x, y, rot and the net's name") : std::string("note takes an id, x, y and its text"));
+            Part p;
+            p.type = label ? Part::Type::Label : Part::Type::Note;
+            p.comp.id = unescape(t[1], true, ln);
+            p.pos = {parseInt(t[2], ln, "x"), parseInt(t[3], ln, "y")};
+            if (label) {
+                p.rot = parseInt(t[4], ln, "rot");
+                if (p.rot < 0 || p.rot > 3) fail(ln, "rot must be 0 to 3");
+            }
+            p.comp.expr = unescape(t[label ? 5 : 4], true, ln);
+            if (key == "label" && !checkLabelName(p.comp.expr).empty()) fail(ln, checkLabelName(p.comp.expr));
+            if (key == "note" && p.comp.expr.size() > 500) fail(ln, "a note has at most 500 characters");
             s.parts.push_back(std::move(p));
         } else if (key == "analysis") {
             if (s.analyses.size() >= 100) fail(ln, "too many analyses");

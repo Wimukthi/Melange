@@ -148,7 +148,12 @@ std::vector<Field> Editor::fields(int part) const {
     std::vector<Field> out;
     if (part < 0 || part >= static_cast<int>(p->doc.parts.size())) return out;
     const Part& q = p->doc.parts[part];
+    if (q.type == Part::Type::Note) return ed::annotationFields(q);
     out.push_back(makeField("id", "Name", "", q.comp.id, false));
+    if (q.type == Part::Type::Label) {
+        for (const Field& f : ed::annotationFields(q)) out.push_back(f);
+        return out;
+    }
     if (q.type != Part::Type::Component) return out;
     const Component& c = q.comp;
     if (ed::hasModel(c)) out.push_back(makeField("model", "Model", "", ed::modelText(c), false));
@@ -203,6 +208,17 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
                 if (r == q.comp.id) r = text;
         q.comp.id = text;
         ++I.structureRev;  // node names are built from ids, so the simulation must restart
+        I.pushUndo();
+        return true;
+    }
+    if (q.type == Part::Type::Label || q.type == Part::Type::Note) {
+        Part changedPart = q;
+        bool changed = false;
+        if (!ed::setAnnotationField(changedPart, key, text, error, changed)) return false;
+        if (!changed) return true;
+        I.preEdit = I.doc;
+        q = std::move(changedPart);
+        ++I.structureRev;   // a net's name changes the netlist
         I.pushUndo();
         return true;
     }

@@ -32,7 +32,7 @@ inline void togglePause(App& a) {
 /// kinds keep the last ghost rotation of this mode.  `typeName` is a TypeInfo name and is only
 /// used for components; the markers keep the last type.
 inline void enterPlace(App& a, Part::Type type, const std::string& typeName) {
-    if (a.ui.mode != Mode::Place || type == Part::Type::Ground) a.ui.placeRot = 0;
+    if (a.ui.mode != Mode::Place || type == Part::Type::Ground || type == Part::Type::Label || type == Part::Type::Note) a.ui.placeRot = 0;
     a.ui.mode = Mode::Place;
     a.ui.placeType = type;
     if (type == Part::Type::Component) a.ui.placeKind = typeName;

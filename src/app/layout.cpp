@@ -46,6 +46,8 @@ const std::vector<PaletteEntry>& palette() {
         }
         out.push_back({Act::PlaceGround, "", "Ground", "G"});
         out.push_back({Act::PlaceProbe, "", "Probe", "T"});
+        out.push_back({Act::PlaceLabel, "", "Net label", "A"});
+        out.push_back({Act::PlaceNote, "", "Text", "Q"});
         return out;
     }();
     return entries;
@@ -225,7 +227,9 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
                    (pe.act == Act::Wire && s.mode == Mode::Wire) ||
                    (pe.act == Act::PlaceKind && s.mode == Mode::Place && s.placeKind == pe.kind) ||
                    (pe.act == Act::PlaceGround && s.mode == Mode::Place && s.placeType == Part::Type::Ground) ||
-                   (pe.act == Act::PlaceProbe && s.mode == Mode::Place && s.placeType == Part::Type::Probe);
+                   (pe.act == Act::PlaceProbe && s.mode == Mode::Place && s.placeType == Part::Type::Probe) ||
+                   (pe.act == Act::PlaceLabel && s.mode == Mode::Place && s.placeType == Part::Type::Label) ||
+                   (pe.act == Act::PlaceNote && s.mode == Mode::Place && s.placeType == Part::Type::Note);
             l.buttons.push_back(b);
         }
     }
@@ -378,6 +382,12 @@ std::string describeHover(const UiState& s, const Editor& e, const Engine& g) {
     } else if (p.type == Part::Type::Probe) {
         const auto it = g.netlist().probes.find(p.comp.id);
         if (it != g.netlist().probes.end()) out += L"   " + num(showV(g.nodeVoltage(it->second)), "V");
+    } else if (p.type == Part::Type::Label) {
+        out += L"   net " + wide(p.comp.expr);
+        const auto it = g.netlist().pinNodes.find(p.comp.id);
+        if (it != g.netlist().pinNodes.end() && !it->second.empty()) out += L"   " + num(showV(g.nodeVoltage(it->second[0])), "V");
+    } else if (p.type == Part::Type::Note) {
+        out = L"Note";
     } else {
         out += L"   0 V";
     }
