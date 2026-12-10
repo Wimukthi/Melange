@@ -107,7 +107,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             std::wstring v;
             need(v);
             if (err.empty()) {
-                if (v != L"scope" && v != L"bode" && v != L"results") err = L"--tab must be scope, bode or results";
+                if (v != L"scope" && v != L"bode" && v != L"results" && v != L"messages") err = L"--tab must be scope, bode, results or messages";
                 else tab = v;
             }
         } else if (a == L"--simulate") {   // the Results tab with this analysis (op tran ac dc noise tf sens), run
@@ -195,7 +195,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         ui.mouseX = -1;
         ui.mouseY = -1;
         ui.animation = 0.0;
-        ui.tab = tab == L"bode" ? Tab::Bode : tab == L"results" ? Tab::Results : Tab::Scope;
+        ui.tab = tab == L"bode" ? Tab::Bode : tab == L"results" ? Tab::Results : tab == L"messages" ? Tab::Messages : Tab::Scope;
+        ui.checks = circuitChecks(sch, g);
         std::vector<SimRun> runs;
         if (ui.tab == Tab::Results) {   // the chosen analysis (added when the circuit has none of that type), run here
             Schematic withRun = ed.doc();

@@ -234,6 +234,8 @@ void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
             rt.DrawLine({cx - 16, cy}, {cx + 16, cy}, sc.brush(rt, theme::kDim), 2.0f);
         } else if (isPaletteAct(b.act)) {
             drawPaletteCell(rt, sc, b, hover);
+        } else if (b.act == Act::PickMessage) {
+            drawMessageRow(rt, sc, b, hover);
         } else if (b.act == Act::PickAnalysis) {
             drawAnalysisRow(rt, sc, b, hover);
         } else if (b.act == Act::ToggleTrace) {
@@ -261,6 +263,8 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
             drawScopePanel(rt, sc, s, l, e, g);
         } else if (s.tab == Tab::Bode) {
             drawBodePanel(rt, sc, s, l, e, bode);
+        } else if (s.tab == Tab::Messages) {
+            drawMessagesPanel(rt, sc, s, l);
         } else {
             drawResultsPanel(rt, sc, s, l, e, runs);
         }
@@ -289,6 +293,8 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
         drawScopePanel(rt, sc, s, l, e, g);
     } else if (s.tab == Tab::Bode) {
         drawBodePanel(rt, sc, s, l, e, bode);
+    } else if (s.tab == Tab::Messages) {
+        drawMessagesPanel(rt, sc, s, l);
     } else {
         drawResultsPanel(rt, sc, s, l, e, runs);
     }

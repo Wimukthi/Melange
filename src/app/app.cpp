@@ -179,6 +179,7 @@ void App::sync() {
     for (const Part& part : ed.doc().parts)
         if (part.type == Part::Type::Component) known_[part.comp.id] = part.comp;
     if (reportEngineError(*this)) dirtyPicture_ = true;
+    refreshChecks();
     if (ui.tab == Tab::Bode) startBode();
     dirtyPicture_ = true;
 }
@@ -227,6 +228,7 @@ bool App::tick(double wall) {
             messageAge = 0;
             redraw = true;
         }
+        refreshChecks();
     }
     // A message disappears after four seconds, an error about something the user typed or opened after eight;
     // an error of the circuit stays until it is solved.
@@ -308,20 +310,20 @@ void App::openExample(const std::string& key) {
             setDocument(e.schematic, "", e.name);
             return;
         }
-    say("There is no example named " + key, true);
+    note(LogEntry::Kind::Error, "File", "There is no example named " + key);
 }
 
 bool App::load(const std::string& path) {
     std::string text;
     if (!readFile(path, text)) {
-        say("Cannot read " + path, true);
+        note(LogEntry::Kind::Error, "File", "Cannot read " + path);
         return false;
     }
     Schematic s;
     try {
         s = loadSchematic(text);
     } catch (const CircuitError& e) {
-        say(e.what(), true);
+        note(LogEntry::Kind::Error, "File", baseNameOf(path) + ": " + e.what());
         return false;
     }
     setDocument(s, path, baseNameOf(path));
@@ -376,6 +378,10 @@ void App::press(const Button& b, float, float) {
     switch (b.act) {
         case Act::Field:
             pressField(b.key);
+            break;
+        case Act::PickMessage:
+            showMessage(std::atoi(b.key.c_str()));
+            dirtyPicture_ = true;
             break;
         case Act::PickAnalysis:
             ui.analysis = std::atoi(b.key.c_str());
@@ -504,6 +510,15 @@ void App::command(Act a) {
             if (ui.tab == Tab::Bode) startBode();
             dirtyPicture_ = true;
             break;
+        case Act::TabMessages:
+            ui.tab = Tab::Messages;
+            dirtyPicture_ = true;
+            break;
+        case Act::ClearMessages:
+            ui.log.clear();
+            ui.logScroll = 0;
+            dirtyPicture_ = true;
+            break;
         case Act::TabResults:
         case Act::RunAnalysis:
         case Act::CancelAnalysis:
@@ -525,6 +540,7 @@ void App::command(Act a) {
             break;
         case Act::Field:
         case Act::PickAnalysis:
+        case Act::PickMessage:
         case Act::Splitter:
         case Act::None:
             break;

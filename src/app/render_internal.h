@@ -115,6 +115,12 @@ void drawAnalysisRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, boo
 void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc& plot, const Dataset& d);
 void drawSignalRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover, const Viewer& v);
 
+/// The Messages tab (layout_messages.cpp, render_messages.cpp): its rows as PickMessage buttons (kind: "error",
+/// "warning" or "info"; shortcut: the source; tip: what a click does), the panel's text, one row.
+void layoutMessages(UiLayout& l, const UiState& s, const Editor& e);
+void drawMessagesPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l);
+void drawMessageRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
+
 /// Draws a net label's tag (its pin at x, y, pointing as rot says, the name inside) or a note's text (from x, y), `zoom`
 /// pixels a grid unit (render_marks.cpp).
 void drawAnnotation(ID2D1RenderTarget& rt, StyleCache& sc, Part::Type type, const std::string& text, float x, float y, int rot,

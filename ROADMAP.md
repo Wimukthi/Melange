@@ -87,7 +87,7 @@ a message panel with click-to-locate.  In order, each step tested and committed 
    differential probe between two nets, and traces that are expressions of other traces.
 5. *(done 2026-12-11)* **Net labels and annotation:** a label part that joins every net with the same name, text notes on the sheet,
    and renumbering of part ids.
-6. **Message panel:** the errors and warnings of runs, the reader and the checks in one list; a message that names a
+6. *(done 2026-12-11)* **Message panel:** the errors and warnings of runs, the reader and the checks in one list; a message that names a
    part selects it and brings it into view.
 7. **Part search and part dialogs:** a search over the part types and the library's models that places what is
    chosen; a source editor with a preview of its waveform; a model picker for semiconductors.

@@ -42,6 +42,7 @@ public:
     const std::vector<int>& selectedWires() const;              ///< sorted
     void clearSelection();
     void selectAll();
+    void selectPart(int index);                                 ///< that part alone (editor_annotate.cpp)
     void click(Vec at, bool toggle);                            ///< selects what hit() finds; nothing there: clears unless toggle
     void selectBox(Vec a, Vec b, bool add);                     ///< parts whose centre and wires whose two ends lie inside
     /// What is at a position.  Pins within 0.45 first, then part symbols (their bounding box), then wires within 0.35.

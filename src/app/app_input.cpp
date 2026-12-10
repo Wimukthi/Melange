@@ -337,6 +337,12 @@ void App::wheel(float x, float y, double notches, Mods m) {
     }
     if (drag_ != DragKind::None) return;  // nothing changes while a button is down
     if (ui.tab == Tab::Results && viewWheel(x, y, notches, m)) return;
+    if (ui.tab == Tab::Messages && l.scope.has(x, y)) {   // the rows scroll, three a notch
+        const int n = static_cast<int>(messageList(ui).size());
+        ui.logScroll = std::clamp(ui.logScroll - static_cast<int>(std::lround(notches * 3)), 0, std::max(n - 1, 0));
+        dirtyPicture_ = true;
+        return;
+    }
     wheelRest_ += notches;
     const int steps = static_cast<int>(std::lround(wheelRest_));
     wheelRest_ -= steps;

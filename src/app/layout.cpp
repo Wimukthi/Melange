@@ -130,6 +130,14 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         l.buttons.push_back(textButton(d, Act::DetachScope, s.scopeFloat ? "Dock" : "Undock", ""));
         l.buttons.back().tip = s.scopeFloat ? "Put this panel back below the drawing" : "Move this panel into a window of its own (another monitor)";
         place(6);
+        int bad = 0;
+        for (const LogEntry& m : s.checks) bad += m.kind != LogEntry::Kind::Info;
+        for (const LogEntry& m : s.log) bad += m.kind != LogEntry::Kind::Info;
+        const std::string ml = bad > 0 ? "Messages " + std::to_string(std::min(bad, 999)) : "Messages";
+        const Rc mb = place(bad > 0 ? 100.0f : 76.0f);
+        l.buttons.push_back(textButton(mb, Act::TabMessages, ml.c_str(), ""));
+        l.buttons.back().on = s.tab == Tab::Messages;
+        l.buttons.back().tip = "Show the errors and warnings of the runs, the files, the library and the circuit";
         const Rc r = place(62);
         l.buttons.push_back(textButton(r, Act::TabResults, "Results", ""));
         l.buttons.back().on = s.tab == Tab::Results;
@@ -171,7 +179,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
             l.buttons.push_back(b);
         }
         signalsY = y + 4;
-    } else {
+    } else if (s.tab != Tab::Messages) {
         const Rc p = place(52);
         l.buttons.push_back(textButton(p, Act::Pause, "Pause", ""));
         l.buttons.back().on = s.scopePaused;
@@ -269,6 +277,12 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         const float headerH = theme::kScopeHeaderH;
         const float colW = theme::scopeReadoutWidth(sh.w());
         l.plot = {sh.x0 + 6, sh.y0 + headerH, sh.x1 - colW - 6, sh.y1 - 6};
+    } else if (s.tab == Tab::Messages) {
+        const Rc cb = place(54);
+        l.buttons.push_back(textButton(cb, Act::ClearMessages, "Clear", "", !s.log.empty()));
+        l.buttons.back().tip = "Forget the log (what is wrong with the circuit now stays)";
+        l.plot = {sh.x0 + 6, sh.y0 + theme::kScopeHeaderH + 4, sh.x1 - 6, sh.y1 - 6};
+        layoutMessages(l, s, e);
     } else if (s.tab == Tab::Results) {
         l.plot = {l.list.x1 + 8, sh.y0 + theme::kScopeHeaderH + 4, sh.x1 - 8, sh.y1 - 6};
         layoutViewer(l, s, signalsY);

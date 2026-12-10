@@ -18,11 +18,11 @@ struct Rc {
 };
 
 enum class Mode { Select, Wire, Place };
-enum class Tab { Scope, Bode, Results };
+enum class Tab { Scope, Bode, Results, Messages };
 enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, Wire, PlaceKind, PlaceGround, PlaceProbe, Field, TabScope, TabBode, Slower, Faster, Pause, Splitter,
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
-                 DetachScope, DetachProps };   ///< Detach*: the panel into its own window, or back
+                 DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages };   ///< PickMessage: key is the row's index in messageList   ///< Detach*: the panel into its own window, or back
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
 inline constexpr int kAnalysisEdit = 1 << 20;
@@ -95,6 +95,14 @@ struct ContextMenu {
 enum class Surface { Main, Scope, Props };
 inline constexpr float kScopeFloatX = 100000, kPropsFloatX = 200000;
 
+/// One line of the message panel: an error, a warning or a note of a run, of reading a file or the library, or of the
+/// checks of the circuit.  `source` says which ("Circuit", "Run", "File", "Library").
+struct LogEntry {
+    enum class Kind { Error, Warning, Info };
+    Kind kind = Kind::Error;
+    std::string source, text;
+    bool operator==(const LogEntry&) const = default;
+};
 struct UiState {
     float w = 1600, h = 1000;
     float scopeShare = 0.35f;                   ///< of the height below the toolbar, 0.15 to 0.7
@@ -105,6 +113,9 @@ struct UiState {
     std::string placeKind = "R";                ///< a TypeInfo name
     int placeRot = 0;
     Tab tab = Tab::Scope;
+    std::vector<LogEntry> checks;               ///< what is wrong with the circuit now (the engine's error, the netlist's warnings)
+    std::vector<LogEntry> log;                  ///< what happened, oldest first, at most 500
+    int logScroll = 0;                          ///< Messages tab: the first row shown
     bool scopePaused = false;
     std::vector<Curve> frozen;                  ///< what the paused scope shows
     float mouseX = -1, mouseY = -1;             ///< -1: not over the window
@@ -181,6 +192,13 @@ std::vector<std::string> wireNodesOf(const Schematic& sch, const Netlist& net);
 /// The area of a surface in the shared coordinates, and the surface a point lies on.
 Rc surfaceRect(const UiState& s, Surface which);
 Surface surfaceAt(const UiState& s, float x, float y);
+
+/// The message panel's rows: the checks of the circuit as it is now, then the log, newest first.
+std::vector<LogEntry> messageList(const UiState& s);
+/// What is wrong with the circuit now: the engine's error, the netlist's warnings (each once); nothing for an empty sheet.
+std::vector<LogEntry> circuitChecks(const Schematic& doc, const Engine& g);
+/// The id of the first part of the document that the text names ("R3 has an unconnected pin" names R3), "" for none.
+std::string partNamed(const std::string& text, const Schematic& doc);
 
 /// The window layout kept between runs (the window keeps it in %LOCALAPPDATA%\Melange\layout.txt): the main window's
 /// place, the splitter, and each panel's window when it is detached.  Rectangles in screen pixels.

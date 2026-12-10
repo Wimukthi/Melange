@@ -161,7 +161,7 @@ bool App::takeRuns() {
         runJobs_[k].job = {};
         changed = true;
         if (r.cancelled) say(r.title + ": cancelled", false);
-        else if (!r.error.empty()) say(r.title + ": " + r.error, true);
+        else if (!r.error.empty()) note(LogEntry::Kind::Error, "Run", r.title + ": " + r.error);
         else say(r.title + ": done in " + seconds(r.seconds), false);
     }
     if (ui.analysesRunning != any) {

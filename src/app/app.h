@@ -31,6 +31,8 @@ public:
 class App {
 public:
     explicit App(Host& host);                   ///< starts with the "ce-amp" example, running, not dirty
+    /// A line for the message panel's log (and, for an error, the status bar too).
+    void note(LogEntry::Kind kind, const std::string& source, const std::string& text);
     App(const App&) = delete;
     App& operator=(const App&) = delete;
 
@@ -111,6 +113,8 @@ private:
     void startEdit(int part, const std::string& key);
     void press(const Button& b, float x, float y);
     void say(const std::string& text, bool error);
+    void refreshChecks();                       ///< ui.checks in step with the engine (app_log.cpp)
+    void showMessage(int row);                  ///< a click on a row of the message panel: the part it names, selected and in view
     void startBode();                           ///< a new Bode job for the document as it is now
     bool takeJobs();                            ///< results of finished jobs into the members; true when one changed
     bool takeRuns();                            ///< progress and the results of the analyses into runs; true when one changed

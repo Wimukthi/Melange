@@ -70,9 +70,9 @@ void Window::loadLibraries() {
     const Library mine = readLibraryFolders(folders);
     lib.add(mine);
     app_.ed.setLibrary(std::move(lib));
-    if (!mine.warnings.empty()) {   // the first problem; the rest of the library is there
-        app_.ui.message = mine.warnings.size() == 1 ? mine.warnings[0]
-                                                    : mine.warnings[0] + " (and " + std::to_string(mine.warnings.size() - 1) + " more)";
+    for (const std::string& w : mine.warnings) app_.note(LogEntry::Kind::Warning, "Library", w);   // the rest of the library is there
+    if (!mine.warnings.empty()) {   // the first problem in the status bar; all of them in the Messages tab
+        app_.ui.message = mine.warnings[0] + (mine.warnings.size() == 1 ? "" : " (and " + std::to_string(mine.warnings.size() - 1) + " more in Messages)");
         app_.ui.messageIsError = true;
     }
 }
