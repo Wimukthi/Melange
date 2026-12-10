@@ -1,0 +1,174 @@
+Melange 2
+title 3-way active crossover
+description A three-way loudspeaker crossover with 24 dB/octave Linkwitz-Riley filters at 300 Hz and 3 kHz, eight Sallen-Key stages. The input mixes 150 Hz (V2), 1 kHz (V1) and 8 kHz (V3): P1 (low), P2 (mid) and P3 (high) each keep their own tone, and U9 adds the three back together (P4). Run the AC sweep in the Results tab to see the three bands.
+dt 1e-06
+div 0.002
+analysis ac source=V1 scale=1 start=20 stop=20000 points=20 output=P1 outputRef=
+analysis tran tstop=0.02 tstep=1e-06 tmax=0 uic=0 gear=0
+part V2 V -16 29 1 wave=1 offset=0 amplitude=0.5 freq=150 phase=0 duty=0.5
+part V1 V -16 22 1 wave=1 offset=0 amplitude=0.5 freq=1000 phase=0 duty=0.5
+part V3 V -16 15 1 wave=1 offset=0 amplitude=0.3 freq=8000 phase=0 duty=0.5
+part R1 R 2 1 0 value=10000
+part R2 R 8 1 0 value=10000
+part C1 C 5 -4 1 value=7.5e-08
+part U1 OpAmp 15 0 0
+part C2 C 11 5 1 value=3.75e-08
+part R3 R 23 1 0 value=10000
+part R4 R 29 1 0 value=10000
+part C3 C 26 -4 1 value=7.5e-08
+part U2 OpAmp 36 0 0
+part C4 C 32 5 1 value=3.75e-08
+part C5 C 2 17 0 value=4.7e-08
+part C6 C 8 17 0 value=4.7e-08
+part R5 R 5 12 1 value=7980
+part U3 OpAmp 15 16 0
+part R6 R 11 21 1 value=16000
+part C7 C 23 17 0 value=4.7e-08
+part C8 C 29 17 0 value=4.7e-08
+part R7 R 26 12 1 value=7980
+part U4 OpAmp 36 16 0
+part R8 R 32 21 1 value=16000
+part R9 R 44 17 0 value=10000
+part R10 R 50 17 0 value=10000
+part C9 C 47 12 1 value=7.5e-09
+part U5 OpAmp 57 16 0
+part C10 C 53 21 1 value=3.75e-09
+part R11 R 65 17 0 value=10000
+part R12 R 71 17 0 value=10000
+part C11 C 68 12 1 value=7.5e-09
+part U6 OpAmp 78 16 0
+part C12 C 74 21 1 value=3.75e-09
+part C13 C 2 33 0 value=4.7e-09
+part C14 C 8 33 0 value=4.7e-09
+part R13 R 5 28 1 value=7980
+part U7 OpAmp 15 32 0
+part R14 R 11 37 1 value=16000
+part C15 C 23 33 0 value=4.7e-09
+part C16 C 29 33 0 value=4.7e-09
+part R15 R 26 28 1 value=7980
+part U8 OpAmp 36 32 0
+part R16 R 32 37 1 value=16000
+part R17 R 90 0 0 value=10000
+part R18 R 90 16 0 value=10000
+part R19 R 90 32 0 value=10000
+part U9 OpAmp 100 17 0
+part R20 R 100 12 0 value=10000
+ground GND1 -16 31 0
+ground GND2 11 7 0
+ground GND3 32 7 0
+ground GND4 11 23 0
+ground GND5 32 23 0
+ground GND6 53 23 0
+ground GND7 74 23 0
+ground GND8 11 39 0
+ground GND9 32 39 0
+ground GND10 97 21 0
+probe P1 86 0 0
+probe P2 86 16 0
+probe P3 86 32 0
+probe P4 106 17 0
+wire -16 24 -16 27
+wire -16 17 -16 20
+wire -16 13 -16 9
+wire -16 9 -4 9
+wire -4 1 -4 33
+wire -4 1 0 1
+wire -4 17 0 17
+wire -4 33 0 33
+wire 4 1 6 1
+wire 5 -2 5 1
+wire 5 -6 19 -6
+wire 19 -6 19 0
+wire 10 1 12 1
+wire 12 -1 11 -1
+wire 11 -1 11 -3
+wire 11 -3 19 -3
+wire 11 1 11 3
+wire 18 0 21 0
+wire 21 0 21 1
+wire 25 1 27 1
+wire 26 -2 26 1
+wire 26 -6 40 -6
+wire 40 -6 40 0
+wire 31 1 33 1
+wire 33 -1 32 -1
+wire 32 -1 32 -3
+wire 32 -3 40 -3
+wire 32 1 32 3
+wire 39 0 88 0
+wire 4 17 6 17
+wire 5 14 5 17
+wire 5 10 19 10
+wire 19 10 19 16
+wire 10 17 12 17
+wire 12 15 11 15
+wire 11 15 11 13
+wire 11 13 19 13
+wire 11 17 11 19
+wire 18 16 21 16
+wire 21 16 21 17
+wire 25 17 27 17
+wire 26 14 26 17
+wire 26 10 40 10
+wire 40 10 40 16
+wire 31 17 33 17
+wire 33 15 32 15
+wire 32 15 32 13
+wire 32 13 40 13
+wire 32 17 32 19
+wire 39 16 42 16
+wire 42 16 42 17
+wire 46 17 48 17
+wire 47 14 47 17
+wire 47 10 61 10
+wire 61 10 61 16
+wire 52 17 54 17
+wire 54 15 53 15
+wire 53 15 53 13
+wire 53 13 61 13
+wire 53 17 53 19
+wire 60 16 63 16
+wire 63 16 63 17
+wire 67 17 69 17
+wire 68 14 68 17
+wire 68 10 82 10
+wire 82 10 82 16
+wire 73 17 75 17
+wire 75 15 74 15
+wire 74 15 74 13
+wire 74 13 82 13
+wire 74 17 74 19
+wire 81 16 88 16
+wire 4 33 6 33
+wire 5 30 5 33
+wire 5 26 19 26
+wire 19 26 19 32
+wire 10 33 12 33
+wire 12 31 11 31
+wire 11 31 11 29
+wire 11 29 19 29
+wire 11 33 11 35
+wire 18 32 21 32
+wire 21 32 21 33
+wire 25 33 27 33
+wire 26 30 26 33
+wire 26 26 40 26
+wire 40 26 40 32
+wire 31 33 33 33
+wire 33 31 32 31
+wire 32 31 32 29
+wire 32 29 40 29
+wire 32 33 32 35
+wire 39 32 88 32
+wire 92 0 94 0
+wire 92 16 94 16
+wire 92 32 94 32
+wire 94 0 94 32
+wire 94 16 97 16
+wire 97 18 97 21
+wire 98 12 96 12
+wire 96 12 96 16
+wire 102 12 104 12
+wire 104 12 104 17
+wire 103 17 106 17
+end

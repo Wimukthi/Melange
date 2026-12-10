@@ -26,6 +26,7 @@ struct Wire { Pt a, b; };           ///< horizontal or vertical
 
 struct Schematic {
     std::string title;
+    std::string description;        ///< what the circuit shows and what to try ("description" line, only when not empty)
     std::vector<Part> parts;
     std::vector<Wire> wires;
     double dt = 1e-6;               ///< simulation step
@@ -62,9 +63,21 @@ Netlist buildNetlist(const Schematic& s);
 std::string saveSchematic(const Schematic& s);
 Schematic loadSchematic(const std::string& text);               ///< throws CircuitError with a line number for bad input, never crashes
 
-/// The built-in examples, each ready to run: grounded, at least one probe, sensible dt and time base, tidy layout without overlapping parts.
+/// The examples: .ohm files (examples/ in the source, sch_examples.cpp).  Each is ready to run: grounded, at least one probe,
+/// sensible dt and time base, tidy layout without overlapping parts.  The key is the file's name without ".ohm" and
+/// without a leading number ("01-rc-charge.ohm" is "rc-charge"); the group is its folder's name, likewise ("Basic");
+/// the name is the file's title and the description its description line.
 /// Keys that must exist: "rc-charge" "rlc-ringing" "half-wave" "bridge" "inverting-amp" "ce-amp" "astable" "buck" "sallen-key" "diode-clipper"
-struct Example { std::string key, name, description; Schematic schematic; };
+struct Example { std::string key, name, description, group; Schematic schematic; };
+/// The examples in use: those built into the program, in file order, then what addExamples added.
 const std::vector<Example>& examples();
+/// An example from a file's text; relPath is its path below the examples folder with '/' ("01-Basic/01-rc-charge.ohm"),
+/// defaultGroup the group of a file that is in no folder.  Throws CircuitError when the text does not load.
+Example exampleFromText(const std::string& relPath, const std::string& text, const std::string& defaultGroup);
+/// The .ohm files in a folder and its folders, in path order; a file that cannot be read or does not load is a sentence in
+/// warnings and is left out.  A folder that is not there gives nothing.
+std::vector<Example> readExampleFolder(const std::string& folder, const std::string& defaultGroup, std::vector<std::string>& warnings);
+/// Adds to the examples in use: one with the key of an example there takes its place, the others come at the end.
+void addExamples(const std::vector<Example>& more);
 
 }  // namespace ohm

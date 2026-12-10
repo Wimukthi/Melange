@@ -17,6 +17,9 @@ namespace ohm {
 
 namespace {
 
+/// In a drop-down entry's data: the entry opens a submenu.
+constexpr size_t kSubmenuEntry = size_t{1} << 30;
+
 constexpr UINT kUahDrawMenu = 0x0091;       ///< WM_UAHDRAWMENU: lParam is a UahMenu
 constexpr UINT kUahDrawMenuItem = 0x0092;   ///< WM_UAHDRAWMENUITEM: lParam is a UahDrawMenuItem
 
@@ -156,14 +159,14 @@ void Window::darkenMenus() {
     mi.fMask = MIM_BACKGROUND | MIM_APPLYTOSUBMENUS;
     mi.hbrBack = menuBrush_;
     menuTexts_.clear();
-    for (int i = 0; i < GetMenuItemCount(bar); ++i) {
-        const HMENU pop = GetSubMenu(bar, i);
-        if (pop == nullptr) continue;
+    // Every entry of every drop-down, submenus too (Examples), owner-drawn; the data is the text's index from 1, plus
+    // kSubmenuEntry for an entry that opens a submenu (it draws its own arrow).
+    const auto darken = [&](const auto& self, HMENU pop) -> void {
         SetMenuInfo(pop, &mi);
         for (int k = 0; k < GetMenuItemCount(pop); ++k) {
             wchar_t text[256] = {};
             MENUITEMINFOW it = { sizeof(it) };
-            it.fMask = MIIM_FTYPE | MIIM_STRING;
+            it.fMask = MIIM_FTYPE | MIIM_STRING | MIIM_SUBMENU;
             it.dwTypeData = text;
             it.cch = static_cast<UINT>(std::size(text) - 1);
             if (!GetMenuItemInfoW(pop, static_cast<UINT>(k), TRUE, &it)) continue;
@@ -171,10 +174,13 @@ void Window::darkenMenus() {
             MENUITEMINFOW od = { sizeof(od) };
             od.fMask = MIIM_FTYPE | MIIM_DATA;
             od.fType = it.fType | MFT_OWNERDRAW;
-            od.dwItemData = menuTexts_.size();   // 1-based: the entry's text
+            od.dwItemData = menuTexts_.size() | (it.hSubMenu != nullptr ? kSubmenuEntry : 0);
             SetMenuItemInfoW(pop, static_cast<UINT>(k), TRUE, &od);
+            if (it.hSubMenu != nullptr) self(self, it.hSubMenu);
         }
-    }
+    };
+    for (int i = 0; i < GetMenuItemCount(bar); ++i)
+        if (const HMENU pop = GetSubMenu(bar, i)) darken(darken, pop);
 }
 
 HFONT Window::menuFont() {
@@ -236,8 +242,9 @@ bool Window::darkMenuMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT&
         }
         case WM_MEASUREITEM: {
             auto* mis = reinterpret_cast<MEASUREITEMSTRUCT*>(lp);
-            if (mis->CtlType != ODT_MENU || mis->itemData == 0 || mis->itemData > menuTexts_.size()) return false;
-            const std::wstring& t = menuTexts_[mis->itemData - 1];
+            const size_t index = mis->itemData & ~kSubmenuEntry;
+            if (mis->CtlType != ODT_MENU || index == 0 || index > menuTexts_.size()) return false;
+            const std::wstring& t = menuTexts_[index - 1];
             const float k = static_cast<float>(GetDpiForWindow(hwnd)) / 96.0f;
             if (t.empty()) {
                 mis->itemWidth = 0;
@@ -259,8 +266,9 @@ bool Window::darkMenuMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT&
         }
         case WM_DRAWITEM: {
             const auto* dis = reinterpret_cast<const DRAWITEMSTRUCT*>(lp);
-            if (dis->CtlType != ODT_MENU || dis->itemData == 0 || dis->itemData > menuTexts_.size()) return false;
-            const std::wstring& t = menuTexts_[dis->itemData - 1];
+            const size_t index = dis->itemData & ~kSubmenuEntry;
+            if (dis->CtlType != ODT_MENU || index == 0 || index > menuTexts_.size()) return false;
+            const std::wstring& t = menuTexts_[index - 1];
             const float k = static_cast<float>(GetDpiForWindow(hwnd)) / 96.0f;
             const HDC dc = dis->hDC;
             RECT r = dis->rcItem;
@@ -308,6 +316,17 @@ bool Window::darkMenuMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT&
                 DrawTextW(dc, t.c_str() + tab + 1, -1, &tr, DT_SINGLELINE | DT_VCENTER | DT_RIGHT | DT_NOPREFIX);
             }
             SelectObject(dc, old);
+            if ((dis->itemData & kSubmenuEntry) != 0) {   // its own arrow; the light one Windows adds is clipped away
+                const HPEN pen = CreatePen(PS_SOLID, std::max(1, static_cast<int>(1.5f * k)), cref(off ? theme::kDim : hot ? theme::kText : theme::kDim));
+                const HGDIOBJ oldPen = SelectObject(dc, pen);
+                const int ax = r.right - static_cast<int>(14 * k), ay = (r.top + r.bottom) / 2, s = static_cast<int>(3.5f * k);
+                MoveToEx(dc, ax - s / 2, ay - s, nullptr);
+                LineTo(dc, ax + s / 2, ay);
+                LineTo(dc, ax - s / 2, ay + s + 1);
+                SelectObject(dc, oldPen);
+                DeleteObject(pen);
+                ExcludeClipRect(dc, r.left, r.top, r.right, r.bottom);
+            }
             result = TRUE;
             return true;
         }

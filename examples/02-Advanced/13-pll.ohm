@@ -1,0 +1,51 @@
+Melange 2
+title Phase-locked loop
+description A phase-locked loop that pulls its oscillator onto the 1 kHz reference: B1 multiplies the two (the phase detector), U1 filters the product (a PI loop filter, C4 takes out most of the ripple), and B2, B3 with C2, C3 form a quadrature oscillator whose frequency follows the control voltage VC. It starts at 800 Hz; probe P1, the control voltage, settles when the loop has locked. Change the frequency of V1 and watch it follow.
+dt 1e-05
+div 0.001
+analysis tran tstop=0.06 tstep=9.999999999999999e-06 tmax=0 uic=1 gear=0
+part V1 V 0 4 1 amplitude=1 duty=0.5 freq=1000 offset=0 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=1
+label NL1 0 0 3 REF
+ground GND1 0 6 0
+part B1 B 10 4 1 expr=v(REF)*v(VCOX)
+ground GND2 10 6 0
+part R1 R 14 0 0 value=10000
+part U1 OpAmp 22 1 0
+ground GND3 19 4 0
+part R2 R 19 -4 0 value=10000
+part C1 C 25 -4 0 value=1e-06
+label NL2 31 1 0 VC
+part C4 C 22 -8 0 value=1e-07
+part B2 B 40 4 1 output=1 expr=6.283e-6*(800-400*v(VC))*v(VCOY)
+ground GND4 40 6 0
+label NL3 46 0 0 VCOX
+part C2 C 44 3 1 ic=1 value=1e-06
+ground GND5 44 5 0
+part B3 B 54 4 1 output=1 expr=-6.283e-6*(800-400*v(VC))*v(VCOX)
+ground GND6 54 6 0
+label NL4 60 0 0 VCOY
+part C3 C 58 3 1 value=1e-06
+ground GND7 58 5 0
+probe P1 30 1 0
+probe P2 0 1 0
+probe P3 45 0 0
+wire 0 2 0 0
+wire 10 2 10 0
+wire 10 0 12 0
+wire 16 0 19 0
+wire 19 2 19 4
+wire 17 0 17 -4
+wire 21 -4 23 -4
+wire 27 -4 27 1
+wire 25 1 31 1
+wire 17 -4 17 -8
+wire 17 -8 20 -8
+wire 24 -8 29 -8
+wire 29 -8 29 1
+wire 40 2 40 0
+wire 40 0 46 0
+wire 44 0 44 1
+wire 54 2 54 0
+wire 54 0 60 0
+wire 58 0 58 1
+end

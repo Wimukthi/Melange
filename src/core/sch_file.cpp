@@ -187,6 +187,7 @@ void oldPartParams(const std::vector<std::string>& t, const TypeInfo& ti, Compon
 std::string saveSchematic(const Schematic& s) {
     std::string out = kHeader;
     out += "\ntitle " + escape(s.title, false) + "\n";
+    if (!s.description.empty()) out += "description " + escape(s.description, false) + "\n";
     out += "dt " + fmtDouble(s.dt) + "\n";
     out += "div " + fmtDouble(s.secondsPerDiv) + "\n";
     for (const Subcircuit& sub : s.subckts) out += "subckt " + escape(sub.text, false) + "\n";   // the SPICE text, one line
@@ -253,6 +254,10 @@ Schematic loadSchematic(const std::string& text) {
             const size_t sp = line.find(' ');
             s.title = sp == std::string::npos ? std::string() : unescape(line.substr(sp + 1), false, ln);
             haveTitle = true;
+        } else if (key == "description") {
+            if (!s.description.empty()) fail(ln, "two descriptions");
+            const size_t sp = line.find(' ');
+            s.description = sp == std::string::npos ? std::string() : unescape(line.substr(sp + 1), false, ln);
         } else if (key == "dt" || key == "div") {
             if (t.size() != 2) fail(ln, key + " takes exactly one number");
             double& dst = key == "dt" ? s.dt : s.secondsPerDiv;

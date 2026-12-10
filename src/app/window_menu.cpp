@@ -234,11 +234,7 @@ void Window::buildMenu() {
     AppendMenuW(sim, MF_STRING, kCmdSimCancel, L"Cancel");
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(sim), L"&Simulate");
 
-    const HMENU ex = CreatePopupMenu();
-    const std::vector<Example>& list = examples();
-    for (size_t i = 0; i < list.size(); ++i)
-        AppendMenuW(ex, MF_STRING, kCmdExample0 + static_cast<int>(i), wide(list[i].name).c_str());
-    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(ex), L"E&xamples");
+    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(examplesMenu()), L"E&xamples");
 
     const HMENU help = CreatePopupMenu();
     AppendMenuW(help, MF_STRING, kCmdKeys, L"Keys");

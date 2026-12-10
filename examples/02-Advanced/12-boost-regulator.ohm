@@ -1,0 +1,58 @@
+Melange 2
+title Boost regulator, closed loop
+description A 12 V to 24 V boost converter that regulates itself: the error amplifier U1 compares the divided output with a reference that rises slowly (soft start), and the comparator U2 turns its output into a 50 kHz PWM signal against the triangle V3. Probe P1 is the output; change RLOAD and watch the loop hold 24 V.
+dt 2e-07
+div 0.001
+analysis tran tstop=0.01 tstep=1e-06 tmax=2e-07 uic=0 gear=0
+part V1 V 0 0 1 amplitude=0 duty=0.5 freq=1000 offset=12 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=0
+part L1 L 6 -6 0 value=1e-04
+part D1 D 12 -6 0 is=1e-08
+part M1 NMOS 9 -1 0 kp=2 vth=2
+label NL1 5 -1 2 GATE
+part C1 C 18 -3 1 value=1e-04
+part RLOAD R 24 -3 1 value=48
+ground GND1 6 4 0
+part R1 R 30 -3 1 value=43000
+part R2 R 30 2 1 value=5000
+part R3 R 36 0 0 value=10000
+part U1 OpAmp 43 1 0 vmax=5 vmin=0
+part R4 R 41 -4 0 value=10000
+part C2 C 47 -4 0 value=4.7e-08
+part V2 V 36 7 1 amplitude=0 duty=0.5 freq=1000 offset=0 per=2 phase=0 pw=1 repeat=0 td=0 tf=0.001 theta=0 tr=0.005 v1=0 v2=2.5 wave=4
+ground GND2 36 9 0
+part U2 OpAmp 56 2 0 vmax=10 vmin=0
+part V3 V 55 -6 1 amplitude=2.5 duty=0.5 freq=50000 offset=2.5 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=3
+ground GND3 55 -4 0
+label NL2 61 2 0 GATE
+probe P1 22 -6 0
+probe P2 48 1 0
+wire 0 -2 0 -6
+wire 0 -6 4 -6
+wire 8 -6 10 -6
+wire 14 -6 30 -6
+wire 10 -6 10 -3
+wire 7 -1 5 -1
+wire 18 -6 18 -5
+wire 18 -1 18 4
+wire 24 -6 24 -5
+wire 24 -1 24 4
+wire 0 2 0 4
+wire 0 4 30 4
+wire 10 1 10 4
+wire 30 -6 30 -5
+wire 30 -1 30 0
+wire 30 0 34 0
+wire 38 0 40 0
+wire 39 0 39 -4
+wire 43 -4 45 -4
+wire 49 -4 49 1
+wire 46 1 50 1
+wire 50 1 50 3
+wire 50 3 53 3
+wire 40 2 36 2
+wire 36 2 36 5
+wire 55 -8 52 -8
+wire 52 -8 52 1
+wire 52 1 53 1
+wire 59 2 61 2
+end

@@ -23,7 +23,9 @@ Analysis tran(double tstep, double tstop) {
 }
 
 /// The two circuits give the same node voltages; `nodes` maps the original's node names to the deck's (lower case).
-void sameRun(const Circuit& a, const Circuit& b, const Analysis& an, const std::string& what) {
+/// `tolerance`: of the largest value.  A free-running oscillator gets more: two equally good formulations of its parts
+/// (an op-amp as itself or as a B source) drift apart in phase over many cycles.
+void sameRun(const Circuit& a, const Circuit& b, const Analysis& an, const std::string& what, double tolerance = 1e-6) {
     Dataset da, db;
     try {
         da = run(a, an);
@@ -45,7 +47,7 @@ void sameRun(const Circuit& a, const Circuit& b, const Analysis& an, const std::
             worst = std::max(worst, std::fabs(s.re[k] - t->re[k]));
             scale = std::max(scale, std::fabs(s.re[k]));
         }
-        CHECK_MSG(worst <= 1e-6 * scale + 1e-9, what + " " + s.name + " differs by " + std::to_string(worst));
+        CHECK_MSG(worst <= tolerance * scale + 1e-9, what + " " + s.name + " differs by " + std::to_string(worst));
     }
     CHECK_MSG(compared > 0, what + ": no node to compare");
 }
@@ -78,7 +80,10 @@ TEST(spice_write_examples) {   // every example reads back part for part and run
                 CHECK_MSG(std::fabs(a.get(pd.name) - b.get(pd.name)) <= 1e-12 * std::fabs(a.get(pd.name)), e.key + " " + a.id + "." + pd.name);
         }
         CHECK_MSG(back.analyses.size() == 1 && back.analyses[0].uic && back.analyses[0].tstep == an.tstep, e.key);
-        sameRun(n.circuit, back.circuit, tran(e.schematic.dt, std::min(an.tstop, 2000 * e.schematic.dt)), e.key);
+        bool driven = false;   // a source that is not DC sets the pace; without one the circuit oscillates by itself
+        for (const Component& c : n.circuit.components)
+            driven = driven || ((c.type == "V" || c.type == "I") && c.wave().type != Wave::Type::DC);
+        sameRun(n.circuit, back.circuit, tran(e.schematic.dt, std::min(an.tstop, 2000 * e.schematic.dt)), e.key, driven ? 1e-6 : 1e-3);
     }
 }
 

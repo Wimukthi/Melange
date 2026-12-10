@@ -1,0 +1,32 @@
+Melange 2
+title Buck converter
+description The transistor switches the 12 V supply into the LC filter: the probe shows the smoothed output near 6 V. Change the duty or the frequency of V2 to see the output follow.
+dt 5e-07
+div 0.002
+part V1 V -6 0 1 amplitude=0 duty=0.5 freq=1000 offset=12 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=0
+part V2 V 0 -6 1 amplitude=6 duty=0.5 freq=20000 offset=6 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=2
+part M1 NMOS 6 -6 0 kp=0.1 vth=2
+part D1 D 9 0 3 is=1e-08
+part L1 L 12 -4 0 value=0.0022
+part C1 C 16 -2 1 value=0.00047
+part R1 R 19 0 1 value=10
+ground GND1 10 6 0
+probe P1 16 -6 0
+wire -6 -2 -6 -10
+wire -6 -10 7 -10
+wire 7 -8 7 -10
+wire -6 2 -6 4
+wire -6 4 19 4
+wire 10 4 10 6
+wire 0 -8 4 -8
+wire 4 -8 4 -6
+wire 0 -4 7 -4
+wire 7 -4 10 -4
+wire 9 -2 9 -4
+wire 9 2 9 4
+wire 14 -4 19 -4
+wire 16 -4 16 -6
+wire 16 0 16 4
+wire 19 -2 19 -4
+wire 19 2 19 4
+end

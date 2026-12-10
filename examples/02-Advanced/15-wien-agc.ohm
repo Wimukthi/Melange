@@ -1,0 +1,51 @@
+Melange 2
+title Wien bridge oscillator with AGC
+description A 1 kHz Wien bridge oscillator whose amplitude holds itself steady: D1 rectifies the negative peaks onto C3, and the JFET J1, used as a resistor that the gate voltage controls, trims the gain to exactly 3. P1 shows the sine growing from nothing and settling; P2 the control voltage. Change R1 and R2 together to change the frequency.
+dt 1e-05
+div 0.002
+analysis tran tstop=0.1 tstep=9.999999999999999e-06 tmax=0 uic=1 gear=0
+part U1 OpAmp 20 0 0
+part R1 R 22 10 0 value=10000
+part C1 C 16 10 0 value=1.6e-08
+part R2 R 8 13 1 value=10000
+part C2 C 14 13 1 ic=0.1 value=1.6e-08
+ground GND1 11 15 0
+part RF R 22 -6 0 value=22000
+part R4 R 10 -3 1 value=6800
+part J1 NJFET 9 2 0
+ground GND2 10 6 0
+part D1 D 16 -10 0
+part C3 C 4 5 1 value=1e-07
+part R5 R 0 5 1 value=1e+06
+ground GND3 2 7 0
+probe P1 30 0 0
+probe P2 4 -10 0
+wire 23 0 30 0
+wire 26 0 26 10
+wire 26 10 24 10
+wire 18 10 20 10
+wire 14 10 14 1
+wire 14 1 17 1
+wire 14 10 8 10
+wire 8 10 8 11
+wire 14 10 14 11
+wire 8 15 14 15
+wire 17 -1 14 -1
+wire 14 -1 14 -6
+wire 14 -6 20 -6
+wire 24 -6 26 -6
+wire 26 -6 26 0
+wire 14 -6 10 -6
+wire 10 -6 10 -5
+wire 10 -1 10 0
+wire 10 4 10 6
+wire 18 -10 28 -10
+wire 28 -10 28 0
+wire 14 -10 4 -10
+wire 4 -10 4 2
+wire 4 2 7 2
+wire 4 2 4 3
+wire 0 2 4 2
+wire 0 2 0 3
+wire 0 7 4 7
+end

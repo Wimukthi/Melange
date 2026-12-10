@@ -1,0 +1,31 @@
+Melange 2
+title Bridge rectifier
+description Four diodes steer both half-cycles through the load: the probe shows the rectified output. Change the source frequency or R1 to see the effect.
+dt 2e-06
+div 0.002
+part V1 V 0 0 1 amplitude=12 duty=0.5 freq=50 offset=0 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=1
+part D1 D 8 -4 3 is=1e-08
+part D2 D 16 -4 3 is=1e-08
+part D3 D 8 4 3 is=1e-08
+part D4 D 16 4 3 is=1e-08
+part R1 R 24 0 1 value=100
+ground GND1 12 10 0
+probe P1 28 -2 0
+wire 0 -2 8 -2
+wire 8 -2 8 2
+wire 0 2 0 7
+wire 0 7 18 7
+wire 18 7 18 -2
+wire 18 -2 16 -2
+wire 16 -2 16 2
+wire 8 -6 8 -8
+wire 16 -6 16 -8
+wire 8 -8 24 -8
+wire 24 -8 24 -2
+wire 24 -2 28 -2
+wire 8 6 8 8
+wire 16 6 16 8
+wire 8 8 24 8
+wire 24 8 24 2
+wire 12 8 12 10
+end

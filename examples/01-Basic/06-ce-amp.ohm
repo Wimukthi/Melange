@@ -1,0 +1,44 @@
+Melange 2
+title Common-emitter amplifier
+description Q1 amplifies the small input signal: the probe shows the inverted, enlarged output. Change R3 to change the gain, or R1 and R2 to move the bias point.
+dt 2e-06
+div 0.001
+part V1 V 30 0 1 amplitude=0 duty=0.5 freq=1000 offset=12 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=0
+part V2 V -5 1 1 amplitude=0.02 duty=0.5 freq=1000 offset=0 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=1
+part C1 C -1 -3 0 ic=-2.75 value=1e-04
+part R1 R 6 -5 1 value=68000
+part R2 R 6 2 1 value=22000
+part Q1 NPN 16 0 0 beta=200
+part R3 R 17 -5 1 value=1500
+part R4 R 17 5 1 value=1000
+part C3 C 13 5 1 ic=2.1 value=1e-04
+part C2 C 20 -2 0 ic=9 value=1e-04
+part R5 R 24 2 1 value=10000
+ground GND1 10 10 0
+probe P1 23 -4 0
+wire 6 -8 30 -8
+wire 30 -8 30 -2
+wire 30 2 30 8
+wire -5 8 30 8
+wire 10 8 10 10
+wire -5 -1 -5 -3
+wire -5 -3 -3 -3
+wire 1 -3 14 -3
+wire 6 -7 6 -8
+wire 6 0 6 -3
+wire 6 4 6 8
+wire 14 -3 14 0
+wire -5 3 -5 8
+wire 17 -7 17 -8
+wire 17 -3 17 -2
+wire 17 3 17 2
+wire 17 7 17 8
+wire 13 3 13 2
+wire 13 2 17 2
+wire 13 7 13 8
+wire 17 -2 18 -2
+wire 22 -2 24 -2
+wire 24 -2 24 0
+wire 24 4 24 8
+wire 23 -2 23 -4
+end

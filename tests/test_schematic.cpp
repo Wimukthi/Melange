@@ -30,7 +30,7 @@ TEST(sch_connections) {
     Schematic none; none.parts = {part("R1", "R", 0, 0)}; THROWS(buildNetlist(none)); none.parts = {part("R1", "R", 0, 0), part("R1", "R", 9, 0), gnd(0, 9)}; THROWS(buildNetlist(none));
 }
 static bool same(const Schematic& a, const Schematic& b) {
-    if (a.title != b.title || a.dt != b.dt || a.secondsPerDiv != b.secondsPerDiv || a.parts.size() != b.parts.size() || a.wires.size() != b.wires.size()) return false;
+    if (a.title != b.title || a.description != b.description || a.dt != b.dt || a.secondsPerDiv != b.secondsPerDiv || a.parts.size() != b.parts.size() || a.wires.size() != b.wires.size()) return false;
     for (size_t i = 0; i < a.wires.size(); ++i) if (!(a.wires[i].a == b.wires[i].a && a.wires[i].b == b.wires[i].b)) return false;
     for (size_t i = 0; i < a.parts.size(); ++i) {
         const Part &p = a.parts[i], &q = b.parts[i];
@@ -86,7 +86,15 @@ TEST(sch_examples_behave) {       // the first probe in id order must show the i
 /// Does the wire enter the inside of the part's symbol?  Pins lie on the edge, so ordinary connections do not count.
 static bool crossesBody(const Part& p, const Wire& w) {
     double x0, y0, x1, y1;                                                  // the symbol at rot 0
-    if (p.type == Part::Type::Probe) return false;
+    if (p.type == Part::Type::Probe || p.type == Part::Type::Note) return false;
+    if (p.type == Part::Type::Label) {   // the tag starts at the pin and points the way rot says, unturned (render_marks.cpp)
+        const double tw = 0.36 * static_cast<double>(p.comp.expr.size()) + 0.9;
+        const double ax = std::min(w.a.x, w.b.x) - p.pos.x, bx = std::max(w.a.x, w.b.x) - p.pos.x, ay = std::min(w.a.y, w.b.y) - p.pos.y, by = std::max(w.a.y, w.b.y) - p.pos.y;
+        const int r = p.rot & 3;
+        const double lx = r == 0 ? 0 : r == 2 ? -tw : -tw / 2, hx = r == 0 ? tw : r == 2 ? 0 : tw / 2;
+        const double ly = r == 1 ? 0 : r == 3 ? -1.6 : -0.6, hy = r == 1 ? 1.6 : r == 3 ? 0 : 0.6;
+        return bx > lx && ax < hx && by > ly && ay < hy;
+    }
     if (p.type == Part::Type::Ground) { x0 = -1; y0 = 0; x1 = 1; y1 = 1; }
     else if (p.comp.type == "OpAmp") { x0 = -3; y0 = -2; x1 = 3; y1 = 2; }
     else if (p.comp.type == "NPN" || p.comp.type == "PNP" || p.comp.type == "NMOS") { x0 = -2; y0 = -2; x1 = 1.5; y1 = 2; }

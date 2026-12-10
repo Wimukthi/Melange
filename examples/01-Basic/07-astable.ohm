@@ -1,0 +1,44 @@
+Melange 2
+title Astable multivibrator
+description Two transistors take turns switching on and off: the probe shows one collector jumping between the rails. Change C1, C2, R3 or R4 to change the speed.
+dt 1e-06
+div 0.002
+part V1 V 0 0 1 amplitude=0 duty=0.5 freq=1000 offset=9 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=0
+part Q1 NPN 8 0 0 beta=200
+part Q2 NPN 20 0 0 beta=200
+part R1 R 9 -5 1 value=1000
+part R2 R 21 -5 1 value=1000
+part R3 R 6 -5 1 value=47000
+part R4 R 24 -5 1 value=47000
+part C1 C 13 -2 0 ic=1 value=1e-07
+part C2 C 13 3 0 value=1e-07
+ground GND1 14 10 0
+probe P1 27 -2 0
+wire 0 -2 0 -8
+wire 0 -8 24 -8
+wire 0 2 0 8
+wire 0 8 21 8
+wire 9 2 9 8
+wire 21 2 21 8
+wire 14 8 14 10
+wire 9 -7 9 -8
+wire 9 -3 9 -2
+wire 21 -7 21 -8
+wire 21 -3 21 -2
+wire 6 -7 6 -8
+wire 6 -3 6 0
+wire 24 -7 24 -8
+wire 24 -3 24 3
+wire 24 3 18 3
+wire 18 3 18 0
+wire 9 -2 11 -2
+wire 15 -2 16 -2
+wire 16 -2 16 0
+wire 16 0 18 0
+wire 21 -3 17 -3
+wire 17 -3 17 3
+wire 17 3 15 3
+wire 11 3 6 3
+wire 6 3 6 0
+wire 21 -2 27 -2
+end

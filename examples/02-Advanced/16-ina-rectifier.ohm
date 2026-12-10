@@ -1,0 +1,102 @@
+Melange 2
+title Instrumentation amplifier and precision rectifier
+description A 10 mV, 1 kHz sensor signal rides on 2 V of 50 Hz hum common to both wires (P4 shows one wire). The three op-amp instrumentation amplifier (U1-U3, gain 100 set by RG) keeps the signal and rejects the hum (P1); the precision full-wave rectifier U4, U5 folds it without the diodes' 0.6 V loss (P2), and R10, C4 take its mean (P3).
+dt 5e-06
+div 0.002
+analysis tran tstop=0.05 tstep=4.9999999999999996e-06 tmax=0 uic=0 gear=0
+part V3 V -8 14 1 amplitude=2 duty=0.5 freq=50 offset=0 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=1
+ground GND1 -8 16 0
+part V1 V -8 6 1 amplitude=0.005 duty=0.5 freq=1000 offset=0 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=1
+part V2 V 0 8 1 amplitude=0.005 duty=0.5 freq=1000 offset=0 per=0.001 phase=180 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=1
+label NL1 -8 2 3 INP
+label NL2 0 4 3 INN
+part U1 OpAmp 20 0 0
+part U2 OpAmp 20 14 0
+label NL3 16 3 1 INP
+label NL4 16 17 1 INN
+part RG R 12 7 1 value=202
+part R1 R 20 -5 0 value=10000
+part R2 R 20 20 0 value=10000
+part R3 R 30 0 0 value=10000
+part U3 OpAmp 40 8 0
+part R5 R 40 3 0 value=10000
+part R4 R 30 14 0 value=10000
+part R6 R 35 17 1 value=10000
+ground GND2 35 19 0
+part R7 R 52 8 0 value=10000
+part U4 OpAmp 60 9 0
+ground GND3 57 12 0
+part D1 D 60 4 2
+part R8 R 60 0 0 value=10000
+part D2 D 66 3 1
+part R9 R 72 0 0 value=10000
+part R11 R 72 -4 0 value=20000
+part U5 OpAmp 78 5 0
+ground GND4 75 8 0
+part R12 R 78 1 0 value=20000
+part R10 R 88 5 0 value=10000
+part C4 C 92 8 1 value=1e-06
+ground GND5 92 10 0
+probe P1 46 8 0
+probe P2 84 5 0
+probe P3 94 5 0
+probe P4 -8 3 0
+wire -8 8 -8 12
+wire -8 12 0 12
+wire 0 10 0 12
+wire -8 4 -8 2
+wire 0 6 0 4
+wire 17 1 16 1
+wire 16 1 16 3
+wire 17 15 16 15
+wire 16 15 16 17
+wire 17 -1 12 -1
+wire 12 -1 12 5
+wire 12 9 12 13
+wire 12 13 17 13
+wire 14 -1 14 -5
+wire 14 -5 18 -5
+wire 22 -5 25 -5
+wire 25 -5 25 0
+wire 23 0 28 0
+wire 14 13 14 20
+wire 14 20 18 20
+wire 22 20 25 20
+wire 25 20 25 14
+wire 23 14 28 14
+wire 32 0 35 0
+wire 35 0 35 7
+wire 35 7 37 7
+wire 35 3 38 3
+wire 42 3 45 3
+wire 45 3 45 8
+wire 32 14 35 14
+wire 35 14 35 9
+wire 35 9 37 9
+wire 35 14 35 15
+wire 43 8 50 8
+wire 54 8 57 8
+wire 57 10 57 12
+wire 55 8 55 4
+wire 55 4 58 4
+wire 62 4 64 4
+wire 64 4 64 9
+wire 55 4 55 0
+wire 55 0 58 0
+wire 62 0 70 0
+wire 66 0 66 1
+wire 63 9 66 9
+wire 66 5 66 9
+wire 49 8 49 -4
+wire 49 -4 70 -4
+wire 74 -4 74 4
+wire 74 4 75 4
+wire 75 6 75 8
+wire 75 4 75 1
+wire 75 1 76 1
+wire 80 1 82 1
+wire 82 1 82 5
+wire 81 5 86 5
+wire 90 5 94 5
+wire 92 5 92 6
+end
