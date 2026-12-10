@@ -192,7 +192,7 @@ private:
         for (size_t p = 0; p < d.pins.size(); ++p) inner.pins[d.pins[p]] = names.node(t[1 + p]);
         Scope scope = global_;   // a definition sees the global parameters and its own, not its caller's
         for (const auto& [name, expr] : d.defaults) scope[name] = evalConst(expr, scope, number);
-        params(t, t[k] == "params:" ? k + 1 : k, caller, scope, number);
+        params(t, k < t.size() && t[k] == "params:" ? k + 1 : k, caller, scope, number);   // k is t.size() without parameters
         for (const SpiceLogical& l : d.body) {   // its own .param and .model lines first
             const std::vector<std::string> u = spiceTokens(spiceTightEquals(spiceLower(l.text)));
             if (u.empty()) continue;
