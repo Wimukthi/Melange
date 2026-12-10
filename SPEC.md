@@ -1,4 +1,4 @@
-﻿# Melange
+# Melange
 
 A native Windows circuit simulator: draw a circuit, press Run, and watch the voltages on a live oscilloscope while you change values.
 C++20, Win32, Direct2D, DirectWrite, standard library. No other libraries, one small .exe.
