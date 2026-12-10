@@ -61,6 +61,7 @@ void compare(const fs::path& cir) {
     }
     Analysis a = d.analyses[0]; for (auto& [sig, c] : cols) a.save.push_back(sig);
     Dataset got; try { got = run(d.circuit, a); } catch (const CircuitError& e) { CHECK_MSG(false, name + ": " + e.what()); return; }
+#pragma warning(suppress : 4996)   // getenv: only read, never kept
     if (const char* dump = std::getenv("MELANGE_REF_DUMP")) {   // a folder: write Melange's own result as NAME.melange.csv, for looking at a failure
         std::ofstream o(fs::path(dump) / (name + ".melange.csv")); o << "x"; for (auto& s : got.signals) o << "," << s.name << (ac ? ".re," + s.name + ".im" : ""); o << "\n"; o.precision(17);
         for (size_t k = 0; k < got.x.size(); ++k) { o << got.x[k]; for (auto& s : got.signals) { o << "," << s.re[k]; if (ac) o << "," << (s.im.empty() ? 0.0 : s.im[k]); } o << "\n"; }

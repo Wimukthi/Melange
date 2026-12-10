@@ -27,7 +27,10 @@ struct Analysis {
     Sweep sweep;                    ///< DC: the parameter's values.  AC: the frequencies in Hz.
     std::string source;             ///< AC: the V or I that is the only excitation, amplitude 1, phase 0
     double tstop = 1e-3;            ///< Tran: the end time
-    double tstep = 1e-6;            ///< Tran: the step, fixed; one point is kept per step.  tstep > 0, tstop >= tstep, at most 10,000,000 steps
+    double tstep = 1e-6;            ///< Tran: the output step; one point is kept per step.  tstep > 0, tstop >= tstep, at most 10,000,000 steps
+    /// Tran: the largest internal step, 0 = tstep.  The internal steps follow the truncation error, land on every output
+    /// point and on every corner of a square or triangle source; tmax >= 0.
+    double tmax = 0;
     bool uic = false;               ///< Tran: start from the parts' ic values (like Simulator) instead of the operating point
     /// Signals to keep, by name: "V(node)" and "I(part)".  Empty: every node voltage except ground, and the current
     /// of every part.  An unknown name is a CircuitError before anything is solved.
@@ -61,7 +64,8 @@ struct Cancelled : CircuitError { Cancelled() : CircuitError("The analysis was c
 ///   OP:   the operating point of solveDC.
 ///   DC:   one operating point per sweep value, each starting from the solution of the one before.
 ///   AC:   the small-signal sweep of solveAC; signals carry re and im.
-///   Tran: from the operating point (or the ic values with uic) to tstop with the method of Simulator.
+///   Tran: from the operating point (or the ic values with uic) to tstop, with Simulator's devices and integration but
+///         the step chosen by the truncation error (SPEC.md, "Simulator method").
 Dataset run(const Circuit& c, const Analysis& a, const RunControl& control = {});
 
 /// Gain in dB and phase in degrees (-180, 180] of point k of an AC signal.

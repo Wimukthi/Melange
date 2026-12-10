@@ -146,6 +146,8 @@ Dataset run(const Circuit& c, const Analysis& a, const RunControl& control) {
                 throw CircuitError("The end time must be at least the time step");
             if (std::llround(a.tstop / a.tstep) > 10000000)
                 throw CircuitError("The transient has more than 10,000,000 steps");
+            if (!(a.tmax >= 0) || !std::isfinite(a.tmax))
+                throw CircuitError("The largest time step must be 0 or a positive number");
             break;
         }
     }

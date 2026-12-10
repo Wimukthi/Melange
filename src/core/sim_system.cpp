@@ -127,7 +127,15 @@ bool System::newton(const Pass& p, std::vector<double>& x, int maxIterations, bo
             if (std::fabs(rhs_[static_cast<size_t>(k)] - x[static_cast<size_t>(k)]) > tol) converged = false;
         }
         x = rhs_;
-        if (converged) return true;
+        if (converged) {
+            // The device state (charges, fluxes and their derivatives, junction voltages) was written by the load
+            // at the guess, not at the solution just accepted.  One more load at the solution makes them agree;
+            // without it trapezoidal integration feeds the difference back and doubles it on every step, up to
+            // the convergence tolerance.  The matrix this load builds is not used.
+            bool unused = false;
+            load(p, x, unused);
+            return true;
+        }
     }
     return false;
 }

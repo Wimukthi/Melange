@@ -35,7 +35,7 @@ TEST(spice_analyses) {
     const Analysis& dc = d.analyses[1]; CHECK(dc.type == Analysis::Type::DC); EQ(dc.part, "v1"); EQ(dc.param, "offset"); CHECK(dc.sweep.scale == Sweep::Scale::Linear && dc.sweep.points == 5); NEAR(dc.sweep.start, -1, 0); NEAR(dc.sweep.stop, 1, 0);
     const Analysis& ac = d.analyses[2]; CHECK(ac.type == Analysis::Type::AC && ac.sweep.scale == Sweep::Scale::Decade && ac.sweep.points == 10); EQ(ac.source, "v1"); NEAR(ac.sweep.start, 10, 0); NEAR(ac.sweep.stop, 1e5, 1e-9);
     CHECK(d.analyses[3].sweep.scale == Sweep::Scale::Linear && d.analyses[3].sweep.points == 5); EQ(d.analyses[3].source, "v1");
-    const Analysis& tr = d.analyses[4]; CHECK(tr.type == Analysis::Type::Tran && tr.uic); NEAR(tr.tstep, 1e-6, 1e-18); NEAR(tr.tstop, 2e-3, 1e-15); CHECK(!d.analyses[5].uic);
+    const Analysis& tr = d.analyses[4]; CHECK(tr.type == Analysis::Type::Tran && tr.uic); NEAR(tr.tstep, 1e-6, 1e-18); NEAR(tr.tstop, 2e-3, 1e-15); CHECK(!d.analyses[5].uic); NEAR(tr.tmax, 0, 0); NEAR(d.analyses[5].tmax, 1e-6, 1e-18);   // tmax: the fourth number
     const Dataset op = run(d.circuit, d.analyses[0]); NEAR(op.find("V(b)")->re[0], 0, 1e-9); const Dataset sw = run(d.circuit, dc); NEAR(sw.find("V(b)")->re[0], -1, 1e-9);
     const Dataset f = run(d.circuit, ac); NEAR(magnitudeDb(*f.find("V(b)"), 0), -0.0171, 0.001);
 }

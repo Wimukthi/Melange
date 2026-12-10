@@ -52,11 +52,36 @@ TEST(an_tran_start) {
     Analysis a; a.type = Analysis::Type::Tran; a.tstop = 1e-3; a.tstep = 1e-6; Dataset d = run(rc, a); EQ(d.xName, "time"); EQ(d.xUnit, "s"); CHECK(d.x.size() == 1001); NEAR(d.x.back(), 1e-3, 1e-15); NEAR(d.x[0], 0, 0);
     for (size_t k = 0; k < d.x.size(); k += 100) { NEAR(at(d, "V(c)", k), 5, 1e-6); NEAR(at(d, "I(C1)", k), 0, 1e-9); }                       // from the operating point: nothing happens
     a.uic = true; d = run(rc, a); NEAR(at(d, "V(c)", 0), 0, 1e-9); NEAR(at(d, "V(c)", 1000), 5 * (1 - std::exp(-1.0)), 5e-3);
-    Simulator s(rc, 1e-6); for (size_t k = 1; k <= 1000; ++k) { s.step(); if (k % 97 == 0) NEAR(at(d, "V(c)", k), s.voltage("c"), 1e-9); }  // uic is exactly the live simulator
+    Simulator s(rc, 1e-6); for (size_t k = 1; k <= 1000; ++k) { s.step(); if (k % 97 == 0) {                                                   // uic starts like the live simulator,
+        const double exact = 5 * (1 - std::exp(-(double) k * 1e-6 / 1e-3)); NEAR(at(d, "V(c)", k), exact, 5e-7); NEAR(s.voltage("c"), exact, 5e-6); } } // the step control makes it more exact
     Circuit rl{{V("V1", "in", "0", 10), R("R1", "in", "x", 100), make("L1", "L", {"x", "0"}).set("value", 0.01)}}; a.uic = false; a.tstop = 1e-4; a.tstep = 1e-7; d = run(rl, a); NEAR(at(d, "I(L1)", 0), 0.1, 1e-9); NEAR(at(d, "I(L1)", 1000), 0.1, 1e-9);
     Circuit bias{{V("V1", "vcc", "0", 12), R("R1", "vcc", "b", 47e3), R("R2", "b", "0", 10e3), R("RC", "vcc", "c", 4700), R("RE", "e", "0", 1000), make("Q1", "NPN", {"c", "b", "e"}), make("CE", "C", {"e", "0"}).set("value", 100e-6)}};
     const Solution op = solveDC(bias); a.tstop = 1e-3; a.tstep = 1e-5; d = run(bias, a); NEAR(at(d, "V(c)", 0), op.voltages.at("c"), 1e-6); NEAR(at(d, "V(c)", 100), op.voltages.at("c"), 1e-5);
     a.tstep = 0; THROWS(run(rc, a)); a.tstep = 1e-6; a.tstop = -1; THROWS(run(rc, a));
+}
+TEST(an_tran_step_control) {
+    // A square wave into an RC, its edges between the output points (every 3e-4 s, edges every 5e-3 s): the steps land on
+    // each edge, so after it the curve follows the exponential (to the per-step tolerance of 1e-4 V/V, added up over the
+    // decay).  A fixed step of 3e-4 s would see the edge up to 0.1 ms late: about 0.19 V off.
+    Wave sq; sq.type = Wave::Type::Square; sq.amplitude = 1; sq.freq = 100; const double tau = 1e-3;
+    Circuit rc{{make("V1", "V", {"in", "0"}).setWave(sq), R("R1", "in", "c", 1000), make("C1", "C", {"c", "0"}).set("value", 1e-6)}};
+    Analysis a; a.type = Analysis::Type::Tran; a.tstop = 15e-3; a.tstep = 3e-4; Dataset d = run(rc, a); double worst = 0;
+    for (size_t k = 0; k < d.x.size(); ++k) {   // from the operating point at +1 V: down at 5 ms, up at 10 ms
+        const double t = d.x[k], exact = t < 5e-3 ? 1 : (t < 10e-3 ? -1 + 2 * std::exp(-(t - 5e-3) / tau) : 1 - 2 * (1 - std::exp(-5)) * std::exp(-(t - 10e-3) / tau));
+        worst = std::max(worst, std::abs(at(d, "V(c)", k) - exact));
+    }
+    CHECK_MSG(worst < 1e-3, "the RC differs from the exponential by " + std::to_string(worst) + " V");
+    a.tmax = 3e-5; const Dataset fine = run(rc, a); CHECK(fine.x.size() == d.x.size()); worst = 0;       // a smaller largest step: the same curve
+    for (size_t k = 0; k < d.x.size(); ++k) worst = std::max(worst, std::abs(at(fine, "V(c)", k) - at(d, "V(c)", k))); CHECK_MSG(worst < 1e-3, std::to_string(worst));
+    a.tmax = -1; THROWS(run(rc, a));
+    // A lossless LC tank, 20 output points per period: the steps between them follow the truncation error, so after 10 periods
+    // the phase is still close.  Trapezoidal at the output step alone would be 0.5 rad behind.  The error allowed is per step:
+    // in a tank that never damps it adds up, about 2.5e-3 V per period here.
+    const double w = 1 / std::sqrt(1e-3 * 1e-6), period = 2 * PI / w;
+    Circuit lc{{make("L1", "L", {"a", "0"}).set("value", 1e-3), make("C1", "C", {"a", "0"}).set("value", 1e-6).set("ic", 1)}};
+    Analysis b; b.type = Analysis::Type::Tran; b.uic = true; b.tstep = period / 20; b.tstop = 10 * period; const Dataset t = run(lc, b); worst = 0;
+    for (size_t k = 0; k < t.x.size(); ++k) worst = std::max(worst, std::abs(at(t, "V(a)", k) - std::cos(w * t.x[k])));
+    CHECK_MSG(worst < 0.03, "the LC tank differs from cos(wt) by " + std::to_string(worst) + " V");
 }
 TEST(an_cancel_and_progress) {
     Circuit rc{{make("V1", "V", {"in", "0"}).setWave({Wave::Type::Sine, 0, 1, 1e3, 0, 0.5}), R("R1", "in", "c", 1000), make("C1", "C", {"c", "0"}).set("value", 1e-6)}};

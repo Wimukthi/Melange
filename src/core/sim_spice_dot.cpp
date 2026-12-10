@@ -113,7 +113,7 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             }
             const double v = b.number(tokens[t], line, ".tran");
             if (t == 3 && v != 0) b.fail(line, ".tran: a tstart other than 0 is not supported yet");
-            // a fourth number is tmax: accepted and ignored
+            if (t == 4) an.tmax = v;
         }
         b.deck.analyses.push_back(an);
         return false;
