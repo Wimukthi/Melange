@@ -88,7 +88,7 @@ public:
 
 private:
     Host& host_;
-    enum class DragKind { None, Maybe, Move, Box, Pan, Splitter, ViewMaybe, ViewBox, ViewPan, ViewCursor } drag_ = DragKind::None;
+    enum class DragKind { None, Maybe, Move, Box, Pan, Splitter, Probe, ViewMaybe, ViewBox, ViewPan, ViewCursor } drag_ = DragKind::None;
     MouseButton dragButton_ = MouseButton::Left;
     float downX_ = 0, downY_ = 0;               ///< where the button went down
     double panX_ = 0, panY_ = 0;                ///< the origin at that time
@@ -125,6 +125,11 @@ private:
     Viewer viewFrom_;                           ///< the view when a pan started
     int viewPane_ = -1, viewCursor_ = 0;        ///< the pane of the drag; the cursor dragged (1 A, 2 B)
     bool viewSpace_ = false;                    ///< the space bar was down at the press: a left drag pans
+    // Probing the schematic for the viewer (app_probe.cpp).
+    bool probeDown(float x, float y);           ///< true: a probe press on the canvas (probe mode in the Results tab)
+    void probeUp(float x, float y);             ///< a click adds a voltage or a current, a drag between two nets their difference
+    void addMathTrace(const MathTrace& m);      ///< into the run shown and the active pane; a red message when it cannot be
+    std::string probeFrom_;                     ///< the voltage signal under the press ("" for none)
     long long nextRunId_ = 0;
     struct RunJob {
         Job<Dataset> job;

@@ -499,6 +499,8 @@ void App::command(Act a) {
         case Act::AddPane:
         case Act::RemovePane:
         case Act::ExportCsv:
+        case Act::ViewProbe:
+        case Act::AddMath:
             viewCommand(a, "");
             break;
         case Act::Field:
@@ -518,6 +520,7 @@ Cursor App::cursor() const {
         case DragKind::Maybe:
         case DragKind::ViewMaybe: return Cursor::Arrow;
         case DragKind::ViewPan: return Cursor::Hand;
+        case DragKind::Probe: return Cursor::Cross;
         case DragKind::ViewBox: return Cursor::Cross;
         case DragKind::ViewCursor: return Cursor::SizeWE;
         case DragKind::None: break;
@@ -530,7 +533,7 @@ Cursor App::cursor() const {
         l.props.has(ui.mouseX, ui.mouseY) || l.scope.has(ui.mouseX, ui.mouseY) ||
         l.status.has(ui.mouseX, ui.mouseY))
         return Cursor::Arrow;
-    return ui.mode == Mode::Select ? Cursor::Arrow : Cursor::Cross;
+    return ui.mode == Mode::Select && !(ui.view.probing && ui.tab == Tab::Results) ? Cursor::Arrow : Cursor::Cross;
 }
 
 }  // namespace ohm

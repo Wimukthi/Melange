@@ -18,7 +18,7 @@ struct Axis {
 
 /// "dB", "phase", "mag", "re", "im"; "" for Value.
 const char* partName(YPart p);
-/// The trace's name: "V(out)", or of a complex signal "V(out) dB".
+/// The trace's name: "V(out)", or of a complex signal (`complex`: the signal's own im is not empty) "V(out) dB".
 std::string traceName(const std::string& signal, YPart p, bool complex);
 /// The unit of a trace: "dB", "\xC2\xB0" (degrees) or the signal's own.
 std::string traceUnit(const Signal& s, YPart p);
@@ -79,6 +79,15 @@ void setCursors(Viewer& v, const Dataset& d, bool on);
 /// The Results tab's part of the layout: the viewer's buttons in the strip on top of l.plot and, from y = listY
 /// down in l.list, one row per signal of the shown run (ToggleTrace, on when the active pane shows it), l.signals.
 void layoutViewer(UiLayout& l, const UiState& s, float listY);
+
+/// Adds the computed trace to the run's data as a signal named m.name (nothing when there is one).  A difference
+/// keeps the unit and, for AC, is complex; an expression reads each v(x) as the signal V(x), i(x) as I(x) (any
+/// case), complex ones as m.part, and `time` as x; it is real and has no unit.  Throws CircuitError.
+void addMath(Dataset& d, const MathTrace& m);
+/// The run's signal of a node of the schematic: a probe's V(P1) when one sits on it, else V(node); "" for none.
+std::string voltageSignal(const Dataset& d, const Netlist& net, const std::string& node);
+/// The run's signal of a part's current: I(part), else the first I(part...) of a part with several; "" for none.
+std::string currentSignal(const Dataset& d, const std::string& part);
 
 /// What is shown as CSV: the x values within the x range, one column per trace of every pane (each once).
 std::string viewerCsv(const Viewer& v, const Dataset& d);

@@ -132,7 +132,7 @@ void drawReadout(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const D
             if (s == nullptr || y + 34 > r.y1) continue;
             const std::string u = traceUnit(*s, p.part);
             const double a = valueAt(d, *s, p.part, v.cursorA, v.logX), b = valueAt(d, *s, p.part, v.cursorB, v.logX);
-            drawText(rt, sc, wide(traceName(p.signals[i], p.part, v.complex)), x, y, theme::traceColor(static_cast<int>(i)), theme::kFontSmall, w);
+            drawText(rt, sc, wide(traceName(p.signals[i], p.part, !s->im.empty())), x, y, theme::traceColor(static_cast<int>(i)), theme::kFontSmall, w);
             y += 16;
             const std::wstring t = (std::isfinite(a) ? label(a, u) : L"-") + L"   " + (std::isfinite(b) ? label(b, u) : L"-") +
                                    L"   Δ " + (std::isfinite(a) && std::isfinite(b) ? label(b - a, u) : L"-");
@@ -182,7 +182,8 @@ void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc
         // The legend, top left inside the pane.
         float lx = r.x0 + 6;
         for (size_t k = 0; k < p.signals.size(); ++k) {
-            const std::wstring name = wide(traceName(p.signals[k], p.part, v.complex));
+            const Signal* sg = d.find(p.signals[k]);
+            const std::wstring name = wide(traceName(p.signals[k], p.part, sg != nullptr && !sg->im.empty()));
             float w = 0, h = 0;
             textSize(sc, name, theme::kFontSmall, DWRITE_FONT_WEIGHT_NORMAL, w, h);
             w = std::min(w, 180.0f);

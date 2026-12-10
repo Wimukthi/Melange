@@ -172,8 +172,9 @@ void syncViewer(Viewer& v, const SimRun* run, const Schematic& doc) {
     v.listTop = std::min(v.listTop, std::max(0, static_cast<int>(v.names.size()) - 1));
     if (keep) return;
     const Dataset& d = run->data;
-    const bool cursors = v.cursors && v.analysis == run->analysis;
+    const bool cursors = v.cursors && v.analysis == run->analysis, probing = v.probing;
     v = Viewer{ v.run, run->analysis, std::move(v.names), complex };
+    v.probing = probing;
     Pane p;
     p.signals = defaultSignals(d, doc);
     p.part = complex ? YPart::Db : YPart::Value;
@@ -379,7 +380,7 @@ std::string viewerCsv(const Viewer& v, const Dataset& d) {
         for (const std::string& n : p.signals) {
             const Signal* s = d.find(n);
             if (s == nullptr) continue;
-            const std::string name = traceName(n, p.part, v.complex);
+            const std::string name = traceName(n, p.part, !s->im.empty());
             bool seen = false;
             for (const Col& c : cols) seen = seen || c.name == name;
             if (!seen) cols.push_back({ s, p.part, name });

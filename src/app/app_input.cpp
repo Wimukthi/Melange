@@ -79,6 +79,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
         return;
     }
     if (ui.tab == Tab::Results && l.plot.has(x, y) && viewDown(b, x, y, m)) return;
+    if (b == MouseButton::Left && !m.space && l.canvas.has(x, y) && probeDown(x, y)) return;
 
     if (!l.canvas.has(x, y)) return;  // the scope and the status bar take no drawing clicks
     const Vec g = ui.toGrid(x, y);
@@ -222,6 +223,11 @@ void App::mouseUp(MouseButton b, float x, float y, Mods m) {
     ui.mouseX = x;
     ui.mouseY = y;
     if (b != dragButton_ || drag_ == DragKind::None) return;
+    if (drag_ == DragKind::Probe) {
+        probeUp(x, y);
+        drag_ = DragKind::None;
+        return;
+    }
     if (drag_ >= DragKind::ViewMaybe) {
         viewUp(b, x, y);
         drag_ = DragKind::None;

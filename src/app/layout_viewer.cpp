@@ -41,6 +41,8 @@ void layoutViewer(UiLayout& l, const UiState& s, float listY) {
     }
     add(l, x, g.strip, 54, Act::AddPane, "+ Pane", "Another pane below: the signals you then click go there", false, v.panes.size() < 6);
     add(l, x, g.strip, 54, Act::RemovePane, "- Pane", "Remove the chosen pane", false, v.panes.size() > 1);
+    add(l, x, g.strip, 52, Act::ViewProbe, "Probe", "Click a net in the schematic for its voltage, a part for its current; drag from one net to another for the difference (Esc ends)", v.probing);
+    add(l, x, g.strip, 50, Act::AddMath, "Math", "A trace computed from others, such as v(P1)/v(P2) or v(P1)*i(R1)");
     add(l, x, g.strip, 44, Act::ExportCsv, "CSV", "Save what is shown as CSV: the x range shown, every trace");
 
     // The signals, below the analyses; the wheel scrolls them.

@@ -314,9 +314,9 @@ std::string narrow(const std::wstring& s) {
 
 }  // namespace
 
-std::vector<std::string> wireNodes(const Editor& e, const Engine& g) {
-    const Schematic& sch = e.doc();
-    const Netlist& net = g.netlist();
+std::vector<std::string> wireNodes(const Editor& e, const Engine& g) { return wireNodesOf(e.doc(), g.netlist()); }
+
+std::vector<std::string> wireNodesOf(const Schematic& sch, const Netlist& net) {
     std::vector<std::string> node(sch.wires.size());
     // Every pin position with its node name.
     std::vector<std::pair<Pt, const std::string*>> pins;

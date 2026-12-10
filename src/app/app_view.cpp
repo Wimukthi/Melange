@@ -21,7 +21,17 @@ bool moved(float x0, float y0, float x1, float y1) {
 
 }  // namespace
 
-void App::syncView() { syncViewer(ui.view, shownRun(ui, runs), ed.doc()); }
+void App::syncView() {
+    // A new run of the analysis the viewer shows gets its computed traces before the viewer looks at its signals.
+    for (SimRun& r : runs)
+        if (&r == shownRun(ui, runs) && plotsRun(&r) && r.analysis == ui.view.analysis && r.id != ui.view.run)
+            for (const MathTrace& m : ui.view.maths) try {
+                    addMath(r.data, m);
+                } catch (const CircuitError&) {
+                    // that signal is gone: the viewer starts again
+                }
+    syncViewer(ui.view, shownRun(ui, runs), ed.doc());
+}
 
 bool App::viewDown(MouseButton b, float x, float y, Mods m) {
     syncView();
@@ -192,6 +202,23 @@ void App::viewCommand(Act a, const std::string& key) {
             break;
         case Act::ExportCsv:
             exportCsv();
+            break;
+        case Act::ViewProbe:
+            v.probing = !v.probing;
+            if (v.probing) {
+                ui.mode = Mode::Select;
+                ui.wireStarted = false;
+                say("Probe: click a net for its voltage, a part for its current, or drag from one net to another (Esc ends)", false);
+            }
+            break;
+        case Act::AddMath:
+            for (const Button& b : layoutUi(ui, ed, eng).buttons)
+                if (b.act == Act::AddMath) {
+                    ui.editPart = kMathEdit;
+                    ui.editKey = "math";
+                    host_.showEdit({ b.r.x0, b.r.y0, b.r.x0 + 360, b.r.y1 }, "");
+                    say("Type an expression of the signals, such as v(P1)/v(P2), v(P1)*i(R1) or 20*log10(abs(v(P1)))", false);
+                }
             break;
         default:
             break;

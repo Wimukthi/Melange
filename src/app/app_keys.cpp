@@ -53,6 +53,11 @@ bool App::key(int k, Mods m, bool repeat) {
         }
         return false;
     }
+    if (k == kEscape && ui.view.probing) {   // the viewer's probe mode ends first
+        ui.view.probing = false;
+        dirtyPicture_ = true;
+        return true;
+    }
     if (k == kEscape) {
         // First a wire run ends, then the mode is left; Place returns to Select.
         if (ui.mode == Mode::Wire) {

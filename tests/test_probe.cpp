@@ -1,0 +1,93 @@
+// tests/test_probe.cpp - probing the schematic for the Results tab's viewer and computed traces: the arithmetic on
+// made-up data, then a person's clicks on nets and parts, a drag between two nets, and a typed expression.
+#include <cmath>
+#include "../src/app/app.h"
+#include "../src/app/viewer.h"
+#include "check.h"
+using namespace ohm;
+namespace {
+struct Fake : Host {
+    bool editing = false;
+    std::string askOpen() override { return {}; }
+    std::string askSaveAs(const std::string&) override { return {}; }
+    Answer askUnsaved(const std::string&) override { return Answer::Discard; }
+    void showEdit(const Rc&, const std::string&) override { editing = true; }
+    void hideEdit() override { editing = false; }
+};
+struct Person {
+    Fake h; App a{h};
+    Person() { a.resize(1600, 1000); }
+    const Button* find(Act act) { static UiLayout l; l = a.layout(); for (auto& b : l.buttons) if (b.act == act) return &b; return nullptr; }
+    bool press(Act act) { const Button* b = find(act); if (b == nullptr) return false; click((b->r.x0 + b->r.x1) / 2, (b->r.y0 + b->r.y1) / 2); return true; }
+    void click(float x, float y) { a.mouseMove(x, y, {}); a.mouseDown(MouseButton::Left, x, y, {}); a.mouseUp(MouseButton::Left, x, y, {}); }
+    void drag(float x0, float y0, float x1, float y1) { a.mouseMove(x0, y0, {}); a.mouseDown(MouseButton::Left, x0, y0, {}); a.mouseMove((x0 + x1) / 2, (y0 + y1) / 2, {}); a.mouseMove(x1, y1, {}); a.mouseUp(MouseButton::Left, x1, y1, {}); }
+    const Part* part(const std::string& id) { for (const Part& p : a.ed.doc().parts) if (p.comp.id == id) return &p; return nullptr; }
+    Pt pin(const std::string& id, int k) { return pinPositions(*part(id))[static_cast<size_t>(k)]; }
+    void clickAt(Pt g) { click(a.ui.sx(g.x), a.ui.sy(g.y)); }
+    const std::vector<std::string>& pane() { return a.ui.view.panes[static_cast<size_t>(a.ui.view.active)].signals; }
+    const Dataset& data() { return shownRun(a.ui, a.runs)->data; }
+};
+bool has(const std::vector<std::string>& v, const std::string& s) { for (const auto& x : v) if (x == s) return true; return false; }
+}  // namespace
+
+TEST(viewer_math_traces) {
+    Dataset d; d.x = { 0, 1, 2 };
+    d.signals = { { "V(a)", "V", { 1, 2, 3 }, {} }, { "V(b)", "V", { 0.5, 0.5, 1 }, {} }, { "I(R1)", "A", { 1e-3, 2e-3, 3e-3 }, {} } };
+    addMath(d, { "V(a,b)", "V(a)", "V(b)", "", YPart::Value });
+    const Signal* s = d.find("V(a,b)");
+    CHECK(s != nullptr && s->unit == "V" && s->re == std::vector<double>({ 0.5, 1.5, 2 }) && s->im.empty());
+    addMath(d, { "p", "", "", "v(A)*i(r1) + time", YPart::Value });   // any case; time reads x
+    s = d.find("p");
+    CHECK(s != nullptr); if (s != nullptr) { NEAR(s->re[2], 3 * 3e-3 + 2, 1e-12); CHECK(s->unit.empty()); }
+    THROWS(addMath(d, { "q", "", "", "v(nope)", YPart::Value }));
+    THROWS(addMath(d, { "r", "", "", "v(a) +* 2", YPart::Value }));
+    CHECK(d.find("q") == nullptr && d.find("r") == nullptr);
+    Dataset c; c.x = { 10, 100 };   // AC: a difference is complex, an expression reads the part
+    c.signals = { { "V(x)", "V", { 1, 0 }, { 0, 1 } }, { "V(y)", "V", { 0, 0 }, { 1, 0 } } };
+    addMath(c, { "V(x,y)", "V(x)", "V(y)", "", YPart::Value });
+    s = c.find("V(x,y)"); CHECK(s != nullptr && s->im.size() == 2); if (s != nullptr) { NEAR(s->im[0], -1, 0); NEAR(s->im[1], 1, 0); }
+    addMath(c, { "ph", "", "", "v(x)-v(y)", YPart::Phase }); s = c.find("ph");
+    CHECK(s != nullptr && s->im.empty()); if (s != nullptr) NEAR(s->re[1], 90, 1e-9);
+    Netlist net; net.probes["P1"] = "n3";
+    Dataset e; e.signals = { { "V(P1)", "V", {}, {} }, { "V(n4)", "V", {}, {} }, { "I(Q1.c)", "A", {}, {} } };
+    EQ(voltageSignal(e, net, "n3"), "V(P1)"); EQ(voltageSignal(e, net, "N4"), "V(n4)"); EQ(voltageSignal(e, net, "n9"), "");
+    EQ(currentSignal(e, "q1"), "I(Q1.c)"); EQ(currentSignal(e, "Q"), "");
+}
+
+TEST(ui_probe_clicks) {
+    Person p; p.a.openExample("rc-charge"); p.a.simulate(Analysis::Type::Tran); p.a.waitForJobs();
+    CHECK(p.press(Act::ViewProbe) && p.a.ui.view.probing);
+    const size_t parts = p.a.ed.doc().parts.size();
+    const Part* r1 = p.part("R1");
+    p.clickAt(r1->pos);   // the body of R1: its current
+    CHECK(has(p.pane(), "I(R1)") && p.a.ed.selectedParts().empty());
+    p.clickAt(p.pin("R1", 0));   // one end of R1: its node's voltage
+    const std::string v0 = p.pane().back();
+    CHECK(v0.rfind("V(", 0) == 0 && v0 != "V(P1)" && p.a.ed.doc().parts.size() == parts);
+    // a drag from one end of R1 to the other: the voltage across it, which is R1 times its current
+    const Pt a = p.pin("R1", 0), b = p.pin("R1", 1);
+    p.drag(p.a.ui.sx(a.x), p.a.ui.sy(a.y), p.a.ui.sx(b.x), p.a.ui.sy(b.y));
+    const std::string diff = p.pane().back();
+    CHECK(diff.find(',') != std::string::npos && p.a.ui.view.maths.size() == 1);
+    const Signal* d = p.data().find(diff); const Signal* i = p.data().find("I(R1)");
+    CHECK(d != nullptr && i != nullptr);
+    if (d != nullptr && i != nullptr) { const size_t k = d->re.size() / 3; NEAR(std::abs(d->re[k]), std::abs(i->re[k]) * 1000, std::abs(d->re[k]) * 1e-6 + 1e-9); }
+    // a run again keeps the computed trace; Escape ends probing and clicks select again
+    p.a.command(Act::RunAnalysis); p.a.waitForJobs();
+    CHECK(has(p.pane(), diff) && p.data().find(diff) != nullptr);
+    p.a.key(App::kEscape, {}, false); CHECK(!p.a.ui.view.probing);
+    p.clickAt(r1->pos); CHECK(p.a.ed.selectedParts().size() == 1);
+}
+
+TEST(ui_math_typed) {
+    Person p; p.a.openExample("rc-charge"); p.a.simulate(Analysis::Type::Tran); p.a.waitForJobs();
+    CHECK(p.press(Act::AddMath) && p.h.editing && p.a.ui.editPart == kMathEdit);
+    p.a.editDone(" 2*v(p1) ");
+    const Signal* s = p.data().find("2*v(p1)"); const Signal* v = p.data().find("V(P1)");
+    CHECK(s != nullptr && v != nullptr && has(p.pane(), "2*v(p1)") && !p.h.editing);
+    if (s != nullptr && v != nullptr) NEAR(s->re.back(), 2 * v->re.back(), 1e-12);
+    CHECK(p.press(Act::AddMath)); p.a.editDone("v(nothing)");
+    CHECK(p.a.ui.messageIsError && p.a.ui.view.maths.size() == 1);
+    p.a.simulate(Analysis::Type::DC); p.a.waitForJobs();   // another analysis: its own setup
+    CHECK(p.a.ui.view.maths.empty());
+}

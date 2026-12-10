@@ -4,6 +4,7 @@
 #include "../core/sch_analysis.h"
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cstdio>
 #include <string>
@@ -51,6 +52,14 @@ void App::editDone(const std::string& text) {
     ui.editKey.clear();
     host_.hideEdit();
     std::string error;
+    if (part == kMathEdit) {
+        std::string t = text;
+        while (!t.empty() && std::isspace(static_cast<unsigned char>(t.back()))) t.pop_back();
+        while (!t.empty() && std::isspace(static_cast<unsigned char>(t.front()))) t.erase(t.begin());
+        if (!t.empty()) addMathTrace({ t, "", "", t, ui.view.panes.empty() ? YPart::Value : ui.view.panes[static_cast<size_t>(std::clamp(ui.view.active, 0, static_cast<int>(ui.view.panes.size()) - 1))].part });
+        dirtyPicture_ = true;
+        return;
+    }
     if (part == kAnalysisEdit) {
         if (ed.setAnalysisField(ui.analysis, key, text, error)) dirtyPicture_ = true;
         else say(error, true);

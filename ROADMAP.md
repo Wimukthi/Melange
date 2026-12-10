@@ -83,7 +83,7 @@ a message panel with click-to-locate.  In order, each step tested and committed 
 3. *(done 2026-12-11)* **Waveform viewer:** the Results tab plots any result: traces chosen from its signals, wheel and box zoom, pan,
    fit, linear or log axes (AC: dB and phase), several panes stacked on one x axis, two cursors with their
    difference, and CSV export of what is shown.
-4. **Probing and trace math:** clicking a net or a part while results exist adds its voltage or current, a
+4. *(done 2026-12-11)* **Probing and trace math:** clicking a net or a part while results exist adds its voltage or current, a
    differential probe between two nets, and traces that are expressions of other traces.
 5. **Net labels and annotation:** a label part that joins every net with the same name, text notes on the sheet,
    and renumbering of part ids.

@@ -21,10 +21,12 @@ enum class Mode { Select, Wire, Place };
 enum class Tab { Scope, Bode, Results };
 enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, Wire, PlaceKind, PlaceGround, PlaceProbe, Field, TabScope, TabBode, Slower, Faster, Pause, Splitter,
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
-                 ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv };
+                 ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath };
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
 inline constexpr int kAnalysisEdit = 1 << 20;
+/// UiState::editPart while the expression of a new math trace is typed.
+inline constexpr int kMathEdit = 1 << 21;
 
 /// What a trace of a pane shows of its signal: the value, or of a complex (AC) signal its gain in dB, phase in
 /// degrees, magnitude, real or imaginary part.
@@ -37,6 +39,15 @@ struct Pane {
     bool logY = false;
     bool autoY = true;                          ///< the y range fits what is shown; else y0..y1
     double y0 = 0, y1 = 1;
+};
+
+/// A trace computed from the run's signals (viewer.h addMath): the difference of two signals (a differential
+/// probe, complex for AC) or an expression of them.  It becomes a signal of the run's Dataset, named `name`.
+struct MathTrace {
+    std::string name;
+    std::string a, b;                           ///< a difference a - b of these signals, when a is not empty
+    std::string expr;                           ///< else this expression (sim_expr.h syntax)
+    YPart part = YPart::Value;                  ///< what the expression reads of a complex signal
 };
 
 /// The waveform viewer of the Results tab: panes stacked on one x axis, two cursors.  viewer.h does the work.
@@ -54,6 +65,8 @@ struct Viewer {
     bool boxing = false;                        ///< a box zoom is being dragged, from (bx0, by0) to (bx1, by1)
     float bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;
     int listTop = 0;                            ///< the first signal row shown in the list (the wheel scrolls it)
+    bool probing = false;                       ///< clicks on the schematic add voltages and currents to the active pane
+    std::vector<MathTrace> maths;               ///< added to every new run of the same analysis
 };
 
 struct UiState {
@@ -131,6 +144,9 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g);
 
 /// Sets zoom and origin so that the whole circuit with its labels fills the canvas with a margin; an empty document: zoom 18, centred.
 void fitView(UiState& s, const Editor& e, const Engine& g);
+
+/// The node of every wire of the schematic in this netlist of it ("" when unknown).
+std::vector<std::string> wireNodesOf(const Schematic& sch, const Netlist& net);
 
 /// What the status bar says about the thing under the mouse ("R1  4.7kOhm   2.13 mA   10.0 V"), "" when nothing is there.
 std::string describeHover(const UiState& s, const Editor& e, const Engine& g);
