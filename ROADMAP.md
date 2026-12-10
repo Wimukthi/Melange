@@ -23,7 +23,7 @@ In this order; each step adds ngspice reference decks for what it adds.
    from here on.
 8. *(done 2026-12-10)* **Live Simulator step control:** `step()` keeps its fixed output step but takes the same controlled internal steps
    as `run()`. This changes what the live scope draws, so the app's reference pictures are renewed and looked at.
-9. **Gear-2** integration as an option (SPICE `method=gear`).
+9. *(done 2026-12-10)* **Gear-2** integration as an option (SPICE `method=gear`).
 
 Model parameters that a person rarely changes (RS, CJO, TT ...) are marked `advanced` in the part table: files and
 SPICE decks carry them, the property panel does not show them yet (part-specific dialogs are Phase 4).

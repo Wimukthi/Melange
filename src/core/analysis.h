@@ -32,6 +32,7 @@ struct Analysis {
     /// point and on every corner of a square or triangle source; tmax >= 0.
     double tmax = 0;
     bool uic = false;               ///< Tran: start from the parts' ic values (like Simulator) instead of the operating point
+    bool gear = false;              ///< Tran: Gear-2 (BDF2) integration instead of trapezoidal (SPICE .options method=gear)
     /// Signals to keep, by name: "V(node)" and "I(part)".  Empty: every node voltage except ground, and the current
     /// of every part.  An unknown name is a CircuitError before anything is solved.
     std::vector<std::string> save;

@@ -53,6 +53,7 @@ struct SpiceDeckBuilder {
 
     std::string acSource;  ///< the part marked AC, "" when none is
     double tnom = 27;      ///< .options tnom: the TNOM of every model that gives none
+    bool gear = false;     ///< .options method=gear: every .tran integrates with Gear-2
 
     /// A .dc or .ac line whose source is checked once every part is known.
     struct SrcRef {

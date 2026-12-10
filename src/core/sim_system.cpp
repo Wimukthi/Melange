@@ -113,6 +113,7 @@ void System::load(const Pass& p, const std::vector<double>& x, bool& limited) {
     l.rhs = rhs_.data();
     l.now = now.data();
     l.prev = prev.data();
+    l.prev2 = prev2.data();
     l.limited = false;
     for (std::unique_ptr<Device>& d : devices) d->load(l);
     limited = l.limited;
@@ -171,6 +172,7 @@ void System::resetGuess() {
 void System::startTransient(std::vector<double>& x, bool fromOperatingPoint) {
     for (std::unique_ptr<Device>& d : devices) d->startTransient(prev.data(), x.data(), fromOperatingPoint);
     now = prev;
+    prev2 = prev;
 }
 
 }  // namespace ohm::sim

@@ -53,7 +53,7 @@ void StepControl::History::push(const std::vector<double>& now, double time) {
 }
 
 StepControl::StepControl(const Stepper& st, double hmax)
-    : nodes_(static_cast<size_t>(st.sys.nodeCount())), hmax_(hmax), hmin_(hmax * kMinStep), h_(hmax * kRestart), lastH_(h_) {
+    : gear_(st.gear), nodes_(static_cast<size_t>(st.sys.nodeCount())), hmax_(hmax), hmin_(hmax * kMinStep), h_(hmax * kRestart), lastH_(h_) {
     for (const auto& dev : st.sys.devices)
         if (dev->comp.type == "V" || dev->comp.type == "I") {
             const Wave w = dev->comp.wave();
@@ -98,7 +98,8 @@ double StepControl::errorRatio(const std::vector<double>& x, double t, int order
             const double d23 = (h.x[1][k] - h.x[2][k]) / (h.t[1] - h.t[2]);
             const double dd2b = (d12 - d23) / (h.t[0] - h.t[2]);
             const double dd3 = (dd2 - dd2b) / (t - h.t[2]);
-            lte = step * step * step * 0.5 * std::fabs(dd3);   // h^3 / 12 * |v'''|, v''' = 6 dd3
+            // trapezoidal h^3 / 12 |v'''|, Gear-2 2/9 h^3 |v'''|; v''' = 6 dd3
+            lte = step * step * step * (gear_ ? 4.0 / 3.0 : 0.5) * std::fabs(dd3);
         }
         worst = std::max(worst, lte / (kLteRel * std::fabs(x[k]) + (k < nodes ? kLteVolts : kLteAmps)));
     }

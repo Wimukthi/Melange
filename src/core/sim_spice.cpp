@@ -199,6 +199,8 @@ SpiceDeck SpiceDeckBuilder::finish() {
         }
     }
 
+    for (Analysis& an : deck.analyses)
+        if (an.type == Analysis::Type::Tran) an.gear = gear;
     // The sources of the .dc and .ac lines, now that every part is known.
     for (const SrcRef& sr : srcRefs) {
         Analysis& an = deck.analyses[sr.analysis];

@@ -46,6 +46,7 @@ private:
 
     std::vector<Wave> waves_;   ///< the sources whose waveform has corners
     History hist_;
+    bool gear_ = false;   ///< the stepper integrates with Gear-2: its error constant
     size_t nodes_ = 0;
     int cap_ = 0;
     double hmax_, hmin_, h_, lastH_, brk_;

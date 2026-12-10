@@ -24,13 +24,18 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
         b.deck.circuit.temp = b.number(tokens[1], line, ".temp");
         return false;
     }
-    if (head == ".options" || head == ".option") {   // TEMP and TNOM are read; the rest only tune ngspice's own solver
+    if (head == ".options" || head == ".option") {   // TEMP TNOM METHOD are read; the rest only tune ngspice's own solver
         bool other = false;
         for (size_t k = 1; k < tokens.size(); ++k) {
             const size_t eq = tokens[k].find('=');
             const std::string key = tokens[k].substr(0, eq);
             if (eq != std::string::npos && key == "temp") b.deck.circuit.temp = b.number(tokens[k].substr(eq + 1), line, ".options");
             else if (eq != std::string::npos && key == "tnom") b.tnom = b.number(tokens[k].substr(eq + 1), line, ".options");
+            else if (eq != std::string::npos && key == "method") {
+                const std::string m = tokens[k].substr(eq + 1);
+                if (m != "gear" && m != "trap" && m != "trapezoidal") b.fail(line, ".options method=" + m + " is not supported (gear or trap)");
+                b.gear = m == "gear";
+            }
             else other = true;
         }
         if (other) b.deck.warnings.push_back("line " + std::to_string(line) + ": the other .options are skipped");

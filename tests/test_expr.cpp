@@ -4,6 +4,7 @@
 #include <vector>
 #include "../src/core/analysis.h"
 #include "../src/core/sim_expr.h"
+#include "../src/core/spice.h"
 #include "check.h"
 using namespace ohm;
 using sim::Expression;
@@ -84,4 +85,13 @@ TEST(b_source_op) {
     Circuit bad = c; bad.components[2].expr = "v(nowhere)"; THROWS(opAt(bad, "V(sq)"));
     bad.components[2].expr = "i(R1)"; THROWS(opAt(bad, "V(sq)"));
     bad.components[2].expr = "v(in) +"; THROWS(opAt(bad, "V(sq)"));
+}
+
+TEST(spice_options_method_and_temp) {   // .options method= picks the integration of every .tran; .temp the circuit temperature
+    const std::string deck = "t\nV1 a 0 1\nR1 a 0 1k\n.temp 75\n.options method=gear reltol=1e-4\n.tran 1u 10u\n.end\n";
+    const SpiceDeck d = readSpice(deck);
+    CHECK(d.analyses.size() == 1 && d.analyses[0].gear); NEAR(d.circuit.temp, 75, 0);
+    CHECK(!readSpice("t\nV1 a 0 1\nR1 a 0 1k\n.tran 1u 10u\n.end\n").analyses[0].gear);
+    THROWS(readSpice("t\nV1 a 0 1\nR1 a 0 1k\n.options method=euler\n.tran 1u 10u\n.end\n"));
+    THROWS(readSpice("t\nV1 a 0 1\nR1 a 0 1k\n.temp 25 50\n.end\n"));
 }

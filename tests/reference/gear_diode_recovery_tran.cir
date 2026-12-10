@@ -1,0 +1,10 @@
+Gear-2: the diode reverse recovery of diode_recovery_tran
+* melange-tolerance abs=5e-3 rel=2e-3
+* trtol=1: ngspice's default (7) leaves its own result about 25 mV off during the snap; at 1 it agrees with a 5 ps step
+V1 in 0 SIN(0 5 1meg)
+R1 in a 1k
+D1 a 0 dr
+.model dr D(IS=1e-14 N=1 RS=5 CJO=20p VJ=0.7 M=0.5 TT=100n)
+.options trtol=1 method=gear
+.tran 2n 3u 0 2n
+.end

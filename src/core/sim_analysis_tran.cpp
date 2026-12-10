@@ -37,6 +37,7 @@ Dataset sim::runTran(const Circuit& c, const Analysis& a, const std::vector<Save
     const double hmax = a.tmax > 0 ? std::min(a.tmax, a.tstep) : a.tstep;
     sim::Stepper st(c);
     if (!a.uic) st.startFromOperatingPoint();
+    st.gear = a.gear;
     const sim::System& sys = st.sys;
 
     Dataset d;

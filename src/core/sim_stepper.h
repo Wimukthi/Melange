@@ -25,6 +25,7 @@ struct Stepper {
           stepX(x),
           saveNow(sys.now),
           savePrev(sys.prev),
+          savePrev2(sys.prev),
           stepNow(sys.now),
           stepPrev(sys.prev) {
         lastDelta.assign(static_cast<size_t>(sys.nodeCount()), 0.0);
@@ -47,7 +48,9 @@ struct Stepper {
         saveX = x;
         saveNow = sys.now;
         savePrev = sys.prev;
+        savePrev2 = sys.prev2;
         savedTime = time;
+        savedLastH = lastH;
     }
 
     /// Puts back what save() kept.
@@ -55,7 +58,9 @@ struct Stepper {
         x = saveX;
         sys.now = saveNow;
         sys.prev = savePrev;
+        sys.prev2 = savePrev2;
         time = savedTime;
+        lastH = savedLastH;
     }
 
     /// One step of size h; backwardEuler picks the stiff integration.  True when it converged.
@@ -65,7 +70,10 @@ struct Stepper {
         p.mode = Pass::Mode::Transient;
         p.t = time + h;  // sources are evaluated at the end of the step
         p.h = h;
-        p.trapezoidal = !backwardEuler;
+        p.trapezoidal = !backwardEuler && !gear;
+        p.gear = !backwardEuler && gear && lastH > 0;   // Gear-2 needs a step before this one
+        if (gear && !backwardEuler && !p.gear) p.trapezoidal = false;   // no step before: backward Euler
+        p.h1 = lastH;
         p.gmin = kGmin;
         p.sourceScale = 1;
         stepX = x;
@@ -84,7 +92,8 @@ struct Stepper {
         if (!ok) return false;
         sys.accept();  // the state of every C and L moves to the end of the step
         time += h;
-        watchRinging(backwardEuler);
+        lastH = h;
+        watchRinging(backwardEuler || gear);   // Gear-2 damps the fast modes itself
         return true;
     }
 
@@ -117,8 +126,10 @@ struct Stepper {
     }
 
     System sys;
-    std::vector<double> x, saveX, stepX, saveNow, savePrev, stepNow, stepPrev;
+    std::vector<double> x, saveX, stepX, saveNow, savePrev, savePrev2, stepNow, stepPrev;
     double time = 0, savedTime = 0;
+    bool gear = false;                   ///< Gear-2 instead of trapezoidal (SPICE method=gear)
+    double lastH = 0, savedLastH = 0;    ///< the last accepted step, for Gear-2
     long long stepCount = 0;
     SettleBuffers settleBuffers;
     bool opAmps = false;

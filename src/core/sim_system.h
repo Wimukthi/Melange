@@ -31,7 +31,9 @@ struct Pass {
     enum class Mode { DC, Transient } mode = Mode::DC;
     double t = 0;                   ///< sources are evaluated here
     double h = 0;                   ///< Transient: step size
-    bool trapezoidal = false;       ///< Transient: false = backward Euler
+    bool trapezoidal = false;       ///< Transient: false = backward Euler (unless gear)
+    bool gear = false;              ///< Transient: Gear-2 (BDF2) over this step and the one before, h1
+    double h1 = 0;                  ///< Transient, gear: the step before this one
     double gmin = kGmin;            ///< from every node to ground
     double sourceScale = 1;         ///< for source stepping: every independent source is multiplied by this
     bool snapOpAmps = false;        ///< op-amps only choose between vmin and vmax (sign of in+ - in-), never the linear region
@@ -60,18 +62,33 @@ struct Load {
     double* rhs = nullptr;          ///< right side, by unknown
     double* now = nullptr;          ///< state at the time point being solved; devices write it
     const double* prev = nullptr;   ///< state at the last accepted time point
+    const double* prev2 = nullptr;  ///< state at the accepted point before that (Gear-2)
     bool limited = false;           ///< a device sets this when it limited a junction voltage in this pass
 
     double v(int unknown) const { return unknown < 0 ? 0.0 : x[unknown]; }
     void add(int slot, double g) const { A[slot] += g; }
     void rhsAdd(int unknown, double i) const { if (unknown >= 0) rhs[unknown] += i; }
-    /// The integration coefficient of the present step: 1/h for backward Euler, 2/h for trapezoidal.
-    double ag() const { return pass->trapezoidal ? 2.0 / pass->h : 1.0 / pass->h; }
+    /// The integration coefficient of the present step: 1/h for backward Euler, 2/h for trapezoidal, Gear-2
+    /// (1 + 2r) / (h (1 + r)) with r = h / h1.
+    double ag() const {
+        if (pass->gear) {
+            const double r = pass->h / pass->h1;
+            return (1.0 + 2.0 * r) / (pass->h * (1.0 + r));
+        }
+        return pass->trapezoidal ? 2.0 / pass->h : 1.0 / pass->h;
+    }
     /// Integrates a charge (or flux) that the device has written to now[q]; its last accepted value is prev[q] and the
     /// last accepted derivative prev[q + 1].  Writes the derivative at this time point to now[q + 1] and returns it:
     ///   backward Euler: (now[q] - prev[q]) / h          trapezoidal: 2 (now[q] - prev[q]) / h - prev[q + 1]
     /// The derivative of the result with respect to now[q] is ag().  So a device reserves two state values per charge.
+    /// Gear-2 (variable step): a0 now[q] - (1 + r)/h prev[q] + r^2 / (h (1 + r)) prev2[q], a0 = ag().
     double integrate(int q) const {
+        if (pass->gear) {
+            const double h = pass->h, r = h / pass->h1;
+            const double d = ag() * now[q] - (1.0 + r) / h * prev[q] + r * r / (h * (1.0 + r)) * prev2[q];
+            now[q + 1] = d;
+            return d;
+        }
         const double d = ag() * (now[q] - prev[q]) - (pass->trapezoidal ? prev[q + 1] : 0.0);
         now[q + 1] = d;
         return d;
@@ -178,7 +195,7 @@ public:
     /// The state at t = 0 into prev (see Device::startTransient), then now = prev.
     void startTransient(std::vector<double>& x, bool fromOperatingPoint);
     /// The present time point is accepted: prev = now.  Allocates nothing.
-    void accept() { prev = now; }
+    void accept() { prev2.swap(prev); prev = now; }
 
     SparseLU<double>& matrix() { return *lu_; }
     std::vector<double>& rhs() { return rhs_; }
@@ -188,7 +205,7 @@ public:
     std::map<std::string, int> nodeIndex;           ///< "0" -> -1
     std::map<std::string, int> deviceIndex;
     std::vector<std::string> unknownNames;          ///< for messages: "node out", "the current of V1"
-    std::vector<double> now, prev;                  ///< the device state, see Load
+    std::vector<double> now, prev, prev2;           ///< the device state, see Load
 private:
     int nodes_ = 0, outer_ = 0, dim_ = 0;
     std::unique_ptr<Pattern> pattern_;
