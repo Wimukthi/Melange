@@ -16,7 +16,11 @@ constexpr double kNodeTol = 1e-6, kBranchTol = 1e-9;
 
 }  // namespace
 
-System::System(const Circuit& c) {
+System::System(const Circuit& circuit) {
+    bool hasX = false;
+    for (const Component& comp : circuit.components) hasX = hasX || comp.type == "X";
+    const Circuit flat = hasX ? flatten(circuit) : Circuit();
+    const Circuit& c = hasX ? flat : circuit;
     for (const Component& comp : c.components) {
         const std::string error = checkComponent(comp);
         if (!error.empty()) throw CircuitError(error);

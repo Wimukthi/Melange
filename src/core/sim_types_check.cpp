@@ -39,6 +39,15 @@ std::string joinChoices(const std::vector<std::string>& choices) {
 std::string checkComponent(const Component& c) {
     const TypeInfo* t = findType(c.type);
     if (t == nullptr) return c.id + ": there is no part type " + c.type;
+    if (c.type == "X") {   // its pins and parameters are its definition's: flattening checks them
+        if (c.subckt.empty()) return c.id + ": a subcircuit part names no subcircuit";
+        if (c.nodes.empty()) return c.id + ": a subcircuit part needs pins";
+        for (const auto& [name, value] : c.params)
+            if (!std::isfinite(value)) return c.id + ": the parameter " + name + " must be a finite number";
+        if (!c.expr.empty() || !c.refs.empty()) return c.id + ": a subcircuit part has no expression and names no parts";
+        return "";
+    }
+    if (!c.subckt.empty()) return c.id + ": only a subcircuit part names a subcircuit";
     if (c.nodes.size() != t->pins.size())
         return c.id + ": " + article(t->title) + " " + t->title + " needs " + std::to_string(t->pins.size()) +
                " pins, got " + std::to_string(c.nodes.size());
@@ -121,6 +130,27 @@ std::string checkComponent(const Component& c) {
         if (!(valueOf(*vmin) < valueOf(*vmax))) return c.id + ": vmin must be below vmax";
     }
     return "";
+}
+
+Wave Component::wave() const {
+    Wave w;
+    w.type = static_cast<Wave::Type>(static_cast<int>(get("wave")));
+    w.offset = get("offset");
+    w.amplitude = get("amplitude");
+    w.freq = get("freq");
+    w.phaseDeg = get("phase");
+    w.duty = get("duty");
+    return w;
+}
+
+Component& Component::setWave(const Wave& w) {
+    set("wave", static_cast<int>(w.type));
+    set("offset", w.offset);
+    set("amplitude", w.amplitude);
+    set("freq", w.freq);
+    set("phase", w.phaseDeg);
+    set("duty", w.duty);
+    return *this;
 }
 
 }  // namespace ohm

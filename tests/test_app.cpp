@@ -103,3 +103,15 @@ TEST(ed_undo_of_every_kind) {     // after each edit: undo gives exactly the doc
     step("place", [&] { e.place(Part::Type::Component, "Switch", {40, 0}, 0); }); step("switch", [&] { e.toggleSwitch((int) e.doc().parts.size() - 1); }); step("wire", [&] { e.addWire({50, 0}, {60, 5}, true); }); e.selectAll(); step("rotate", [&] { e.rotateSelection(); }); e.selectAll(); step("move", [&] { e.beginMove(); e.moveBy(3, 4); e.endMove(); }); e.selectAll(); step("duplicate", [&] { e.duplicate(); }); e.selectAll(); step("delete", [&] { e.deleteSelection(); });
     e.load(ex("rc-charge")); CHECK(e.setField(r, "value", "1234567", err)); const double x = e.doc().parts[r].comp.get("value"); for (auto& f : e.fields(r)) if (f.key == "value") CHECK(e.setField(r, "value", f.text, err)); CHECK(e.doc().parts[r].comp.get("value") == x);     // untouched text does not round
 }
+
+TEST(ed_subcircuit_fields) {   // an X part's fields are its definition's parameters; a change rebuilds the simulation
+    Schematic s; s.subckts = {makeSubcircuit(".subckt amp in out params: gain=5 fc=1k\nE1 out 0 in 0 {gain}\n.ends\n")};
+    Part x; x.comp.id = "X1"; x.comp.type = "X"; x.comp.subckt = "AMP"; x.comp.nodes = s.subckts[0].pins; x.comp.set("gain", 3); s.parts = {x};
+    Editor ed; ed.load(s);
+    const std::vector<Field> f = ed.fields(0);
+    CHECK(f.size() == 3 && f[1].key == "fc" && f[1].text == "1k" && f[2].key == "gain" && f[2].text == "3");
+    std::string err; const int sr = ed.structureRevision();
+    CHECK(ed.setField(0, "fc", "2k", err) && ed.doc().parts[0].comp.get("fc") == 2000 && ed.structureRevision() > sr);
+    CHECK(!ed.setField(0, "nosuch", "1", err) && !err.empty());
+    ed.stepField(0, "gain", 1); NEAR(ed.doc().parts[0].comp.get("gain"), 3.3, 1e-12);
+}

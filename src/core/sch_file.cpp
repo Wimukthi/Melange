@@ -136,6 +136,7 @@ void savePart(std::string& out, const Part& p) {
     for (const auto& [name, value] : c.params) out += " " + name + "=" + fmtDouble(value);
     for (const std::string& r : c.refs) out += " ref=" + escape(r, true);   // F H K: the parts it names, in order
     if (!c.expr.empty()) out += " expr=" + escape(c.expr, true);            // B
+    if (!c.subckt.empty()) out += " subckt=" + escape(c.subckt, true);      // X; its pins come from the definition
     out += "\n";
 }
 
@@ -151,6 +152,14 @@ void newPartParams(const std::vector<std::string>& t, const TypeInfo& ti, Compon
         }
         if (name == "ref") {
             c.refs.push_back(unescape(t[k].substr(eq + 1), true, line));
+            continue;
+        }
+        if (name == "subckt") {
+            c.subckt = unescape(t[k].substr(eq + 1), true, line);
+            continue;
+        }
+        if (ti.name == "X") {   // a parameter of its definition, checked once the definitions are read
+            c.params[name] = parseDouble(t[k].substr(eq + 1), line, name.c_str());
             continue;
         }
         if (paramOf(ti, name) == nullptr) fail(line, "a " + ti.title + " has no parameter " + name);
@@ -177,6 +186,7 @@ std::string saveSchematic(const Schematic& s) {
     out += "\ntitle " + escape(s.title, false) + "\n";
     out += "dt " + fmtDouble(s.dt) + "\n";
     out += "div " + fmtDouble(s.secondsPerDiv) + "\n";
+    for (const Subcircuit& sub : s.subckts) out += "subckt " + escape(sub.text, false) + "\n";   // the SPICE text, one line
     for (const Part& p : s.parts) {
         if (p.type == Part::Type::Ground)
             out += "ground " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + std::to_string(p.rot) + "\n";
@@ -207,6 +217,7 @@ Schematic loadSchematic(const std::string& text) {
     Schematic s;
     bool oldFormat = false;
     bool haveTitle = false, haveDt = false, haveDiv = false, ended = false;
+    std::vector<std::pair<size_t, size_t>> xLines;   // X parts: part index, line
     size_t ln = 0;
     for (; ln < lines.size(); ++ln) {
         const std::string& line = lines[ln];
@@ -274,16 +285,43 @@ Schematic loadSchematic(const std::string& text) {
             if (p.rot < 0 || p.rot > 3) fail(ln, "rot must be 0 to 3");
             if (oldFormat) oldPartParams(t, *ti, p.comp, ln);
             else newPartParams(t, *ti, p.comp, ln);
-            // The pin count is checked here; the netlist computes the node names later.
+            // The pin count is checked here; the netlist computes the node names later.  An X part's pins are its
+            // definition's, once every line is read.
             p.comp.nodes = ti->pins;
-            const std::string error = checkComponent(p.comp);
-            if (!error.empty()) fail(ln, error);
+            if (ti->name == "X") {
+                if (p.comp.subckt.empty()) fail(ln, "a subcircuit part needs subckt=NAME");
+                xLines.push_back({ s.parts.size(), ln });
+            } else {
+                const std::string error = checkComponent(p.comp);
+                if (!error.empty()) fail(ln, error);
+            }
             s.parts.push_back(std::move(p));
+        } else if (key == "subckt") {
+            const size_t sp = line.find(' ');
+            try {
+                s.subckts.push_back(makeSubcircuit(unescape(sp == std::string::npos ? std::string() : line.substr(sp + 1), false, ln)));
+            } catch (const CircuitError& e) {
+                fail(ln, e.what());
+            }
+            for (size_t k = 0; k + 1 < s.subckts.size(); ++k)
+                if (s.subckts[k].name == s.subckts.back().name) fail(ln, "two subcircuits named " + s.subckts.back().name);
         } else {
             fail(ln, "an unknown line: " + line);
         }
     }
     if (!ended) fail(lines.empty() ? 0 : lines.size() - 1, "the file ends before \"end\"");
+    for (const auto& [index, xl] : xLines) {   // every X part names a definition here, with its parameters
+        Component& c = s.parts[index].comp;
+        const Subcircuit* def = nullptr;
+        for (const Subcircuit& sub : s.subckts)
+            if (sub.name == c.subckt) def = &sub;
+        if (def == nullptr) fail(xl, c.id + ": the file has no subcircuit " + c.subckt);
+        for (const auto& [name, value] : c.params)
+            if (def->params.count(name) == 0) fail(xl, c.id + ": the subcircuit " + def->name + " has no parameter " + name);
+        c.nodes = def->pins;
+        const std::string error = checkComponent(c);
+        if (!error.empty()) fail(xl, error);
+    }
     if (!haveTitle) fail(0, "the file has no title line");
     if (!haveDt) fail(0, "the file has no dt line");
     if (!haveDiv) fail(0, "the file has no div line");

@@ -331,6 +331,23 @@ void opAmp(const Ctx& c) {
     c.sign(-1.2, 1, true);     // + at in+
 }
 
+/// A subcircuit: a box with a lead to each pin, (n+1)/2 on the left and the rest on the right (pinPositions).
+void subcircuitBox(const Ctx& c) {
+    const int n = std::max(c.d.pins, 1), left = (n + 1) / 2;
+    const double h = left;
+    c.line(-2, -h, 2, -h);
+    c.line(2, -h, 2, h);
+    c.line(2, h, -2, h);
+    c.line(-2, h, -2, -h);
+    for (int k = 0; k < n; ++k) {
+        const int side = k < left ? left : n - left, j = k < left ? k : k - left;
+        const double y = 2 * j - (side - 1);
+        if (k < left) c.line(-3, y, -2, y);
+        else c.line(2, y, 3, y);
+    }
+    c.dot(-1.55, -h + 0.45, 0.12);   // the mark of pin 1's corner
+}
+
 void swapSwitch(const Ctx& c) {
     c.line(-2, 0, -1.1, 0);
     c.line(1.1, 0, 2, 0);
@@ -392,6 +409,7 @@ void drawSymbol(ID2D1RenderTarget& rt, const SymbolSpec& d) {
     else if (t == "B") behavioural(c, d.current);
     else if (t == "OpAmp") opAmp(c);
     else if (t == "Switch") swapSwitch(c);
+    else if (t == "X") subcircuitBox(c);
 }
 
 }  // namespace ohm

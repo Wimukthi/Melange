@@ -139,9 +139,9 @@ void StepControl::advance(Stepper& st, double target) {
                 // flip the circuit to a far state (sim_settle.h), then an error.  A flip needs a step of some length:
                 // two transistors of an astable change over within one step, never within a sliver.
                 const double span = end - st.time;
-                bool ok = st.runSubsteps(span, 8, true);
-                if (!ok) { st.restore(); ok = st.runSubsteps(span, 64, true); }
-                if (!ok) { st.restore(); throw CircuitError("The simulation step did not converge; try a smaller time step"); }
+                bool done = st.runSubsteps(span, 8, true);
+                if (!done) { st.restore(); done = st.runSubsteps(span, 64, true); }
+                if (!done) { st.restore(); throw CircuitError("The simulation step did not converge; try a smaller time step"); }
                 st.time = end;
                 lastH_ = span / 8;
                 failed = 0;

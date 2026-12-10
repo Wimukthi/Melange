@@ -68,6 +68,13 @@ std::vector<Pt> pinPositions(const Part& p) {
         pins = {};
     else if (p.comp.type == "OpAmp")
         pins = {turned({3, 0}), turned({-3, 1}), turned({-3, -1})};
+    else if (p.comp.type == "X") {
+        const int n = static_cast<int>(p.comp.nodes.size()), left = (n + 1) / 2;
+        for (int k = 0; k < n; ++k) {
+            const int side = k < left ? left : n - left, j = k < left ? k : k - left;
+            pins.push_back(turned({k < left ? -3 : 3, 2 * j - (side - 1)}));
+        }
+    }
     else
         pins = {turned({-2, 0}), turned({2, 0})};
     return pins;
@@ -156,7 +163,7 @@ Netlist buildNetlist(const Schematic& s) {
         if (p.type == Part::Type::Component) {
             const TypeInfo* ti = findType(p.comp.type);
             if (ti == nullptr) throw CircuitError(p.comp.id + ": there is no part type " + p.comp.type);
-            npins = static_cast<int>(ti->pins.size());
+            npins = static_cast<int>(p.comp.type == "X" ? p.comp.nodes.size() : ti->pins.size());
             Component c = p.comp;
             c.nodes.clear();  // the saved nodes are stale; every pin gets its computed node below
             for (int k = 0; k < npins; ++k) c.nodes.push_back(nodeName[pin + k]);
@@ -169,6 +176,7 @@ Netlist buildNetlist(const Schematic& s) {
                 n.warnings.push_back(p.comp.id + " has an unconnected pin");
         pin += npins;
     }
+    n.circuit.subckts = s.subckts;
     return n;
 }
 

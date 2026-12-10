@@ -20,6 +20,10 @@
 
 namespace ohm::sim {
 
+/// The circuit with every X part replaced by its definition's parts (sim_flatten.cpp), renamed after the part: node
+/// X1.n, part X1.r1, nested X1.x2.r1.  The circuit itself when it has no X part.  Throws CircuitError.
+Circuit flatten(const Circuit& c);
+
 /// SPICE's physical constants (ngspice const.h) and its reference temperature, 27 C.
 inline constexpr double kBoltz = 1.38064852e-23, kCharge = 1.6021766208e-19, kKoverQ = kBoltz / kCharge;
 inline constexpr double kCtoK = 273.15, kRefTemp = 300.15;

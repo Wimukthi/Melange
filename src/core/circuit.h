@@ -94,6 +94,7 @@ struct Component {
     std::map<std::string, double> params;       ///< only what differs from the defaults has to be here; a name the type does not have is an error
     std::vector<std::string> refs;              ///< other parts by id, as many as TypeInfo::refs: F, H the V whose current controls them; K its two inductors
     std::string expr;                           ///< B: its expression (sim_expr.h); empty for every other type
+    std::string subckt;                         ///< X: the name of its definition in Circuit::subckts; params are that definition's
 
     /// The parameter, or its default.  Throws CircuitError when the type or the parameter does not exist.
     double get(const std::string& name) const;
@@ -108,8 +109,21 @@ struct Component {
 /// type does not have, a value its rule forbids, and the rules between parameters (an op-amp's vmin below vmax).
 std::string checkComponent(const Component& c);
 
+/// A subcircuit definition: SPICE text with one .subckt ... .ends, and the .model, .param and nested .subckt lines it
+/// uses (inside it).  An X part (type "X") is an instance: its nodes in the order of `pins`, its params the values of
+/// the definition's parameters it changes.  The simulator flattens X parts with the SPICE reader (spice.h).
+struct Subcircuit {
+    std::string name;                       ///< lower case, as SPICE: "tl072"
+    std::vector<std::string> pins;          ///< from its .subckt line, lower case
+    std::map<std::string, double> params;   ///< the "params:" of its .subckt line and their defaults
+    std::string text;
+};
+/// The definition in a text: name, pins and parameters from its first .subckt line.  Throws CircuitError.
+Subcircuit makeSubcircuit(const std::string& text);
+
 struct Circuit {
     std::vector<Component> components;
+    std::vector<Subcircuit> subckts;        ///< the definitions the X parts name
     double temp = 27;               ///< degrees C: the temperature of every part (SPICE's .temp); the models' TNOM is where they were measured
 };
 

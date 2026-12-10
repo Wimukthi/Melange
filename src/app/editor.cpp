@@ -193,6 +193,10 @@ Box partBox(const Part& p) {
     else if (p.comp.type == "E" || p.comp.type == "G") b = {-2, -2.3, 2, 1.1};
     else if (p.comp.type == "F" || p.comp.type == "H" || p.comp.type == "B") b = {-2, -1.1, 2, 1.1};
     else if (p.comp.type == "K") b = {-0.6, -1.2, 0.6, 1.2};
+    else if (p.comp.type == "X") {   // the box grows with the pins of its longer side
+        const double h = static_cast<double>((p.comp.nodes.size() + 1) / 2);
+        b = {-3, -h, 3, h};
+    }
     for (int r = ((p.rot % 4) + 4) % 4; r > 0; --r) b = {-b.y1, b.x0, -b.y0, b.x1};
     return {b.x0 + p.pos.x, b.y0 + p.pos.y, b.x1 + p.pos.x, b.y1 + p.pos.y};
 }

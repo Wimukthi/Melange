@@ -35,7 +35,7 @@ SPICE decks carry them, the property panel does not show them yet (part-specific
 1. *(done 2026-12-10)* **Reader: subcircuits and parameters.** `.subckt` / `.ends` / `X` lines flattened (nested, with `params:` and
    defaults), `.param` and `{expression}` values (the B-source parser on constants), `.include` and `.lib` sections
    from files, POLY forms of E F G H as B sources (vendor op-amp macromodels use them).
-2. **Subcircuits in the circuit model:** an X part names a subcircuit definition that the Circuit carries; the System
+2. *(done 2026-12-10)* **Subcircuits in the circuit model:** an X part names a subcircuit definition that the Circuit carries; the System
    flattens it, so the live simulator and the schematic can use one. A box symbol with the definition's pins.
 3. **Part library:** built-in models and subcircuits (1N4148, 1N4007, 1N5819, BZX55C5V1, 2N3904, 2N3906, BC547,
    BC557, 2N7000, BS250, J310, TL072, NE5532, LM358 ...), a part bound to a model by name, user libraries read from

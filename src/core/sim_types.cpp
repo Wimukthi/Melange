@@ -258,6 +258,7 @@ const std::vector<TypeInfo>& partTypes() {
         // With their own bulk pin: from SPICE decks and files; the palette gets them with the part search (Phase 4).
         hidden(type("NMOS4", "N-channel MOSFET with bulk", "M", { "drain", "gate", "source", "bulk" }, "", mosParams(2))),
         hidden(type("PMOS4", "P-channel MOSFET with bulk", "M", { "drain", "gate", "source", "bulk" }, "", mosParams(-2))),
+        hidden(type("X", "Subcircuit", "X", {}, "", {})),   // pins and parameters from its definition (Component::subckt)
     };
     return types;
 }
@@ -271,6 +272,7 @@ const TypeInfo* findType(const std::string& name) {
 double Component::get(const std::string& name) const {
     const TypeInfo* t = findType(type);
     if (t == nullptr) throw CircuitError(id + ": there is no part type " + type);
+    if (type == "X" && params.count(name) != 0) return params.at(name);   // the rest are its definition's defaults
     for (const ParamDef& p : t->params)
         if (p.name == name) {
             const auto it = params.find(name);
@@ -281,27 +283,6 @@ double Component::get(const std::string& name) const {
 
 Component& Component::set(const std::string& name, double v) {
     params[name] = v;
-    return *this;
-}
-
-Wave Component::wave() const {
-    Wave w;
-    w.type = static_cast<Wave::Type>(static_cast<int>(get("wave")));
-    w.offset = get("offset");
-    w.amplitude = get("amplitude");
-    w.freq = get("freq");
-    w.phaseDeg = get("phase");
-    w.duty = get("duty");
-    return w;
-}
-
-Component& Component::setWave(const Wave& w) {
-    set("wave", static_cast<int>(w.type));
-    set("offset", w.offset);
-    set("amplitude", w.amplitude);
-    set("freq", w.freq);
-    set("phase", w.phaseDeg);
-    set("duty", w.duty);
     return *this;
 }
 

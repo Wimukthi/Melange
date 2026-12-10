@@ -1,5 +1,6 @@
 // src/app/editor_fields.cpp - the properties of a part: fields, setField, stepField, toggleSwitch.
 // Everything here is driven by the table of part types: the fields are the type's ParamDefs.
+#include <cctype>
 #include "editor_internal.h"
 #include "../core/sim_expr.h"
 
@@ -29,6 +30,25 @@ const ParamDef* findParam(const Component& c, const std::string& name) {
     for (const ParamDef& pd : ti->params)
         if (pd.name == name) return &pd;
     return nullptr;
+}
+
+/// An X part's parameter, made from its definition in the document: its default is the definition's.  Null when the
+/// definition or the parameter is missing.
+const Subcircuit* findSubckt(const Schematic& doc, const Component& c) {
+    std::string want = c.subckt;
+    for (char& ch : want) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    for (const Subcircuit& s : doc.subckts)
+        if (s.name == want) return &s;
+    return nullptr;
+}
+
+const ParamDef* subcktParam(const Schematic& doc, const Component& c, const std::string& name, ParamDef& out) {
+    const Subcircuit* s = findSubckt(doc, c);
+    if (s == nullptr || s->params.count(name) == 0) return nullptr;
+    out = ParamDef{};
+    out.name = out.label = name;
+    out.def = s->params.at(name);
+    return &out;
 }
 
 /// True when a parameter is shown now: always, or while the parameter named onlyIf has one of
@@ -123,6 +143,14 @@ std::vector<Field> Editor::fields(int part) const {
     const Component& c = q.comp;
     const TypeInfo* ti = findType(c.type);
     if (ti == nullptr) return out;
+    if (c.type == "X") {   // the parameters of its definition
+        if (const Subcircuit* s = findSubckt(p->doc, c))
+            for (const auto& [name, def] : s->params) {
+                const auto it = c.params.find(name);
+                out.push_back(makeField(name, name, "", formatValue(it == c.params.end() ? def : it->second), false));
+            }
+        return out;
+    }
     if (ti->expression) out.push_back(makeField("expr", "Expression", "", c.expr, false));   // B
     for (size_t k = 0; k < ti->refs.size(); ++k)   // F H K: the parts it names, as text
         out.push_back(makeField("ref" + std::to_string(k + 1), ti->refs[k], "", k < c.refs.size() ? c.refs[k] : std::string(), false));
@@ -202,7 +230,8 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
         I.pushUndo();
         return true;
     }
-    const ParamDef* pd = findParam(c, key);
+    ParamDef xdef;
+    const ParamDef* pd = c.type == "X" ? subcktParam(I.doc, c, key, xdef) : findParam(c, key);
     if (pd == nullptr) {
         error = "This part has no field named " + key;
         return false;
@@ -254,7 +283,8 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
         error = choice ? verdict : ruleError(*pd, verdict);
         return false;
     }
-    ++I.valueRev;
+    if (c.type == "X") ++I.structureRev;   // its parts are made again from the definition
+    else ++I.valueRev;
     I.pushUndo();
     return true;
 }
@@ -265,7 +295,8 @@ void Editor::stepField(int part, const std::string& key, int steps) {
     Part& q = I.doc.parts[part];
     if (q.type != Part::Type::Component) return;
     Component& c = q.comp;
-    const ParamDef* pd = findParam(c, key);
+    ParamDef xdef;
+    const ParamDef* pd = c.type == "X" ? subcktParam(I.doc, c, key, xdef) : findParam(c, key);
     if (pd == nullptr) return;
     const double old = valueOf(c, *pd);
     double v = old;
@@ -291,7 +322,8 @@ void Editor::stepField(int part, const std::string& key, int steps) {
     if (v == old) return;  // nothing changed
     I.preEdit = I.doc;
     c.params[pd->name] = v;
-    ++I.valueRev;
+    if (c.type == "X") ++I.structureRev;
+    else ++I.valueRev;
     I.pushUndo();
 }
 

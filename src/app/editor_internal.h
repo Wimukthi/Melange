@@ -44,6 +44,7 @@ inline double distToWire(Vec at, const Wire& w) {
 /// The number of pins a part has: the pin count of its type, 1 for Ground and Probe.
 inline int pinCount(const Part& p) {
     if (p.type != Part::Type::Component) return 1;
+    if (p.comp.type == "X") return static_cast<int>(p.comp.nodes.size());   // its definition's pins
     const TypeInfo* ti = findType(p.comp.type);
     return ti == nullptr ? 2 : static_cast<int>(ti->pins.size());
 }

@@ -10,7 +10,8 @@ namespace ohm {
 /// Integer grid coordinates, y grows downwards.
 struct Pt { int x = 0, y = 0; bool operator==(const Pt&) const = default; auto operator<=>(const Pt&) const = default; };
 
-/// A placed part.  comp.type and comp.params are used; comp.nodes is ignored.  Ground and Probe have no Component (comp.id only).
+/// A placed part.  comp.type and comp.params are used; comp.nodes is ignored, except that an X part keeps its
+/// definition's pin names there (their count places its pins).  Ground and Probe have no Component (comp.id only).
 struct Part {
     enum class Type { Component, Ground, Probe } type = Type::Component;
     Component comp;                 ///< comp.id is the part's unique id for all three types ("R1", "GND1", "P1")
@@ -25,10 +26,12 @@ struct Schematic {
     std::vector<Wire> wires;
     double dt = 1e-6;               ///< simulation step
     double secondsPerDiv = 1e-3;    ///< scope time base
+    std::vector<Subcircuit> subckts;  ///< the definitions its X parts name, carried in the file so that it stands alone
 };
 
 /// Pin positions in the order of Component::nodes.  Offsets at rot 0:
 ///   two-terminal types: (-2,0) (2,0)      NPN / PNP / NMOS: (1,-2) (-2,0) (1,2)      OpAmp {out, in+, in-}: (3,0) (-3,1) (-3,-1)
+///   X with n pins: the first (n+1)/2 down the left at x -3, the rest down the right at x 3, 2 apart, centred on y 0
 ///   Ground, Probe: (0,0)
 std::vector<Pt> pinPositions(const Part& p);
 
