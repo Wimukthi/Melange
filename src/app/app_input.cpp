@@ -314,15 +314,17 @@ void App::wheel(float x, float y, double notches, Mods) {
     for (const Button& bt : l.buttons)
         if (bt.act == Act::Field && bt.r.has(x, y)) {
             // Over a property row the wheel steps the field.
-            const std::vector<int>& sel = ed.selectedParts();
-            if (steps != 0 && sel.size() == 1) {
-                ed.stepField(sel[0], bt.key, steps);
+            const PanelTarget t = panelTarget(ui, ed);
+            if (steps != 0 && t.part >= 0) {
+                ed.stepField(t.part, bt.key, steps);
                 sync();
-                dirtyPicture_ = true;
+            } else if (steps != 0 && t.analysis >= 0) {
+                ed.stepAnalysisField(t.analysis, bt.key, steps);
             }
+            dirtyPicture_ = true;
             return;
         }
-    if (l.scope.has(x, y)) {
+    if (l.scope.has(x, y) && ui.tab != Tab::Results) {
         // Over the scope the wheel changes the time base, one 1-2-5 step per notch.
         if (steps != 0) {
             eng.setSecondsPerDiv(stepTimeBase(eng.secondsPerDiv(), -steps));

@@ -1,6 +1,7 @@
 // src/core/sch_file.cpp - the .ohm text format: one fact per line, strict on loading.
 #include <cctype>
 #include "sch_file.h"
+#include "sch_analysis.h"
 
 #include <charconv>
 #include <cmath>
@@ -189,6 +190,7 @@ std::string saveSchematic(const Schematic& s) {
     out += "dt " + fmtDouble(s.dt) + "\n";
     out += "div " + fmtDouble(s.secondsPerDiv) + "\n";
     for (const Subcircuit& sub : s.subckts) out += "subckt " + escape(sub.text, false) + "\n";   // the SPICE text, one line
+    for (const Analysis& a : s.analyses) out += "analysis " + formatAnalysis(a) + "\n";
     for (const Part& p : s.parts) {
         if (p.type == Part::Type::Ground)
             out += "ground " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + std::to_string(p.rot) + "\n";
@@ -264,6 +266,13 @@ Schematic loadSchematic(const std::string& text) {
             p.rot = parseInt(t[4], ln, "rot");
             if (p.rot < 0 || p.rot > 3) fail(ln, "rot must be 0 to 3");
             s.parts.push_back(std::move(p));
+        } else if (key == "analysis") {
+            if (s.analyses.size() >= 100) fail(ln, "too many analyses");
+            try {
+                s.analyses.push_back(parseAnalysis(line.substr(line.find(' ') == std::string::npos ? line.size() : line.find(' ') + 1)));
+            } catch (const CircuitError& e) {
+                fail(ln, e.what());
+            }
         } else if (key == "wire") {
             if (static_cast<int>(s.wires.size()) >= kMaxWires) fail(ln, "too many wires");
             if (t.size() != 5) fail(ln, "wire takes x1 y1 x2 y2");

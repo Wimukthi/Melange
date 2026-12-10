@@ -2,6 +2,7 @@
 #include "render_internal.h"
 
 #include "editor_internal.h"
+#include "../core/sch_analysis.h"
 
 #include <algorithm>
 #include <map>
@@ -65,6 +66,29 @@ Button textButton(Rc r, Act act, const char* label, const char* shortcut, bool e
 
 }  // namespace
 
+PanelTarget panelTarget(const UiState& s, const Editor& e) {
+    PanelTarget t;
+    const std::vector<int>& sel = e.selectedParts();
+    if (sel.size() == 1) t.part = sel[0];
+    else if (sel.empty() && e.selectedWires().empty() && s.tab == Tab::Results && s.analysis >= 0 &&
+             s.analysis < static_cast<int>(e.doc().analyses.size()))
+        t.analysis = s.analysis;
+    return t;
+}
+
+std::vector<Field> panelFields(const UiState& s, const Editor& e) {
+    const PanelTarget t = panelTarget(s, e);
+    if (t.part >= 0) return e.fields(t.part);
+    if (t.analysis >= 0) return e.analysisFields(t.analysis);
+    return {};
+}
+
+const SimRun* shownRun(const UiState& s, const std::vector<SimRun>& runs) {
+    for (auto it = runs.rbegin(); it != runs.rend(); ++it)
+        if (it->analysis == s.analysis && s.analysis >= 0) return &*it;
+    return nullptr;
+}
+
 UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
     UiLayout l;
     const float w = std::max(s.w, 480.0f), h = std::max(s.h, 360.0f);
@@ -93,6 +117,10 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         return Rc{x, hdrY, x + width, hdrY + hdrH};
     };
     {
+        const Rc r = place(62);
+        l.buttons.push_back(textButton(r, Act::TabResults, "Results", ""));
+        l.buttons.back().on = s.tab == Tab::Results;
+        l.buttons.back().tip = "Show the analyses and their results (Simulate menu)";
         const Rc b = place(46);
         l.buttons.push_back(textButton(b, Act::TabBode, "Bode", ""));
         l.buttons.back().on = s.tab == Tab::Bode;
@@ -101,6 +129,32 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         l.buttons.push_back(textButton(c, Act::TabScope, "Scope", ""));
         l.buttons.back().on = s.tab == Tab::Scope;
         l.buttons.back().tip = "Show the scope";
+    }
+    if (s.tab == Tab::Results) {
+        const bool chosen = s.analysis >= 0 && s.analysis < static_cast<int>(e.doc().analyses.size());
+        const Rc rm = place(64);
+        l.buttons.push_back(textButton(rm, Act::RemoveAnalysis, "Remove", "", chosen));
+        l.buttons.back().tip = "Remove the chosen analysis from the circuit";
+        const Rc c = place(56);
+        l.buttons.push_back(textButton(c, Act::CancelAnalysis, "Cancel", "", s.analysesRunning));
+        l.buttons.back().tip = "Stop the analyses that are running";
+        const Rc r = place(40);
+        l.buttons.push_back(textButton(r, Act::RunAnalysis, "Run", "", chosen));
+        l.buttons.back().tip = "Run the chosen analysis";
+        // The column of analyses, one row each.
+        l.list = {sh.x0 + 6, sh.y0 + theme::kScopeHeaderH + 4, sh.x0 + 236, sh.y1 - 6};
+        float y = l.list.y0;
+        for (size_t k = 0; k < e.doc().analyses.size() && y + 24 <= l.list.y1; ++k, y += 26) {
+            Button b;
+            b.r = {l.list.x0, y, l.list.x1, y + 24};
+            b.act = Act::PickAnalysis;
+            b.key = std::to_string(k);
+            b.label = analysisSummary(e.doc().analyses[k]);
+            b.on = static_cast<int>(k) == s.analysis;
+            b.tip = "Show this analysis: its settings in the properties, its newest result here";
+            l.buttons.push_back(b);
+        }
+    } else {
         const Rc p = place(52);
         l.buttons.push_back(textButton(p, Act::Pause, "Pause", ""));
         l.buttons.back().on = s.scopePaused;
@@ -171,10 +225,9 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         }
     }
 
-    // The properties: one row of 34 for each field of the selected part.
-    const std::vector<int>& sel = e.selectedParts();
-    if (sel.size() == 1) {
-        const std::vector<Field> fs = e.fields(sel[0]);
+    // The properties: one row of 34 for each field of the selected part or the chosen analysis.
+    {
+        const std::vector<Field> fs = panelFields(s, e);
         float y = l.props.y0 + 30;
         for (const Field& f : fs) {
             Button b;
@@ -193,6 +246,8 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         const float headerH = theme::kScopeHeaderH;
         const float colW = theme::scopeReadoutWidth(sh.w());
         l.plot = {sh.x0 + 6, sh.y0 + headerH, sh.x1 - colW - 6, sh.y1 - 6};
+    } else if (s.tab == Tab::Results) {
+        l.plot = {l.list.x1 + 8, sh.y0 + theme::kScopeHeaderH + 4, sh.x1 - 8, sh.y1 - 6};
     } else {
         l.plot = {sh.x0 + theme::kBodeMarginL, sh.y0 + theme::kBodeMarginT,
                   sh.x1 - theme::kBodeMarginR, sh.y1 - theme::kBodeMarginB};

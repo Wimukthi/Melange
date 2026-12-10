@@ -77,7 +77,7 @@ a message panel with click-to-locate.  In order, each step tested and committed 
 1. *(done 2026-12-10)* **Sources:** SPICE's PULSE (V1 V2 TD TR TF PW PER), PWL (points, repeating, read from a file) and SIN with delay
    and damping, in `Wave`, the live simulator and run(), with breakpoints on every corner; the reader and writer take
    any such line; symbols and properties for them; ngspice references.
-2. **Analyses from the schematic:** the schematic keeps a list of analyses (OP, transient, AC, DC sweep, noise, .tf)
+2. *(done 2026-12-10)* **Analyses from the schematic:** the schematic keeps a list of analyses (OP, transient, AC, DC sweep, noise, .tf)
    with their settings in the .ohm file; a Simulate menu runs one on the job pool with progress and cancel, never
    blocking the window; the results go to a new Results tab.
 3. **Waveform viewer:** the Results tab plots any result: traces chosen from its signals, wheel and box zoom, pan,

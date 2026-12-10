@@ -107,6 +107,11 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
 void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
                     const Engine& g);
 
+/// Draws the Results tab (render_results.cpp), and one row of its list of analyses.
+void drawResultsPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
+                      const std::vector<SimRun>& runs);
+void drawAnalysisRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
+
 /// Draws the Bode plot panel.
 void drawBodePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
                    const BodeData& b);

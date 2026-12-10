@@ -79,6 +79,14 @@ public:
     bool setField(int part, const std::string& key, const std::string& text, std::string& error);
     void stepField(int part, const std::string& key, int steps);///< mouse wheel, by the ParamDef's Wheel rule
     void toggleSwitch(int part);                                ///< flips "closed" of a Switch; one undo step
+
+    // Analyses (Schematic::analyses, sch_analysis.h).  Each change is one undo step and changes neither revision.
+    int addAnalysis(const Analysis& a);                         ///< at the end; returns its index
+    void removeAnalysis(int i);
+    std::vector<Field> analysisFields(int i) const;             ///< its settings (analysisParams), numbers formatted, choices by name
+    /// Typed text; a choice "" steps to the next option.  The result must pass checkAnalysis; false with a reason.
+    bool setAnalysisField(int i, const std::string& key, const std::string& text, std::string& error);
+    void stepAnalysisField(int i, const std::string& key, int steps);   ///< the wheel: numbers by 25 % a step, choices to the next
 private:
     struct Impl;
     std::unique_ptr<Impl> p;

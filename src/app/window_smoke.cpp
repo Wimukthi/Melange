@@ -170,7 +170,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
     if (FAILED(d2d->CreateWicBitmapRenderTarget(bitmap.Get(), props, &rt))) return report(L"the render target failed");
     rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE);
     Renderer offscreen;
-    if (!offscreen.draw(*rt.Get(), app().ui, app().layout(), app().ed, app().eng, app().bode))
+    if (!offscreen.draw(*rt.Get(), app().ui, app().layout(), app().ed, app().eng, app().bode, app().runs))
         return report(L"drawing failed");
     if (!writePng(out, *wic.Get(), bitmap.Get(), w, h, static_cast<double>(dpi))) return report(L"cannot write " + out);
     return 0;

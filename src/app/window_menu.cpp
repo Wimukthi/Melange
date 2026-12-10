@@ -201,8 +201,22 @@ void Window::buildMenu() {
     AppendMenuW(view, MF_STRING, kCmdFit, L"Fit\tF");
     AppendMenuW(view, MF_STRING, kCmdScope, L"Scope");
     AppendMenuW(view, MF_STRING, kCmdBode, L"Bode");
+    AppendMenuW(view, MF_STRING, kCmdResults, L"Results");
     AppendMenuW(view, MF_STRING, kCmdPause, L"Pause\tSpace");
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(view), L"View");
+
+    const HMENU sim = CreatePopupMenu();
+    static const struct {
+        Analysis::Type type;
+        const wchar_t* name;
+    } kSims[] = { { Analysis::Type::OP, L"Operating point" }, { Analysis::Type::Tran, L"Transient" }, { Analysis::Type::AC, L"AC sweep" },
+                  { Analysis::Type::DC, L"DC sweep" }, { Analysis::Type::Noise, L"Noise" }, { Analysis::Type::TF, L"Transfer function" },
+                  { Analysis::Type::Sens, L"Sensitivity" } };
+    for (const auto& e : kSims) AppendMenuW(sim, MF_STRING, kCmdSim0 + static_cast<int>(e.type), e.name);
+    AppendMenuW(sim, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(sim, MF_STRING, kCmdSimRun, L"Run the chosen analysis\tF5 in Results");
+    AppendMenuW(sim, MF_STRING, kCmdSimCancel, L"Cancel");
+    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(sim), L"Simulate");
 
     const HMENU ex = CreatePopupMenu();
     const std::vector<Example>& list = examples();
@@ -275,10 +289,23 @@ void Window::menuCommand(int id) {
         case kCmdPause:
             app_.command(Act::Pause);
             break;
+        case kCmdResults:
+            app_.command(Act::TabResults);
+            break;
+        case kCmdSimRun:
+            app_.command(Act::RunAnalysis);
+            break;
+        case kCmdSimCancel:
+            app_.command(Act::CancelAnalysis);
+            break;
         case kCmdKeys:
             MessageBoxW(hwnd_, kKeysText, L"Melange keys", MB_OK | MB_ICONINFORMATION);
             break;
         default: {
+            if (id >= kCmdSim0 && id <= kCmdSim0 + static_cast<int>(Analysis::Type::Sens)) {
+                app_.simulate(static_cast<Analysis::Type>(id - kCmdSim0));
+                break;
+            }
             const std::vector<Example>& list = examples();
             const int i = id - kCmdExample0;
             if (i >= 0 && i < static_cast<int>(list.size())) app_.openExample(list[static_cast<size_t>(i)].key);

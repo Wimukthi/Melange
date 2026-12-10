@@ -202,12 +202,13 @@ bool App::takeJobs() {
 
 void App::waitForJobs() {
     bodeJob_.wait();
-    if (takeJobs()) dirtyPicture_ = true;
+    for (const RunJob& r : runJobs_) r.job.wait();
+    if (takeJobs() | takeRuns()) dirtyPicture_ = true;
 }
 
 bool App::tick(double wall) {
     wall = std::clamp(wall, 0.0, 0.1);
-    if (takeJobs()) dirtyPicture_ = true;
+    if (takeJobs() | takeRuns()) dirtyPicture_ = true;
     bool redraw = dirtyPicture_;
     dirtyPicture_ = false;
     if (wall > 0) {
@@ -273,6 +274,11 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     ui.message.clear();
     ui.messageIsError = false;
     messageAge = 0;
+    cancelAnalyses();   // the runs belong to the old document
+    runs.clear();
+    runJobs_.clear();
+    ui.analysesRunning = false;
+    ui.analysis = ed.doc().analyses.empty() ? -1 : 0;
     fitView(ui, ed, eng);  // every new document, also an example, fits the view
     sync();
     // A new document brings its own time base; the old engine's must not survive into it.
@@ -362,63 +368,16 @@ std::string App::title() const {
     return t + " - Melange";
 }
 
-void App::startEdit(int part, const std::string& key) {
-    std::string text;
-    bool have = false;
-    for (const Field& f : ed.fields(part))
-        if (f.key == key) {
-            text = f.text;
-            have = true;
-        }
-    if (!have) return;
-    for (const Button& b : layoutUi(ui, ed, eng).buttons)
-        if (b.act == Act::Field && b.key == key) {
-            ui.editPart = part;
-            ui.editKey = key;
-            host_.showEdit(b.r, text);
-            dirtyPicture_ = true;
-            return;
-        }
-}
-
-void App::editDone(const std::string& text) {
-    if (ui.editPart < 0) return;
-    const int part = ui.editPart;
-    const std::string key = ui.editKey;
-    ui.editPart = -1;
-    ui.editKey.clear();
-    host_.hideEdit();
-    std::string error;
-    if (ed.setField(part, key, text, error)) sync();
-    else say(error, true);  // bad text: a red message, the old value stays
-}
-
-void App::editCancelled() {
-    if (ui.editPart < 0) return;
-    ui.editPart = -1;
-    ui.editKey.clear();
-    host_.hideEdit();
-    dirtyPicture_ = true;
-}
-
 void App::press(const Button& b, float, float) {
     switch (b.act) {
-        case Act::Field: {
-            const std::vector<int>& sel = ed.selectedParts();
-            if (sel.size() != 1) break;
-            for (const Field& f : ed.fields(sel[0])) {
-                if (f.key != b.key) continue;
-                if (f.choice) {
-                    ed.stepField(sel[0], b.key, 1);  // a choice field steps instead of typing
-                    sync();
-                } else {
-                    startEdit(sel[0], b.key);
-                }
-                dirtyPicture_ = true;
-                break;
-            }
+        case Act::Field:
+            pressField(b.key);
             break;
-        }
+        case Act::PickAnalysis:
+            ui.analysis = std::atoi(b.key.c_str());
+            ed.clearSelection();   // the properties show the analysis
+            dirtyPicture_ = true;
+            break;
         case Act::PlaceKind:
             enterPlace(*this, Part::Type::Component, b.kind);
             dirtyPicture_ = true;
@@ -518,7 +477,14 @@ void App::command(Act a) {
             if (ui.tab == Tab::Bode) startBode();
             dirtyPicture_ = true;
             break;
+        case Act::TabResults:
+        case Act::RunAnalysis:
+        case Act::CancelAnalysis:
+        case Act::RemoveAnalysis:
+            analysisCommand(a);
+            break;
         case Act::Field:
+        case Act::PickAnalysis:
         case Act::Splitter:
         case Act::None:
             break;

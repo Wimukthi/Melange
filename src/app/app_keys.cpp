@@ -101,8 +101,8 @@ bool App::key(int k, Mods m, bool repeat) {
         sync();
         return true;
     }
-    if (k == kF5) {
-        command(Act::Restart);
+    if (k == kF5) {   // the Results tab runs the chosen analysis again, anywhere else the live simulation restarts
+        command(ui.tab == Tab::Results && ui.analysis >= 0 ? Act::RunAnalysis : Act::Restart);
         return true;
     }
     if (k == kPlus || k == kMinus) {

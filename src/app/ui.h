@@ -18,8 +18,12 @@ struct Rc {
 };
 
 enum class Mode { Select, Wire, Place };
-enum class Tab { Scope, Bode };
-enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, Wire, PlaceKind, PlaceGround, PlaceProbe, Field, TabScope, TabBode, Slower, Faster, Pause, Splitter };
+enum class Tab { Scope, Bode, Results };
+enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, Wire, PlaceKind, PlaceGround, PlaceProbe, Field, TabScope, TabBode, Slower, Faster, Pause, Splitter,
+                 TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis };
+
+/// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
+inline constexpr int kAnalysisEdit = 1 << 20;
 
 struct UiState {
     float w = 1600, h = 1000;
@@ -44,6 +48,8 @@ struct UiState {
     bool messageIsError = false;
     double animation = 0;                       ///< seconds, for the moving current dots
     std::string fileName;                       ///< "" for an unnamed document
+    int analysis = -1;                          ///< the analysis of the document the Results tab shows and the panel edits
+    bool analysesRunning = false;               ///< an analysis of the Simulate menu is running (the App keeps this current)
 
     Vec toGrid(float x, float y) const { return {(x - originX) / zoom, (y - originY) / zoom}; }
     float sx(double gx) const { return static_cast<float>(originX + gx * zoom); }
@@ -54,14 +60,36 @@ struct Button {
     Rc r;
     Act act = Act::None;
     std::string kind;                           ///< PlaceKind: a TypeInfo name
-    std::string key;                            ///< Field: the field's key
+    std::string key;                            ///< Field: the field's key; PickAnalysis: the analysis's index
     std::string label, shortcut, tip;
     bool on = false, enabled = true;
 };
 
+/// One run of an analysis of the document, newest last in App::runs.
+struct SimRun {
+    int analysis = -1;              ///< its index in the document's analyses (-1 once that analysis was removed)
+    std::string title;              ///< analysisSummary when it started
+    Analysis::Type type = Analysis::Type::OP;
+    bool running = true;
+    bool cancelled = false;
+    double progress = 0;            ///< 0 to 1 while it runs
+    double seconds = 0;             ///< how long it took
+    Dataset data;                   ///< when it worked
+    std::string error;              ///< "" when it worked
+};
+
+/// What the properties panel edits: the one selected part, or - with the Results tab open and no part selected - the
+/// chosen analysis.  Both -1: nothing.
+struct PanelTarget { int part = -1, analysis = -1; };
+PanelTarget panelTarget(const UiState& s, const Editor& e);
+std::vector<Field> panelFields(const UiState& s, const Editor& e);   ///< the fields of the target, in panel order
+/// The newest run of the chosen analysis, null when it has none.
+const SimRun* shownRun(const UiState& s, const std::vector<SimRun>& runs);
+
 struct UiLayout {
     Rc toolbar, palette, canvas, props, scope, status;
-    Rc plot;                                    ///< the 10 x 8 grid inside the scope panel, or the Bode plot
+    Rc plot;                                    ///< the 10 x 8 grid inside the scope panel, or the Bode plot, or the result
+    Rc list;                                    ///< Results tab: the column of the document's analyses
     std::vector<Button> buttons;                ///< toolbar, palette (with symbols), property fields, scope controls and the splitter
 };
 /// The one place that decides positions.  Drawing and clicking both use it, so they always agree.
@@ -79,7 +107,8 @@ public:
     Renderer();
     ~Renderer();
     /// False: the render target is lost; the caller makes a new one and draws again.
-    bool draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g, const BodeData& bode);
+    bool draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g, const BodeData& bode,
+              const std::vector<SimRun>& runs = {});
     void forget();
 private:
     struct Impl;

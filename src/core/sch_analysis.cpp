@@ -1,0 +1,354 @@
+// src/core/sch_analysis.cpp - the analyses a schematic keeps: settings by name, file lines, defaults, running one.
+#include "sch_analysis.h"
+#include <algorithm>
+#include <charconv>
+#include <cmath>
+#include <cctype>
+
+namespace ohm {
+
+namespace {
+
+using Kind = AnalysisParam::Kind;
+
+const std::vector<std::string> kScales = { "Linear", "Decade", "Octave" };
+
+std::vector<AnalysisParam> sweepParams(const char* unit, const char* pointsLabel) {
+    return { { "scale", "Sweep", "", Kind::Choice, kScales },
+             { "start", "Start", unit, Kind::Number, {} },
+             { "stop", "Stop", unit, Kind::Number, {} },
+             { "points", pointsLabel, "", Kind::Count, {} } };
+}
+
+std::vector<AnalysisParam> outputParams(bool current) {
+    std::vector<AnalysisParam> v = { { "output", current ? "Output source" : "Output", "", Kind::Text, {} } };
+    if (!current) v.push_back({ "outputRef", "Output reference", "", Kind::Text, {} });
+    return v;
+}
+
+std::string shortest(double v) {
+    char buf[64];
+    const auto r = std::to_chars(buf, buf + sizeof(buf), v);
+    return std::string(buf, r.ptr);
+}
+
+std::string escapeName(const std::string& t) {
+    std::string o;
+    for (char c : t) {
+        switch (c) {
+            case '\\': o += "\\\\"; break;
+            case ' ': o += "\\s"; break;
+            case '\n': o += "\\n"; break;
+            case '\r': o += "\\r"; break;
+            case '\t': o += "\\t"; break;
+            default: o += c;
+        }
+    }
+    return o;
+}
+
+std::string unescapeName(const std::string& t) {
+    std::string o;
+    for (size_t i = 0; i < t.size(); ++i) {
+        if (t[i] != '\\') {
+            o += t[i];
+            continue;
+        }
+        if (++i >= t.size()) throw CircuitError("a backslash at the end of a name");
+        switch (t[i]) {
+            case '\\': o += '\\'; break;
+            case 's': o += ' '; break;
+            case 'n': o += '\n'; break;
+            case 'r': o += '\r'; break;
+            case 't': o += '\t'; break;
+            default: throw CircuitError(std::string("an unknown escape \\") + t[i]);
+        }
+    }
+    return o;
+}
+
+bool sameText(const std::string& a, const std::string& b) {
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) { return std::tolower(static_cast<unsigned char>(x)) == std::tolower(static_cast<unsigned char>(y)); });
+}
+
+/// The member a key names: a double, an int, a string or a bool (a choice of two); one of them is set.
+struct Slot {
+    double* d = nullptr;
+    int* i = nullptr;
+    std::string* s = nullptr;
+    bool* b = nullptr;
+    Sweep::Scale* scale = nullptr;
+};
+
+Slot slot(Analysis& a, const std::string& key) {
+    Slot s;
+    if (key == "tstop") s.d = &a.tstop;
+    else if (key == "tstep") s.d = &a.tstep;
+    else if (key == "tmax") s.d = &a.tmax;
+    else if (key == "start") s.d = &a.sweep.start;
+    else if (key == "stop") s.d = &a.sweep.stop;
+    else if (key == "points") s.i = &a.sweep.points;
+    else if (key == "scale") s.scale = &a.sweep.scale;
+    else if (key == "source") s.s = &a.source;
+    else if (key == "part") s.s = &a.part;
+    else if (key == "param") s.s = &a.param;
+    else if (key == "output") s.s = &a.output;
+    else if (key == "outputRef") s.s = &a.outputRef;
+    else if (key == "uic") s.b = &a.uic;
+    else if (key == "gear") s.b = &a.gear;
+    else if (key == "outputCurrent") s.b = &a.outputCurrent;
+    else if (key == "sensAc") s.b = &a.sensAc;
+    else throw CircuitError("an analysis has no setting named " + key);
+    return s;
+}
+
+const Part* firstSource(const Schematic& s, bool notDc) {
+    for (const Part& p : s.parts)
+        if (p.type == Part::Type::Component && (p.comp.type == "V" || p.comp.type == "I") && (!notDc || p.comp.get("wave") != 0)) return &p;
+    return nullptr;
+}
+
+}  // namespace
+
+const char* analysisKeyword(Analysis::Type t) {
+    switch (t) {
+        case Analysis::Type::OP: return "op";
+        case Analysis::Type::DC: return "dc";
+        case Analysis::Type::AC: return "ac";
+        case Analysis::Type::Tran: return "tran";
+        case Analysis::Type::Noise: return "noise";
+        case Analysis::Type::TF: return "tf";
+        case Analysis::Type::Sens: return "sens";
+    }
+    return "op";
+}
+
+const char* analysisName(Analysis::Type t) {
+    switch (t) {
+        case Analysis::Type::OP: return "Operating point";
+        case Analysis::Type::DC: return "DC sweep";
+        case Analysis::Type::AC: return "AC sweep";
+        case Analysis::Type::Tran: return "Transient";
+        case Analysis::Type::Noise: return "Noise";
+        case Analysis::Type::TF: return "Transfer function";
+        case Analysis::Type::Sens: return "Sensitivity";
+    }
+    return "Analysis";
+}
+
+std::string analysisSummary(const Analysis& a) {
+    const std::string range = formatValue(a.sweep.start, "") + " to " + formatValue(a.sweep.stop, "");
+    const std::string hz = formatValue(a.sweep.start, "Hz") + " to " + formatValue(a.sweep.stop, "Hz");
+    const std::string out = a.output.empty() ? std::string() : " at " + a.output + (a.outputRef.empty() ? "" : ", " + a.outputRef);
+    switch (a.type) {
+        case Analysis::Type::OP: return "Operating point";
+        case Analysis::Type::Tran: return "Transient to " + formatValue(a.tstop, "s");
+        case Analysis::Type::AC: return "AC sweep " + hz + (a.source.empty() ? "" : " from " + a.source);
+        case Analysis::Type::DC: return "DC sweep of " + a.part + "." + a.param + " " + range;
+        case Analysis::Type::Noise: return "Noise " + hz + out;
+        case Analysis::Type::TF: return "Transfer function " + a.source + " to " + (a.outputCurrent ? "I(" + a.output + ")" : a.output);
+        case Analysis::Type::Sens: return std::string("Sensitivity") + (a.sensAc ? " (AC)" : "") + " of " + (a.outputCurrent ? "I(" + a.output + ")" : a.output);
+    }
+    return analysisName(a.type);
+}
+
+std::vector<AnalysisParam> analysisParams(const Analysis& a) {
+    std::vector<AnalysisParam> v;
+    auto add = [&](std::vector<AnalysisParam> more) { v.insert(v.end(), more.begin(), more.end()); };
+    const AnalysisParam source = { "source", "Source", "", Kind::Text, {} };
+    switch (a.type) {
+        case Analysis::Type::OP: break;
+        case Analysis::Type::Tran:
+            v = { { "tstop", "Stop time", "s", Kind::Number, {} },
+                  { "tstep", "Output step", "s", Kind::Number, {} },
+                  { "tmax", "Largest step", "s", Kind::Number, {} },
+                  { "uic", "Start from", "", Kind::Choice, { "Operating point", "Initial values" } },
+                  { "gear", "Method", "", Kind::Choice, { "Trapezoidal", "Gear" } } };
+            break;
+        case Analysis::Type::AC:
+            v = { source };
+            add(sweepParams("Hz", a.sweep.scale == Sweep::Scale::Linear ? "Points" : a.sweep.scale == Sweep::Scale::Decade ? "Points a decade" : "Points an octave"));
+            add(outputParams(false));
+            v.back().label = "Impedance reference";
+            v[v.size() - 2].label = "Impedance port";
+            break;
+        case Analysis::Type::DC:
+            v = { { "part", "Part", "", Kind::Text, {} }, { "param", "Parameter", "", Kind::Text, {} } };
+            add(sweepParams("", a.sweep.scale == Sweep::Scale::Linear ? "Points" : a.sweep.scale == Sweep::Scale::Decade ? "Points a decade" : "Points an octave"));
+            break;
+        case Analysis::Type::Noise:
+            v = { source };
+            add(outputParams(false));
+            add(sweepParams("Hz", a.sweep.scale == Sweep::Scale::Linear ? "Points" : a.sweep.scale == Sweep::Scale::Decade ? "Points a decade" : "Points an octave"));
+            break;
+        case Analysis::Type::TF:
+            v = { source, { "outputCurrent", "Output is", "", Kind::Choice, { "Voltage", "Current" } } };
+            add(outputParams(a.outputCurrent));
+            break;
+        case Analysis::Type::Sens:
+            v = { { "outputCurrent", "Output is", "", Kind::Choice, { "Voltage", "Current" } } };
+            add(outputParams(a.outputCurrent));
+            v.push_back({ "sensAc", "At", "", Kind::Choice, { "DC", "AC sweep" } });
+            if (a.sensAc) {
+                v.push_back(source);
+                add(sweepParams("Hz", a.sweep.scale == Sweep::Scale::Linear ? "Points" : a.sweep.scale == Sweep::Scale::Decade ? "Points a decade" : "Points an octave"));
+            }
+            break;
+    }
+    return v;
+}
+
+std::string analysisText(const Analysis& a, const std::string& key) {
+    const Slot s = slot(const_cast<Analysis&>(a), key);
+    if (s.d) return shortest(*s.d);
+    if (s.i) return std::to_string(*s.i);
+    if (s.s) return *s.s;
+    if (s.b) return *s.b ? "1" : "0";
+    return std::to_string(static_cast<int>(*s.scale));
+}
+
+void setAnalysisText(Analysis& a, const std::string& key, const std::string& text) {
+    const Slot s = slot(a, key);
+    if (s.s) {
+        *s.s = text;
+        return;
+    }
+    // a choice by name
+    std::vector<std::string> names;
+    for (const AnalysisParam& p : analysisParams(a))
+        if (p.key == key) names = p.choices;
+    if (s.scale) names = kScales;
+    for (size_t k = 0; k < names.size(); ++k)
+        if (sameText(text, names[k])) {
+            if (s.b) *s.b = k != 0;
+            else *s.scale = static_cast<Sweep::Scale>(k);
+            return;
+        }
+    double v = 0;
+    if (!parseValue(text, v) || !std::isfinite(v)) throw CircuitError("Not a value: " + text);
+    if (s.d) {
+        *s.d = v;
+    } else if (s.i) {
+        if (v != std::floor(v) || v < 1 || v > 1e6) throw CircuitError("The points must be a whole number from 1 to 1,000,000");
+        *s.i = static_cast<int>(v);
+    } else if (s.b) {
+        if (v != 0 && v != 1) throw CircuitError("Not one of the choices: " + text);
+        *s.b = v != 0;
+    } else {
+        if (v != 0 && v != 1 && v != 2) throw CircuitError("Not one of the choices: " + text);
+        *s.scale = static_cast<Sweep::Scale>(static_cast<int>(v));
+    }
+}
+
+void checkAnalysis(const Analysis& a) {
+    if (a.type == Analysis::Type::Tran) {
+        if (!(a.tstep > 0)) throw CircuitError("The output step must be a positive number");
+        if (!(a.tstop >= a.tstep)) throw CircuitError("The stop time must be at least the output step");
+        if (a.tstop / a.tstep > 1e7) throw CircuitError("The transient has more than 10,000,000 steps");
+        if (!(a.tmax >= 0)) throw CircuitError("The largest step must be 0 or a positive number");
+    }
+    const bool swept = a.type == Analysis::Type::AC || a.type == Analysis::Type::DC || a.type == Analysis::Type::Noise ||
+                       (a.type == Analysis::Type::Sens && a.sensAc);
+    if (swept) (void) sweepValues(a.sweep);
+}
+
+std::string formatAnalysis(const Analysis& a) {
+    std::string line = analysisKeyword(a.type);
+    for (const AnalysisParam& p : analysisParams(a)) line += " " + p.key + "=" + escapeName(analysisText(a, p.key));
+    return line;
+}
+
+Analysis parseAnalysis(const std::string& text) {
+    std::vector<std::string> t;
+    size_t i = 0;
+    while (i < text.size()) {
+        while (i < text.size() && text[i] == ' ') ++i;
+        const size_t j = text.find(' ', i);
+        if (i < text.size()) t.push_back(text.substr(i, j == std::string::npos ? std::string::npos : j - i));
+        i = j == std::string::npos ? text.size() : j;
+    }
+    if (t.empty()) throw CircuitError("an analysis line needs its type");
+    Analysis a;
+    bool known = false;
+    for (Analysis::Type ty : { Analysis::Type::OP, Analysis::Type::DC, Analysis::Type::AC, Analysis::Type::Tran, Analysis::Type::Noise,
+                               Analysis::Type::TF, Analysis::Type::Sens })
+        if (t[0] == analysisKeyword(ty)) {
+            a.type = ty;
+            known = true;
+        }
+    if (!known) throw CircuitError("an unknown analysis: " + t[0]);
+    for (size_t k = 1; k < t.size(); ++k) {
+        const size_t eq = t[k].find('=');
+        if (eq == std::string::npos || eq == 0) throw CircuitError("an analysis setting is not name=value: " + t[k]);
+        const std::string key = t[k].substr(0, eq), value = unescapeName(t[k].substr(eq + 1));
+        const Slot s = slot(a, key);
+        if (s.d) {   // exactly as written
+            double v = 0;
+            const auto r = std::from_chars(value.data(), value.data() + value.size(), v);
+            if (value.empty() || r.ec != std::errc{} || r.ptr != value.data() + value.size() || !std::isfinite(v))
+                throw CircuitError(key + " is not a number: " + value);
+            *s.d = v;
+        } else {
+            setAnalysisText(a, key, value);
+        }
+    }
+    checkAnalysis(a);
+    return a;
+}
+
+Analysis defaultAnalysis(Analysis::Type t, const Schematic& s) {
+    Analysis a;
+    a.type = t;
+    const Part* src = firstSource(s, true);
+    if (src == nullptr) src = firstSource(s, false);
+    if (src != nullptr) a.source = src->comp.id;
+    for (const Part& p : s.parts)
+        if (p.type == Part::Type::Probe) {
+            a.output = p.comp.id;
+            break;
+        }
+    a.tstop = 10 * s.secondsPerDiv;
+    a.tstep = a.tstop / 1000;
+    a.sweep = { Sweep::Scale::Decade, 10, 1e6, 20 };
+    if (t == Analysis::Type::DC) {
+        const Part* v = nullptr;
+        for (const Part& p : s.parts)
+            if (p.type == Part::Type::Component && p.comp.type == "V" && v == nullptr) v = &p;
+        if (v == nullptr) v = firstSource(s, false);
+        a.param = "offset";
+        double top = 5;
+        if (v != nullptr) {
+            a.part = v->comp.id;
+            if (v->comp.get("offset") != 0) top = 2 * std::abs(v->comp.get("offset"));
+        }
+        a.sweep = { Sweep::Scale::Linear, 0, top, 51 };
+    }
+    return a;
+}
+
+Dataset runSchematic(const Schematic& s, const Analysis& a, const RunControl& control) {
+    const Netlist n = buildNetlist(s);
+    Analysis b = a;
+    auto node = [&](std::string& name) {
+        const auto it = n.probes.find(name);
+        if (it != n.probes.end()) name = it->second;
+    };
+    if (!b.outputCurrent) node(b.output);
+    node(b.outputRef);
+    Dataset d = run(n.circuit, b, control);
+    bool renamed = false;
+    for (const Part& p : s.parts) {   // in part order: the first probe of a node names it
+        if (p.type != Part::Type::Probe) continue;
+        const auto it = n.probes.find(p.comp.id);
+        if (it == n.probes.end()) continue;
+        for (Signal& sg : d.signals)
+            if (sg.name == "V(" + it->second + ")") {
+                sg.name = "V(" + p.comp.id + ")";
+                renamed = true;
+            }
+    }
+    if (renamed) std::sort(d.signals.begin(), d.signals.end(), [](const Signal& x, const Signal& y) { return x.name < y.name; });
+    return d;
+}
+
+}  // namespace ohm

@@ -1,6 +1,7 @@
 // src/app/screenshot.cpp - the --screenshot mode of SPEC.md: parse the options strictly, render one
 // frame offscreen into a WIC bitmap with a software render target, write the PNG, never show a window.
 #include "render_internal.h"
+#include "../core/sch_analysis.h"
 
 #include <d2d1.h>
 #include <d2d1helper.h>
@@ -65,7 +66,7 @@ bool parseSize(const std::wstring& s, int& w, int& h) {
 
 int runScreenshot(const std::vector<std::wstring>& args) {
     // The options of SPEC.md, parsed strictly.
-    std::wstring outPath, exampleKey, filePath, tab = L"scope", selectId;
+    std::wstring outPath, exampleKey, filePath, tab = L"scope", selectId, simulate;
     bool haveExample = false, haveSelect = false, haveFile = false;
     double runSeconds = -1, scale = 1.0;
     int sizeW = 1600, sizeH = 1000;
@@ -105,9 +106,12 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             std::wstring v;
             need(v);
             if (err.empty()) {
-                if (v != L"scope" && v != L"bode") err = L"--tab must be scope or bode";
+                if (v != L"scope" && v != L"bode" && v != L"results") err = L"--tab must be scope, bode or results";
                 else tab = v;
             }
+        } else if (a == L"--simulate") {   // the Results tab with this analysis (op tran ac dc noise tf sens), run
+            need(simulate);
+            if (err.empty()) tab = L"results";
         } else if (a == L"--select") {
             need(selectId);
             if (err.empty()) haveSelect = true;
@@ -186,7 +190,42 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         ui.mouseX = -1;
         ui.mouseY = -1;
         ui.animation = 0.0;
-        ui.tab = tab == L"bode" ? Tab::Bode : Tab::Scope;
+        ui.tab = tab == L"bode" ? Tab::Bode : tab == L"results" ? Tab::Results : Tab::Scope;
+        std::vector<SimRun> runs;
+        if (ui.tab == Tab::Results) {   // the chosen analysis (added when the circuit has none of that type), run here
+            Schematic withRun = ed.doc();
+            int chosen = withRun.analyses.empty() ? -1 : 0;
+            if (!simulate.empty()) {
+                chosen = -1;
+                for (Analysis::Type t : { Analysis::Type::OP, Analysis::Type::DC, Analysis::Type::AC, Analysis::Type::Tran, Analysis::Type::Noise,
+                                          Analysis::Type::TF, Analysis::Type::Sens })
+                    if (simulate == wide(analysisKeyword(t))) {
+                        for (size_t k = 0; k < withRun.analyses.size() && chosen < 0; ++k)
+                            if (withRun.analyses[k].type == t) chosen = static_cast<int>(k);
+                        if (chosen < 0) {
+                            withRun.analyses.push_back(defaultAnalysis(t, withRun));
+                            chosen = static_cast<int>(withRun.analyses.size()) - 1;
+                        }
+                    }
+                if (chosen < 0) return report(L"--simulate must be op, tran, ac, dc, noise, tf or sens");
+                ed.load(withRun);
+            }
+            ui.analysis = chosen;
+            if (chosen >= 0) {
+                SimRun r;
+                r.analysis = chosen;
+                r.title = analysisSummary(withRun.analyses[static_cast<size_t>(chosen)]);
+                r.type = withRun.analyses[static_cast<size_t>(chosen)].type;
+                r.running = false;
+                try {
+                    r.data = runSchematic(withRun, withRun.analyses[static_cast<size_t>(chosen)]);
+                } catch (const CircuitError& e) {
+                    r.error = e.what();
+                }
+                runs.push_back(std::move(r));
+            }
+            if (!haveSelect) ed.clearSelection();
+        }
 
         BodeData bode;
         if (ui.tab == Tab::Bode) bode = computeBode(sch);
@@ -215,7 +254,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE);
 
         Renderer renderer;
-        if (!renderer.draw(*rt.Get(), ui, l, ed, g, bode)) return report(L"drawing failed");
+        if (!renderer.draw(*rt.Get(), ui, l, ed, g, bode, runs)) return report(L"drawing failed");
 
         // Encode the bitmap as a PNG.
         ComPtr<IStream> stream;

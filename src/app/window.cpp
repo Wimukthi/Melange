@@ -221,13 +221,13 @@ bool Window::createTarget() {
 bool Window::paint() {
     if (target_ == nullptr && !createTarget()) return false;
     const UiLayout l = app_.layout();
-    bool ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode);
+    bool ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs);
     if (!ok) {
         // A lost target is created again and the frame drawn again.
         renderer_->forget();
         target_.Reset();
         if (!createTarget()) return false;
-        ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode);
+        ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs);
     }
     // draw() ends with EndDraw, which presents the frame; with the default present option
     // that wait is for the display's refresh, so the frame rate is the display's.

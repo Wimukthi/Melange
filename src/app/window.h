@@ -40,8 +40,12 @@ enum MenuCmd {
     kCmdScope,
     kCmdBode,
     kCmdPause,
+    kCmdResults,
+    kCmdSimRun,
+    kCmdSimCancel,
     kCmdKeys = 100,
     kCmdExample0 = 200,
+    kCmdSim0 = 300,       ///< + Analysis::Type: the Simulate menu's analyses
 };
 
 class Window : public Host {

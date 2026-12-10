@@ -1,6 +1,7 @@
 // src/app/render.cpp - the Renderer: panels, buttons, the properties and the status bar, and the
 // number texts every render file uses.  All drawing goes through ID2D1RenderTarget.
 #include "render_internal.h"
+#include "../core/sch_analysis.h"
 
 #include "symbols.h"
 
@@ -191,17 +192,15 @@ void drawPaletteCell(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, boo
 /// vertically centred in the row.
 void drawFieldRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, const Editor& e, const UiState& s,
                   bool hover) {
-    const std::vector<int>& sel = e.selectedParts();
+    const PanelTarget t = panelTarget(s, e);
     std::wstring value;
     bool editing = false;
-    if (sel.size() == 1) {
-        for (const Field& f : e.fields(sel[0])) {
-            if (f.key != b.key) continue;
-            value = prettyField(f);
-            if (f.choice) value += L" \u25B8";  // a small marker for choice fields
-            editing = s.editPart == sel[0] && s.editKey == b.key;
-            break;
-        }
+    for (const Field& f : panelFields(s, e)) {
+        if (f.key != b.key) continue;
+        value = prettyField(f);
+        if (f.choice) value += L" \u25B8";  // a small marker for choice fields
+        editing = s.editPart == (t.part >= 0 ? t.part : kAnalysisEdit) && s.editKey == b.key;
+        break;
     }
     const uint32_t bg = editing ? theme::mix(theme::kPanel, theme::kAccent, 0.15)
                                 : theme::mix(theme::kPanel, theme::kText, hover ? 0.10f : 0.04f);
@@ -230,7 +229,7 @@ Renderer::~Renderer() = default;
 void Renderer::forget() { p->sc.forget(); }
 
 bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g,
-                    const BodeData& bode) {
+                    const BodeData& bode, const std::vector<SimRun>& runs) {
     StyleCache& sc = p->sc;
     rt.BeginDraw();
     rt.FillRectangle(D2D1::RectF(0, 0, s.w, s.h), sc.brush(rt, theme::kBg));
@@ -247,7 +246,8 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     rt.PopAxisAlignedClip();
 
     if (s.tab == Tab::Scope) drawScopePanel(rt, sc, s, l, e, g);
-    else drawBodePanel(rt, sc, s, l, e, bode);
+    else if (s.tab == Tab::Bode) drawBodePanel(rt, sc, s, l, e, bode);
+    else drawResultsPanel(rt, sc, s, l, e, runs);
 
     // The properties title and help.
     const std::vector<int>& sel = e.selectedParts();
@@ -257,6 +257,12 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
         title += L" ";
         title += wide(q.comp.id);
         drawText(rt, sc, title, l.props.x0 + 10, l.props.y0 + 9, theme::kText, theme::kFont, l.props.w() - 20);
+    } else if (const PanelTarget t = panelTarget(s, e); t.analysis >= 0) {
+        const Analysis& a = e.doc().analyses[static_cast<size_t>(t.analysis)];
+        drawText(rt, sc, wide(std::string("Analysis: ") + analysisName(a.type)), l.props.x0 + 10, l.props.y0 + 9, theme::kText, theme::kFont,
+                 l.props.w() - 20);
+        if (analysisParams(a).empty())
+            drawText(rt, sc, L"It has no settings.", l.props.x0 + 10, l.props.y0 + 34, theme::kDim, theme::kFontSmall, l.props.w() - 20);
     } else if (sel.empty()) {
         static const struct {
             const wchar_t* key;
@@ -297,6 +303,8 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
             rt.DrawLine({cx - 16, cy}, {cx + 16, cy}, sc.brush(rt, theme::kDim), 2.0f);
         } else if (isPaletteAct(b.act)) {
             drawPaletteCell(rt, sc, b, hover);
+        } else if (b.act == Act::PickAnalysis) {
+            drawAnalysisRow(rt, sc, b, hover);
         } else if (b.act == Act::Field) {
             drawFieldRow(rt, sc, b, e, s, hover);
         } else {

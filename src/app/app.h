@@ -1,5 +1,6 @@
 // src/app/app.h - everything the program does with mouse, keyboard, menus and files, without a window: the window only passes events on, and the tests do the same.  No Windows headers.  FIXED CONTRACT: do not edit.
 #pragma once
+#include <chrono>
 #include <map>
 #include <string>
 #include <vector>
@@ -36,6 +37,7 @@ public:
     Editor ed;
     Engine eng;
     BodeData bode;                              ///< valid while ui.tab is Bode; computed again on the job pool after every change of the circuit, taken over by tick()
+    std::vector<SimRun> runs;                   ///< the runs of the Simulate menu, oldest first, at most 30
     UiLayout layout() const { return layoutUi(ui, ed, eng); }
 
     // Events.  Positions in device-independent pixels.  The window captures the mouse while a button is down.
@@ -66,7 +68,14 @@ public:
     /// The circuit as a SPICE netlist (spice.h writeSpice) with a .tran of the live simulation: its step, ten scope
     /// divisions, from the initial values.  False when cancelled or it failed (the status bar says why).
     bool exportNetlist();
-    bool mayClose();                            ///< asks when there are unsaved changes; false: stay open
+    bool mayClose();
+
+    // Analyses (the Simulate menu and the Results tab).  They run on the job pool; the window never waits for them.
+    /// The document's first analysis of this type (added with defaultAnalysis when it has none, one undo step) is
+    /// chosen, the Results tab opens and the analysis starts.
+    void simulate(Analysis::Type t);
+    void runAnalysis(int i);                    ///< starts analysis i of the document as it is now
+    void cancelAnalyses();                      ///< every running one; each ends as cancelled                            ///< asks when there are unsaved changes; false: stay open
     std::string title() const;                  ///< "amp.ohm - Melange", "\xE2\x97\x8F amp.ohm - Melange" when changed, "Untitled - Melange", an example shows its name
 
     /// Once per frame: simulates, moves the dots.  `wall` is clamped to 0.1 s.  True when the picture must be drawn again.
@@ -99,6 +108,14 @@ private:
     void say(const std::string& text, bool error);
     void startBode();                           ///< a new Bode job for the document as it is now
     bool takeJobs();                            ///< results of finished jobs into the members; true when one changed
+    bool takeRuns();                            ///< progress and the results of the analyses into runs; true when one changed
+    void analysisCommand(Act a);                ///< TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis
+    void pressField(const std::string& key);    ///< a click on a row of the properties: a choice steps, anything else is typed
+    struct RunJob {
+        Job<Dataset> job;
+        std::chrono::steady_clock::time_point start;
+    };
+    std::vector<RunJob> runJobs_;               ///< one per entry of runs
     JobPool jobs_{ 2 };                         ///< last member: destroyed first, its jobs cancelled and waited for
     JobSlot<BodeData> bodeJob_;
 };

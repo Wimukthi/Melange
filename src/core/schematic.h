@@ -3,6 +3,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "analysis.h"
 #include "circuit.h"
 
 namespace ohm {
@@ -27,6 +28,7 @@ struct Schematic {
     double dt = 1e-6;               ///< simulation step
     double secondsPerDiv = 1e-3;    ///< scope time base
     std::vector<Subcircuit> subckts;  ///< the definitions its X parts name, carried in the file so that it stands alone
+    std::vector<Analysis> analyses;   ///< the analyses the Simulate menu runs (sch_analysis.h), "analysis" lines in the file
 };
 
 /// Pin positions in the order of Component::nodes.  Offsets at rot 0:
