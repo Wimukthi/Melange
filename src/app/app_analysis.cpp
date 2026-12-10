@@ -101,6 +101,7 @@ void App::runAnalysis(int i) {
     if (i < 0 || i >= static_cast<int>(ed.doc().analyses.size())) return;
     const Analysis a = ed.doc().analyses[static_cast<size_t>(i)];
     SimRun r;
+    r.id = ++nextRunId_;
     r.analysis = i;
     r.title = analysisSummary(a);
     r.type = a.type;
@@ -189,6 +190,7 @@ void App::analysisCommand(Act a) {
         default:
             break;
     }
+    syncView();
     dirtyPicture_ = true;
 }
 

@@ -305,6 +305,8 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
             drawPaletteCell(rt, sc, b, hover);
         } else if (b.act == Act::PickAnalysis) {
             drawAnalysisRow(rt, sc, b, hover);
+        } else if (b.act == Act::ToggleTrace) {
+            drawSignalRow(rt, sc, b, hover, s.view);
         } else if (b.act == Act::Field) {
             drawFieldRow(rt, sc, b, e, s, hover);
         } else {

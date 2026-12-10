@@ -3,6 +3,7 @@
 
 #include "editor_internal.h"
 #include "../core/sch_analysis.h"
+#include "viewer.h"
 
 #include <algorithm>
 #include <map>
@@ -130,6 +131,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         l.buttons.back().on = s.tab == Tab::Scope;
         l.buttons.back().tip = "Show the scope";
     }
+    float signalsY = 0;   // Results tab: where the list of the shown run's signals starts
     if (s.tab == Tab::Results) {
         const bool chosen = s.analysis >= 0 && s.analysis < static_cast<int>(e.doc().analyses.size());
         const Rc rm = place(64);
@@ -144,7 +146,9 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         // The column of analyses, one row each.
         l.list = {sh.x0 + 6, sh.y0 + theme::kScopeHeaderH + 4, sh.x0 + 236, sh.y1 - 6};
         float y = l.list.y0;
-        for (size_t k = 0; k < e.doc().analyses.size() && y + 24 <= l.list.y1; ++k, y += 26) {
+        // With a plot shown the analyses leave room below them for its signals.
+        const float lastY = !viewerShown(s.view) ? l.list.y1 : std::max(l.list.y0 + 52, l.list.y0 + l.list.h() * 0.4f);
+        for (size_t k = 0; k < e.doc().analyses.size() && y + 24 <= lastY; ++k, y += 26) {
             Button b;
             b.r = {l.list.x0, y, l.list.x1, y + 24};
             b.act = Act::PickAnalysis;
@@ -154,6 +158,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
             b.tip = "Show this analysis: its settings in the properties, its newest result here";
             l.buttons.push_back(b);
         }
+        signalsY = y + 4;
     } else {
         const Rc p = place(52);
         l.buttons.push_back(textButton(p, Act::Pause, "Pause", ""));
@@ -248,6 +253,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         l.plot = {sh.x0 + 6, sh.y0 + headerH, sh.x1 - colW - 6, sh.y1 - 6};
     } else if (s.tab == Tab::Results) {
         l.plot = {l.list.x1 + 8, sh.y0 + theme::kScopeHeaderH + 4, sh.x1 - 8, sh.y1 - 6};
+        layoutViewer(l, s, signalsY);
     } else {
         l.plot = {sh.x0 + theme::kBodeMarginL, sh.y0 + theme::kBodeMarginT,
                   sh.x1 - theme::kBodeMarginR, sh.y1 - theme::kBodeMarginB};

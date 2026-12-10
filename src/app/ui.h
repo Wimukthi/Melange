@@ -20,10 +20,41 @@ struct Rc {
 enum class Mode { Select, Wire, Place };
 enum class Tab { Scope, Bode, Results };
 enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, Wire, PlaceKind, PlaceGround, PlaceProbe, Field, TabScope, TabBode, Slower, Faster, Pause, Splitter,
-                 TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis };
+                 TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
+                 ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv };
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
 inline constexpr int kAnalysisEdit = 1 << 20;
+
+/// What a trace of a pane shows of its signal: the value, or of a complex (AC) signal its gain in dB, phase in
+/// degrees, magnitude, real or imaginary part.
+enum class YPart { Value, Db, Phase, Mag, Re, Im };
+
+/// One pane of the waveform viewer: its traces share a y axis.
+struct Pane {
+    std::vector<std::string> signals;           ///< names in the run's Dataset, at most 8
+    YPart part = YPart::Value;
+    bool logY = false;
+    bool autoY = true;                          ///< the y range fits what is shown; else y0..y1
+    double y0 = 0, y1 = 1;
+};
+
+/// The waveform viewer of the Results tab: panes stacked on one x axis, two cursors.  viewer.h does the work.
+struct Viewer {
+    long long run = 0;                          ///< the SimRun::id it is set up for; 0: none
+    int analysis = -1;                          ///< that run's analysis
+    std::vector<std::string> names;             ///< the run's signals, for the list; empty for a table
+    bool complex = false;                       ///< AC data: each pane shows a YPart other than Value
+    std::vector<Pane> panes;                    ///< empty: the run is shown as a table (or there is none)
+    int active = 0;                             ///< the pane the signal list, Log Y and the part act on
+    bool logX = false, autoX = true;            ///< autoX: the whole sweep; else x0..x1
+    double x0 = 0, x1 = 1;
+    bool cursors = false;
+    double cursorA = 0, cursorB = 0;            ///< x values
+    bool boxing = false;                        ///< a box zoom is being dragged, from (bx0, by0) to (bx1, by1)
+    float bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;
+    int listTop = 0;                            ///< the first signal row shown in the list (the wheel scrolls it)
+};
 
 struct UiState {
     float w = 1600, h = 1000;
@@ -50,6 +81,7 @@ struct UiState {
     std::string fileName;                       ///< "" for an unnamed document
     int analysis = -1;                          ///< the analysis of the document the Results tab shows and the panel edits
     bool analysesRunning = false;               ///< an analysis of the Simulate menu is running (the App keeps this current)
+    Viewer view;                                ///< the Results tab's plot of the shown run (the App keeps it in step)
 
     Vec toGrid(float x, float y) const { return {(x - originX) / zoom, (y - originY) / zoom}; }
     float sx(double gx) const { return static_cast<float>(originX + gx * zoom); }
@@ -67,6 +99,7 @@ struct Button {
 
 /// One run of an analysis of the document, newest last in App::runs.
 struct SimRun {
+    long long id = 0;               ///< 1, 2, 3 ... in the order they started
     int analysis = -1;              ///< its index in the document's analyses (-1 once that analysis was removed)
     std::string title;              ///< analysisSummary when it started
     Analysis::Type type = Analysis::Type::OP;
@@ -90,6 +123,7 @@ struct UiLayout {
     Rc toolbar, palette, canvas, props, scope, status;
     Rc plot;                                    ///< the 10 x 8 grid inside the scope panel, or the Bode plot, or the result
     Rc list;                                    ///< Results tab: the column of the document's analyses
+    Rc signals;                                 ///< Results tab: the rows of the shown run's signals in that column
     std::vector<Button> buttons;                ///< toolbar, palette (with symbols), property fields, scope controls and the splitter
 };
 /// The one place that decides positions.  Drawing and clicking both use it, so they always agree.

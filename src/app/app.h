@@ -11,7 +11,7 @@ namespace ohm {
 
 enum class MouseButton { Left, Right, Middle };
 struct Mods { bool ctrl = false, shift = false, space = false; };   ///< space: the space bar is held down
-enum class Cursor { Arrow, Cross, Hand, Move, SizeNS };
+enum class Cursor { Arrow, Cross, Hand, Move, SizeNS, SizeWE };
 
 /// What App needs from the window.  Paths are UTF-8.
 class Host {
@@ -21,6 +21,7 @@ public:
     virtual std::string askOpen() = 0;                                  ///< the open dialog; "" = cancelled
     virtual std::string askSaveAs(const std::string& suggested) = 0;    ///< the save dialog; "" = cancelled
     virtual std::string askExport(const std::string&) { return {}; }    ///< the save dialog for a SPICE netlist (.cir); "" = cancelled
+    virtual std::string askCsv(const std::string&) { return {}; }       ///< the save dialog for CSV (.csv); "" = cancelled
     virtual Answer askUnsaved(const std::string& name) = 0;             ///< "Save the changes to ...?"
     virtual void showEdit(const Rc& r, const std::string& text) = 0;    ///< an edit box over a property value, all text selected, with the focus
     virtual void hideEdit() = 0;
@@ -68,6 +69,8 @@ public:
     /// The circuit as a SPICE netlist (spice.h writeSpice) with a .tran of the live simulation: its step, ten scope
     /// divisions, from the initial values.  False when cancelled or it failed (the status bar says why).
     bool exportNetlist();
+    /// The Results tab's CSV button: what the waveform viewer shows (viewer.h viewerCsv).  False when cancelled or it failed.
+    bool exportCsv();
     bool mayClose();
 
     // Analyses (the Simulate menu and the Results tab).  They run on the job pool; the window never waits for them.
@@ -85,7 +88,7 @@ public:
 
 private:
     Host& host_;
-    enum class DragKind { None, Maybe, Move, Box, Pan, Splitter } drag_ = DragKind::None;
+    enum class DragKind { None, Maybe, Move, Box, Pan, Splitter, ViewMaybe, ViewBox, ViewPan, ViewCursor } drag_ = DragKind::None;
     MouseButton dragButton_ = MouseButton::Left;
     float downX_ = 0, downY_ = 0;               ///< where the button went down
     double panX_ = 0, panY_ = 0;                ///< the origin at that time
@@ -111,6 +114,18 @@ private:
     bool takeRuns();                            ///< progress and the results of the analyses into runs; true when one changed
     void analysisCommand(Act a);                ///< TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis
     void pressField(const std::string& key);    ///< a click on a row of the properties: a choice steps, anything else is typed
+    // The waveform viewer (app_view.cpp).  Each returns true when the event was the viewer's.
+    void syncView();                            ///< ui.view in step with the shown run
+    void viewCommand(Act a, const std::string& key);
+    bool viewDown(MouseButton b, float x, float y, Mods m);
+    void viewMove(float x, float y);
+    void viewUp(MouseButton b, float x, float y);
+    bool viewWheel(float x, float y, double notches, Mods m);
+    bool viewDouble(float x, float y);
+    Viewer viewFrom_;                           ///< the view when a pan started
+    int viewPane_ = -1, viewCursor_ = 0;        ///< the pane of the drag; the cursor dragged (1 A, 2 B)
+    bool viewSpace_ = false;                    ///< the space bar was down at the press: a left drag pans
+    long long nextRunId_ = 0;
     struct RunJob {
         Job<Dataset> job;
         std::chrono::steady_clock::time_point start;

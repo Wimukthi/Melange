@@ -1,6 +1,7 @@
 // src/app/screenshot.cpp - the --screenshot mode of SPEC.md: parse the options strictly, render one
 // frame offscreen into a WIC bitmap with a software render target, write the PNG, never show a window.
 #include "render_internal.h"
+#include "viewer.h"
 #include "../core/sch_analysis.h"
 
 #include <d2d1.h>
@@ -67,7 +68,7 @@ bool parseSize(const std::wstring& s, int& w, int& h) {
 int runScreenshot(const std::vector<std::wstring>& args) {
     // The options of SPEC.md, parsed strictly.
     std::wstring outPath, exampleKey, filePath, tab = L"scope", selectId, simulate;
-    bool haveExample = false, haveSelect = false, haveFile = false;
+    bool haveExample = false, haveSelect = false, haveFile = false, cursors = false;
     double runSeconds = -1, scale = 1.0;
     int sizeW = 1600, sizeH = 1000;
     std::wstring err;
@@ -112,6 +113,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         } else if (a == L"--simulate") {   // the Results tab with this analysis (op tran ac dc noise tf sens), run
             need(simulate);
             if (err.empty()) tab = L"results";
+        } else if (a == L"--cursors") {   // the Results tab's viewer with its two cursors on
+            cursors = true;
         } else if (a == L"--select") {
             need(selectId);
             if (err.empty()) haveSelect = true;
@@ -213,6 +216,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             ui.analysis = chosen;
             if (chosen >= 0) {
                 SimRun r;
+                r.id = 1;
                 r.analysis = chosen;
                 r.title = analysisSummary(withRun.analyses[static_cast<size_t>(chosen)]);
                 r.type = withRun.analyses[static_cast<size_t>(chosen)].type;
@@ -223,6 +227,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
                     r.error = e.what();
                 }
                 runs.push_back(std::move(r));
+                syncViewer(ui.view, &runs.back(), withRun);
+                if (cursors && viewerShown(ui.view)) setCursors(ui.view, runs.back().data, true);
             }
             if (!haveSelect) ed.clearSelection();
         }

@@ -26,6 +26,7 @@ HCURSOR cursorFor(Cursor c) {
         case Cursor::Hand: return LoadCursorW(nullptr, IDC_HAND);
         case Cursor::Move: return LoadCursorW(nullptr, IDC_SIZEALL);
         case Cursor::SizeNS: return LoadCursorW(nullptr, IDC_SIZENS);
+        case Cursor::SizeWE: return LoadCursorW(nullptr, IDC_SIZEWE);
         case Cursor::Arrow: break;
     }
     return LoadCursorW(nullptr, IDC_ARROW);

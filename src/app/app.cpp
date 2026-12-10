@@ -204,11 +204,13 @@ void App::waitForJobs() {
     bodeJob_.wait();
     for (const RunJob& r : runJobs_) r.job.wait();
     if (takeJobs() | takeRuns()) dirtyPicture_ = true;
+    syncView();
 }
 
 bool App::tick(double wall) {
     wall = std::clamp(wall, 0.0, 0.1);
     if (takeJobs() | takeRuns()) dirtyPicture_ = true;
+    syncView();
     bool redraw = dirtyPicture_;
     dirtyPicture_ = false;
     if (wall > 0) {
@@ -279,6 +281,7 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     runJobs_.clear();
     ui.analysesRunning = false;
     ui.analysis = ed.doc().analyses.empty() ? -1 : 0;
+    syncView();
     fitView(ui, ed, eng);  // every new document, also an example, fits the view
     sync();
     // A new document brings its own time base; the old engine's must not survive into it.
@@ -376,7 +379,11 @@ void App::press(const Button& b, float, float) {
         case Act::PickAnalysis:
             ui.analysis = std::atoi(b.key.c_str());
             ed.clearSelection();   // the properties show the analysis
+            syncView();
             dirtyPicture_ = true;
+            break;
+        case Act::ToggleTrace:
+            viewCommand(b.act, b.key);
             break;
         case Act::PlaceKind:
             enterPlace(*this, Part::Type::Component, b.kind);
@@ -483,6 +490,17 @@ void App::command(Act a) {
         case Act::RemoveAnalysis:
             analysisCommand(a);
             break;
+        case Act::ToggleTrace:
+        case Act::ViewFit:
+        case Act::ViewCursors:
+        case Act::ViewLogX:
+        case Act::ViewLogY:
+        case Act::ViewPart:
+        case Act::AddPane:
+        case Act::RemovePane:
+        case Act::ExportCsv:
+            viewCommand(a, "");
+            break;
         case Act::Field:
         case Act::PickAnalysis:
         case Act::Splitter:
@@ -497,7 +515,11 @@ Cursor App::cursor() const {
         case DragKind::Move: return Cursor::Move;
         case DragKind::Box: return Cursor::Cross;
         case DragKind::Splitter: return Cursor::SizeNS;
-        case DragKind::Maybe: return Cursor::Arrow;
+        case DragKind::Maybe:
+        case DragKind::ViewMaybe: return Cursor::Arrow;
+        case DragKind::ViewPan: return Cursor::Hand;
+        case DragKind::ViewBox: return Cursor::Cross;
+        case DragKind::ViewCursor: return Cursor::SizeWE;
         case DragKind::None: break;
     }
     if (ui.mouseX < 0 || ui.mouseY < 0) return Cursor::Arrow;

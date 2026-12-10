@@ -65,6 +65,7 @@ public:
     std::string askOpen() override;
     std::string askSaveAs(const std::string& suggested) override;
     std::string askExport(const std::string& suggested) override;
+    std::string askCsv(const std::string& suggested) override;
     void wake() override { PostMessageW(hwnd_, WM_NULL, 0, 0); }   ///< from a worker thread: the loop runs tick
     std::string askSave(const std::string& suggested, const wchar_t* kind, const wchar_t* pattern, const wchar_t* ext, const wchar_t* title);
     Host::Answer askUnsaved(const std::string& name) override;

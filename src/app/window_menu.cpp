@@ -52,6 +52,10 @@ std::string Window::askExport(const std::string& suggested) {
     return askSave(suggested, L"SPICE netlist (*.cir)", L"*.cir", L"cir", L"Export a SPICE netlist");
 }
 
+std::string Window::askCsv(const std::string& suggested) {
+    return askSave(suggested, L"CSV (*.csv)", L"*.csv", L"csv", L"Save what the plot shows as CSV");
+}
+
 std::string Window::askSave(const std::string& suggested, const wchar_t* kind, const wchar_t* pattern, const wchar_t* ext,
                             const wchar_t* title) {
     Microsoft::WRL::ComPtr<IFileSaveDialog> dlg;

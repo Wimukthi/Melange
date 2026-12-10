@@ -78,6 +78,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
         if (bt.enabled && b == MouseButton::Left) press(bt, x, y);
         return;
     }
+    if (ui.tab == Tab::Results && l.plot.has(x, y) && viewDown(b, x, y, m)) return;
 
     if (!l.canvas.has(x, y)) return;  // the scope and the status bar take no drawing clicks
     const Vec g = ui.toGrid(x, y);
@@ -162,6 +163,10 @@ void App::mouseMove(float x, float y, Mods m) {
         dirtyPicture_ = true;  // the hover changes
         return;
     }
+    if (drag_ >= DragKind::ViewMaybe) {
+        viewMove(x, y);
+        return;
+    }
     if (drag_ == DragKind::Splitter) {
         // The splitter follows the mouse: the scope panel resizes.
         const UiLayout l = layoutUi(ui, ed, eng);
@@ -217,6 +222,11 @@ void App::mouseUp(MouseButton b, float x, float y, Mods m) {
     ui.mouseX = x;
     ui.mouseY = y;
     if (b != dragButton_ || drag_ == DragKind::None) return;
+    if (drag_ >= DragKind::ViewMaybe) {
+        viewUp(b, x, y);
+        drag_ = DragKind::None;
+        return;
+    }
     const UiLayout l = layoutUi(ui, ed, eng);
     if (drag_ == DragKind::Maybe) {
         // A click: nothing travelled.  In Select mode a click on a part of a larger selection
@@ -260,9 +270,7 @@ void App::mouseUp(MouseButton b, float x, float y, Mods m) {
             ed.selectBox(ui.boxA, ui.boxB, boxAdd_);
             dirtyPicture_ = true;
             break;
-        case DragKind::Pan:
-        case DragKind::Splitter:
-        case DragKind::Maybe:
+        default:
             break;
     }
     drag_ = DragKind::None;
@@ -276,6 +284,7 @@ void App::doubleClick(float x, float y, Mods m) {
     const UiLayout l = layoutUi(ui, ed, eng);
     bool button = false;
     for (const Button& bt : l.buttons) button = button || bt.r.has(x, y);
+    if (!button && ui.tab == Tab::Results && l.plot.has(x, y) && viewDouble(x, y)) return;
     const Hit h = !button && ui.mode == Mode::Select && ui.editPart < 0 && l.canvas.has(x, y) ? ed.hit(ui.toGrid(x, y)) : Hit{};
     if ((h.type == Hit::Type::Part || h.type == Hit::Type::Pin) && h.index >= 0 &&
         h.index < static_cast<int>(ed.doc().parts.size())) {
@@ -291,7 +300,7 @@ void App::doubleClick(float x, float y, Mods m) {
     mouseDown(MouseButton::Left, x, y, m);
 }
 
-void App::wheel(float x, float y, double notches, Mods) {
+void App::wheel(float x, float y, double notches, Mods m) {
     ui.mouseX = x;
     ui.mouseY = y;
     const UiLayout l = layoutUi(ui, ed, eng);
@@ -308,6 +317,7 @@ void App::wheel(float x, float y, double notches, Mods) {
         return;
     }
     if (drag_ != DragKind::None) return;  // nothing changes while a button is down
+    if (ui.tab == Tab::Results && viewWheel(x, y, notches, m)) return;
     wheelRest_ += notches;
     const int steps = static_cast<int>(std::lround(wheelRest_));
     wheelRest_ -= steps;
@@ -342,6 +352,7 @@ void App::mouseLeave() {
 void App::captureLost() {
     if (drag_ == DragKind::Move) ed.cancelMove();
     if (drag_ == DragKind::Box) ui.boxing = false;
+    ui.view.boxing = false;
     drag_ = DragKind::None;
     dirtyPicture_ = true;
 }

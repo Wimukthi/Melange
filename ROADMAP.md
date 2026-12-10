@@ -80,7 +80,7 @@ a message panel with click-to-locate.  In order, each step tested and committed 
 2. *(done 2026-12-10)* **Analyses from the schematic:** the schematic keeps a list of analyses (OP, transient, AC, DC sweep, noise, .tf)
    with their settings in the .ohm file; a Simulate menu runs one on the job pool with progress and cancel, never
    blocking the window; the results go to a new Results tab.
-3. **Waveform viewer:** the Results tab plots any result: traces chosen from its signals, wheel and box zoom, pan,
+3. *(done 2026-12-11)* **Waveform viewer:** the Results tab plots any result: traces chosen from its signals, wheel and box zoom, pan,
    fit, linear or log axes (AC: dB and phase), several panes stacked on one x axis, two cursors with their
    difference, and CSV export of what is shown.
 4. **Probing and trace math:** clicking a net or a part while results exist adds its voltage or current, a
