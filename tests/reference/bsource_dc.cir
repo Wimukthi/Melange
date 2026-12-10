@@ -1,0 +1,19 @@
+Behavioural sources: a square-law voltage, a tanh transconductor, a ternary limiter and a current-sensing B, swept
+* melange-tolerance abs=1e-9 rel=1e-4
+V1 in 0 DC 0
+R1 in 0 10k
+B1 sq 0 V=0.5*v(in)^2 - 0.1*v(in)
+RS sq 0 1k
+B2 0 tc I=2m*tanh(v(in, sq)/0.3)
+RT tc 0 2k
+B3 lim 0 V=v(tc) > 1.5 ? 1.5 : (v(tc) < -1.5 ? -1.5 : v(tc))
+RL lim 0 1k
+VM tc m DC 0
+RM m 0 5k
+* No time here: in a DC sweep ngspice gives it a leftover sweep value; Melange reads it as 0.
+B4 cs 0 V=i(vm)*1k + abs(v(in))
+RC cs 0 1k
+B5 0 e I=1e-12*(exp(v(in)/0.5) - 1)
+RE e 0 100
+.dc V1 -3 3 0.05
+.end

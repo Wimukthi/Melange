@@ -17,7 +17,7 @@ In this order; each step adds ngspice reference decks for what it adds.
 3. *(done 2026-12-10)* **MOS level 1, full:** LAMBDA, GAMMA PHI (body effect), RD RS, CBD CBS CGSO CGDO CGBO, W L; **PMOS**.
 4. *(done 2026-12-10)* **JFET** (SPICE NJF/PJF).
 5. *(done 2026-12-10)* **Controlled sources** E, F, G, H and **coupled inductors** K (transformers).
-6. **Behavioural B sources** with an expression parser.
+6. *(done 2026-12-10)* **Behavioural B sources** with an expression parser.
 7. **Temperature:** one circuit temperature, TNOM, the models' temperature coefficients (XTI EG for junctions, TC1 TC2
    for resistors).  The SPICE reader now reads and drops XTI, EG, XTB (and KF, AF for noise): they must be stored
    from here on.

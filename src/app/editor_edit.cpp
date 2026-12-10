@@ -88,6 +88,7 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot) 
                 if (!pd.advanced) part.comp.params[pd.name] = pd.def;   // an advanced parameter keeps its default unstored
             if (typeName == "F" || typeName == "H") part.comp.refs = {"V1"};   // to be named by the person; a start that loads
             if (typeName == "K") part.comp.refs = {"L1", "L2"};
+            if (typeName == "B") part.comp.expr = "1";
             if (typeName == "V" || typeName == "I") {
                 part.comp.params["wave"] = static_cast<double>(Wave::Type::Sine);
                 part.comp.params["amplitude"] = 1;

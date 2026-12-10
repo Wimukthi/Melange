@@ -308,6 +308,12 @@ void controlled(const Ctx& c, bool voltage, bool sensing) {
     }
 }
 
+/// B: the controlled-source diamond with a second one inside it; + and - for a voltage, an arrow for a current.
+void behavioural(const Ctx& c, bool current) {
+    controlled(c, !current, false);
+    c.poly({{-0.7, 0}, {0, -0.7}, {0.7, 0}, {0, 0.7}, {-0.7, 0}});
+}
+
 /// K: the two bars of a transformer core; it has no pins, its label names the inductors.
 void coupling(const Ctx& c) {
     c.line(-0.2, -1, -0.2, 1);
@@ -383,6 +389,7 @@ void drawSymbol(ID2D1RenderTarget& rt, const SymbolSpec& d) {
     else if (t == "F") controlled(c, false, false);
     else if (t == "H") controlled(c, true, false);
     else if (t == "K") coupling(c);
+    else if (t == "B") behavioural(c, d.current);
     else if (t == "OpAmp") opAmp(c);
     else if (t == "Switch") swapSwitch(c);
 }

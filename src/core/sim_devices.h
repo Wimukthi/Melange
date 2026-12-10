@@ -3,6 +3,7 @@
 // and sim_devices.cpp makes one of them by type name.  The helpers they share live in sim_dev.h.
 #pragma once
 #include "sim_dev.h"
+#include "sim_expr.h"
 
 namespace ohm::sim {
 
@@ -271,6 +272,29 @@ private:
     double k_ = 0;
     int ctrl_ = -1;                       ///< F, H: the branch current of the controlling V
     int s_[8] = {};
+};
+
+/// B: v(+) - v(-) = f (a branch current, like a V) or f flowing from + through the source to -, f its expression of node
+/// voltages, branch currents and time; linearised by the expression's own derivatives.
+class BSourceDevice final : public Device {
+public:
+    explicit BSourceDevice(Component c) : Device(std::move(c)), expr_(comp.expr) {}
+    int branchCount() const override { return comp.get("output") == 0 ? 1 : 0; }
+    void link(System& s) override;
+    void read() override {}
+    void setup(Setup& s) override;
+    void load(Load& l) override;
+    double current(const Load& l) const override;
+    std::complex<double> currentAC(const AcLoad& l, const std::complex<double>* xac) const override;
+
+private:
+    /// The value at x and time t; the gradient into grad_.
+    double evaluate(const double* x, double t) const;
+    Expression expr_;
+    std::vector<int> unk_;                ///< the unknown of each var, -1 for ground
+    std::vector<int> slots_;              ///< voltage: (branch, var); current: (+, var) then (-, var)
+    mutable std::vector<double> vals_, grad_;
+    int s_[4] = {};
 };
 
 /// K: couples two inductors (see InductorDevice::couple); no unknowns, no stamps of its own.

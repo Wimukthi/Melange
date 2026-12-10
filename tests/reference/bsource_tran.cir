@@ -1,0 +1,15 @@
+Behavioural sources in a transient: an analog multiplier (AM modulator) feeding an RC, and a time-driven current source
+* melange-tolerance abs=2e-4 rel=1e-3
+V1 car 0 SIN(0 1 100k)
+V2 mod 0 SIN(0.5 0.4 5k)
+RC car 0 1k
+RM mod 0 1k
+B1 am 0 V=v(car)*v(mod)*2
+R1 am f 1k
+C1 f 0 1n
+B2 0 t I=1m*sin(2*pi*20k*time)*u(time - 20u)
+R2 t 0 1k
+C2 t 0 10n
+.options trtol=1
+.tran 0.1u 200u 0 0.1u
+.end

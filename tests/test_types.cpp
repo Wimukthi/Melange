@@ -12,7 +12,7 @@ static const ParamDef* def(const TypeInfo& t, const char* name) { for (auto& p :
 
 TEST(types_table) {
     std::vector<std::string> names; for (auto& t : partTypes()) names.push_back(t.name);
-    CHECK((names == std::vector<std::string>{"R", "C", "L", "V", "I", "D", "NPN", "PNP", "NMOS", "PMOS", "NJFET", "PJFET", "E", "G", "F", "H", "K", "OpAmp", "Switch", "NMOS4", "PMOS4"}));
+    CHECK((names == std::vector<std::string>{"R", "C", "L", "V", "I", "D", "NPN", "PNP", "NMOS", "PMOS", "NJFET", "PJFET", "E", "G", "F", "H", "K", "B", "OpAmp", "Switch", "NMOS4", "PMOS4"}));
     CHECK(!findType("NMOS4")->palette && !findType("PMOS4")->palette && findType("PMOS")->palette);
     for (auto& t : partTypes()) {
         CHECK_MSG(findType(t.name) == &t, t.name); CHECK_MSG(!t.title.empty() && !t.idPrefix.empty(), t.name); CHECK_MSG((t.pins.size() >= 2 && t.pins.size() <= 4) || t.name == "K", t.name);
@@ -23,7 +23,7 @@ TEST(types_table) {
             Component c = make("X1", t.name.c_str(), std::vector<std::string>(t.pins.size(), "0")); NEAR(c.get(p.name), p.def, 0);
         }
         Component c = make("X1", t.name.c_str(), std::vector<std::string>(t.pins.size(), "a")); if (!c.nodes.empty()) c.nodes[0] = "0";
-        c.refs.assign(t.refs.size(), "Y1"); EQ(checkComponent(c), "");   // the defaults are valid
+        c.refs.assign(t.refs.size(), "Y1"); if (t.expression) c.expr = "1"; EQ(checkComponent(c), "");   // the defaults are valid
         c.refs.clear(); if (!t.refs.empty()) CHECK_MSG(!checkComponent(c).empty(), t.name + ": its references are needed");
         if (!t.mainParam.empty()) CHECK_MSG(def(t, t.mainParam.c_str()) != nullptr, t.name);
     }

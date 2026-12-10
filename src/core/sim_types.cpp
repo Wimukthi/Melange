@@ -109,6 +109,12 @@ ParamDef stepBy(ParamDef p, double step) {
     return p;
 }
 
+/// The type's parts have an expression: see TypeInfo::expression.
+TypeInfo withExpression(TypeInfo t) {
+    t.expression = true;
+    return t;
+}
+
 /// The type's parts name other parts: see TypeInfo::refs.
 TypeInfo withRefs(TypeInfo t, std::initializer_list<const char*> refs) {
     for (const char* r : refs) t.refs.push_back(r);
@@ -223,6 +229,8 @@ const std::vector<TypeInfo>& partTypes() {
                       { pd("r", "Transresistance", "Ohm", 1000, Rule::Any, Wheel::Percent) }), { "Controlling source" }),
         withRefs(type("K", "Inductor coupling", "K", {}, "k",
                       { stepBy(pd("k", "Coupling coefficient", "", 1, Rule::Fraction, Wheel::Add), 0.01) }), { "Inductor 1", "Inductor 2" }),
+        withExpression(type("B", "Behavioural source", "B", { "+", "-" }, "",
+                            { withChoices(pd("output", "Output", "", 0, Rule::Choice, Wheel::Next), { "Voltage", "Current" }) })),
         type("OpAmp", "Op-amp", "U", { "out", "in+", "in-" }, "",
              { pd("gain", "Open-loop gain", "", 1e5, Rule::Positive, Wheel::Percent),
                pd("vmax", "Output maximum", "V", 15, Rule::Any, Wheel::Percent),

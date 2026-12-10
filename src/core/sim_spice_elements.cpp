@@ -116,6 +116,23 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             b.pending.push_back({ index, 'q', tokens[4], line });
             break;
         }
+        case 'b': {   // B n+ n- V=expr | I=expr
+            if (tokens.size() < 4) b.fail(line, id + ": needs two nodes and V=expression or I=expression");
+            std::string rest;
+            for (size_t k = 3; k < tokens.size(); ++k) rest += (k == 3 ? "" : " ") + tokens[k];
+            const size_t eq = rest.find('=');
+            std::string kind = eq == std::string::npos ? std::string() : rest.substr(0, eq);
+            while (!kind.empty() && kind.back() == ' ') kind.pop_back();
+            if (kind != "v" && kind != "i") b.fail(line, id + ": needs V=expression or I=expression");
+            Component comp;
+            comp.id = id;
+            comp.type = "B";
+            comp.nodes = { tokens[1], tokens[2] };
+            comp.set("output", kind == "v" ? 0 : 1);
+            comp.expr = rest.substr(eq + 1);
+            b.addComponent(std::move(comp), line);
+            break;
+        }
         case 'e':
         case 'g': {   // E/G out+ out- in+ in- value
             if (tokens.size() < 6) b.fail(line, id + ": needs four nodes and a value");

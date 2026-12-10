@@ -1,6 +1,7 @@
 // src/app/editor_fields.cpp - the properties of a part: fields, setField, stepField, toggleSwitch.
 // Everything here is driven by the table of part types: the fields are the type's ParamDefs.
 #include "editor_internal.h"
+#include "../core/sim_expr.h"
 
 #include <algorithm>
 #include <cmath>
@@ -122,6 +123,7 @@ std::vector<Field> Editor::fields(int part) const {
     const Component& c = q.comp;
     const TypeInfo* ti = findType(c.type);
     if (ti == nullptr) return out;
+    if (ti->expression) out.push_back(makeField("expr", "Expression", "", c.expr, false));   // B
     for (size_t k = 0; k < ti->refs.size(); ++k)   // F H K: the parts it names, as text
         out.push_back(makeField("ref" + std::to_string(k + 1), ti->refs[k], "", k < c.refs.size() ? c.refs[k] : std::string(), false));
     for (const ParamDef& pd : ti->params) {
@@ -169,6 +171,20 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
         return false;
     }
     Component& c = q.comp;
+    if (key == "expr" && findType(c.type) != nullptr && findType(c.type)->expression) {   // B: checked before it is kept
+        try {
+            const sim::Expression e(text);
+        } catch (const CircuitError& e) {
+            error = std::string("The ") + (e.what() + 4);   // "the expression ..." -> "The expression ..."
+            return false;
+        }
+        if (c.expr == text) return true;
+        I.preEdit = I.doc;
+        c.expr = text;
+        ++I.structureRev;   // its unknowns may change, so the simulation is built again
+        I.pushUndo();
+        return true;
+    }
     if (key.size() == 4 && key.compare(0, 3, "ref") == 0 && key[3] >= '1' && key[3] <= '9') {   // a part this one names
         const size_t k = static_cast<size_t>(key[3] - '1');
         if (k >= c.refs.size()) {

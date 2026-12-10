@@ -18,6 +18,7 @@ struct SymbolSpec {
     bool probe = false;                 ///< draw the probe flag instead of a component
     bool ground = false;                ///< draw the ground symbol
     bool closed = false;                ///< the switch state
+    bool current = false;               ///< a B source whose output is a current (an arrow instead of + and -)
     Wave::Type wave = Wave::Type::DC;   ///< a V or I source shows its waveform when not DC
     ID2D1Brush* ink = nullptr;          ///< strokes and fills
     float width = 2;

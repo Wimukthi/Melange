@@ -27,10 +27,10 @@ const std::vector<PaletteEntry>& palette() {
     static const std::map<std::string, const char*> kNames = {
         {"R", "Resistor"},   {"C", "Capacitor"},  {"L", "Inductor"},  {"V", "Volt source"},
         {"I", "Curr source"}, {"D", "Diode"},      {"NPN", "NPN"},     {"PNP", "PNP"},
-        {"NMOS", "NMOS"},    {"PMOS", "PMOS"},     {"NJFET", "N-JFET"}, {"PJFET", "P-JFET"}, {"E", "VCVS (E)"}, {"G", "VCCS (G)"}, {"F", "CCCS (F)"}, {"H", "CCVS (H)"}, {"K", "Coupling (K)"}, {"OpAmp", "Op-amp"},  {"Switch", "Switch"}};
+        {"NMOS", "NMOS"},    {"PMOS", "PMOS"},     {"NJFET", "N-JFET"}, {"PJFET", "P-JFET"}, {"E", "VCVS (E)"}, {"G", "VCCS (G)"}, {"F", "CCCS (F)"}, {"H", "CCVS (H)"}, {"K", "Coupling (K)"}, {"B", "Behavioural (B)"}, {"OpAmp", "Op-amp"},  {"Switch", "Switch"}};
     static const std::map<std::string, const char*> kKeys = {
         {"R", "R"}, {"C", "C"}, {"L", "L"}, {"V", "V"}, {"I", "I"}, {"D", "D"},
-        {"NPN", "N"}, {"PNP", "P"}, {"NMOS", "M"}, {"PMOS", "K"}, {"NJFET", "J"}, {"E", "E"}, {"H", "H"}, {"K", "X"}, {"OpAmp", "O"}, {"Switch", "S"}};
+        {"NPN", "N"}, {"PNP", "P"}, {"NMOS", "M"}, {"PMOS", "K"}, {"NJFET", "J"}, {"E", "E"}, {"H", "H"}, {"K", "X"}, {"B", "B"}, {"OpAmp", "O"}, {"Switch", "S"}};
     static const std::vector<PaletteEntry> entries = [] {
         std::vector<PaletteEntry> out;
         out.push_back({Act::Select, "R", "Select", "Esc"});

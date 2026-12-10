@@ -155,6 +155,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             d.type = q.comp.type;
             if (q.comp.type == "V" || q.comp.type == "I") d.wave = q.comp.wave().type;
             if (q.comp.type == "Switch") d.closed = q.comp.get("closed") != 0;
+            if (q.comp.type == "B") d.current = q.comp.get("output") != 0;
             d.ink = sc.brush(rt, selected ? theme::kAccent : theme::kText);
         }
         drawSymbol(rt, d);

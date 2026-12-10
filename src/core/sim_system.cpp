@@ -134,8 +134,11 @@ bool System::newton(const Pass& p, std::vector<double>& x, int maxIterations, bo
         for (int k = 0; k < dim_ && converged; ++k) {
             const double tol =
                 (k < nodes_ ? kNodeTol : kBranchTol) + 1e-6 * std::fabs(x[static_cast<size_t>(k)]);
-            if (std::fabs(rhs_[static_cast<size_t>(k)] - x[static_cast<size_t>(k)]) > tol) converged = false;
+            // Written as !(<=) so that a NaN never passes for converged.
+            if (!(std::fabs(rhs_[static_cast<size_t>(k)] - x[static_cast<size_t>(k)]) <= tol)) converged = false;
         }
+        for (int k = 0; k < dim_; ++k)   // an overflow (an expression's exp, a division by 0) ends this Newton run
+            if (!std::isfinite(rhs_[static_cast<size_t>(k)])) return false;
         x = rhs_;
         if (converged) {
             // The device state (charges, fluxes and their derivatives, junction voltages) was written by the load

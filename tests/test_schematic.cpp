@@ -34,7 +34,7 @@ static bool same(const Schematic& a, const Schematic& b) {
     for (size_t i = 0; i < a.wires.size(); ++i) if (!(a.wires[i].a == b.wires[i].a && a.wires[i].b == b.wires[i].b)) return false;
     for (size_t i = 0; i < a.parts.size(); ++i) {
         const Part &p = a.parts[i], &q = b.parts[i];
-        if (p.type != q.type || !(p.pos == q.pos) || p.rot != q.rot || p.comp.id != q.comp.id || p.comp.type != q.comp.type || p.comp.params != q.comp.params || p.comp.refs != q.comp.refs) return false;
+        if (p.type != q.type || !(p.pos == q.pos) || p.rot != q.rot || p.comp.id != q.comp.id || p.comp.type != q.comp.type || p.comp.params != q.comp.params || p.comp.refs != q.comp.refs || p.comp.expr != q.comp.expr) return false;
     }
     return true;
 }
@@ -59,8 +59,8 @@ static Trace run(const Example& e, double seconds) {
     for (double x : v) { t.lo = std::min(t.lo, x); t.hi = std::max(t.hi, x); t.mean += x / (double) v.size(); } const double m = (t.lo + t.hi) / 2; for (size_t i = 1; i < v.size(); ++i) t.rises += v[i - 1] < m && v[i] >= m; return t;
 }
 TEST(sch_file_refs) {   // F H K name other parts: the names, with spaces too, come back in order
-    Schematic s; Part f = part("F1", "F", 0, 0); f.comp.refs = {"V 1"}; Part k = part("K1", "K", 10, 0); k.comp.refs = {"L1", "L2"}; k.comp.set("k", 0.9);
-    s.parts = {f, k}; const Schematic back = loadSchematic(saveSchematic(s)); CHECK(same(back, s));
+    Schematic s; Part f = part("F1", "F", 0, 0); f.comp.refs = {"V 1"}; Part bs = part("B1", "B", 20, 0); bs.comp.expr = "v(a) * 2 + (time > 1m ? 1 : 0)"; Part k = part("K1", "K", 10, 0); k.comp.refs = {"L1", "L2"}; k.comp.set("k", 0.9);
+    s.parts = {f, k, bs}; const Schematic back = loadSchematic(saveSchematic(s)); CHECK(same(back, s));
     THROWS(loadSchematic("Melange 2\ntitle t\ndt 1e-6\ndiv 1e-3\npart K1 K 0 0 0 k=1 ref=L1\nend\n"));   // one inductor is not enough
 }
 

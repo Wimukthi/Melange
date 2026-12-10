@@ -1,6 +1,7 @@
 // src/core/sim_types_check.cpp - checkComponent: whether a part is valid, by its type's table and the rules between
 // parameters.  The one place that decides it; the editor, the file loader and the simulator all call it.
 #include "circuit.h"
+#include "sim_expr.h"
 
 #include <cmath>
 #include <string>
@@ -46,6 +47,15 @@ std::string checkComponent(const Component& c) {
                std::to_string(c.refs.size());
     for (size_t k = 0; k < c.refs.size(); ++k)
         if (c.refs[k].empty()) return c.id + ": the " + lower(t->refs[k]) + " is not named";
+    if (t->expression) {
+        try {
+            const sim::Expression e(c.expr);
+        } catch (const CircuitError& e) {
+            return c.id + ": " + e.what();
+        }
+    } else if (!c.expr.empty()) {
+        return c.id + ": " + article(t->title) + " " + t->title + " has no expression";
+    }
     for (const auto& [name, value] : c.params) {
         bool known = false;
         for (const ParamDef& p : t->params)

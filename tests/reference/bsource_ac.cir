@@ -1,0 +1,12 @@
+Behavioural sources in AC: the small-signal gain of a B is its derivative at the operating point
+* melange-tolerance abs=1e-9 rel=1e-4
+V1 in 0 DC 0.7 AC 1
+R1 in 0 1k
+B1 0 c I=1e-14*(exp(v(in)/0.025852) - 1)
+RL c 0 1k
+CL c 0 10n
+B2 o 0 V=v(c)^2/2 + v(in)*3
+RO o x 100
+CO x 0 1u
+.ac dec 10 10 10meg
+.end

@@ -83,6 +83,9 @@ void Simulator::update(const Component& changed) {
     if (d.comp.type != changed.type) throw CircuitError(changed.id + ": an update must keep the type of the part");
     if (d.comp.nodes != changed.nodes) throw CircuitError(changed.id + ": an update must keep the nodes of the part");
     if (d.comp.refs != changed.refs) throw CircuitError(changed.id + ": an update must keep the parts it names");
+    if (d.comp.expr != changed.expr) throw CircuitError(changed.id + ": an update must keep the expression");
+    if (d.comp.type == "B" && d.comp.get("output") != changed.get("output"))
+        throw CircuitError(changed.id + ": an update cannot turn a voltage source into a current source");
     const std::string error = checkComponent(changed);
     if (!error.empty()) throw CircuitError(error);
     const Component before = d.comp;
