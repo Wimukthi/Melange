@@ -1,4 +1,5 @@
-# Runs every tests/reference/*.cir in ngspice and writes the matching .csv that tests/test_reference.cpp compares with.
+# Runs every tests/reference/*.cir in ngspice and writes the matching .csv that tests/test_reference.cpp compares with,
+# and NAME.meas with ngspice's values of the deck's .meas lines.
 # Read-only.  Not part of the program: a developer runs it once per new deck, and after an ngspice update.
 #   py -3 -I tools/make_reference.py [path to ngspice_con.exe or ngspice.exe] [deck name ...]
 # The ngspice path can also come from the environment variable NGSPICE.  ngspice runs each deck with
@@ -104,7 +105,19 @@ def run_deck(ngspice, cir, work):
                 cells += [repr(row[k][0]), repr(row[k][1])] if cplx else [repr(row[k])]
             out.append(','.join(cells))
     cir.with_suffix('.csv').write_text('\n'.join(out) + '\n', encoding='utf-8')
-    print(f'{cir.name}: {len(pts)} points, {len(keep)} signals')
+    # .meas lines: ngspice prints "name = value ..." for each; they go to NAME.meas as "name value" lines
+    wanted = [m.lower() for m in re.findall(r'(?im)^\.meas(?:ure)?\s+\w+\s+(\w+)', text)]
+    if wanted:
+        got = {}
+        for line in r.stdout.splitlines():
+            m = re.match(r'^\s*(\w+)\s*=\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)', line)
+            if m and m.group(1).lower() in wanted:
+                got[m.group(1).lower()] = m.group(2)
+        missing = [w for w in wanted if w not in got]
+        if missing:
+            sys.exit(f'{cir.name}: ngspice gave no value for ' + ', '.join(missing) + '\n' + r.stdout[-3000:])
+        cir.with_suffix('.meas').write_text(''.join(f'{w} {got[w]}\n' for w in wanted), encoding='utf-8')
+    print(f'{cir.name}: {len(pts)} points, {len(keep)} signals' + (f', {len(wanted)} measurements' if wanted else ''))
 
 
 def main():

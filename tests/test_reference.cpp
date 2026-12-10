@@ -46,6 +46,21 @@ std::complex<double> valueAt(const Dataset& d, const Signal& s, double x) {
     const auto it = std::lower_bound(d.x.begin(), d.x.end(), x); if (it == d.x.begin()) return s.re.front(); if (it == d.x.end()) return s.re.back();
     const size_t k = (size_t) (it - d.x.begin()); const double f = (x - d.x[k - 1]) / (d.x[k] - d.x[k - 1]); return s.re[k - 1] + f * (s.re[k] - s.re[k - 1]);
 }
+/// NAME.meas ("name value" lines from ngspice) against Melange's .meas values, with "* melange-meas-tolerance abs= rel=".
+void compareMeasures(const fs::path& cir, const std::string& deck, const SpiceDeck& d, const Dataset& got) {
+    const std::string name = cir.stem().string(); const fs::path file = fs::path(cir).replace_extension(".meas");
+    if (d.measures.empty()) return; if (!fs::exists(file)) { CHECK_MSG(false, name + ": no .meas reference; run  py -3 tools/make_reference.py"); return; }
+    const auto t = deck.find("melange-meas-tolerance abs="); if (t == std::string::npos) { CHECK_MSG(false, name + ": no '* melange-meas-tolerance abs=A rel=R' line"); return; }
+    double abs = 0, rel = 0; if (!tolerance("melange-tolerance" + deck.substr(t + 22), abs, rel)) { CHECK_MSG(false, name + ": bad melange-meas-tolerance"); return; }
+    std::map<std::string, double> want; std::istringstream in(slurp(file)); std::string n; double v; while (in >> n >> v) want[n] = v;
+    for (const MeasureResult& r : measureAll(d.measures, got)) {
+        const auto w = want.find(r.name); if (w == want.end()) { CHECK_MSG(false, name + ": ngspice has no " + r.name); continue; }
+        if (!r.error.empty()) { CHECK_MSG(false, name + ": " + r.error); continue; }
+        const double err = std::abs(r.value - w->second), allowed = abs + rel * std::abs(w->second);
+        std::printf("  %-18s %-10s worst %.3g of the tolerance\n", name.c_str(), r.name.c_str(), err / allowed);
+        CHECK_MSG(err <= allowed, name + " .meas " + r.name + ": Melange " + std::to_string(r.value) + ", ngspice " + std::to_string(w->second));
+    }
+}
 void compare(const fs::path& cir) {
     const std::string name = cir.stem().string(), deck = slurp(cir); const fs::path csv = fs::path(cir).replace_extension(".csv");
     double abs = 0, rel = 0; if (!tolerance(deck, abs, rel)) { CHECK_MSG(false, name + ": no '* melange-tolerance abs=A rel=R' line"); return; }
@@ -60,12 +75,14 @@ void compare(const fs::path& cir) {
         h.resize(h.size() - 3); (re ? cols[h].first : cols[h].second) = c;
     }
     Analysis a = d.analyses[0]; for (auto& [sig, c] : cols) a.save.push_back(sig);
+    for (const Measure& m : d.measures) for (const std::string& sig : measureSignals(m)) if (std::find(a.save.begin(), a.save.end(), sig) == a.save.end() && !cols.count(sig)) a.save.push_back(sig);
     Dataset got; try { got = run(d.circuit, a); } catch (const CircuitError& e) { CHECK_MSG(false, name + ": " + e.what()); return; }
 #pragma warning(suppress : 4996)   // getenv: only read, never kept
     if (const char* dump = std::getenv("MELANGE_REF_DUMP")) {   // a folder: write Melange's own result as NAME.melange.csv, for looking at a failure
         std::ofstream o(fs::path(dump) / (name + ".melange.csv")); o << "x"; for (auto& s : got.signals) o << "," << s.name << (ac ? ".re," + s.name + ".im" : ""); o << "\n"; o.precision(17);
         for (size_t k = 0; k < got.x.size(); ++k) { o << got.x[k]; for (auto& s : got.signals) { o << "," << s.re[k]; if (ac) o << "," << (s.im.empty() ? 0.0 : s.im[k]); } o << "\n"; }
     }
+    compareMeasures(cir, deck, d, got);
     for (auto& [sig, c] : cols) {
         const Signal* s = got.find(sig); if (!s) { CHECK_MSG(false, name + ": Melange has no " + sig); continue; }
         double worst = 0, worstX = 0; std::complex<double> worstGot, worstWant; int bad = 0;

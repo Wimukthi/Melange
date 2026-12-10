@@ -53,8 +53,8 @@ analysis):
 1. *(done 2026-12-10)* **Job runner:** a pool of worker threads (`jobs.h`) running analyses with progress, cancel and the error carried
    back; a job that a newer one replaces is cancelled.  The app's Bode plot moves onto it, so a change of the circuit
    never waits for the AC sweep on the GUI thread.
-2. **Measurements:** `.meas` of the transient, AC and DC results (FIND/WHEN, MAX MIN AVG RMS PP INTEG, TRIG/TARG
-   delays, DERIV), read from SPICE decks and checked against ngspice's own `.meas` output.
+2. *(done 2026-12-10)* **Measurements:** `.meas` of the transient, AC and DC results (FIND/WHEN, MAX MIN AVG RMS PP INTEG, TRIG/TARG
+   delays, DERIV), read from SPICE decks and checked against ngspice's own `.meas` output (meas_tran, meas_ac, meas_dc).
 3. **Stepping:** any analysis repeated over a part parameter (list, linear, decade, octave) or the temperature, nested
    two deep, the runs spread over the job runner; `.step` (LTspice syntax) and `.temp` lists read from decks.  Each
    run's measurements give a table.

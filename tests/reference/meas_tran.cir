@@ -1,0 +1,23 @@
+Measurements of a transient: an RC low-pass driven by a sine
+* melange-tolerance abs=1e-4 rel=1e-4
+* melange-meas-tolerance abs=1e-9 rel=2e-3
+V1 in 0 SIN(0.5 1 1k)
+R1 in out 1k
+C1 out 0 100n
+.tran 1u 3m
+.meas tran vat FIND v(out) AT=0.5m
+.meas tran tup WHEN v(out)=0.8 RISE=2
+.meas tran delay TRIG v(in) VAL=0.5 RISE=2 TARG v(out) VAL=0.5 RISE=2
+.meas tran vmax MAX v(out) FROM=2m TO=3m
+.meas tran vmin MIN v(out) FROM=2m TO=3m
+.meas tran vpp PP v(out) FROM=2m TO=3m
+.meas tran vavg AVG v(out) FROM=2m TO=3m
+.meas tran vrms RMS v(out) FROM=1m TO=3m
+.meas tran area INTEG v(in) FROM=0 TO=0.25m
+.meas tran vfall FIND v(out) WHEN v(in)=1 FALL=1
+* ngspice counts a start where both are equal as a crossing, Melange does not: TD leaves the start out
+.meas tran meet WHEN v(out)=v(in) CROSS=2 TD=0.1m
+.meas tran irms RMS i(v1) FROM=1m TO=3m
+.meas tran tlast WHEN v(out)=0.5 CROSS=LAST
+.meas tran half PARAM='vpp/2'
+.end

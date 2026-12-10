@@ -185,8 +185,10 @@ public:
         for (const SpiceLogical& l : top) {
             const std::string low = spiceTightEquals(spiceLower(l.text));
             if (spiceStartsWith(low, ".param ")) continue;
-            if (low[0] == '.') {
-                out.push_back({ l.number, braces(low, global_, l.number) });
+            if (low[0] == '.') {   // a .meas PARAM= is an expression of measurements: only the parameters are replaced
+                const size_t param = spiceStartsWith(low, ".meas") ? low.find(" param=") : std::string::npos;
+                out.push_back({ l.number, braces(low.substr(0, param), global_, l.number) +
+                                              (param == std::string::npos ? "" : rewriteExpr(low.substr(param), global_, Names{})) });
                 continue;
             }
             line(l, global_, top0, 0, out);

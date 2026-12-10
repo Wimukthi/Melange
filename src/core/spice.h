@@ -26,6 +26,7 @@
 #include <string>
 #include <vector>
 #include "analysis.h"
+#include "measure.h"
 
 namespace ohm {
 
@@ -33,6 +34,7 @@ struct SpiceDeck {
     std::string title;
     Circuit circuit;                ///< in the order of the element lines; types R C L V I D NPN PNP NMOS
     std::vector<Analysis> analyses; ///< in the order of the dot lines
+    std::vector<Measure> measures;  ///< the .meas (.measure) lines of tran, ac and dc, in order (measure.h)
     std::vector<std::string> warnings;
 };
 /// `dir`: the folder that relative .include and .lib file names are read from (the working folder when empty).

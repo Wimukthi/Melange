@@ -1,0 +1,17 @@
+Measurements of an AC sweep: a second-order RLC low-pass
+* melange-tolerance abs=1e-6 rel=1e-5
+* melange-meas-tolerance abs=1e-6 rel=1e-3
+V1 in 0 DC 0 AC 1
+R1 in a 50
+L1 a out 10m
+C1 out 0 1u
+.ac dec 100 10 100k
+* ngspice saves only what .meas names when a deck has .meas lines, and vdb() is not a vector it can save
+.save all
+.meas ac peak MAX vdb(out)
+.meas ac fc WHEN vdb(out)=-3 FALL=1
+.meas ac ph FIND vp(out) AT=1k
+.meas ac mag FIND vm(out) AT=2k
+.meas ac re FIND vr(out) AT=500
+.meas ac gain10k FIND vdb(out) AT=10k
+.end

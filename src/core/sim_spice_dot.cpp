@@ -13,6 +13,20 @@ namespace ohm {
 bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line) {
     const std::string& head = tokens[0];
     if (head == ".end") return true;
+    if (head == ".meas" || head == ".measure") {
+        if (tokens.size() < 4) b.fail(line, head + " needs an analysis (tran, ac, dc), a name and what to measure");
+        const std::string& an = tokens[1];
+        if (an != "tran" && an != "ac" && an != "dc") b.fail(line, head + " " + an + ": only tran, ac and dc results can be measured");
+        const Analysis::Type type = an == "tran" ? Analysis::Type::Tran : an == "ac" ? Analysis::Type::AC : Analysis::Type::DC;
+        for (const Measure& m : b.deck.measures)
+            if (m.name == tokens[2]) b.fail(line, head + ": " + tokens[2] + " is measured twice");
+        try {
+            b.deck.measures.push_back(parseMeasure(type, tokens[2], std::vector<std::string>(tokens.begin() + 3, tokens.end()), spiceJoin(tokens, 0)));
+        } catch (const CircuitError& e) {
+            b.fail(line, e.what());
+        }
+        return false;
+    }
     if (head == ".op") {
         Analysis an;
         an.type = Analysis::Type::OP;
