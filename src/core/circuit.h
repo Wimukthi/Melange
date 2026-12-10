@@ -63,7 +63,7 @@ struct TypeInfo {
     bool expression = false;        ///< B: the part has an expression (Component::expr)
 };
 
-/// Every part type, in palette order: R C L V I D NPN PNP NMOS PMOS NJFET PJFET E G F H K B OpAmp Switch, then NMOS4 PMOS4 (not in the palette).
+/// Every part type, in palette order: R C L V I D NPN PNP NMOS PMOS NJFET PJFET E G F H K B OpAmp Switch, then NMOS4 PMOS4 (not in the palette), X (the palette's Subcircuit).
 const std::vector<TypeInfo>& partTypes();
 /// The type with this name, or nullptr.
 const TypeInfo* findType(const std::string& name);
@@ -95,6 +95,7 @@ struct Component {
     std::vector<std::string> refs;              ///< other parts by id, as many as TypeInfo::refs: F, H the V whose current controls them; K its two inductors
     std::string expr;                           ///< B: its expression (sim_expr.h); empty for every other type
     std::string subckt;                         ///< X: the name of its definition in Circuit::subckts; params are that definition's
+    std::string model;                          ///< the library model its parameters came from ("1N4148"); a label, "" when none
 
     /// The parameter, or its default.  Throws CircuitError when the type or the parameter does not exist.
     double get(const std::string& name) const;

@@ -258,7 +258,7 @@ const std::vector<TypeInfo>& partTypes() {
         // With their own bulk pin: from SPICE decks and files; the palette gets them with the part search (Phase 4).
         hidden(type("NMOS4", "N-channel MOSFET with bulk", "M", { "drain", "gate", "source", "bulk" }, "", mosParams(2))),
         hidden(type("PMOS4", "P-channel MOSFET with bulk", "M", { "drain", "gate", "source", "bulk" }, "", mosParams(-2))),
-        hidden(type("X", "Subcircuit", "X", {}, "", {})),   // pins and parameters from its definition (Component::subckt)
+        type("X", "Subcircuit", "X", {}, "", {}),   // pins and parameters from its definition (Component::subckt)
     };
     return types;
 }

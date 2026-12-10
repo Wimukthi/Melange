@@ -10,6 +10,8 @@ Editor::Editor() : p(std::make_unique<Impl>()) {}
 Editor::~Editor() = default;
 
 const Schematic& Editor::doc() const { return p->doc; }
+void Editor::setLibrary(Library lib) { p->lib = std::move(lib); }
+const Library& Editor::library() const { return p->lib; }
 
 void Editor::load(Schematic s) {
     Impl& I = *p;

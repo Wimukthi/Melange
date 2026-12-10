@@ -109,7 +109,7 @@ TEST(ed_subcircuit_fields) {   // an X part's fields are its definition's parame
     Part x; x.comp.id = "X1"; x.comp.type = "X"; x.comp.subckt = "AMP"; x.comp.nodes = s.subckts[0].pins; x.comp.set("gain", 3); s.parts = {x};
     Editor ed; ed.load(s);
     const std::vector<Field> f = ed.fields(0);
-    CHECK(f.size() == 3 && f[1].key == "fc" && f[1].text == "1k" && f[2].key == "gain" && f[2].text == "3");
+    CHECK(f.size() == 4 && f[1].key == "model" && f[1].text == "AMP" && f[2].key == "fc" && f[2].text == "1k" && f[3].key == "gain" && f[3].text == "3");
     std::string err; const int sr = ed.structureRevision();
     CHECK(ed.setField(0, "fc", "2k", err) && ed.doc().parts[0].comp.get("fc") == 2000 && ed.structureRevision() > sr);
     CHECK(!ed.setField(0, "nosuch", "1", err) && !err.empty());

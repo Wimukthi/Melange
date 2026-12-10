@@ -5,6 +5,7 @@
 #include <utility>
 #include <vector>
 #include "editor.h"
+#include "../core/library.h"
 
 namespace ohm {
 
@@ -74,10 +75,24 @@ inline std::string nextFreeId(const Schematic& s, Part::Type type, const std::st
 
 }  // namespace ed
 
+namespace ed {
+/// The "model" field (editor_model.cpp): the library model of a D Q M J part, the definition of an X part.
+enum class Change { None, Values, Structure };
+bool hasModel(const Component& c);
+std::string modelText(const Component& c);
+/// Sets the part's model or definition in the document; false with an error when the library has no such one.
+bool setModel(Schematic& doc, const Library& lib, int part, const std::string& text, std::string& error, Change& change);
+/// The next (or previous) one of the library's of that kind.
+Change stepModel(Schematic& doc, const Library& lib, int part, int steps);
+/// A library definition into the document, in place of one of the same name.
+void bringSubckt(Schematic& doc, const Subcircuit& s);
+}  // namespace ed
+
 struct Editor::Impl {
     Impl() { savedText = saveSchematic(doc); }  // a new editor starts clean
 
     Schematic doc;
+    Library lib = builtinLibrary();           ///< the models and subcircuits a part can take
     std::string savedText;                    ///< saveSchematic of the last load() or markSaved()
     std::vector<Schematic> undoStack;         ///< whole-schematic snapshots, at most 200
     std::vector<Schematic> redoStack;

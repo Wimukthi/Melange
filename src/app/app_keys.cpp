@@ -29,6 +29,7 @@ const char* typeOfLetter(int k) {
         case 'B': return "B";
         case 'O': return "OpAmp";
         case 'S': return "Switch";
+        case 'U': return "X";
         default: return "R";
     }
 }
@@ -207,6 +208,7 @@ bool App::key(int k, Mods m, bool repeat) {
         case 'B':
         case 'O':
         case 'S':
+        case 'U':
             enterPlace(*this, Part::Type::Component, typeOfLetter(k));
             dirtyPicture_ = true;
             return true;

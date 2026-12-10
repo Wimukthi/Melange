@@ -1,0 +1,14 @@
+* A copy of the TL072 macromodel of src/core/sim_library_builtin.cpp, for subckt_opamp_tran
+.subckt TL072 inp inn vcc vee out params: aol=200k gbw=3meg sr=13meg rout=100 vdroph=1.5 vdropl=1.5 iq=1.4m
+.param cc=10p gm={6.2831853*gbw*cc} imax={sr*cc}
+Rin inp inn 1t
+Cin inp inn 3p
+Bmid mid 0 V={(v(vcc)+v(vee))/2}
+Bg mid n1 I={imax*tanh(gm*v(inp,inn)/imax)}
+R1 n1 mid {aol/gm}
+C1 n1 mid {cc}
+Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
+Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
+Ro o2 out {rout}
+Iq vcc vee {iq}
+.ends TL072

@@ -68,6 +68,7 @@ private:
     static LRESULT CALLBACK wndProc(HWND, UINT, WPARAM, LPARAM);
     LRESULT onMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
 
+    void loadLibraries();              ///< the built-in library and the .lib files of the person's library folders
     bool createTarget();               ///< (re)creates the D2D target at the window's DPI
     void waitFor(double seconds);      ///< until the next frame is due or a message comes
     HANDLE frameTimer_ = nullptr;

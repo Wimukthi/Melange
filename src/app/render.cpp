@@ -83,6 +83,7 @@ std::wstring mainValue(const Component& c) {
     }
     if (c.type == "Switch") return c.get("closed") != 0 ? L"closed" : L"open";
     if (c.type == "X") return wide(c.subckt);   // the name of its definition
+    if (!c.model.empty()) return wide(c.model);   // a diode or transistor from the library
     if (c.type == "B") {   // the expression, shortened
         const std::wstring e = (c.get("output") != 0 ? L"I = " : L"V = ") + wide(c.expr);
         return e.size() > 32 ? e.substr(0, 31) + L"…" : e;

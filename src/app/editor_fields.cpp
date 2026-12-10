@@ -141,6 +141,7 @@ std::vector<Field> Editor::fields(int part) const {
     out.push_back(makeField("id", "Name", "", q.comp.id, false));
     if (q.type != Part::Type::Component) return out;
     const Component& c = q.comp;
+    if (ed::hasModel(c)) out.push_back(makeField("model", "Model", "", ed::modelText(c), false));
     const TypeInfo* ti = findType(c.type);
     if (ti == nullptr) return out;
     if (c.type == "X") {   // the parameters of its definition
@@ -199,6 +200,16 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
         return false;
     }
     Component& c = q.comp;
+    if (key == "model" && ed::hasModel(c)) {
+        Schematic before = I.doc;
+        ed::Change change = ed::Change::None;
+        if (!ed::setModel(I.doc, I.lib, part, text, error, change)) return false;
+        if (change == ed::Change::None) return true;
+        I.preEdit = std::move(before);
+        ++(change == ed::Change::Structure ? I.structureRev : I.valueRev);
+        I.pushUndo();
+        return true;
+    }
     if (key == "expr" && findType(c.type) != nullptr && findType(c.type)->expression) {   // B: checked before it is kept
         try {
             const sim::Expression e(text);
@@ -285,6 +296,7 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
     }
     if (c.type == "X") ++I.structureRev;   // its parts are made again from the definition
     else ++I.valueRev;
+    if (c.type != "X") c.model.clear();      // its own values: no longer the library's model
     I.pushUndo();
     return true;
 }
@@ -295,6 +307,15 @@ void Editor::stepField(int part, const std::string& key, int steps) {
     Part& q = I.doc.parts[part];
     if (q.type != Part::Type::Component) return;
     Component& c = q.comp;
+    if (key == "model" && ed::hasModel(c)) {
+        Schematic before = I.doc;
+        const ed::Change change = ed::stepModel(I.doc, I.lib, part, steps);
+        if (change == ed::Change::None) return;
+        I.preEdit = std::move(before);
+        ++(change == ed::Change::Structure ? I.structureRev : I.valueRev);
+        I.pushUndo();
+        return;
+    }
     ParamDef xdef;
     const ParamDef* pd = c.type == "X" ? subcktParam(I.doc, c, key, xdef) : findParam(c, key);
     if (pd == nullptr) return;
@@ -324,6 +345,7 @@ void Editor::stepField(int part, const std::string& key, int steps) {
     c.params[pd->name] = v;
     if (c.type == "X") ++I.structureRev;
     else ++I.valueRev;
+    if (c.type != "X" && pd->rule != Rule::Choice && pd->rule != Rule::Flag) c.model.clear();
     I.pushUndo();
 }
 

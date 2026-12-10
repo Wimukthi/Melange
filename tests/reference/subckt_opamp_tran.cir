@@ -1,0 +1,12 @@
+Melange's TL072 macromodel as an inverting amplifier of gain -3 driven by a 200 kHz sine into slew limiting and clipping
+* melange-tolerance abs=5e-3 rel=2e-3
+.include lib/tl072.lib
+VP vp 0 15
+VN vn 0 -15
+VI in 0 SIN(0 6 200k)
+R1 in n 1k
+R2 n out 3k
+RL out 0 2k
+X1 0 n vp vn out TL072
+.tran 10n 15u
+.end

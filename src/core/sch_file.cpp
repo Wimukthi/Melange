@@ -1,4 +1,5 @@
 // src/core/sch_file.cpp - the .ohm text format: one fact per line, strict on loading.
+#include <cctype>
 #include "sch_file.h"
 
 #include <charconv>
@@ -137,6 +138,7 @@ void savePart(std::string& out, const Part& p) {
     for (const std::string& r : c.refs) out += " ref=" + escape(r, true);   // F H K: the parts it names, in order
     if (!c.expr.empty()) out += " expr=" + escape(c.expr, true);            // B
     if (!c.subckt.empty()) out += " subckt=" + escape(c.subckt, true);      // X; its pins come from the definition
+    if (!c.model.empty()) out += " model=" + escape(c.model, true);         // the library model its parameters came from
     out += "\n";
 }
 
@@ -154,8 +156,8 @@ void newPartParams(const std::vector<std::string>& t, const TypeInfo& ti, Compon
             c.refs.push_back(unescape(t[k].substr(eq + 1), true, line));
             continue;
         }
-        if (name == "subckt") {
-            c.subckt = unescape(t[k].substr(eq + 1), true, line);
+        if (name == "subckt" || name == "model") {
+            (name == "model" ? c.model : c.subckt) = unescape(t[k].substr(eq + 1), true, line);
             continue;
         }
         if (ti.name == "X") {   // a parameter of its definition, checked once the definitions are read
@@ -312,9 +314,11 @@ Schematic loadSchematic(const std::string& text) {
     if (!ended) fail(lines.empty() ? 0 : lines.size() - 1, "the file ends before \"end\"");
     for (const auto& [index, xl] : xLines) {   // every X part names a definition here, with its parameters
         Component& c = s.parts[index].comp;
+        std::string want = c.subckt;   // SPICE names: any case
+        for (char& ch : want) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
         const Subcircuit* def = nullptr;
         for (const Subcircuit& sub : s.subckts)
-            if (sub.name == c.subckt) def = &sub;
+            if (sub.name == want) def = &sub;
         if (def == nullptr) fail(xl, c.id + ": the file has no subcircuit " + c.subckt);
         for (const auto& [name, value] : c.params)
             if (def->params.count(name) == 0) fail(xl, c.id + ": the subcircuit " + def->name + " has no parameter " + name);

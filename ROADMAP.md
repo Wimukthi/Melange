@@ -37,7 +37,7 @@ SPICE decks carry them, the property panel does not show them yet (part-specific
    from files, POLY forms of E F G H as B sources (vendor op-amp macromodels use them).
 2. *(done 2026-12-10)* **Subcircuits in the circuit model:** an X part names a subcircuit definition that the Circuit carries; the System
    flattens it, so the live simulator and the schematic can use one. A box symbol with the definition's pins.
-3. **Part library:** built-in models and subcircuits (1N4148, 1N4007, 1N5819, BZX55C5V1, 2N3904, 2N3906, BC547,
+3. *(done 2026-12-10)* **Part library:** built-in models and subcircuits (1N4148, 1N4007, 1N5819, BZX55C5V1, 2N3904, 2N3906, BC547,
    BC557, 2N7000, BS250, J310, TL072, NE5532, LM358 ...), a part bound to a model by name, user libraries read from
    .lib files; the properties panel picks the model.
 4. **Netlist export:** a schematic or a Circuit written as a SPICE deck that ngspice runs and that reads back the same.

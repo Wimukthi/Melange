@@ -89,6 +89,13 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot) 
             if (typeName == "F" || typeName == "H") part.comp.refs = {"V1"};   // to be named by the person; a start that loads
             if (typeName == "K") part.comp.refs = {"L1", "L2"};
             if (typeName == "B") part.comp.expr = "1";
+            if (typeName == "X") {   // the library's first definition (an op-amp); another one is picked in its Model field
+                if (I.lib.subckts.empty()) return -1;
+                const Subcircuit& s = I.lib.subckts.front();
+                ed::bringSubckt(I.doc, s);
+                part.comp.subckt = subcktTitle(s);
+                part.comp.nodes = s.pins;
+            }
             if (typeName == "V" || typeName == "I") {
                 part.comp.params["wave"] = static_cast<double>(Wave::Type::Sine);
                 part.comp.params["amplitude"] = 1;

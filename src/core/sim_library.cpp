@@ -1,0 +1,195 @@
+// src/core/sim_library.cpp - readLibrary and the rest of library.h.  A .model becomes a part's parameters by reading
+// it with the SPICE reader together with one part that uses it; a .subckt is kept when an instance of it flattens.
+#include "library.h"
+
+#include <algorithm>
+#include <cctype>
+#include <filesystem>
+#include "sim_spice.h"
+#include "sim_system.h"
+
+namespace ohm {
+namespace {
+
+std::string lowerOf(std::string s) {
+    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+/// A part line that uses the model, by the model's SPICE type; "" for a type no part has.
+std::string partLine(const std::string& type, const std::string& name) {
+    if (type == "d") return "d1 a 0 " + name;
+    if (type == "npn" || type == "pnp") return "q1 c b 0 " + name;
+    if (type == "nmos" || type == "pmos") return "m1 d g 0 0 " + name;
+    if (type == "njf" || type == "pjf") return "j1 d g 0 " + name;
+    return "";
+}
+
+/// The SPICE type of a .model line: the word before '(' or the third token.
+std::string modelType(const std::vector<std::string>& t) {
+    if (t.size() < 3) return "";
+    const std::string w = t[2];
+    const size_t paren = w.find('(');
+    return paren == std::string::npos ? w : w.substr(0, paren);
+}
+
+}  // namespace
+
+const LibraryModel* Library::model(const std::string& name) const {
+    const std::string want = lowerOf(name);
+    for (const LibraryModel& m : models)
+        if (lowerOf(m.name) == want) return &m;
+    return nullptr;
+}
+
+const Subcircuit* Library::subckt(const std::string& name) const {
+    const std::string want = lowerOf(name);
+    for (const Subcircuit& s : subckts)
+        if (s.name == want) return &s;
+    return nullptr;
+}
+
+void Library::add(const Library& other) {
+    for (const LibraryModel& m : other.models) {
+        const LibraryModel* old = model(m.name);
+        if (old != nullptr) models[static_cast<size_t>(old - models.data())] = m;
+        else models.push_back(m);
+    }
+    for (const Subcircuit& s : other.subckts) {
+        const Subcircuit* old = subckt(s.name);
+        if (old != nullptr) subckts[static_cast<size_t>(old - subckts.data())] = s;
+        else subckts.push_back(s);
+    }
+    warnings.insert(warnings.end(), other.warnings.begin(), other.warnings.end());
+}
+
+std::string subcktTitle(const Subcircuit& s) {
+    for (const SpiceLogical& l : spiceLogicalLines(s.text, nullptr)) {
+        const std::vector<std::string> t = spiceTokens(l.text);
+        if (t.size() > 1 && spiceLower(t[0]) == ".subckt") return t[1];
+    }
+    return s.name;
+}
+
+void applyModel(Component& c, const LibraryModel& m) {
+    c.params = m.params;
+    c.model = m.name;
+}
+
+Library readLibrary(const std::string& text, const std::string& dir) {
+    Library lib;
+    std::vector<SpiceLogical> lines;
+    try {   // .include and .lib lines first, by the reader's own rules; then the lines one by one
+        SpiceDeckBuilder b;
+        std::vector<SpiceLogical> raw = spiceLogicalLines(text, nullptr), plain;
+        for (const SpiceLogical& l : raw) {
+            const std::string low = spiceLower(l.text);
+            if (spiceStartsWith(low, ".include") || spiceStartsWith(low, ".inc ") || (spiceStartsWith(low, ".lib ") && spiceTokens(low).size() == 3)) {
+                const std::vector<std::string> t = spiceTokens(l.text);
+                const std::string path = spiceResolve(t[1], dir);
+                std::vector<SpiceLogical> more = spiceLogicalLines(spiceReadFile(path, l.number), nullptr);
+                if (t.size() == 3) more = spiceLibSection(more, spiceLower(t[2]), l.number);
+                plain.insert(plain.end(), more.begin(), more.end());
+            } else {
+                plain.push_back(l);
+            }
+        }
+        lines = std::move(plain);
+    } catch (const CircuitError& e) {
+        lib.warnings.push_back(e.what());
+    }
+
+    // The top-level .model lines (a definition may use them) and the .subckt blocks.
+    std::map<std::string, std::string> topModels;   // lower-case name -> line
+    std::vector<std::vector<SpiceLogical>> blocks;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        const std::vector<std::string> t = spiceTokens(spiceLower(lines[i].text));
+        if (t.empty()) continue;
+        if (t[0] == ".model" && t.size() > 1) {
+            topModels[t[1]] = lines[i].text;
+            const std::vector<std::string> orig = spiceTokens(lines[i].text);
+            const std::string part = partLine(modelType(t), t[1]);
+            if (part.empty()) {
+                lib.warnings.push_back("line " + std::to_string(lines[i].number) + ": .model " + orig[1] + ": no part takes a model of type " + modelType(t));
+                continue;
+            }
+            try {
+                const SpiceDeck d = readSpice("model\n" + lines[i].text + "\n" + part + "\n.end\n");
+                const Component& c = d.circuit.components.at(0);
+                lib.models.push_back({ orig[1], c.type, c.params });
+            } catch (const CircuitError& e) {
+                lib.warnings.push_back(".model " + orig[1] + ": " + e.what());
+            }
+        } else if (t[0] == ".subckt") {
+            std::vector<SpiceLogical> block;
+            int depth = 0;
+            for (; i < lines.size(); ++i) {
+                const std::vector<std::string> u = spiceTokens(spiceLower(lines[i].text));
+                if (!u.empty() && u[0] == ".subckt") ++depth;
+                if (!u.empty() && u[0] == ".ends") --depth;
+                block.push_back(lines[i]);
+                if (depth == 0) break;
+            }
+            blocks.push_back(std::move(block));
+        }
+    }
+    for (const std::vector<SpiceLogical>& block : blocks) {
+        std::string body;
+        for (const SpiceLogical& l : block) body += l.text + "\n";
+        std::string models;   // the top-level models it names come along, so that it stands alone
+        for (const SpiceLogical& l : block)
+            for (const std::string& w : spiceTokens(spiceLower(l.text)))
+                if (topModels.count(w) != 0 && models.find(topModels[w]) == std::string::npos) models += topModels[w] + "\n";
+        try {
+            Subcircuit s = makeSubcircuit(body);
+            if (!models.empty()) {   // inside the definition, so that a schematic carries them with it
+                const size_t nl = s.text.find('\n');
+                s.text = s.text.substr(0, nl + 1) + models + s.text.substr(nl + 1);
+            }
+            Circuit test;   // it must flatten: an instance of it on nodes of its own
+            test.subckts = { s };
+            Component x;
+            x.id = "X1";
+            x.type = "X";
+            x.subckt = s.name;
+            for (size_t k = 0; k < s.pins.size(); ++k) x.nodes.push_back("n" + std::to_string(k));
+            test.components = { x };
+            sim::flatten(test);
+            if (lib.subckt(s.name) != nullptr) lib.warnings.push_back(".subckt " + s.name + " is defined twice; the first is kept");
+            else lib.subckts.push_back(std::move(s));
+        } catch (const CircuitError& e) {
+            lib.warnings.push_back(".subckt at line " + std::to_string(block[0].number) + ": " + e.what());
+        }
+    }
+    return lib;
+}
+
+Library readLibraryFolders(const std::vector<std::string>& folders) {
+    Library all;
+    for (const std::string& folder : folders) {
+        const std::filesystem::path dir(std::u8string(folder.begin(), folder.end()));
+        std::error_code ec;
+        if (!std::filesystem::is_directory(dir, ec)) continue;
+        std::vector<std::filesystem::path> files;
+        for (const auto& e : std::filesystem::directory_iterator(dir, ec)) {
+            const std::string ext = lowerOf(e.path().extension().string());
+            if (e.is_regular_file(ec) && (ext == ".lib" || ext == ".mod" || ext == ".sub")) files.push_back(e.path());
+        }
+        std::sort(files.begin(), files.end());
+        for (const std::filesystem::path& f : files) {
+            const std::u8string u = f.u8string(), name = f.filename().u8string();
+            const std::string path(u.begin(), u.end()), shown(name.begin(), name.end());
+            Library one;
+            try {
+                one = readLibrary(spiceReadFile(path, 0), folder);
+            } catch (const CircuitError& e) {
+                one.warnings.push_back(e.what());
+            }
+            for (std::string& w : one.warnings) w = shown + ": " + w;
+            all.add(one);
+        }
+    }
+    return all;
+}
+
+}  // namespace ohm

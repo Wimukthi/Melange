@@ -1,0 +1,47 @@
+// src/core/library.h - part libraries: SPICE text whose .model lines become models a part can take and whose .subckt
+// blocks become subcircuit definitions.  The built-in library (sim_library_builtin.cpp) and the person's .lib files
+// are read the same way.
+#pragma once
+#include <map>
+#include <string>
+#include <vector>
+#include "circuit.h"
+
+namespace ohm {
+
+struct LibraryModel {
+    std::string name;                       ///< as the library writes it: "1N4148"
+    std::string type;                       ///< the part type it fits: D NPN PNP NMOS PMOS NJFET PJFET
+    std::map<std::string, double> params;   ///< that part's parameters, as the SPICE reader makes them from the .model line
+};
+
+struct Library {
+    std::vector<LibraryModel> models;
+    std::vector<Subcircuit> subckts;
+    std::vector<std::string> warnings;      ///< what could not be read, one sentence each; everything else is kept
+
+    const LibraryModel* model(const std::string& name) const;   ///< by name, whatever its case; null when there is none
+    const Subcircuit* subckt(const std::string& name) const;
+    /// The models and definitions of another library; one of the same name replaces the one here.
+    void add(const Library& other);
+};
+
+/// Reads a library: every .model of a type a part has and every .subckt that the simulator can run.  `dir` is the folder
+/// of its .include and .lib lines.  Never throws: what cannot be read is a warning.
+Library readLibrary(const std::string& text, const std::string& dir = std::string());
+
+/// Every .lib .mod and .sub file in these folders (not their subfolders), in name order; a folder that does not exist
+/// is skipped.  Each warning names its file.
+Library readLibraryFolders(const std::vector<std::string>& folders);
+
+/// The library that comes with Melange: diodes, transistors, JFETs and op-amp macromodels.
+const Library& builtinLibrary();
+
+/// The name of a definition as its .subckt line writes it ("TL072"; Subcircuit::name is lower case).
+std::string subcktTitle(const Subcircuit& s);
+
+/// Binds a part to a model: its parameters become the model's (every other one back to its default) and
+/// Component::model its name.  The part's type must be the model's.
+void applyModel(Component& c, const LibraryModel& m);
+
+}  // namespace ohm

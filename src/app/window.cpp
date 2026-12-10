@@ -5,8 +5,10 @@
 #include "render_internal.h"  // Renderer, wide()
 
 #include <shellapi.h>
+#include <shlobj.h>
 
 #include <algorithm>
+#include <filesystem>
 #include <string>
 
 namespace ohm {
@@ -91,12 +93,37 @@ bool Window::registerClass(HINSTANCE instance) {
     return done;
 }
 
+/// The built-in library and the person's: the .lib files in "lib" beside the program and in Documents\Melange\Libraries.
+void Window::loadLibraries() {
+    std::vector<std::string> folders;
+    auto utf8 = [](const std::filesystem::path& p) {
+        const std::u8string u = p.u8string();
+        return std::string(u.begin(), u.end());
+    };
+    wchar_t exe[MAX_PATH] = {};
+    if (GetModuleFileNameW(nullptr, exe, MAX_PATH) > 0) folders.push_back(utf8(std::filesystem::path(exe).parent_path() / L"lib"));
+    PWSTR docs = nullptr;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &docs)))
+        folders.push_back(utf8(std::filesystem::path(docs) / L"Melange" / L"Libraries"));
+    CoTaskMemFree(docs);
+    Library lib = builtinLibrary();
+    const Library mine = readLibraryFolders(folders);
+    lib.add(mine);
+    app_.ed.setLibrary(std::move(lib));
+    if (!mine.warnings.empty()) {   // the first problem; the rest of the library is there
+        app_.ui.message = mine.warnings.size() == 1 ? mine.warnings[0]
+                                                    : mine.warnings[0] + " (and " + std::to_string(mine.warnings.size() - 1) + " more)";
+        app_.ui.messageIsError = true;
+    }
+}
+
 Window::Window(HINSTANCE instance, bool visible) : instance_(instance), app_(*this) {
     INITCOMMONCONTROLSEX icc = {sizeof(icc), ICC_STANDARD_CLASSES};
     InitCommonControlsEx(&icc);
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     comIn_ = SUCCEEDED(com) || com == RPC_E_CHANGED_MODE;
     renderer_ = std::make_unique<Renderer>();
+    loadLibraries();
     if (!registerClass(instance)) return;
 
     // The first size: 1600 x 1000 device-independent pixels, never larger than the work area.
