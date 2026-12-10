@@ -22,7 +22,7 @@ struct Sweep {
 std::vector<double> sweepValues(const Sweep& s);
 
 struct Analysis {
-    enum class Type { OP, DC, AC, Tran, Noise, TF } type = Type::OP;
+    enum class Type { OP, DC, AC, Tran, Noise, TF, Sens } type = Type::OP;
     /// DC: the part and the parameter that are swept; any numeric parameter of any part ("V1" "offset", "R2" "value").
     std::string part, param = "offset";
     Sweep sweep;                    ///< DC: the parameter's values.  AC, Noise: the frequencies in Hz.
@@ -30,8 +30,10 @@ struct Analysis {
     /// Noise, TF: the output is v(output) - v(outputRef); outputRef "" is ground.  TF with outputCurrent: I(output), the
     /// current of that part.  AC with an output: two more signals, "Zin(SOURCE)", the impedance the source sees, and
     /// "Zout(output[,outputRef])", the impedance at that port with the source at rest (V shorted, I open), unit "Ohm".
+    /// Sens: the output as for TF (a current output is a V source's); sensAc: over `sweep` from `source` instead of at DC.
     std::string output, outputRef;
     bool outputCurrent = false;
+    bool sensAc = false;
     double tstop = 1e-3;            ///< Tran: the end time
     double tstep = 1e-6;            ///< Tran: the output step; one point is kept per step.  tstep > 0, tstop >= tstep, at most 10,000,000 steps
     /// Tran: the largest internal step, 0 = tstep.  The internal steps follow the truncation error, land on every output
@@ -59,6 +61,9 @@ struct Dataset {
     /// Noise: "onoise_total" and "inoise_total", the noise integrated over the sweep (V or A RMS, as ngspice's).
     /// TF (x {0}, no signals): "transfer_function" (output over input at the operating point, small signal),
     /// "input_impedance" (seen by the source) and "output_impedance" (at a voltage output, the source at rest).
+    /// Sens: one entry per numeric parameter of every part that is not 0 (and every source's DC value), "PART:PARAM",
+    /// d output / d parameter in output units per parameter unit; with sensAc instead one complex signal of that name
+    /// per frequency, the operating point held.
     std::vector<std::pair<std::string, double>> totals;
     const Signal* find(const std::string& name) const;              ///< nullptr when not kept
 };

@@ -69,7 +69,9 @@ void compareMeasures(const fs::path& cir, const std::string& deck, const SpiceDe
         }
     }
     for (const MeasureResult& r : results) {
-        const auto w = want.find(r.name); if (w == want.end()) { CHECK_MSG(false, name + ": ngspice has no " + r.name); continue; }
+        const auto w = want.find(r.name);
+        if (w == want.end() && got.type == Analysis::Type::Sens) continue;   // ngspice's model-parameter sensitivities are not compared
+        if (w == want.end()) { CHECK_MSG(false, name + ": ngspice has no " + r.name); continue; }
         if (!r.error.empty()) { CHECK_MSG(false, name + ": " + r.error); continue; }
         const bool phase = phaseOk.count(r.name) != 0;
         const double err = phase ? std::abs(std::remainder(r.value - w->second, 360.0)) : std::abs(r.value - w->second), allowed = phase ? 0.05 : abs + rel * std::abs(w->second);

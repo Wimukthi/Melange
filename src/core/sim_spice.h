@@ -118,5 +118,7 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
 
 /// One dot line; true when the deck ends there (.end).
 bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);
+/// .four .noise .tf .sens (sim_spice_dot_out.cpp): true when the line was one of those.
+bool spiceOutputLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);
 
 }  // namespace ohm

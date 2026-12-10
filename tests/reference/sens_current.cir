@@ -1,0 +1,12 @@
+DC sensitivity of a source current: a MOSFET's drain current through an ammeter source
+* melange-tolerance abs=1e-12 rel=1e-6
+* melange-meas-tolerance abs=1e-12 rel=1e-4
+VDD vdd 0 DC 10
+VG g 0 DC 3
+VM vdd dd DC 0
+RD dd d 2k
+M1 d g s 0 nm W=20u L=2u
+RS s 0 500
+.model nm NMOS(LEVEL=1 VTO=1 KP=50u LAMBDA=0.02)
+.sens i(vm)
+.end

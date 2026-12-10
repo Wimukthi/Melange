@@ -67,7 +67,7 @@ analysis):
    port; ngspice references.
 7. *(done 2026-12-10)* **FFT and Fourier:** the spectrum of a transient signal (window, resampling onto an even grid), THD, SINAD, SNR and
    ENOB; `.four` with its harmonic table, checked against ngspice's.
-8. **Sensitivity:** `.sens` DC and AC sensitivity of an output to every parameter; ngspice references.
+8. *(done 2026-12-10)* **Sensitivity:** `.sens` DC and AC sensitivity of an output to every parameter; ngspice references.
 
 ## Phase 4: Professional UI
 Waveform viewer (zoom, pan, cursors, probes, trace math, panes, CSV export); PULSE, PWL and file sources; net labels,

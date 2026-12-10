@@ -50,6 +50,10 @@ Dataset runTran(const Circuit& c, const Analysis& a, const std::vector<SavedSign
 /// The AC matrix at f around the operating point x, factored in lu (made from s.pattern()); `src` is the excited source.
 /// Throws CircuitError naming the frequency when it is singular.
 void acFactor(System& s, SparseLU<std::complex<double>>& lu, const Device& src, const std::vector<double>& x, double f);
+/// The AC matrix of acFactor into values (one per slot of s.pattern()), not factored.
+void acLoad(System& s, std::vector<std::complex<double>>& values, const Device& src, const std::vector<double>& x, double f);
+/// .sens: the sensitivities of the output to every numeric parameter of every part (sim_sens.cpp).
+Dataset runSens(const Circuit& c, System& s, const Analysis& a, const RunControl& control);
 
 /// The noise analysis (sim_noise.cpp): at every frequency the output noise of every device's noise sources, and the
 /// gain from the input source that refers it to the input.

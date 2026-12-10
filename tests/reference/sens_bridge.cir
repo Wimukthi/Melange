@@ -1,0 +1,16 @@
+DC sensitivity of a loaded bridge between two nodes, with a diode and a current source
+* melange-tolerance abs=1e-9 rel=1e-6
+* melange-meas-tolerance abs=1e-9 rel=1e-4
+V1 top 0 DC 10
+I1 0 b DC 1m
+R1 top a 1k
+R2 a 0 2.2k
+R3 top b 1.5k
+R4 b 0 1k
+R5 a b 4.7k
+D1 a 0 dn
+L1 b c 1m
+R6 c 0 10k
+.model dn D(IS=1e-12 N=1.8 RS=5)
+.sens v(a,b)
+.end

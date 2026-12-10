@@ -133,11 +133,16 @@ Dataset run(const Circuit& c, const Analysis& a, const RunControl& control) {
         }
         case Analysis::Type::Noise:
         case Analysis::Type::TF:
-            if (a.outputCurrent && a.type == Analysis::Type::TF) {
-                if (s.deviceIndex.count(a.output) == 0) throw CircuitError("There is no part named " + a.output + " for the output current");
+        case Analysis::Type::Sens:
+            if (a.outputCurrent && a.type != Analysis::Type::Noise) {
+                const auto oc = s.deviceIndex.find(a.output);
+                if (oc == s.deviceIndex.end()) throw CircuitError("There is no part named " + a.output + " for the output current");
+                if (a.type == Analysis::Type::Sens && s.devices[static_cast<size_t>(oc->second)]->comp.type != "V")
+                    throw CircuitError(".sens: the output current must be a voltage source's, not " + a.output + "'s");
             } else if (s.nodeIndex.count(a.output) == 0 || (!a.outputRef.empty() && s.nodeIndex.count(a.outputRef) == 0)) {
                 throw CircuitError("There is no node named " + (s.nodeIndex.count(a.output) == 0 ? a.output : a.outputRef) + " for the output");
             }
+            if (a.type == Analysis::Type::Sens && !a.sensAc) break;
             if (a.type == Analysis::Type::TF) {
                 const auto it = s.deviceIndex.find(a.source);
                 if (it == s.deviceIndex.end()) throw CircuitError("There is no part named " + a.source);
@@ -170,7 +175,7 @@ Dataset run(const Circuit& c, const Analysis& a, const RunControl& control) {
         }
     }
 
-    const std::vector<sim::SavedSignal> signals = a.type == Analysis::Type::Noise || a.type == Analysis::Type::TF ? std::vector<sim::SavedSignal>{} : sim::resolveSignals(s, a.save);
+    const std::vector<sim::SavedSignal> signals = a.type == Analysis::Type::Noise || a.type == Analysis::Type::TF || a.type == Analysis::Type::Sens ? std::vector<sim::SavedSignal>{} : sim::resolveSignals(s, a.save);
     if (control.cancel && control.cancel->load()) throw Cancelled();
 
     Dataset d;
@@ -181,6 +186,7 @@ Dataset run(const Circuit& c, const Analysis& a, const RunControl& control) {
         case Analysis::Type::Tran: d = sim::runTran(c, a, signals, control); break;
         case Analysis::Type::Noise: d = sim::runNoise(s, a, control); break;
         case Analysis::Type::TF: d = sim::runTF(s, a); break;
+        case Analysis::Type::Sens: d = sim::runSens(c, s, a, control); break;
     }
     if (control.progress) control.progress->store(1.0);
     return d;

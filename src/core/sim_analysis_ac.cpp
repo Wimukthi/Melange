@@ -14,7 +14,7 @@
 
 namespace ohm {
 
-void sim::acFactor(sim::System& s, sim::SparseLU<std::complex<double>>& lu, const sim::Device& src, const std::vector<double>& x, double f) {
+void sim::acLoad(sim::System& s, std::vector<std::complex<double>>& values, const sim::Device& src, const std::vector<double>& x, double f) {
     // One load at the operating point in DC mode: that real matrix is the AC matrix except for the reactive parts,
     // which are complex.
     sim::Pass p;
@@ -25,7 +25,8 @@ void sim::acFactor(sim::System& s, sim::SparseLU<std::complex<double>>& lu, cons
     bool limited = false;
     s.load(p, x, limited);
     const std::vector<double>& real = s.matrix().values();
-    std::complex<double>* const A = lu.values().data();
+    values.resize(real.size());
+    std::complex<double>* const A = values.data();
     for (size_t k = 0; k < real.size(); ++k) A[k] = std::complex<double>(real[k], 0.0);
 
     sim::AcLoad al;
@@ -35,6 +36,10 @@ void sim::acFactor(sim::System& s, sim::SparseLU<std::complex<double>>& lu, cons
     al.state = s.now.data();
     al.A = A;
     for (const std::unique_ptr<sim::Device>& d : s.devices) d->loadAC(al);
+}
+
+void sim::acFactor(sim::System& s, sim::SparseLU<std::complex<double>>& lu, const sim::Device& src, const std::vector<double>& x, double f) {
+    acLoad(s, lu.values(), src, x, f);
     if (!lu.factor()) {
         const int k = lu.singularUnknown();
         throw CircuitError(k >= 0 ? s.unknownNames[static_cast<size_t>(k)] + " cannot be solved at " + std::to_string(f) + " Hz"

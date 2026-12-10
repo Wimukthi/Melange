@@ -13,27 +13,7 @@ namespace ohm {
 bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line) {
     const std::string& head = tokens[0];
     if (head == ".end") return true;
-    if (head == ".four" || head == ".fourier") {   // .four F0 OUTPUT...: on the transient result (fourier.h)
-        if (tokens.size() < 3) b.fail(line, head + " needs a fundamental frequency and at least one output");
-        FourierRequest r;
-        r.f0 = b.number(tokens[1], line, head);
-        if (!(r.f0 > 0)) b.fail(line, head + ": the fundamental must be above 0 Hz");
-        r.text = spiceJoin(tokens, 0);
-        for (size_t k = 2; k < tokens.size(); ++k) {
-            const std::string& o = tokens[k];
-            if (o.size() < 4 || (o[0] != 'v' && o[0] != 'i') || o[1] != '(' || o.back() != ')') b.fail(line, head + ": " + o + " is not v(node), v(node,node) or i(part)");
-            const std::string in = o.substr(2, o.size() - 3);
-            const size_t comma = in.find(',');
-            MeasureSignal sg;
-            sg.current = o[0] == 'i';
-            sg.a = spiceTrim(in.substr(0, comma));
-            if (comma != std::string::npos) sg.b = spiceTrim(in.substr(comma + 1));
-            if (sg.current && !sg.b.empty()) b.fail(line, head + ": i( ) takes one part");
-            r.signals.push_back(sg);
-        }
-        b.deck.fouriers.push_back(r);
-        return false;
-    }
+    if (spiceOutputLine(b, tokens, line)) return false;   // .four .noise .tf .sens (sim_spice_dot_out.cpp)
     if (head == ".meas" || head == ".measure") {
         if (tokens.size() < 4) b.fail(line, head + " needs an analysis (tran, ac, dc), a name and what to measure");
         const std::string& an = tokens[1];
@@ -181,46 +161,6 @@ static const char* const kBjt[] = { "is", "bf", "br", "nf", "nr", "vaf", "va", "
                                           : Sweep::Scale::Linear,
                          f1, f2, static_cast<int>(n) };
         b.srcRefs.push_back({ b.deck.analyses.size(), line, true });
-        b.deck.analyses.push_back(an);
-        return false;
-    }
-    if (head == ".tf") {   // .tf v(out[,ref]) | i(VX) SOURCE
-        if (tokens.size() != 3) b.fail(line, ".tf needs v(out) or i(source), and an input source");
-        const std::string& o = tokens[1];
-        if (o.size() < 4 || (o[0] != 'v' && o[0] != 'i') || o[1] != '(' || o.back() != ')') b.fail(line, ".tf: the output must be v(node), v(node,node) or i(source)");
-        const std::string in = o.substr(2, o.size() - 3);
-        Analysis an;
-        an.type = Analysis::Type::TF;
-        an.outputCurrent = o[0] == 'i';
-        const size_t comma = in.find(',');
-        if (an.outputCurrent && comma != std::string::npos) b.fail(line, ".tf: i( ) takes one source");
-        an.output = spiceTrim(in.substr(0, comma));
-        if (comma != std::string::npos) an.outputRef = spiceTrim(in.substr(comma + 1));
-        if (an.outputRef == "0") an.outputRef.clear();
-        an.source = an.part = tokens[2];
-        b.srcRefs.push_back({ b.deck.analyses.size(), line, false });
-        b.deck.analyses.push_back(an);
-        return false;
-    }
-    if (head == ".noise") {   // .noise v(out[,ref]) SOURCE dec|oct|lin N F1 F2 [points per summary, ignored]
-        if (tokens.size() != 7 && tokens.size() != 8) b.fail(line, ".noise needs v(out), a source, dec, oct or lin, a number of points, a start and a stop");
-        const std::string& o = tokens[1];
-        if (o.size() < 4 || o.compare(0, 2, "v(") != 0 || o.back() != ')') b.fail(line, ".noise: the output must be v(node) or v(node,node)");
-        const std::string in = o.substr(2, o.size() - 3);
-        const size_t comma = in.find(',');
-        Analysis an;
-        an.type = Analysis::Type::Noise;
-        an.output = spiceTrim(in.substr(0, comma));
-        if (comma != std::string::npos) an.outputRef = spiceTrim(in.substr(comma + 1));
-        if (an.outputRef == "0") an.outputRef.clear();
-        an.source = an.part = tokens[2];
-        const std::string& scale = tokens[3];
-        if (scale != "dec" && scale != "oct" && scale != "lin") b.fail(line, ".noise: " + scale + " is not a sweep scale");
-        const double n = b.number(tokens[4], line, ".noise");
-        if (!(n >= 1) || n > 1000000) b.fail(line, ".noise: the number of points must be 1 to 1,000,000");
-        an.sweep = Sweep{ scale == "dec" ? Sweep::Scale::Decade : scale == "oct" ? Sweep::Scale::Octave : Sweep::Scale::Linear,
-                          b.number(tokens[5], line, ".noise"), b.number(tokens[6], line, ".noise"), static_cast<int>(n) };
-        b.srcRefs.push_back({ b.deck.analyses.size(), line, false });
         b.deck.analyses.push_back(an);
         return false;
     }

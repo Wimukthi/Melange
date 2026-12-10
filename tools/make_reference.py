@@ -40,6 +40,13 @@ def signal_name(raw):
     return None
 
 
+def num(v):
+    try:
+        return float(v)
+    except ValueError:   # ngspice writes "-nan(ind)" for a .sens value it could not make
+        return float('nan')
+
+
 def read_raw(text):
     """The last plot of an ASCII rawfile: (names, points, complex), points as lists of numbers or (re, im) pairs."""
     plots = text.split('Title:')[1:]
@@ -68,7 +75,7 @@ def read_raw(text):
         row = []
         for _ in range(nvars):
             v = values[k]; k += 1
-            row.append(tuple(float(p) for p in v.split(',')) if cplx else float(v))
+            row.append(tuple(num(p) for p in v.split(',')) if cplx else num(v))
         pts.append(row)
     return names, pts, cplx
 
@@ -82,7 +89,8 @@ def run_deck(ngspice, cir, work):
         control = (f'{OPTIONS}.control\nset filetype=ascii\nrun\nsetplot noise1\nwrite {raw.as_posix()}\n'
                    'setplot noise2\nprint onoise_total inoise_total\n.endc\n')
     tf = re.search(r'(?im)^\.tf\s', text) is not None
-    if tf:   # the results are printed: transfer_function, SRC#input_impedance, output_impedance_at_v(...)
+    sens = re.search(r'(?im)^\.sens\s', text) is not None   # DC only: ngspice 47's AC sensitivities are not usable
+    if tf or sens:   # the results are printed: transfer_function, SRC#input_impedance, output_impedance_at_v(...)
         control = f'{OPTIONS}.control\nset filetype=ascii\nrun\nwrite {raw.as_posix()}\nprint all\n.endc\n'
     body = re.split(r'(?im)^\.end\s*$', text)[0]
     # .include and .lib files are named relative to the deck; ngspice runs a copy elsewhere
@@ -113,14 +121,24 @@ def run_deck(ngspice, cir, work):
             for k, _ in keep:
                 cells += [repr(row[k][0]), repr(row[k][1])] if cplx else [repr(row[k])]
             out.append(','.join(cells))
-    if tf:   # the .tf results are only in NAME.meas
+    if tf or sens:   # the .tf and .sens results are only in NAME.meas
         keep, out = [], ['x', '0']
     cir.with_suffix('.csv').write_text('\n'.join(out) + '\n', encoding='utf-8')
     # .meas lines: ngspice prints "name = value ..." for each; they go to NAME.meas as "name value" lines
     wanted = [m.lower() for m in re.findall(r'(?im)^\.meas(?:ure)?\s+\w+\s+(\w+)', text)]
     if noise:
         wanted += ['onoise_total', 'inoise_total']
-    if tf:
+    if sens:   # "r1 = value": d output / d value of an element; R C L give PART:value, V I PART:offset (their DC value)
+        got = {}
+        for line in r.stdout.splitlines():
+            m = re.match(r'^\s*([a-z][a-z0-9]*)\s*=\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*$', line.lower())
+            if m and m.group(1)[0] in 'rclvi':
+                got[m.group(1) + (':offset' if m.group(1)[0] in 'vi' else ':value')] = m.group(2)
+        if not got:
+            sys.exit(f'{cir.name}: ngspice gave no sensitivities\n' + r.stdout[-3000:])
+        cir.with_suffix('.meas').write_text(''.join(f'{k} {v}\n' for k, v in got.items()), encoding='utf-8')
+        wanted = list(got)
+    elif tf:
         got = {}
         for line in r.stdout.splitlines():
             m = re.match(r'^\s*(\S+)\s*=\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*$', line)
