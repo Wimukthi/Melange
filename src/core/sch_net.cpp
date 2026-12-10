@@ -57,8 +57,10 @@ std::vector<Pt> pinPositions(const Part& p) {
         return add(p.pos, o);
     };
     std::vector<Pt> pins;
-    if (p.comp.type == "NPN" || p.comp.type == "PNP" || p.comp.type == "NMOS")
+    if (p.comp.type == "NPN" || p.comp.type == "PNP" || p.comp.type == "NMOS" || p.comp.type == "PMOS")
         pins = {turned({1, -2}), turned({-2, 0}), turned({1, 2})};
+    else if (p.comp.type == "NMOS4" || p.comp.type == "PMOS4")
+        pins = {turned({1, -2}), turned({-2, 0}), turned({1, 2}), turned({2, 0})};
     else if (p.comp.type == "OpAmp")
         pins = {turned({3, 0}), turned({-3, 1}), turned({-3, -1})};
     else

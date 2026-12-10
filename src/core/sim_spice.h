@@ -46,7 +46,7 @@ struct SpiceDeckBuilder {
         char letter;
         std::string model;
         int line;
-        double w = 1, l = 1;
+        std::vector<std::pair<std::string, double>> inst;   ///< M: w l ad as pd ps, as given
     };
     std::vector<Pending> pending;
     std::vector<int> compLines;  ///< the line of every component, for the error messages

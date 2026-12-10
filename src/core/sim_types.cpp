@@ -69,6 +69,46 @@ std::vector<ParamDef> sourceParams(const char* unit) {
 }
 
 /// The three parameters of an NPN and of a PNP.
+/// The MOSFET's parameters; vth is SPICE's VTO (negative for a PMOS), kp its KP, the rest level-1 model and instance
+/// parameters at SPICE's defaults (W = L = 100 um, so that kp is the transconductance factor itself).
+std::vector<ParamDef> mosParams(double vth) {
+    return {
+        pd("vth", "Threshold voltage", "V", vth, Rule::Any, Wheel::Percent),
+        pd("kp", "Transconductance", "A/V\xc2\xb2", 0.1, Rule::Positive, Wheel::Percent),
+        adv(pd("w", "Channel width", "m", 0.0001, Rule::Positive, Wheel::Percent)),
+        adv(pd("l", "Channel length", "m", 0.0001, Rule::Positive, Wheel::Percent)),
+        adv(pd("ld", "Lateral diffusion", "m", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("lambda", "Channel-length modulation", "1/V", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("gamma", "Body effect coefficient", "V^0.5", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("phi", "Surface potential", "V", 0.6, Rule::Positive, Wheel::Percent)),
+        adv(pd("rd", "Drain resistance", "Ohm", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("rs", "Source resistance", "Ohm", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("is", "Bulk junction saturation current", "A", 1e-14, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("cbd", "Zero-bias B-D capacitance", "F", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("cbs", "Zero-bias B-S capacitance", "F", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("pb", "Bulk junction potential", "V", 0.8, Rule::Positive, Wheel::Percent)),
+        adv(pd("cj", "Bulk junction bottom capacitance per area", "F/m^2", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("mj", "Bulk junction bottom grading coefficient", "", 0.5, Rule::Fraction, Wheel::Percent)),
+        adv(pd("cjsw", "Bulk junction sidewall capacitance per length", "F/m", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("mjsw", "Bulk junction sidewall grading coefficient", "", 0.5, Rule::Fraction, Wheel::Percent)),
+        adv(pd("fc", "Forward-bias capacitance coefficient", "", 0.5, Rule::Fraction, Wheel::Percent)),
+        adv(pd("cgso", "G-S overlap capacitance per width", "F/m", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("cgdo", "G-D overlap capacitance per width", "F/m", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("cgbo", "G-B overlap capacitance per length", "F/m", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("tox", "Oxide thickness (0: no gate capacitance)", "m", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("ad", "Drain area", "m^2", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("as", "Source area", "m^2", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("pd", "Drain perimeter", "m", 0, Rule::NonNegative, Wheel::Percent)),
+        adv(pd("ps", "Source perimeter", "m", 0, Rule::NonNegative, Wheel::Percent)),
+    };
+}
+
+/// The type is left out of the palette: see TypeInfo::palette.
+TypeInfo hidden(TypeInfo t) {
+    t.palette = false;
+    return t;
+}
+
 std::vector<ParamDef> bjtParams() {
     return {
         pd("is", "Saturation current", "A", 1e-14, Rule::Positive, Wheel::Percent),
@@ -154,15 +194,17 @@ const std::vector<TypeInfo>& partTypes() {
                adv(pd("ibv", "Current at the breakdown voltage", "A", 1e-3, Rule::Positive, Wheel::Percent)) }),
         type("NPN", "NPN transistor", "Q", { "collector", "base", "emitter" }, "", bjtParams()),
         type("PNP", "PNP transistor", "Q", { "collector", "base", "emitter" }, "", bjtParams()),
-        type("NMOS", "N-channel MOSFET", "M", { "drain", "gate", "source" }, "",
-             { pd("vth", "Threshold voltage", "V", 2, Rule::Any, Wheel::Percent),
-               pd("kp", "Transconductance", "A/V\xc2\xb2", 0.1, Rule::Positive, Wheel::Percent) }),
+        type("NMOS", "N-channel MOSFET", "M", { "drain", "gate", "source" }, "", mosParams(2)),
+        type("PMOS", "P-channel MOSFET", "M", { "drain", "gate", "source" }, "", mosParams(-2)),
         type("OpAmp", "Op-amp", "U", { "out", "in+", "in-" }, "",
              { pd("gain", "Open-loop gain", "", 1e5, Rule::Positive, Wheel::Percent),
                pd("vmax", "Output maximum", "V", 15, Rule::Any, Wheel::Percent),
                pd("vmin", "Output minimum", "V", -15, Rule::Any, Wheel::Percent) }),
         type("Switch", "Switch", "S", { "a", "b" }, "",
              { withChoices(pd("closed", "State", "", 0, Rule::Flag, Wheel::Next), { "Open", "Closed" }) }),
+        // With their own bulk pin: from SPICE decks and files; the palette gets them with the part search (Phase 4).
+        hidden(type("NMOS4", "N-channel MOSFET with bulk", "M", { "drain", "gate", "source", "bulk" }, "", mosParams(2))),
+        hidden(type("PMOS4", "P-channel MOSFET with bulk", "M", { "drain", "gate", "source", "bulk" }, "", mosParams(-2))),
     };
     return types;
 }
@@ -251,6 +293,11 @@ std::string checkComponent(const Component& c) {
     // A diode's grading and forward-bias capacitance coefficients divide by 1 - m and 1 - fc.
     if (c.type == "D") {
         if (c.get("m") >= 0.95) return c.id + ": the grading coefficient must be below 0.95";
+        if (c.get("fc") >= 0.95) return c.id + ": the forward-bias capacitance coefficient must be below 0.95";
+    }
+    if (c.type == "NMOS" || c.type == "PMOS" || c.type == "NMOS4" || c.type == "PMOS4") {
+        if (!(c.get("l") - 2 * c.get("ld") > 0)) return c.id + ": the channel length must be more than twice the lateral diffusion";
+        if (c.get("mj") >= 0.95 || c.get("mjsw") >= 0.95) return c.id + ": the grading coefficients must be below 0.95";
         if (c.get("fc") >= 0.95) return c.id + ": the forward-bias capacitance coefficient must be below 0.95";
     }
     if (c.type == "NPN" || c.type == "PNP") {

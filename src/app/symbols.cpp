@@ -253,8 +253,10 @@ void bipolar(const Ctx& c, bool pnp) {
     else c.arrowTip(0.68, 1.2, 1.6, 1, 0.5);         // away from the base
 }
 
-/// NMOS: gate, channel and the arrow on the source pointing towards the channel.
-void nmos(const Ctx& c) {
+/// The MOSFETs: gate, channel, drain and source.  Three pins: the arrow on the source, towards the channel for an
+/// NMOS and away from it for a PMOS.  With a bulk pin: the bulk lead runs from the channel to (2, 0) and carries
+/// the arrow instead.
+void mos(const Ctx& c, bool pmos, bool bulk) {
     c.line(-2, 0, -0.85, 0);           // the gate lead
     c.line(-0.85, -1.0, -0.85, 1.0);   // the gate bar
     c.line(-0.45, -1.1, -0.45, 1.1);   // the channel
@@ -262,7 +264,15 @@ void nmos(const Ctx& c) {
     c.line(1, -0.7, 1, -2);
     c.line(-0.45, 0.7, 1, 0.7);        // the source
     c.line(1, 0.7, 1, 2);
-    c.arrowTip(0.0, 0.7, -1, 0, 0.45);
+    if (bulk) {
+        c.line(-0.45, 0, 2, 0);
+        if (pmos) c.arrowTip(0.75, 0, 1, 0, 0.45);
+        else c.arrowTip(0.0, 0, -1, 0, 0.45);
+    } else if (pmos) {
+        c.arrowTip(0.75, 0.7, 1, 0, 0.45);
+    } else {
+        c.arrowTip(0.0, 0.7, -1, 0, 0.45);
+    }
 }
 
 /// The op-amp triangle.  Pin 1 (in+) is at (-3, 1), pin 2 (in-) at (-3, -1); the + and - signs
@@ -323,7 +333,10 @@ void drawSymbol(ID2D1RenderTarget& rt, const SymbolSpec& d) {
     else if (t == "D") diode(c);
     else if (t == "NPN") bipolar(c, false);
     else if (t == "PNP") bipolar(c, true);
-    else if (t == "NMOS") nmos(c);
+    else if (t == "NMOS") mos(c, false, false);
+    else if (t == "PMOS") mos(c, true, false);
+    else if (t == "NMOS4") mos(c, false, true);
+    else if (t == "PMOS4") mos(c, true, true);
     else if (t == "OpAmp") opAmp(c);
     else if (t == "Switch") swapSwitch(c);
 }

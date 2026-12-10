@@ -173,18 +173,23 @@ SpiceDeck SpiceDeckBuilder::finish() {
                                             { "pe", "vje" }, { "me", "mje" }, { "pc", "vjc" }, { "mc", "mjc" } })
                 setModelParam(md, from, to, comp);
         } else {
-            if (md.type != "nmos") fail(pe.line, comp.id + ": the model " + pe.model + " is not a MOSFET");
+            if (md.type != "nmos" && md.type != "pmos") fail(pe.line, comp.id + ": the model " + pe.model + " is not a MOSFET");
             const auto level = md.params.find("level");
             if (level != md.params.end() && level->second != 1)
-                fail(pe.line, comp.id + ": NMOS level " + std::to_string(static_cast<int>(level->second)) +
-                                   " is not supported yet");
-            const auto vto = md.params.find("vto");
-            if (vto != md.params.end()) comp.set("vth", vto->second);
-            const auto kp = md.params.find("kp");
-            if (kp != md.params.end() || pe.w != 1 || pe.l != 1) {
-                const double kpBase = kp != md.params.end() ? kp->second : 0.1;  // the type's default
-                comp.set("kp", kpBase * pe.w / pe.l);
-            }
+                fail(pe.line, comp.id + ": MOS level " + std::to_string(static_cast<int>(level->second)) + " is not supported yet");
+            const bool p = md.type == "pmos";
+            comp.type = comp.nodes.size() == 4 ? (p ? "PMOS4" : "NMOS4") : (p ? "PMOS" : "NMOS");
+            setModelParam(md, "vto", "vth", comp);
+            if (md.params.count("vto") == 0) comp.set("vth", 0);   // SPICE's default
+            for (const char* key : { "lambda", "gamma", "phi", "rd", "rs", "is", "cbd", "cbs", "pb", "cj", "mj", "cjsw", "mjsw",
+                                     "fc", "cgso", "cgdo", "cgbo", "tox", "ld" })
+                setModelParam(md, key, key, comp);
+            // KP: given, or from U0 and TOX, or SPICE's 2e-5
+            const auto kp = md.params.find("kp"), tox = md.params.find("tox"), u0 = md.params.find("u0");
+            if (kp != md.params.end()) comp.set("kp", kp->second);
+            else if (tox != md.params.end()) comp.set("kp", (u0 != md.params.end() ? u0->second : 600.0) * 1e-4 * 3.9 * 8.854214871e-12 / tox->second);
+            else comp.set("kp", 2e-5);
+            for (const auto& [key, value] : pe.inst) comp.set(key, value);
         }
     }
 

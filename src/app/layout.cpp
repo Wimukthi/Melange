@@ -27,15 +27,16 @@ const std::vector<PaletteEntry>& palette() {
     static const std::map<std::string, const char*> kNames = {
         {"R", "Resistor"},   {"C", "Capacitor"},  {"L", "Inductor"},  {"V", "Volt source"},
         {"I", "Curr source"}, {"D", "Diode"},      {"NPN", "NPN"},     {"PNP", "PNP"},
-        {"NMOS", "NMOS"},    {"OpAmp", "Op-amp"},  {"Switch", "Switch"}};
+        {"NMOS", "NMOS"},    {"PMOS", "PMOS"},     {"OpAmp", "Op-amp"},  {"Switch", "Switch"}};
     static const std::map<std::string, const char*> kKeys = {
         {"R", "R"}, {"C", "C"}, {"L", "L"}, {"V", "V"}, {"I", "I"}, {"D", "D"},
-        {"NPN", "N"}, {"PNP", "P"}, {"NMOS", "M"}, {"OpAmp", "O"}, {"Switch", "S"}};
+        {"NPN", "N"}, {"PNP", "P"}, {"NMOS", "M"}, {"PMOS", "K"}, {"OpAmp", "O"}, {"Switch", "S"}};
     static const std::vector<PaletteEntry> entries = [] {
         std::vector<PaletteEntry> out;
         out.push_back({Act::Select, "R", "Select", "Esc"});
         out.push_back({Act::Wire, "R", "Wire", "W"});
         for (const TypeInfo& ti : partTypes()) {
+            if (!ti.palette) continue;
             const auto name = kNames.find(ti.name);
             const auto key = kKeys.find(ti.name);
             out.push_back({Act::PlaceKind, ti.name, name == kNames.end() ? ti.title.c_str() : name->second,

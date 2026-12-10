@@ -16,7 +16,7 @@ std::unique_ptr<Device> makeDevice(const Component& c) {
     if (t == "I") return std::make_unique<CurrentSourceDevice>(c);
     if (t == "D") return std::make_unique<DiodeDevice>(c);
     if (t == "NPN" || t == "PNP") return std::make_unique<BjtDevice>(c);
-    if (t == "NMOS") return std::make_unique<MosDevice>(c);
+    if (t == "NMOS" || t == "PMOS" || t == "NMOS4" || t == "PMOS4") return std::make_unique<MosDevice>(c);
     if (t == "OpAmp") return std::make_unique<OpAmpDevice>(c);
     if (t == "Switch") return std::make_unique<SwitchDevice>(c);
     throw CircuitError(c.id + ": there is no part type " + t);  // checkComponent has run before

@@ -1,0 +1,14 @@
+MOS level 1 gate sweep: an NMOS with its bulk at -2 V (GAMMA PHI), LAMBDA, RD RS, LD, and a PMOS load
+* melange-tolerance abs=1e-9 rel=1e-4
+VDD vdd 0 DC 5
+VBB bb 0 DC -2
+VG g 0 DC 0
+RL vdd d 2k
+M1 d g s bb nm W=20u L=2u
+RSRC s 0 100
+M2 vdd g pd vdd pm W=10u L=2u
+RP pd 0 5k
+.model nm NMOS(LEVEL=1 VTO=0.7 KP=110u GAMMA=0.45 PHI=0.7 LAMBDA=0.04 RD=20 RS=10 LD=0.1u)
+.model pm PMOS(LEVEL=1 VTO=-0.8 KP=40u GAMMA=0.4 PHI=0.65 LAMBDA=0.05)
+.dc VG 0 5 0.025
+.end

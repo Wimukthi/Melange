@@ -1,0 +1,13 @@
+CMOS inverter driving a capacitor from a 2 MHz sine: Meyer gate capacitances, overlaps, bulk junctions
+* melange-tolerance abs=5e-3 rel=2e-3
+* trtol=1: at ngspice's default its own result is visibly off on the fast edges
+VDD vdd 0 DC 3.3
+VIN in 0 SIN(1.65 1.65 2meg)
+MN out in 0 0 nm W=10u L=1u AD=20p AS=20p PD=14u PS=14u
+MP out in vdd vdd pm W=25u L=1u AD=50p AS=50p PD=29u PS=29u
+CL out 0 50f
+.model nm NMOS(LEVEL=1 VTO=0.7 KP=120u LAMBDA=0.05 GAMMA=0.4 TOX=20n CGSO=200p CGDO=200p CJ=0.5m CJSW=0.3n)
+.model pm PMOS(LEVEL=1 VTO=-0.8 KP=45u LAMBDA=0.06 GAMMA=0.5 TOX=20n CGSO=200p CGDO=200p CJ=0.6m CJSW=0.35n)
+.options trtol=1
+.tran 1n 1u 0 1n
+.end

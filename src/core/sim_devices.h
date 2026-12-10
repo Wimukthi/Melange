@@ -175,19 +175,40 @@ private:
     detail::TwoTerm rslots_[3];
 };
 
-/// NMOS level 1, pins {drain, gate, source}; works with drain and source swapped.  No state.
+/// NMOS, PMOS (pins drain, gate, source; the bulk on the source pin), NMOS4, PMOS4 (and bulk): SPICE level 1, see
+/// sim_dev_mos.cpp.  An internal node behind each of RD and RS that is > 0.  State: vgs vds vbs of the last iteration;
+/// the B-D and B-S charges with their derivatives; the halves of the Meyer capacitances; the G-S, G-D, G-B charges
+/// with their derivatives.
 class MosDevice final : public Device {
 public:
     explicit MosDevice(Component c) : Device(std::move(c)) {}
+    int internalNodeCount() const override;
     void read() override;
     void setup(Setup& s) override;
     void load(Load& l) override;
     double current(const Load& l) const override;
+    void startTransient(double* prev, double* x, bool fromOperatingPoint) override;
+    void loadAC(AcLoad& l) const override;
     std::complex<double> currentAC(const AcLoad& l, const std::complex<double>* xac) const override;
 
 private:
-    double vth_ = 0, kp_ = 0;
-    int slots_[3][3] = {};
+    struct Eval {
+        double id = 0, dId[3] = { 0, 0, 0 }, von = 0, vdsat = 0;   ///< the channel current into d' and its slopes by vgs vds vbs
+        bool normal = true;
+    };
+    bool fourPin() const;
+    void voltages(const double* x, double j[3]) const;   ///< vgs, vds, vbs at the internal nodes, device polarity
+    void channel(const double j[3], Eval& e) const;
+    void acCaps(const AcLoad& l, double j[3], Eval& e, double& cbd, double& cbs, double& cgs, double& cgd, double& cgb) const;
+
+    double s_ = 1, vto_ = 0, beta_ = 0, lambda_ = 0, gamma_ = 0, phi_ = 0.6, grd_ = 0, grs_ = 0, is_ = 0, pb_ = 0.8;
+    double mj_ = 0.5, mjsw_ = 0.5, fc_ = 0.5, czbd_ = 0, czbs_ = 0, czbdsw_ = 0, czbssw_ = 0, cgso_ = 0, cgdo_ = 0, cgbo_ = 0;
+    double cox_ = 0, vcrit_ = 0;
+    bool charged_ = false;
+    int q_ = 0;
+    int ip_[4] = { -1, -1, -1, -1 };   ///< d', g, s', bulk
+    int slots_[4][4] = {};
+    detail::TwoTerm rd_, rs_;
 };
 
 /// OpAmp: out = gain * (in+ - in-), limited to vmin..vmax; one branch-current unknown, no input current.

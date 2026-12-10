@@ -116,6 +116,24 @@ TEST(an_bjt_model) {
     Circuit bad = c; bad.components[2].set("mjc", 0.96); THROWS(run(bad, op));
 }
 
+TEST(an_mos_model) {
+    // A PMOS in saturation: Id = kp/2 (vgs - vth)^2 (1 + lambda |vds|), flowing out of its drain.
+    Circuit c{{V("VS", "s", "0", 5), V("VG", "g", "0", 2), V("VD", "d", "0", 1),
+               make("M1", "PMOS", {"d", "g", "s"}).set("vth", -1).set("kp", 2e-3).set("lambda", 0.02)}};
+    Analysis op; op.type = Analysis::Type::OP; Dataset d = run(c, op);
+    const double id = 2e-3 / 2 * (3 - 1) * (3 - 1) * (1 + 0.02 * 4);
+    NEAR(at(d, "I(M1)", 0), -id, 1e-9 * id);   // into the drain: negative
+    // Four pins: the bulk below the source raises the threshold (body effect) and the current falls.
+    Circuit b{{V("VD", "d", "0", 5), V("VG", "g", "0", 3), V("VB", "b", "0", -3),
+               make("M1", "NMOS4", {"d", "g", "0", "b"}).set("vth", 1).set("kp", 1e-3).set("gamma", 0.5)}};
+    d = run(b, op);
+    const double von = 1 + 0.5 * (std::sqrt(0.6 + 3) - std::sqrt(0.6));
+    NEAR(at(d, "I(M1)", 0), 1e-3 / 2 * (3 - von) * (3 - von), 1e-9);
+    // The live simulator runs it with RD and refuses an update that removes RD's internal node.
+    b.components[3].set("rd", 10); Simulator s(b, 1e-7); s.step(); Component m = b.components[3]; m.set("rd", 0); THROWS(s.update(m));
+    Circuit bad = c; bad.components[3].set("ld", 60e-6); THROWS(run(bad, op));   // L - 2 LD <= 0
+}
+
 TEST(an_cancel_and_progress) {
     Circuit rc{{make("V1", "V", {"in", "0"}).setWave({Wave::Type::Sine, 0, 1, 1e3, 0, 0.5}), R("R1", "in", "c", 1000), make("C1", "C", {"c", "0"}).set("value", 1e-6)}};
     Analysis a; a.type = Analysis::Type::Tran; a.tstop = 1e-2; a.tstep = 1e-6; std::atomic<bool> stop{true}; std::atomic<double> progress{-1};

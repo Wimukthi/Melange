@@ -21,7 +21,7 @@ TEST(spice_elements) {
     NEAR(part(d, "d1")->get("is"), 2e-15, 1e-25); NEAR(part(d, "d1")->get("n"), 1.5, 0);
     EQ(part(d, "q1")->type, "NPN"); NEAR(part(d, "q1")->get("beta"), 200, 0); NEAR(part(d, "q1")->get("betaR"), 2, 0); NEAR(part(d, "q1")->get("is"), 1e-15, 1e-25);
     EQ(part(d, "q2")->type, "PNP"); NEAR(part(d, "q2")->get("beta"), 50, 0); NEAR(part(d, "q2")->get("is"), 1e-14, 1e-24);   // not given: the type's default
-    const Component* m = part(d, "m1"); EQ(m->type, "NMOS"); CHECK((m->nodes == std::vector<std::string>{"vcc", "in", "out"})); NEAR(m->get("vth"), 1.2, 1e-12); NEAR(m->get("kp"), 50e-6 * 2, 1e-15);
+    const Component* m = part(d, "m1"); EQ(m->type, "NMOS"); CHECK((m->nodes == std::vector<std::string>{"vcc", "in", "out"})); NEAR(m->get("vth"), 1.2, 1e-12); NEAR(m->get("kp"), 50e-6, 1e-15); NEAR(m->get("w"), 20e-6, 1e-18); NEAR(m->get("l"), 10e-6, 1e-18);
     for (auto& c : d.circuit.components) EQ(checkComponent(c), "");
 }
 TEST(spice_diode_model) {
@@ -48,7 +48,10 @@ TEST(spice_analyses) {
 TEST(spice_refuses) {
     fails("t\nX1 a b sub\n", "a subcircuit instance"); fails("t\n.subckt foo a b\n.ends\n", ".subckt"); fails("t\n.include models.lib\n", ".include");
     fails("t\nD1 a 0 nomodel\n", "a missing model"); fails("t\nD1 a 0 dm\n.model dm D(IS=1e-14 ISR=1e-16)\n", "a model parameter not supported yet"); fails("t\nQ1 c b e s qn\n.model qn NPN\n", "a substrate node");
-    fails("t\nM1 d g s 0 nm\n.model nm NMOS(VTO=1)\nV1 s 0 1\n", "a bulk not on the source"); fails("t\nM1 d g s s nm\n.model nm NMOS(LEVEL=3)\n", "MOS level 3"); fails("t\nV1 a 0 SIN(0 1 1k 1m)\n", "a delayed sine");
+    { const SpiceDeck b = readSpice("t\nM1 d g s 0 pm W=5u L=1u AD=10p\n.model pm PMOS(VTO=-1 TOX=20n)\nV1 s 0 1\n");   // own bulk: the four-pin type
+      const Component* m4 = part(b, "m1"); if (m4) { EQ(m4->type, "PMOS4"); CHECK(m4->nodes.size() == 4); NEAR(m4->get("vth"), -1, 0); NEAR(m4->get("ad"), 10e-12, 1e-24);
+      NEAR(m4->get("kp"), 600e-4 * 3.9 * 8.854214871e-12 / 20e-9, 1e-12); } }   // KP from U0 (600) and TOX
+fails("t\nM1 d g s s nm\n.model nm NMOS(LEVEL=3)\n", "MOS level 3"); fails("t\nV1 a 0 SIN(0 1 1k 1m)\n", "a delayed sine");
     fails("t\nV1 a 0 DC 1 SIN(0 1 1k)\n", "DC unlike the sine's offset"); fails("t\nV1 a 0 PULSE(0 1 0 1n 1n 1u 2u)\n", "PULSE (not yet)"); fails("t\nV1 a 0 1 AC 1\nV2 b 0 1 AC 1\n.ac dec 1 1 10\n", "two AC sources");
     fails("t\n.ac dec 1 1 10\nV1 a 0 1\n", ".ac without an AC source"); fails("t\n.tran 1u 1m 0.5m\n", "tstart"); fails("t\nR1 a\n", "too few nodes"); fails("t\nR1 a 0 abc\n", "not a number"); fails("t\n.dc V9 0 1 0.1\nR1 a 0 1\n", ".dc of an unknown source");
     fails("", "an empty file"); fails("t\nR1 a 0 1\nR1 b 0 1\n", "duplicate names");

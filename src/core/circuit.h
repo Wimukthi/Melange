@@ -58,9 +58,10 @@ struct TypeInfo {
     std::vector<std::string> pins;  ///< pin names in the order of Component::nodes (see below)
     std::vector<ParamDef> params;   ///< in the order the properties panel shows them
     std::string mainParam;          ///< the parameter written beside the symbol ("value"); "" when the type formats its own label
+    bool palette = true;            ///< false: not in the palette (NMOS4, PMOS4 until the part search of Phase 4)
 };
 
-/// Every part type, in palette order: R C L V I D NPN PNP NMOS OpAmp Switch.
+/// Every part type, in palette order: R C L V I D NPN PNP NMOS PMOS OpAmp Switch, then NMOS4 PMOS4 (not in the palette).
 const std::vector<TypeInfo>& partTypes();
 /// The type with this name, or nullptr.
 const TypeInfo* findType(const std::string& name);

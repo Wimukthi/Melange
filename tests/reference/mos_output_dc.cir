@@ -1,0 +1,9 @@
+MOS level 1 output curve through zero: drain and source swap roles below 0 V and the bulk diode conducts
+* melange-tolerance abs=1e-9 rel=1e-4
+VG g 0 DC 3
+VD dd 0 DC 0
+RD dd d 50
+M1 d g 0 0 nm W=50u L=5u
+.model nm NMOS(LEVEL=1 VTO=1 KP=80u LAMBDA=0.02 IS=1e-12)
+.dc VD -2 6 0.02
+.end

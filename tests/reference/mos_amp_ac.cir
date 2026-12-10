@@ -1,0 +1,15 @@
+Common-source MOS amplifier: Meyer gate capacitance (TOX), overlaps and bulk junctions from CJ CJSW AD PD set the roll-off
+* melange-tolerance abs=1e-7 rel=1e-4
+VDD vdd 0 DC 10
+VIN in 0 DC 0 AC 1
+RSIG in g1 10k
+CIN g1 g 1u
+R1 vdd g 1meg
+R2 g 0 470k
+RD vdd d 10k
+RS s 0 2k
+CS s 0 100u
+M1 d g s 0 nm W=100u L=2u AD=200p AS=200p PD=104u PS=104u
+.model nm NMOS(LEVEL=1 VTO=1 KP=100u LAMBDA=0.02 TOX=40n CGSO=300p CGDO=300p CGBO=200p CJ=0.3m MJ=0.5 CJSW=0.5n MJSW=0.33 PB=0.8)
+.ac dec 20 10 1g
+.end

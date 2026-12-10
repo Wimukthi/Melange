@@ -118,19 +118,22 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
         }
         case 'm': {
             if (tokens.size() < 6) b.fail(line, id + ": too few nodes");
-            if (tokens[4] != tokens[3]) b.fail(line, id + ": the bulk must be on the source");
             Component comp;
             comp.id = id;
-            comp.type = "NMOS";
+            comp.type = "NMOS";   // the model decides N or P; a bulk not on the source makes it the four-pin type
             comp.nodes = { tokens[1], tokens[2], tokens[3] };
+            if (tokens[4] != tokens[3]) comp.nodes.push_back(tokens[4]);
             SpiceDeckBuilder::Pending pe;
             pe.letter = 'm';
             pe.model = tokens[5];
             pe.line = line;
             for (size_t t = 6; t < tokens.size(); ++t) {
-                if (spiceStartsWith(tokens[t], "w=")) pe.w = b.number(tokens[t].substr(2), line, id);
-                else if (spiceStartsWith(tokens[t], "l=")) pe.l = b.number(tokens[t].substr(2), line, id);
-                else b.fail(line, id + ": " + tokens[t] + " is not supported yet");
+                const size_t eq = tokens[t].find('=');
+                const std::string key = eq == std::string::npos ? std::string() : tokens[t].substr(0, eq);
+                if (key == "w" || key == "l" || key == "ad" || key == "as" || key == "pd" || key == "ps")
+                    pe.inst.emplace_back(key, b.number(tokens[t].substr(eq + 1), line, id));
+                else
+                    b.fail(line, id + ": " + tokens[t] + " is not supported yet");
             }
             pe.comp = b.addComponent(std::move(comp), line);
             b.pending.push_back(pe);

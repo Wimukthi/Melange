@@ -187,7 +187,8 @@ Box partBox(const Part& p) {
     else if (p.type == Part::Type::Probe) b = {-0.3, -1.3, 1.1, 0.3};
     else if (p.comp.type == "OpAmp") b = {-3, -1.8, 3, 1.8};
     else if (p.comp.type == "NPN" || p.comp.type == "PNP") b = {-2, -2, 1.85, 2};
-    else if (p.comp.type == "NMOS") b = {-2, -2, 1.3, 2};
+    else if (p.comp.type == "NMOS" || p.comp.type == "PMOS") b = {-2, -2, 1.3, 2};
+    else if (p.comp.type == "NMOS4" || p.comp.type == "PMOS4") b = {-2, -2, 2, 2};
     else if (p.comp.type == "V" || p.comp.type == "I") b = {-2, -1.3, 2, 1.3};
     for (int r = ((p.rot % 4) + 4) % 4; r > 0; --r) b = {-b.y1, b.x0, -b.y0, b.x1};
     return {b.x0 + p.pos.x, b.y0 + p.pos.y, b.x1 + p.pos.x, b.y1 + p.pos.y};
