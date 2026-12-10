@@ -72,7 +72,27 @@ analysis):
 ## Phase 4: Professional UI
 Waveform viewer (zoom, pan, cursors, probes, trace math, panes, CSV export); PULSE, PWL and file sources; net labels,
 hierarchical sheets, buses, annotation, part-specific parameter dialogs, SVG/PDF export and printing, part search;
-a message panel with click-to-locate.
+a message panel with click-to-locate.  In order, each step tested and committed on its own:
+
+1. *(done 2026-12-10)* **Sources:** SPICE's PULSE (V1 V2 TD TR TF PW PER), PWL (points, repeating, read from a file) and SIN with delay
+   and damping, in `Wave`, the live simulator and run(), with breakpoints on every corner; the reader and writer take
+   any such line; symbols and properties for them; ngspice references.
+2. **Analyses from the schematic:** the schematic keeps a list of analyses (OP, transient, AC, DC sweep, noise, .tf)
+   with their settings in the .ohm file; a Simulate menu runs one on the job pool with progress and cancel, never
+   blocking the window; the results go to a new Results tab.
+3. **Waveform viewer:** the Results tab plots any result: traces chosen from its signals, wheel and box zoom, pan,
+   fit, linear or log axes (AC: dB and phase), several panes stacked on one x axis, two cursors with their
+   difference, and CSV export of what is shown.
+4. **Probing and trace math:** clicking a net or a part while results exist adds its voltage or current, a
+   differential probe between two nets, and traces that are expressions of other traces.
+5. **Net labels and annotation:** a label part that joins every net with the same name, text notes on the sheet,
+   and renumbering of part ids.
+6. **Message panel:** the errors and warnings of runs, the reader and the checks in one list; a message that names a
+   part selects it and brings it into view.
+7. **Part search and part dialogs:** a search over the part types and the library's models that places what is
+   chosen; a source editor with a preview of its waveform; a model picker for semiconductors.
+8. **Hierarchical sheets and buses:** a sheet as a block with pins that is itself a schematic; buses of named nets.
+9. **Export and printing:** the schematic and the plots as SVG and PDF, and printing through the Windows dialog.
 
 ## Phase 5: Mixed-signal (optional)
 Event-driven digital gates and flip-flops with analog/digital bridges; a simple MCU/PWM block.

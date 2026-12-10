@@ -1,5 +1,6 @@
 // src/core/sim_types.cpp - the table of part types, the parameters of a part and its validation.
 #include "circuit.h"
+#include "sim_types_param.h"
 
 #include <cmath>
 #include <string>
@@ -8,30 +9,8 @@
 namespace ohm {
 namespace {
 
-using Rule = ParamDef::Rule;
-using Wheel = ParamDef::Wheel;
+using namespace typedefs;
 
-ParamDef pd(const char* name, const char* label, const char* unit, double def, Rule rule, Wheel wheel) {
-    ParamDef p;
-    p.name = name;
-    p.label = label;
-    p.unit = unit;
-    p.def = def;
-    p.rule = rule;
-    p.wheel = wheel;
-    return p;
-}
-
-ParamDef withChoices(ParamDef p, std::initializer_list<const char*> choices) {
-    for (const char* c : choices) p.choices.push_back(c);
-    return p;
-}
-
-/// The parameter is advanced: see ParamDef::advanced.
-ParamDef adv(ParamDef p) {
-    p.advanced = true;
-    return p;
-}
 
 /// The temperature and noise parameters (advanced) of the parts that have them, by name, appended to `params`.
 std::vector<ParamDef> withTemp(std::vector<ParamDef> params, std::initializer_list<const char*> names) {
@@ -53,13 +32,6 @@ std::vector<ParamDef> withTemp(std::vector<ParamDef> params, std::initializer_li
     return params;
 }
 
-/// The parameter is shown only while the parameter named `other` has one of `values`.
-ParamDef onlyWhen(ParamDef p, const char* other, std::initializer_list<int> values) {
-    p.onlyIf = other;
-    for (int v : values) p.onlyValues.push_back(v);
-    return p;
-}
-
 TypeInfo type(const char* name, const char* title, const char* prefix,
               std::initializer_list<const char*> pins, const char* mainParam,
               std::vector<ParamDef> params) {
@@ -71,21 +43,6 @@ TypeInfo type(const char* name, const char* title, const char* prefix,
     t.mainParam = mainParam;
     t.params = std::move(params);
     return t;
-}
-
-/// The six parameters of a V or an I: the same in both, with `unit` for the offset and the amplitude.
-std::vector<ParamDef> sourceParams(const char* unit) {
-    ParamDef duty = pd("duty", "Duty", "%", 0.5, Rule::Fraction, Wheel::Add);
-    duty.display = 100;
-    duty.wheelStep = 0.05;
-    return {
-        withChoices(pd("wave", "Waveform", "", 0, Rule::Choice, Wheel::Next), { "DC", "Sine", "Square", "Triangle" }),
-        pd("offset", "Offset", unit, 0, Rule::Any, Wheel::Percent),
-        onlyWhen(pd("amplitude", "Amplitude", unit, 0, Rule::Any, Wheel::Percent), "wave", { 1, 2, 3 }),
-        onlyWhen(pd("freq", "Frequency", "Hz", 1000, Rule::Positive, Wheel::Percent), "wave", { 1, 2, 3 }),
-        onlyWhen(pd("phase", "Phase", "deg", 0, Rule::Any, Wheel::Percent), "wave", { 1, 3 }),
-        onlyWhen(duty, "wave", { 2 }),
-    };
 }
 
 /// The three parameters of an NPN and of a PNP.

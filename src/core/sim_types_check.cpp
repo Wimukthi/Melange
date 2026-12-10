@@ -62,6 +62,12 @@ std::string checkComponent(const Component& c) {
         } catch (const CircuitError& e) {
             return c.id + ": " + e.what();
         }
+    } else if ((c.type == "V" || c.type == "I") && c.get("wave") == static_cast<int>(Wave::Type::Pwl)) {
+        try {
+            (void) parsePwl(c.expr);   // a PWL source's points
+        } catch (const CircuitError& e) {
+            return c.id + ": " + e.what();
+        }
     } else if (!c.expr.empty()) {
         return c.id + ": " + article(t->title) + " " + t->title + " has no expression";
     }
@@ -115,6 +121,9 @@ std::string checkComponent(const Component& c) {
         if (c.get("mje") >= 0.95 || c.get("mjc") >= 0.95) return c.id + ": the grading coefficients must be below 0.95";
         if (c.get("fc") >= 0.95) return c.id + ": the forward-bias capacitance coefficient must be below 0.95";
     }
+    if ((c.type == "V" || c.type == "I") && c.get("wave") == static_cast<int>(Wave::Type::Pulse) && c.get("per") > 0 &&
+        c.get("tr") + c.get("pw") + c.get("tf") > c.get("per") * (1 + 1e-12))
+        return c.id + ": the rise, the width and the fall of a pulse must fit in its period";
     // The rules between parameters: an op-amp's vmin must be below its vmax.
     const ParamDef* vmin = nullptr;
     const ParamDef* vmax = nullptr;
@@ -140,6 +149,16 @@ Wave Component::wave() const {
     w.freq = get("freq");
     w.phaseDeg = get("phase");
     w.duty = get("duty");
+    w.td = get("td");
+    w.theta = get("theta");
+    w.v1 = get("v1");
+    w.v2 = get("v2");
+    w.tr = get("tr");
+    w.tf = get("tf");
+    w.pw = get("pw");
+    w.per = get("per");
+    w.repeat = get("repeat") != 0;
+    if (w.type == Wave::Type::Pwl) w.points = parsePwl(expr);
     return w;
 }
 
@@ -150,6 +169,16 @@ Component& Component::setWave(const Wave& w) {
     set("freq", w.freq);
     set("phase", w.phaseDeg);
     set("duty", w.duty);
+    set("td", w.td);
+    set("theta", w.theta);
+    set("v1", w.v1);
+    set("v2", w.v2);
+    set("tr", w.tr);
+    set("tf", w.tf);
+    set("pw", w.pw);
+    set("per", w.per);
+    set("repeat", w.repeat ? 1 : 0);
+    expr = w.type == Wave::Type::Pwl ? formatPwl(w.points) : std::string();
     return *this;
 }
 

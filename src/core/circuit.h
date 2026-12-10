@@ -6,6 +6,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ohm {
@@ -68,14 +69,27 @@ const std::vector<TypeInfo>& partTypes();
 /// The type with this name, or nullptr.
 const TypeInfo* findType(const std::string& name);
 
-/// Source waveform: the parameters wave, offset, amplitude, freq, phase and duty of a V or I, as a struct.
-/// DC: offset.  Sine: offset + amplitude*sin(2*pi*freq*t + phaseDeg).  Square: offset+amplitude for the first
+/// Source waveform: the waveform parameters of a V or I, as a struct.
+/// DC: offset.  Sine (SPICE's SIN): offset + amplitude*sin(phaseDeg) until td, then
+/// offset + amplitude*exp(-(t-td)*theta)*sin(2*pi*freq*(t-td) + phaseDeg).  Square: offset+amplitude for the first
 /// `duty` of each period, offset-amplitude for the rest.  Triangle: starts at offset, rises first, peak +-amplitude.
+/// Pulse (SPICE's PULSE): v1 until td, then each period `per` (0: only once) a linear rise over tr to v2, v2 for pw,
+/// a linear fall over tf to v1.  Pwl: the straight lines between `points` (time, value), the first value before them
+/// and the last after them, delayed by td; `repeat`: the points again every last time (the first time should be 0).
 struct Wave {
-    enum class Type { DC, Sine, Square, Triangle } type = Type::DC;     ///< the value of parameter "wave" is this enum as an index
+    enum class Type { DC, Sine, Square, Triangle, Pulse, Pwl } type = Type::DC;   ///< the value of parameter "wave" is this enum as an index
     double offset = 0, amplitude = 0, freq = 1000, phaseDeg = 0, duty = 0.5;
+    double td = 0, theta = 0;                           ///< Sine, Pulse, Pwl: the delay; Sine: the damping
+    double v1 = 0, v2 = 1, tr = 1e-6, tf = 1e-6, pw = 0.5e-3, per = 1e-3;   ///< Pulse
+    std::vector<std::pair<double, double>> points;      ///< Pwl: (time, value), times not decreasing
+    bool repeat = false;                                ///< Pwl
     double at(double t) const;
 };
+/// PWL points as text: time value pairs separated by blanks or commas, values with suffixes ("0 0 1m 5").  Throws
+/// CircuitError for an odd count, no pair, a bad number, a negative time or a time before the one before it.
+std::vector<std::pair<double, double>> parsePwl(const std::string& text);
+/// The points as text that parsePwl reads back exactly.
+std::string formatPwl(const std::vector<std::pair<double, double>>& points);
 
 /// A part of a circuit.  Nodes are names; "0" is ground.  Node order (TypeInfo::pins):
 ///   R C L V I D Switch : {a, b}   D: {anode, cathode}   V: V(a)-V(b) = wave   I: the wave's current flows from a to b through the source
@@ -101,7 +115,7 @@ struct Component {
     double get(const std::string& name) const;
     /// Sets one parameter without checking it (checkComponent does that); returns *this, so calls can be chained.
     Component& set(const std::string& name, double v);
-    /// V and I: the waveform parameters as a struct; setWave writes all six.
+    /// V and I: the waveform parameters as a struct (a Pwl's points from expr); setWave writes them all.
     Wave wave() const;
     Component& setWave(const Wave& w);
 };

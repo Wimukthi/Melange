@@ -115,3 +115,24 @@ TEST(ed_subcircuit_fields) {   // an X part's fields are its definition's parame
     CHECK(!ed.setField(0, "nosuch", "1", err) && !err.empty());
     ed.stepField(0, "gain", 1); NEAR(ed.doc().parts[0].comp.get("gain"), 3.3, 1e-12);
 }
+TEST(ed_source_waveforms) {   // Pulse shows its seven fields; PWL gets points, checks them and drops them when it stops being PWL
+    Editor e; const int v = e.place(Part::Type::Component, "V", {0, 0}, 0); std::string err;
+    auto has = [&](const char* k) { for (auto& f : e.fields(v)) if (f.key == k) return true; return false; };
+    auto type = [&] { return static_cast<Wave::Type>(static_cast<int>(e.doc().parts[v].comp.get("wave"))); };
+    CHECK(e.setField(v, "wave", "Pulse", err) && type() == Wave::Type::Pulse);
+    CHECK(has("v1") && has("v2") && has("td") && has("tr") && has("tf") && has("pw") && has("per") && !has("offset") && !has("freq") && !has("expr"));
+    CHECK(e.setField(v, "per", "2m", err) && e.doc().parts[v].comp.wave().per == 2e-3);
+    CHECK(!e.setField(v, "pw", "5m", err) && !err.empty());   // longer than the period
+    CHECK(e.setField(v, "wave", "PWL", err) && type() == Wave::Type::Pwl && has("expr") && has("repeat") && !has("v1"));
+    CHECK(e.doc().parts[v].comp.wave().points.size() == 3);
+    const int s0 = e.structureRevision();
+    CHECK(e.setField(v, "expr", "0 0 1m 5 3m 5 4m 0", err) && e.doc().parts[v].comp.wave().points.size() == 4 && e.structureRevision() > s0);
+    CHECK(!e.setField(v, "expr", "0 0 1m", err) && !err.empty() && e.doc().parts[v].comp.wave().points.size() == 4);
+    CHECK(e.setField(v, "wave", "DC", err) && e.doc().parts[v].comp.expr.empty() && type() == Wave::Type::DC);
+    e.undo(); CHECK(type() == Wave::Type::Pwl && e.doc().parts[v].comp.wave().points.size() == 4);
+    e.stepField(v, "wave", 1); CHECK(type() == Wave::Type::DC && e.doc().parts[v].comp.expr.empty());   // the wheel past PWL wraps to DC
+    // the live simulator runs a PWL source and shows its value
+    Schematic s = ex("rc-charge"); std::string vid;
+    for (Part& p : s.parts) if (p.type == Part::Type::Component && p.comp.type == "V") { p.comp.set("wave", 5); p.comp.expr = "0 0 1m 4"; vid = p.comp.id; }
+    Engine g; g.restart(s); g.simulate(0.5e-3); EQ(g.error(), ""); NEAR(g.pinVoltage(vid, 0) - g.pinVoltage(vid, 1), 2.0, 0.05);
+}

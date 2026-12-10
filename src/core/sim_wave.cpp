@@ -1,6 +1,8 @@
 // src/core/sim_wave.cpp - source waveforms, parseValue and formatValue.
 #include "sim_wave.h"
 
+#include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -26,8 +28,32 @@ double waveAt(const Wave& w, double t) {
     switch (w.type) {
         case Wave::Type::DC:
             return w.offset;
-        case Wave::Type::Sine:
-            return w.offset + w.amplitude * std::sin(k2Pi * w.freq * t + w.phaseDeg * kDegToRad);
+        case Wave::Type::Sine: {
+            if (t < w.td) return w.offset + w.amplitude * std::sin(w.phaseDeg * kDegToRad);
+            const double u = t - w.td, damp = w.theta != 0 ? std::exp(-u * w.theta) : 1.0;
+            return w.offset + w.amplitude * damp * std::sin(k2Pi * w.freq * u + w.phaseDeg * kDegToRad);
+        }
+        case Wave::Type::Pulse: {
+            if (t < w.td) return w.v1;
+            double u = t - w.td;
+            if (w.per > 0 && u >= w.per) u -= std::floor(u / w.per) * w.per;
+            if (u < w.tr) return w.v1 + (w.v2 - w.v1) * u / w.tr;
+            if (u < w.tr + w.pw) return w.v2;
+            if (u < w.tr + w.pw + w.tf) return w.v2 + (w.v1 - w.v2) * (u - w.tr - w.pw) / w.tf;
+            return w.v1;
+        }
+        case Wave::Type::Pwl: {
+            if (w.points.empty()) return 0.0;
+            double u = t - w.td;
+            const double last = w.points.back().first;
+            if (w.repeat && last > 0 && u > last) u -= std::floor(u / last) * last;
+            if (u <= w.points.front().first) return w.points.front().second;
+            if (u >= last) return w.points.back().second;
+            const auto it = std::upper_bound(w.points.begin(), w.points.end(), u, [](double v, const std::pair<double, double>& p) { return v < p.first; });
+            const auto& b = *it;
+            const auto& a = *(it - 1);
+            return b.first > a.first ? a.second + (b.second - a.second) * (u - a.first) / (b.first - a.first) : b.second;
+        }
         case Wave::Type::Square:
             // offset + amplitude for the first `duty` of each period, offset - amplitude for the rest.
             return periodPhase(w, t) < w.duty ? w.offset + w.amplitude : w.offset - w.amplitude;
@@ -191,6 +217,42 @@ namespace ohm {
 
 // The three public entry points are defined once, here, and forward to the implementations in ohm::sim::detail.
 double Wave::at(double t) const { return sim::detail::waveAt(*this, t); }
+
+std::vector<std::pair<double, double>> parsePwl(const std::string& text) {
+    std::vector<double> v;
+    std::string word;
+    auto flush = [&] {
+        if (word.empty()) return;
+        double x = 0;
+        if (!sim::detail::parseValue(word, x)) throw CircuitError("PWL: " + word + " is not a number");
+        v.push_back(x);
+        word.clear();
+    };
+    for (char ch : text) {
+        if (ch == ' ' || ch == '\t' || ch == ',' || ch == '\n' || ch == '\r' || ch == '(' || ch == ')') flush();
+        else word += ch;
+    }
+    flush();
+    if (v.size() < 2 || v.size() % 2 != 0) throw CircuitError("PWL needs time value pairs");
+    std::vector<std::pair<double, double>> out;
+    for (size_t k = 0; k < v.size(); k += 2) {
+        if (v[k] < 0) throw CircuitError("PWL: a time is negative");
+        if (!out.empty() && v[k] < out.back().first) throw CircuitError("PWL: a time comes before the one before it");
+        out.emplace_back(v[k], v[k + 1]);
+    }
+    return out;
+}
+
+std::string formatPwl(const std::vector<std::pair<double, double>>& points) {
+    std::string out;
+    char buf[40];
+    for (const auto& [t, v] : points)
+        for (double x : { t, v }) {
+            if (!out.empty()) out += ' ';
+            out.append(buf, std::to_chars(buf, buf + sizeof buf, x).ptr);
+        }
+    return out;
+}
 
 bool parseValue(const std::string& text, double& out) { return sim::detail::parseValue(text, out); }
 

@@ -23,9 +23,16 @@ double circuitMaxVoltage(const Editor& e, const Engine& g) {
     for (const Part& p : e.doc().parts) {
         if (p.type != Part::Type::Component || p.comp.type != "V") continue;
         anyV = true;
-        const Wave w = p.comp.wave();
-        const double peak = w.type == Wave::Type::DC ? std::abs(w.offset)
-                                                     : std::abs(w.offset) + std::abs(w.amplitude);
+        Wave w;
+        try {
+            w = p.comp.wave();
+        } catch (const CircuitError&) {
+            continue;
+        }
+        double peak = w.type == Wave::Type::DC ? std::abs(w.offset) : std::abs(w.offset) + std::abs(w.amplitude);
+        if (w.type == Wave::Type::Pulse) peak = std::max(std::abs(w.v1), std::abs(w.v2));
+        if (w.type == Wave::Type::Pwl)
+            for (const auto& pt : w.points) peak = std::max(peak, std::abs(pt.second));
         m = std::max(m, peak);
     }
     if (!anyV) m = 1.0;
@@ -153,7 +160,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             ++probeIndex;
         } else {
             d.type = q.comp.type;
-            if (q.comp.type == "V" || q.comp.type == "I") d.wave = q.comp.wave().type;
+            if (q.comp.type == "V" || q.comp.type == "I") d.wave = static_cast<Wave::Type>(static_cast<int>(q.comp.get("wave")));   // the type alone: PWL text that does not read must not stop the drawing
             if (q.comp.type == "Switch") d.closed = q.comp.get("closed") != 0;
             if (q.comp.type == "B") d.current = q.comp.get("output") != 0;
             if (q.comp.type == "X") d.pins = static_cast<int>(q.comp.nodes.size());

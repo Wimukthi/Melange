@@ -211,6 +211,20 @@ SpiceDeck SpiceDeckBuilder::finish() {
     for (Analysis& an : deck.analyses)
         if (an.type == Analysis::Type::Tran) an.gear = gear;
     // The sources of the .dc and .ac lines, now that every part is known.
+    // ngspice's defaults for what a PULSE leaves out (or gives as 0): TR and TF the .tran step, PW its stop time; a
+    // left-out PER is one pulse, which is the same within the run as ngspice's PER = TSTOP
+    const auto tran = std::find_if(deck.analyses.begin(), deck.analyses.end(), [](const Analysis& a) { return a.type == Analysis::Type::Tran; });
+    for (size_t k : pulseDefaults) {
+        Component& comp = deck.circuit.components.at(k);
+        Wave w = comp.wave();
+        const double tstep = tran != deck.analyses.end() ? tran->tstep : 0.0, tstop = tran != deck.analyses.end() ? tran->tstop : 1e30;
+        if (w.tr == 0) w.tr = tstep;
+        if (w.tf == 0) w.tf = tstep;
+        if (w.pw < 0) w.pw = tstop;
+        if (w.per < 0) w.per = 0;
+        comp.setWave(w);
+    }
+
     for (const SrcRef& sr : srcRefs) {
         Analysis& an = deck.analyses[sr.analysis];
         if (sr.needAc) {
@@ -237,6 +251,7 @@ SpiceDeck SpiceDeckBuilder::finish() {
 SpiceDeck readSpice(const std::string& text, const std::string& dir, const std::map<std::string, double>& params) {
     SpiceDeckBuilder b;
     b.params = params;
+    b.dir = dir;
     std::string title;
     const std::vector<SpiceLogical> logical = spiceExpand(b, spiceLogicalLines(text, &title), dir);
     b.deck.title = title;

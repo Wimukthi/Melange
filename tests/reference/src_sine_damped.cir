@@ -1,0 +1,7 @@
+A delayed, damped sine with a phase into an RC low-pass
+* melange-tolerance abs=1e-3 rel=1e-3
+V1 in 0 SIN(0.5 2 5k 100.5u 3000 45)
+R1 in out 1k
+C1 out 0 20n
+.tran 1u 1m
+.end

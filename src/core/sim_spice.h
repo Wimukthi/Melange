@@ -53,6 +53,8 @@ struct SpiceDeckBuilder {
     std::vector<int> compLines;  ///< the line of every component, for the error messages
 
     std::string acSource;  ///< the part marked AC, "" when none is
+    std::string dir;       ///< the deck's folder, for PWL FILE=
+    std::vector<size_t> pulseDefaults;   ///< the PULSE sources whose left-out TR TF PW PER come from the .tran (finish())
     double tnom = 27;      ///< .options tnom: the TNOM of every model that gives none
     bool gear = false;     ///< .options method=gear: every .tran integrates with Gear-2
 

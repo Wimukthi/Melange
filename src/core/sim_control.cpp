@@ -14,9 +14,32 @@ constexpr double kLteVolts = 1e-5, kLteAmps = 1e-7;  ///< and absolute for a nod
 constexpr double kRestart = 1e-2;                  ///< the first step after the start or a breakpoint, of the largest step
 constexpr double kMinStep = 1e-9;                  ///< the smallest step, of the largest step
 
+/// The first of the corners `at` (times within one repetition) after t (strictly), the repetitions starting at
+/// `start` every `period` (0: only once).
+double nextOf(const std::vector<double>& at, double start, double period, double t) {
+    double best = std::numeric_limits<double>::infinity();
+    const double m = period > 0 ? std::max(0.0, std::floor((t - start) / period)) : 0.0;
+    for (double base = std::max(0.0, m - 1); base <= m + 1; base += 1) {
+        for (double f : at) {
+            const double c = start + base * period + f;
+            if (c > t * (1 + 1e-12) + 1e-300 && c < best) best = c;
+        }
+        if (!(period > 0)) break;
+    }
+    return best;
+}
+
 /// The first corner of a source waveform after time t (strictly), or +infinity.  Square: the start of each period
-/// and the end of its first `duty`.  Triangle: its peaks, at a quarter and three quarters of each period.
+/// and the end of its first `duty`.  Triangle: its peaks, at a quarter and three quarters of each period.  Pulse: the
+/// ends of its edges.  Pwl: its points.  Sine: the end of its delay.
 double nextCorner(const Wave& w, double t) {
+    if (w.type == Wave::Type::Pulse) return nextOf({ 0.0, w.tr, w.tr + w.pw, w.tr + w.pw + w.tf }, w.td, w.per, t);
+    if (w.type == Wave::Type::Pwl) {
+        std::vector<double> at;
+        for (const auto& p : w.points) at.push_back(p.first);
+        return nextOf(at, w.td, w.repeat && !w.points.empty() ? w.points.back().first : 0.0, t);
+    }
+    if (w.type == Wave::Type::Sine) return w.td > t * (1 + 1e-12) + 1e-300 ? w.td : std::numeric_limits<double>::infinity();
     if (!(w.freq > 0)) return std::numeric_limits<double>::infinity();
     std::vector<double> at;   // fractions of a period, in [0, 1)
     if (w.type == Wave::Type::Square) {
@@ -57,7 +80,7 @@ StepControl::StepControl(const Stepper& st, double hmax)
     for (const auto& dev : st.sys.devices)
         if (dev->comp.type == "V" || dev->comp.type == "I") {
             const Wave w = dev->comp.wave();
-            if (w.type == Wave::Type::Square || w.type == Wave::Type::Triangle) waves_.push_back(w);
+            if (w.type != Wave::Type::DC && (w.type != Wave::Type::Sine || w.td > 0)) waves_.push_back(w);
         }
     for (auto& v : hist_.x) v.assign(static_cast<size_t>(st.sys.dim()), 0.0);
     hist_.restart(st.x, st.time);

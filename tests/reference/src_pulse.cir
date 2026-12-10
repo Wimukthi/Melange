@@ -1,0 +1,11 @@
+A pulse train into an RC, and a single pulse with ngspice's default edges and width into another
+* melange-tolerance abs=2e-3 rel=1e-3
+V1 in 0 PULSE(-1 4 20u 2u 5u 30u 100u)
+R1 in out 1k
+C1 out 0 10n
+V2 in2 0 PULSE(0 2 150u)
+R2 in2 out2 2k
+C2 out2 0 5n
+.options trtol=1
+.tran 1u 400u
+.end

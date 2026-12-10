@@ -96,7 +96,19 @@ void source(std::string& line, const Component& c) {
     switch (w.type) {
         case Wave::Type::DC: line += " DC " + spiceFmt(w.offset); break;
         case Wave::Type::Sine:
-            line += " SIN(" + spiceFmt(w.offset) + " " + spiceFmt(w.amplitude) + " " + spiceFmt(w.freq) + " 0 0 " + spiceFmt(w.phaseDeg) + ")";
+            line += " SIN(" + spiceFmt(w.offset) + " " + spiceFmt(w.amplitude) + " " + spiceFmt(w.freq) + " " + spiceFmt(w.td) + " " + spiceFmt(w.theta) + " " +
+                    spiceFmt(w.phaseDeg) + ")";
+            break;
+        case Wave::Type::Pulse:   // a TR or TF of 0 reads back as the .tran step, as in ngspice; PER 0 is one pulse
+            line += " PULSE(" + spiceFmt(w.v1) + " " + spiceFmt(w.v2) + " " + spiceFmt(w.td) + " " + spiceFmt(w.tr) + " " + spiceFmt(w.tf) + " " +
+                    spiceFmt(w.pw) + " " + spiceFmt(w.per) + ")";
+            break;
+        case Wave::Type::Pwl:
+            line += " PWL(";
+            for (size_t k = 0; k < w.points.size(); ++k) line += (k ? " " : "") + spiceFmt(w.points[k].first) + " " + spiceFmt(w.points[k].second);
+            line += ")";
+            if (w.repeat) line += " R=0";
+            if (w.td != 0) line += " TD=" + spiceFmt(w.td);
             break;
         case Wave::Type::Square: {   // high first; edges of 1e-5 of a period
             const double tr = T * 1e-5;

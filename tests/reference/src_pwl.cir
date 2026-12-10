@@ -1,0 +1,12 @@
+A repeating, delayed PWL into an RL, and a one-shot PWL into a diode
+* melange-tolerance abs=2e-3 rel=1e-3
+V1 in 0 PWL(0 0 50u 2 60u 2 120u -1 150u 0) R=0 TD=30u
+R1 in out 100
+L1 out 0 5m
+V2 a 0 PWL(0 0 100u 3 200u 3 450u -2 480u -2)
+R2 a b 1k
+D1 b 0 dn
+.model dn D(IS=1e-14)
+.options trtol=1
+.tran 1u 500u 0 1u
+.end

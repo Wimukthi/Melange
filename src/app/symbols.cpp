@@ -207,6 +207,16 @@ void waveform(const Ctx& c, Wave::Type t) {
             // One period, rising first.
             c.upoly({{x0, 0}, {x0 + 0.25 * (x1 - x0), -a}, {x0 + 0.75 * (x1 - x0), a}, {x1, 0}});
             break;
+        case Wave::Type::Pulse: {
+            // Low, a sloped rise, high, a sloped fall, low.
+            const double q = (x1 - x0) / 8;
+            c.upoly({{x0, a}, {x0 + 1.5 * q, a}, {x0 + 2.2 * q, -a}, {x0 + 4.8 * q, -a}, {x0 + 5.5 * q, a}, {x1, a}});
+            break;
+        }
+        case Wave::Type::Pwl:
+            // Straight pieces between points.
+            c.upoly({{x0, a}, {x0 + 0.3 * (x1 - x0), -0.6 * a}, {x0 + 0.5 * (x1 - x0), -0.2 * a}, {x0 + 0.75 * (x1 - x0), -a}, {x1, 0.4 * a}});
+            break;
         default:
             break;
     }

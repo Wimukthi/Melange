@@ -51,8 +51,8 @@ TEST(spice_refuses) {
     { const SpiceDeck b = readSpice("t\nM1 d g s 0 pm W=5u L=1u AD=10p\n.model pm PMOS(VTO=-1 TOX=20n)\nV1 s 0 1\n");   // own bulk: the four-pin type
       const Component* m4 = part(b, "m1"); if (m4) { EQ(m4->type, "PMOS4"); CHECK(m4->nodes.size() == 4); NEAR(m4->get("vth"), -1, 0); NEAR(m4->get("ad"), 10e-12, 1e-24);
       NEAR(m4->get("kp"), 600e-4 * 3.9 * 8.854214871e-12 / 20e-9, 1e-12); } }   // KP from U0 (600) and TOX
-fails("t\nM1 d g s s nm\n.model nm NMOS(LEVEL=3)\n", "MOS level 3"); fails("t\nV1 a 0 SIN(0 1 1k 1m)\n", "a delayed sine");
-    fails("t\nV1 a 0 DC 1 SIN(0 1 1k)\n", "DC unlike the sine's offset"); fails("t\nV1 a 0 PULSE(0 1 0 1n 1n 1u 2u)\n", "PULSE (not yet)"); fails("t\nV1 a 0 1 AC 1\nV2 b 0 1 AC 1\n.ac dec 1 1 10\n", "two AC sources");
+fails("t\nM1 d g s s nm\n.model nm NMOS(LEVEL=3)\n", "MOS level 3"); fails("t\nV1 a 0 SIN(0 1 1k -1m)\n", "a sine with a negative delay");
+    fails("t\nV1 a 0 DC 1 SIN(0 1 1k)\n", "DC unlike the sine's offset"); fails("t\nV1 a 0 PULSE(0 1 0 1n 1n 3u 2u)\n", "a PULSE longer than its period"); fails("t\nV1 a 0 1 AC 1\nV2 b 0 1 AC 1\n.ac dec 1 1 10\n", "two AC sources");
     fails("t\n.ac dec 1 1 10\nV1 a 0 1\n", ".ac without an AC source"); fails("t\n.tran 1u 1m 0.5m\n", "tstart"); fails("t\nR1 a\n", "too few nodes"); fails("t\nR1 a 0 abc\n", "not a number"); fails("t\n.dc V9 0 1 0.1\nR1 a 0 1\n", ".dc of an unknown source");
     fails("", "an empty file"); fails("t\nR1 a 0 1\nR1 b 0 1\n", "duplicate names");
     for (std::string s = "t\nV1 a 0 SIN(0 1 1k) AC 1\nR1 a b 1k\nC1 b 0 1u ic=1\n.model dm D(IS=1e-14)\n.tran 1u 1m\n.end\n"; !s.empty(); s.pop_back()) { try { (void) readSpice(s); } catch (const CircuitError&) {} }   // anything else is a crash

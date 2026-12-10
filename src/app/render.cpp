@@ -76,9 +76,17 @@ std::wstring mainValue(const Component& c) {
         return refs;
     }
     if (c.type == "V" || c.type == "I") {
-        const Wave w = c.wave();
+        Wave w;
+        try {
+            w = c.wave();
+        } catch (const CircuitError&) {
+            return L"?";   // PWL points that do not read; the simulation says why
+        }
         const char* unit = c.type == "V" ? "V" : "A";
         if (w.type == Wave::Type::DC) return num(w.offset, unit);
+        if (w.type == Wave::Type::Pulse)
+            return num(w.v1, unit) + L"\u2192" + num(w.v2, unit) + (w.per > 0 ? L" " + num(1 / w.per, "Hz") : std::wstring(L" once"));
+        if (w.type == Wave::Type::Pwl) return L"PWL " + std::to_wstring(w.points.size()) + L" points" + (w.repeat ? L", repeating" : L"");
         return num(w.amplitude, unit) + L" " + num(w.freq, "Hz");
     }
     if (c.type == "Switch") return c.get("closed") != 0 ? L"closed" : L"open";

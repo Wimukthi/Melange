@@ -53,6 +53,16 @@ const ParamDef* subcktParam(const Schematic& doc, const Component& c, const std:
 
 /// True when a parameter is shown now: always, or while the parameter named onlyIf has one of
 /// its onlyValues.
+/// A V or I keeps PWL points only while its waveform is PWL, and gets a ramp up and down when it becomes one.
+void fitPoints(Component& c) {
+    if (c.type != "V" && c.type != "I") return;
+    const bool pwl = c.get("wave") == static_cast<int>(Wave::Type::Pwl);
+    if (!pwl) c.expr.clear();
+    else if (c.expr.empty()) c.expr = "0 0 1m 1 2m 0";
+}
+
+bool isPwl(const Component& c) { return (c.type == "V" || c.type == "I") && c.get("wave") == static_cast<int>(Wave::Type::Pwl); }
+
 bool shown(const Component& c, const ParamDef& pd) {
     if (pd.advanced) return false;   // model parameters: files and SPICE decks only, for now
     if (pd.onlyIf.empty()) return true;
@@ -153,6 +163,7 @@ std::vector<Field> Editor::fields(int part) const {
         return out;
     }
     if (ti->expression) out.push_back(makeField("expr", "Expression", "", c.expr, false));   // B
+    if (isPwl(c)) out.push_back(makeField("expr", "Points", "", c.expr, false));
     for (size_t k = 0; k < ti->refs.size(); ++k)   // F H K: the parts it names, as text
         out.push_back(makeField("ref" + std::to_string(k + 1), ti->refs[k], "", k < c.refs.size() ? c.refs[k] : std::string(), false));
     for (const ParamDef& pd : ti->params) {
@@ -207,6 +218,20 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
         if (change == ed::Change::None) return true;
         I.preEdit = std::move(before);
         ++(change == ed::Change::Structure ? I.structureRev : I.valueRev);
+        I.pushUndo();
+        return true;
+    }
+    if (key == "expr" && isPwl(c)) {   // a PWL source's points: checked before they are kept
+        try {
+            (void) parsePwl(text);
+        } catch (const CircuitError& e) {
+            error = std::string("The points: ") + e.what();
+            return false;
+        }
+        if (c.expr == text) return true;
+        I.preEdit = I.doc;
+        c.expr = text;
+        ++I.structureRev;
         I.pushUndo();
         return true;
     }
@@ -285,6 +310,7 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
     I.preEdit = I.doc;
     const Component backup = c;
     c.params[pd->name] = v;
+    fitPoints(c);
     // The very check the simulator makes on every component, on a copy first.
     Component trial = c;
     trial.nodes.assign(static_cast<size_t>(ed::pinCount(q)), "x");
@@ -343,6 +369,7 @@ void Editor::stepField(int part, const std::string& key, int steps) {
     if (v == old) return;  // nothing changed
     I.preEdit = I.doc;
     c.params[pd->name] = v;
+    fitPoints(c);
     if (c.type == "X") ++I.structureRev;
     else ++I.valueRev;
     if (c.type != "X" && pd->rule != Rule::Choice && pd->rule != Rule::Flag) c.model.clear();

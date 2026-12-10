@@ -3,6 +3,8 @@
 // finished, so that the order of the lines does not matter.
 #include "sim_spice.h"
 
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -67,24 +69,71 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
                 w.offset = b.number(inside[0], line, id);
                 w.amplitude = b.number(inside[1], line, id);
                 w.freq = b.number(inside[2], line, id);
-                if (inside.size() > 3 && b.number(inside[3], line, id) != 0)
-                    b.fail(line, id + ": a delayed sine is not supported yet");
-                if (inside.size() > 4 && b.number(inside[4], line, id) != 0)
-                    b.fail(line, id + ": a sine with theta is not supported yet");
+                if (inside.size() > 3) w.td = b.number(inside[3], line, id);
+                if (inside.size() > 4) w.theta = b.number(inside[4], line, id);
+                if (w.td < 0) b.fail(line, id + ": the sine's delay must not be negative");
                 if (inside.size() > 5) w.phaseDeg = b.number(inside[5], line, id);
                 sineSeen = true;
                 ++k;
             } else if (k < tokens.size() && (spiceStartsWith(tokens[k], "pulse(") || spiceStartsWith(tokens[k], "pwl("))) {
+                const bool pulse = tokens[k][1] == 'u';
                 std::vector<std::string> inside;
                 if (!spiceParenContents(tokens[k], inside)) b.fail(line, id + ": " + tokens[k] + " is not closed");
                 std::vector<double> v;
                 for (const std::string& word : inside) v.push_back(b.number(word, line, id));
-                const bool repeats = k + 1 < tokens.size() && tokens[k + 1] == "r=0";
-                if (!spiceWaveOf(tokens[k][1] == 'u', v, repeats, w))
-                    b.fail(line, id + ": this " + (tokens[k][1] == 'u' ? std::string("PULSE") : std::string("PWL")) +
-                                     " is not supported yet; only a square wave (PULSE with tr = tf and pw = per - td - tr - tf) and a "
-                                     "repeating triangle (PWL ... R=0) are");
-                k += repeats ? 2 : 1;
+                ++k;
+                bool repeats = false;
+                double td = 0;
+                for (; !pulse && k < tokens.size() && (spiceStartsWith(tokens[k], "r=") || spiceStartsWith(tokens[k], "td=")); ++k) {
+                    const double x = b.number(tokens[k].substr(tokens[k].find('=') + 1), line, id);
+                    if (tokens[k][0] == 'r') {
+                        if (x != 0) b.fail(line, id + ": a PWL repeats only from its start (R=0)");
+                        repeats = true;
+                    } else {
+                        td = x;
+                    }
+                }
+                if (pulse && (v.size() < 2 || v.size() > 7)) b.fail(line, id + ": PULSE needs v1 v2 [td tr tf pw per]");
+                if (!pulse && td == 0 && spiceWaveOf(false, v, repeats, w)) {
+                    // exactly a repeating triangle: kept as one
+                } else if (pulse && spiceWaveOf(true, v, false, w)) {
+                    // exactly a square wave
+                } else if (pulse) {
+                    w.type = Wave::Type::Pulse;
+                    w.v1 = v[0];
+                    w.v2 = v[1];
+                    w.td = v.size() > 2 ? v[2] : 0.0;
+                    // what is left out or 0 is ngspice's default: TR TF the .tran step, PW PER its stop time (finish())
+                    w.tr = v.size() > 3 ? v[3] : 0.0;
+                    w.tf = v.size() > 4 ? v[4] : 0.0;
+                    w.pw = v.size() > 5 ? v[5] : -1.0;
+                    w.per = v.size() > 6 ? v[6] : -1.0;
+                    if (w.td < 0 || w.tr < 0 || w.tf < 0) b.fail(line, id + ": a pulse's times must not be negative");
+                    b.pulseDefaults.push_back(b.deck.circuit.components.size());
+                } else {
+                    w.type = Wave::Type::Pwl;
+                    try {
+                        w.points = parsePwl(spiceJoin(inside, 0));
+                    } catch (const CircuitError& e) {
+                        b.fail(line, id + ": " + e.what());
+                    }
+                    w.repeat = repeats;
+                    w.td = td;
+                }
+                sineSeen = true;
+            } else if (k + 1 < tokens.size() && tokens[k] == "pwl" && spiceStartsWith(tokens[k + 1], "file=")) {   // LTspice: PWL FILE=name
+                const std::string file = spiceResolve(tokens[k + 1].substr(5), b.dir);
+                std::ifstream in(file, std::ios::binary);
+                if (!in) b.fail(line, id + ": cannot read the PWL file " + file);
+                std::stringstream text;
+                text << in.rdbuf();
+                w.type = Wave::Type::Pwl;
+                try {
+                    w.points = parsePwl(text.str());
+                } catch (const CircuitError& e) {
+                    b.fail(line, id + ": " + file + ": " + e.what());
+                }
+                k += 2;
                 sineSeen = true;
             }
             if (!sineSeen && !haveDc && (k >= tokens.size() || tokens[k] == "ac")) {   // no value: DC 0, as ngspice

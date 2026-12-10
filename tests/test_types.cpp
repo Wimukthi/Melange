@@ -28,7 +28,7 @@ TEST(types_table) {
         if (!t.mainParam.empty()) CHECK_MSG(def(t, t.mainParam.c_str()) != nullptr, t.name);
     }
     CHECK(findType("Q") == nullptr && findType("r") == nullptr); EQ(findType("NPN")->idPrefix, "Q"); EQ(findType("PNP")->idPrefix, "Q"); EQ(findType("NMOS")->idPrefix, "M"); EQ(findType("OpAmp")->idPrefix, "U");
-    const TypeInfo& v = *findType("V"); const ParamDef* w = def(v, "wave"); CHECK(w && w->rule == ParamDef::Rule::Choice && w->choices.size() == 4); EQ(w->choices[1], "Sine");
+    const TypeInfo& v = *findType("V"); const ParamDef* w = def(v, "wave"); CHECK(w && w->rule == ParamDef::Rule::Choice && w->choices.size() == 6); EQ(w->choices[1], "Sine"); EQ(w->choices[4], "Pulse"); EQ(w->choices[5], "PWL");
     CHECK(def(v, "amplitude")->onlyIf == "wave" && def(v, "duty")->onlyValues == std::vector<int>{2}); NEAR(def(v, "duty")->display, 100, 0); EQ(def(v, "duty")->unit, "%");
     CHECK(def(*findType("R"), "value")->wheel == ParamDef::Wheel::E12); CHECK(def(*findType("Switch"), "closed")->rule == ParamDef::Rule::Flag); EQ(findType("R")->mainParam, "value");
     std::vector<std::string> np; for (auto& p : findType("NPN")->params) if (!p.advanced) np.push_back(p.name); CHECK((np == std::vector<std::string>{"is", "beta", "betaR"}));   // the Gummel-Poon rest is advanced
@@ -39,13 +39,14 @@ TEST(types_get_set_wave) {
     Component r = make("R1", "R", {"a", "0"}); NEAR(r.get("value"), 1000, 0); CHECK(r.params.empty()); r.set("value", 47); NEAR(r.get("value"), 47, 0); CHECK(r.params.size() == 1);
     THROWS(r.get("beta")); Component bad = make("X1", "Nope", {"a", "0"}); THROWS(bad.get("value"));
     Component v = make("V1", "V", {"a", "0"}); const Wave none = v.wave(); CHECK(none.type == Wave::Type::DC); NEAR(none.freq, 1000, 0); NEAR(none.duty, 0.5, 0);
-    v.setWave({Wave::Type::Square, 1, 2, 50, 30, 0.25}); NEAR(v.get("wave"), 2, 0); NEAR(v.get("phase"), 30, 0); const Wave w = v.wave(); CHECK(w.type == Wave::Type::Square); NEAR(w.offset, 1, 0); NEAR(w.amplitude, 2, 0); NEAR(w.freq, 50, 0); NEAR(w.phaseDeg, 30, 0); NEAR(w.duty, 0.25, 0); CHECK(v.params.size() == 6);
+    v.setWave({Wave::Type::Square, 1, 2, 50, 30, 0.25}); NEAR(v.get("wave"), 2, 0); NEAR(v.get("phase"), 30, 0); const Wave w = v.wave(); CHECK(w.type == Wave::Type::Square); NEAR(w.offset, 1, 0); NEAR(w.amplitude, 2, 0); NEAR(w.freq, 50, 0); NEAR(w.phaseDeg, 30, 0); NEAR(w.duty, 0.25, 0); CHECK(v.params.size() == 15 && v.expr.empty());
 }
 TEST(types_check) {
     auto bad = [](Component c, const char* why) { const std::string e = checkComponent(c); CHECK_MSG(!e.empty(), why); CHECK_MSG(e.find(c.id) != std::string::npos, std::string(why) + ": the message must name the part: " + e); };
     bad(make("X1", "Nope", {"a", "0"}), "unknown type"); bad(make("R1", "R", {"a"}), "too few pins"); bad(make("Q1", "NPN", {"a", "0"}), "too few pins"); bad(make("R1", "R", {"a", "0"}).set("beta", 1), "a parameter R does not have");
     bad(make("R1", "R", {"a", "0"}).set("value", 0), "R = 0"); bad(make("C1", "C", {"a", "0"}).set("value", -1e-6), "C < 0"); bad(make("R1", "R", {"a", "0"}).set("value", NAN), "NaN"); bad(make("L1", "L", {"a", "0"}).set("ic", INFINITY), "infinite ic");
-    bad(make("V1", "V", {"a", "0"}).set("wave", 4), "no waveform 4"); bad(make("V1", "V", {"a", "0"}).set("wave", 1.5), "a choice is an integer"); bad(make("V1", "V", {"a", "0"}).set("duty", 1.2), "duty above 1"); bad(make("V1", "V", {"a", "0"}).set("freq", 0), "frequency 0");
+    bad(make("V1", "V", {"a", "0"}).set("wave", 6), "no waveform 6"); { Component p = make("V1", "V", {"a", "0"}); p.set("wave", 5); p.expr = "0 1 2"; bad(p, "PWL odd count"); p.expr = "1 0 0 1"; bad(p, "PWL time going back"); p.expr = ""; bad(p, "PWL without points"); p.set("wave", 0); p.expr = "0 1"; bad(p, "points on a DC source"); }
+    bad(make("V1", "V", {"a", "0"}).set("wave", 4).set("per", 1e-3).set("pw", 1e-3), "a pulse longer than its period"); bad(make("V1", "V", {"a", "0"}).set("wave", 4).set("tr", -1), "a negative rise time"); bad(make("V1", "V", {"a", "0"}).set("wave", 1.5), "a choice is an integer"); bad(make("V1", "V", {"a", "0"}).set("duty", 1.2), "duty above 1"); bad(make("V1", "V", {"a", "0"}).set("freq", 0), "frequency 0");
     bad(make("S1", "Switch", {"a", "0"}).set("closed", 0.5), "a flag is 0 or 1"); bad(make("U1", "OpAmp", {"o", "p", "m"}).set("vmin", 5).set("vmax", 5), "vmin must be below vmax"); bad(make("D1", "D", {"a", "0"}).set("n", 0), "n = 0");
     bad(make("M1", "NMOS", {"d", "g", "0"}).set("kp", -1), "kp < 0"); bad(make("Q1", "PNP", {"c", "b", "e"}).set("betaR", 0), "betaR = 0");
     EQ(checkComponent(make("V1", "V", {"a", "0"}).set("offset", -5).set("phase", -720)), ""); EQ(checkComponent(make("M1", "NMOS", {"d", "g", "0"}).set("vth", -1)), "");
