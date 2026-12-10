@@ -122,6 +122,8 @@ std::vector<Field> Editor::fields(int part) const {
     const Component& c = q.comp;
     const TypeInfo* ti = findType(c.type);
     if (ti == nullptr) return out;
+    for (size_t k = 0; k < ti->refs.size(); ++k)   // F H K: the parts it names, as text
+        out.push_back(makeField("ref" + std::to_string(k + 1), ti->refs[k], "", k < c.refs.size() ? c.refs[k] : std::string(), false));
     for (const ParamDef& pd : ti->params) {
         if (!shown(c, pd)) continue;
         if (pd.rule == Rule::Choice || pd.rule == Rule::Flag)
@@ -154,6 +156,9 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
             }
         if (q.comp.id == text) return true;  // nothing changes
         I.preEdit = I.doc;
+        for (Part& other : I.doc.parts)   // the parts that name this one follow the new name
+            for (std::string& r : other.comp.refs)
+                if (r == q.comp.id) r = text;
         q.comp.id = text;
         ++I.structureRev;  // node names are built from ids, so the simulation must restart
         I.pushUndo();
@@ -164,6 +169,23 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
         return false;
     }
     Component& c = q.comp;
+    if (key.size() == 4 && key.compare(0, 3, "ref") == 0 && key[3] >= '1' && key[3] <= '9') {   // a part this one names
+        const size_t k = static_cast<size_t>(key[3] - '1');
+        if (k >= c.refs.size()) {
+            error = "This part has no field named " + key;
+            return false;
+        }
+        if (text.empty()) {
+            error = "The name is empty";
+            return false;
+        }
+        if (c.refs[k] == text) return true;
+        I.preEdit = I.doc;
+        c.refs[k] = text;
+        ++I.structureRev;   // the simulation must be built again
+        I.pushUndo();
+        return true;
+    }
     const ParamDef* pd = findParam(c, key);
     if (pd == nullptr) {
         error = "This part has no field named " + key;

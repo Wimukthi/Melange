@@ -41,6 +41,11 @@ std::string checkComponent(const Component& c) {
     if (c.nodes.size() != t->pins.size())
         return c.id + ": " + article(t->title) + " " + t->title + " needs " + std::to_string(t->pins.size()) +
                " pins, got " + std::to_string(c.nodes.size());
+    if (c.refs.size() != t->refs.size())
+        return c.id + ": " + article(t->title) + " " + t->title + " names " + std::to_string(t->refs.size()) + " other parts, got " +
+               std::to_string(c.refs.size());
+    for (size_t k = 0; k < c.refs.size(); ++k)
+        if (c.refs[k].empty()) return c.id + ": the " + lower(t->refs[k]) + " is not named";
     for (const auto& [name, value] : c.params) {
         bool known = false;
         for (const ParamDef& p : t->params)

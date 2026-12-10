@@ -59,9 +59,10 @@ struct TypeInfo {
     std::vector<ParamDef> params;   ///< in the order the properties panel shows them
     std::string mainParam;          ///< the parameter written beside the symbol ("value"); "" when the type formats its own label
     bool palette = true;            ///< false: not in the palette (NMOS4, PMOS4 until the part search of Phase 4)
+    std::vector<std::string> refs;  ///< what each of Component::refs is, for people: F {"Controlling source"}, K {"Inductor 1", "Inductor 2"}
 };
 
-/// Every part type, in palette order: R C L V I D NPN PNP NMOS PMOS NJFET PJFET OpAmp Switch, then NMOS4 PMOS4 (not in the palette).
+/// Every part type, in palette order: R C L V I D NPN PNP NMOS PMOS NJFET PJFET E G F H K OpAmp Switch, then NMOS4 PMOS4 (not in the palette).
 const std::vector<TypeInfo>& partTypes();
 /// The type with this name, or nullptr.
 const TypeInfo* findType(const std::string& name);
@@ -90,6 +91,7 @@ struct Component {
     std::string type = "R";
     std::vector<std::string> nodes;
     std::map<std::string, double> params;       ///< only what differs from the defaults has to be here; a name the type does not have is an error
+    std::vector<std::string> refs;              ///< other parts by id, as many as TypeInfo::refs: F, H the V whose current controls them; K its two inductors
 
     /// The parameter, or its default.  Throws CircuitError when the type or the parameter does not exist.
     double get(const std::string& name) const;

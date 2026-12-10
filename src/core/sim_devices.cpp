@@ -18,6 +18,8 @@ std::unique_ptr<Device> makeDevice(const Component& c) {
     if (t == "NPN" || t == "PNP") return std::make_unique<BjtDevice>(c);
     if (t == "NMOS" || t == "PMOS" || t == "NMOS4" || t == "PMOS4") return std::make_unique<MosDevice>(c);
     if (t == "NJFET" || t == "PJFET") return std::make_unique<JfetDevice>(c);
+    if (t == "E" || t == "G" || t == "F" || t == "H") return std::make_unique<ControlledDevice>(c);
+    if (t == "K") return std::make_unique<CouplingDevice>(c);
     if (t == "OpAmp") return std::make_unique<OpAmpDevice>(c);
     if (t == "Switch") return std::make_unique<SwitchDevice>(c);
     throw CircuitError(c.id + ": there is no part type " + t);  // checkComponent has run before

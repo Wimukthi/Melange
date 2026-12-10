@@ -145,6 +145,23 @@ TEST(an_jfet_model) {
     Circuit bad = n; bad.components[2].set("pb", -4); THROWS(run(bad, op));   // pb must be above vto
 }
 
+TEST(an_controlled_and_coupled) {
+    // E doubles, H turns the current of VS into a voltage; a part that is not there, or of the wrong type, is named.
+    Circuit c{{V("V1", "in", "0", 1.5), make("E1", "E", {"e", "0", "in", "0"}).set("gain", 2), R("RE", "e", "x", 1000), V("VS", "x", "0", 0)}};
+    Component h = make("H1", "H", {"h", "0"}).set("r", 500); h.refs = {"VS"}; c.components.push_back(h); c.components.push_back(R("RH", "h", "0", 1e3));
+    Analysis op; op.type = Analysis::Type::OP; const Dataset d = run(c, op);
+    NEAR(at(d, "V(e)", 0), 3, 1e-9); NEAR(at(d, "V(h)", 0), 500 * 3e-3, 1e-9);
+    Circuit bad = c; bad.components[4].refs = {"RE"}; THROWS(run(bad, op)); bad.components[4].refs = {"V9"}; THROWS(run(bad, op));
+    // K: an ideal 1:2 transformer (k = 1, L2 = 4 L1) driving a resistor; in AC far above R/L the output is twice the input
+    // (less the 1 mOhm source resistance, which a DC short across a source needs).
+    Circuit t{{make("V1", "V", {"in", "0"}).set("offset", 0), R("RS", "in", "p", 1e-3), make("L1", "L", {"p", "0"}).set("value", 1e-3), make("L2", "L", {"s", "0"}).set("value", 4e-3), R("RL", "s", "0", 10)}};
+    Component k = make("K1", "K", {}).set("k", 1); k.refs = {"L1", "L2"}; t.components.push_back(k);
+    Analysis ac; ac.type = Analysis::Type::AC; ac.source = "V1"; ac.sweep.start = ac.sweep.stop = 1e5; ac.sweep.points = 1;
+    const Dataset a = run(t, ac); const Signal* vs = a.find("V(s)"); CHECK(vs != nullptr);
+    if (vs) NEAR(std::hypot(vs->re[0], vs->im[0]), 2, 2e-3);
+    Circuit self = t; self.components[5].refs = {"L1", "L1"}; THROWS(run(self, op));
+}
+
 TEST(an_cancel_and_progress) {
     Circuit rc{{make("V1", "V", {"in", "0"}).setWave({Wave::Type::Sine, 0, 1, 1e3, 0, 0.5}), R("R1", "in", "c", 1000), make("C1", "C", {"c", "0"}).set("value", 1e-6)}};
     Analysis a; a.type = Analysis::Type::Tran; a.tstop = 1e-2; a.tstep = 1e-6; std::atomic<bool> stop{true}; std::atomic<double> progress{-1};

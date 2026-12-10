@@ -116,6 +116,40 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             b.pending.push_back({ index, 'q', tokens[4], line });
             break;
         }
+        case 'e':
+        case 'g': {   // E/G out+ out- in+ in- value
+            if (tokens.size() < 6) b.fail(line, id + ": needs four nodes and a value");
+            if (tokens.size() > 6 || tokens[3].rfind("poly", 0) == 0) b.fail(line, id + ": this form is not supported yet");
+            Component comp;
+            comp.id = id;
+            comp.type = letter == 'e' ? "E" : "G";
+            comp.nodes = { tokens[1], tokens[2], tokens[3], tokens[4] };
+            comp.set(letter == 'e' ? "gain" : "gm", b.number(tokens[5], line, id));
+            b.addComponent(std::move(comp), line);
+            break;
+        }
+        case 'f':
+        case 'h': {   // F/H out+ out- Vcontrol value
+            if (tokens.size() != 5) b.fail(line, id + ": needs two nodes, the controlling source and a value");
+            Component comp;
+            comp.id = id;
+            comp.type = letter == 'f' ? "F" : "H";
+            comp.nodes = { tokens[1], tokens[2] };
+            comp.refs = { tokens[3] };
+            comp.set(letter == 'f' ? "gain" : "r", b.number(tokens[4], line, id));
+            b.addComponent(std::move(comp), line);
+            break;
+        }
+        case 'k': {   // K L1 L2 coupling
+            if (tokens.size() != 4) b.fail(line, id + ": needs two inductors and the coupling");
+            Component comp;
+            comp.id = id;
+            comp.type = "K";
+            comp.refs = { tokens[1], tokens[2] };
+            comp.set("k", b.number(tokens[3], line, id));
+            b.addComponent(std::move(comp), line);
+            break;
+        }
         case 'j': {
             if (tokens.size() < 5) b.fail(line, id + ": too few nodes");
             if (tokens.size() > 5) b.fail(line, id + ": " + tokens[5] + " is not supported yet");

@@ -79,6 +79,7 @@ System::System(const Circuit& c) {
     diag_.resize(static_cast<size_t>(nodes_));
     for (int k = 0; k < nodes_; ++k) diag_[static_cast<size_t>(k)] = pattern_->slot(k, k);
 
+    for (std::unique_ptr<Device>& d : devices) d->link(*this);
     int stateCount = 0;
     Setup setup(*pattern_, stateCount);
     for (std::unique_ptr<Device>& d : devices) {

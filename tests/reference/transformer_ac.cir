@@ -1,0 +1,11 @@
+Coupled inductors (K) in AC: a 1:3 step-up transformer with leakage (k=0.98), a resistive load and a tuning capacitor
+* melange-tolerance abs=1e-7 rel=1e-4
+V1 in 0 DC 0 AC 1
+RS in p 50
+LP p 0 1m
+LS s 0 9m
+K1 LP LS 0.98
+RL s 0 2k
+CT s 0 2n
+.ac dec 20 100 10meg
+.end

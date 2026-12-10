@@ -67,9 +67,12 @@ std::wstring mainValue(const Component& c) {
     const TypeInfo* ti = findType(c.type);
     if (ti == nullptr) return {};
     if (!ti->mainParam.empty()) {
+        std::wstring refs;   // F H: "V1 "; K: "L1-L2 "
+        for (size_t k = 0; k < c.refs.size(); ++k) refs += (k == 0 ? L"" : L"\u2013") + wide(c.refs[k]);
+        if (!refs.empty()) refs += L"  ";
         for (const ParamDef& pd : ti->params)
-            if (pd.name == ti->mainParam) return num(c.get(pd.name) * pd.display, pd.unit.c_str());
-        return {};
+            if (pd.name == ti->mainParam) return refs + num(c.get(pd.name) * pd.display, pd.unit.c_str());
+        return refs;
     }
     if (c.type == "V" || c.type == "I") {
         const Wave w = c.wave();

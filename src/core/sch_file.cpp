@@ -134,6 +134,7 @@ void savePart(std::string& out, const Part& p) {
     out += "part " + escape(c.id, true) + " " + c.type + " " + std::to_string(p.pos.x) + " " +
            std::to_string(p.pos.y) + " " + std::to_string(p.rot);
     for (const auto& [name, value] : c.params) out += " " + name + "=" + fmtDouble(value);
+    for (const std::string& r : c.refs) out += " ref=" + escape(r, true);   // F H K: the parts it names, in order
     out += "\n";
 }
 
@@ -143,6 +144,10 @@ void newPartParams(const std::vector<std::string>& t, const TypeInfo& ti, Compon
         const size_t eq = t[k].find('=');
         if (eq == std::string::npos) fail(line, "a parameter is not name=value: " + t[k]);
         const std::string name = t[k].substr(0, eq);
+        if (name == "ref") {
+            c.refs.push_back(unescape(t[k].substr(eq + 1), true, line));
+            continue;
+        }
         if (paramOf(ti, name) == nullptr) fail(line, "a " + ti.title + " has no parameter " + name);
         c.params[name] = parseDouble(t[k].substr(eq + 1), line, name.c_str());
     }

@@ -82,6 +82,7 @@ void Simulator::update(const Component& changed) {
     sim::Device& d = *st.sys.devices[static_cast<size_t>(it->second)];
     if (d.comp.type != changed.type) throw CircuitError(changed.id + ": an update must keep the type of the part");
     if (d.comp.nodes != changed.nodes) throw CircuitError(changed.id + ": an update must keep the nodes of the part");
+    if (d.comp.refs != changed.refs) throw CircuitError(changed.id + ": an update must keep the parts it names");
     const std::string error = checkComponent(changed);
     if (!error.empty()) throw CircuitError(error);
     const Component before = d.comp;

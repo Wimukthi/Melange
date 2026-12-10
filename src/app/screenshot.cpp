@@ -12,6 +12,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cwchar>
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -63,8 +65,8 @@ bool parseSize(const std::wstring& s, int& w, int& h) {
 
 int runScreenshot(const std::vector<std::wstring>& args) {
     // The options of SPEC.md, parsed strictly.
-    std::wstring outPath, exampleKey, tab = L"scope", selectId;
-    bool haveExample = false, haveSelect = false;
+    std::wstring outPath, exampleKey, filePath, tab = L"scope", selectId;
+    bool haveExample = false, haveSelect = false, haveFile = false;
     double runSeconds = -1, scale = 1.0;
     int sizeW = 1600, sizeH = 1000;
     std::wstring err;
@@ -83,6 +85,9 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         } else if (a == L"--example") {
             need(exampleKey);
             if (err.empty()) haveExample = true;
+        } else if (a == L"--file") {
+            need(filePath);
+            if (err.empty()) haveFile = true;
         } else if (a == L"--run") {
             std::wstring v;
             need(v);
@@ -133,6 +138,18 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             }
         }
         if (!found) return report(L"no example named " + exampleKey);
+    }
+    if (haveFile) {   // a .ohm file instead of an example
+        if (haveExample) return report(L"--file and --example cannot be used together");
+        std::ifstream in(filePath, std::ios::binary);
+        if (!in) return report(L"cannot read " + filePath);
+        std::ostringstream text;
+        text << in.rdbuf();
+        try {
+            sch = loadSchematic(text.str());
+        } catch (const CircuitError& e) {
+            return report(L"the file does not load: " + wide(e.what()));
+        }
     }
 
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);

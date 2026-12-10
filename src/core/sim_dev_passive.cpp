@@ -96,6 +96,7 @@ void InductorDevice::setup(Setup& s) {
     sBA_ = s.slot(br, pins[0]);  // the row of the branch: va - vb = vL
     sBC_ = s.slot(br, pins[1]);
     sLL_ = s.slot(br, br);  // the companion conductance of the flux
+    for (Coupling& c : couplings_) c.slot = s.slot(br, c.other->branches[0]);
     q_ = s.states(2);  // the flux and its derivative
 }
 
@@ -106,12 +107,16 @@ void InductorDevice::load(Load& l) {
     l.add(sBA_, 1.0);
     l.add(sBC_, -1.0);
     if (l.pass->mode == Pass::Mode::DC) return;  // shorted in DC: va - vb = 0
-    l.now[q_] = l_ * l.v(br);  // the flux at the present guess
+    l.now[q_] = l_ * l.v(br);  // the flux at the present guess, with the coupled inductors' share
+    for (const Coupling& c : couplings_) {
+        const double m = mutual(c);
+        l.now[q_] += m * l.v(c.other->branches[0]);
+        l.add(c.slot, -m * l.ag());
+    }
     const double vL = l.integrate(q_);  // the voltage of this time point, written to l.now[q_ + 1]
-    const double la = l_ * l.ag();
-    // The row of the branch: va - vb - (L*ag)*i = vL - (L*ag)*i_guess, a constant on the right.
-    l.add(sLL_, -la);
-    l.rhsAdd(br, vL - la * (l.now[q_] / l_));
+    // The row of the branch: va - vb - ag*flux(i) = vL - ag*flux(i_guess), a constant on the right.
+    l.add(sLL_, -l_ * l.ag());
+    l.rhsAdd(br, vL - l.ag() * l.now[q_]);
 }
 
 double InductorDevice::current(const Load& l) const { return l.v(branches[0]); }
@@ -119,11 +124,14 @@ double InductorDevice::current(const Load& l) const { return l.v(branches[0]); }
 void InductorDevice::startTransient(double* prev, double* x, bool fromOperatingPoint) {
     const double i0 = fromOperatingPoint ? x[branches[0]] : comp.get("ic");
     prev[q_] = l_ * i0;
+    for (const Coupling& c : couplings_)
+        prev[q_] += mutual(c) * (fromOperatingPoint ? x[c.other->branches[0]] : c.other->comp.get("ic"));
     prev[q_ + 1] = 0.0;
 }
 
 void InductorDevice::loadAC(AcLoad& l) const {
     l.add(sLL_, std::complex<double>(0.0, -l.omega * l_));  // v = j*omega*L*i
+    for (const Coupling& c : couplings_) l.add(c.slot, std::complex<double>(0.0, -l.omega * mutual(c)));
 }
 
 std::complex<double> InductorDevice::currentAC(const AcLoad&, const std::complex<double>* xac) const {

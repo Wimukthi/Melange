@@ -1,0 +1,23 @@
+Coupled inductors (K) in a transient: a step-down transformer feeding a bridge-less half-wave rectifier, three windings
+* melange-tolerance abs=5e-3 rel=2e-3
+* trtol=1: at ngspice's default its own result is visibly off where the diode turns on.  RB damps s1 while the diode is
+* off.  The leakage of a winding is a mode far faster than the step, which trapezoidal integration never damps: ngspice
+* rings on s1 by 0.2 V from point to point (1.5 V without RB), so the reference is made with Gear, which damps it.
+* The 50 ns largest step: with 0.2 us ngspice's Gear is off by 8 mA on the edge where the diode turns on.
+V1 in 0 SIN(0 50 10k)
+RS in p 1
+LP p 0 2m
+LS1 s1 0 0.2m
+LS2 s2 0 0.5m
+K1 LP LS1 0.995
+K2 LP LS2 0.99
+K3 LS1 LS2 0.985
+D1 s1 o dm
+C1 o 0 10u
+RB s1 0 10k
+RL o 0 100
+R2 s2 0 50
+.model dm D(IS=1e-14 N=1)
+.options trtol=1 method=gear
+.tran 0.2u 300u 0 0.05u
+.end

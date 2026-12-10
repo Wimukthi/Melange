@@ -50,6 +50,15 @@ TEST(ed_rotate_copy_paste) {
     e.load(ex("half-wave")); const size_t n = e.doc().parts.size(), w = e.doc().wires.size(); e.selectAll(); e.copy(); e.paste({0, 60}); CHECK(e.doc().parts.size() == 2 * n && e.doc().wires.size() == 2 * w && e.selectedParts().size() == n); buildNetlist(e.doc());   // throws on duplicate ids
     e.undo(); CHECK(e.doc().parts.size() == n && !e.dirty());
 }
+TEST(ed_refs) {   // F and K start with references; renaming a part renames the references to it; a reference is a field
+    Editor e; const int v = e.place(Part::Type::Component, "V", {0, 0}, 0); const int f = e.place(Part::Type::Component, "F", {10, 0}, 0);
+    const int k = e.place(Part::Type::Component, "K", {20, 0}, 0); std::string err;
+    CHECK(e.doc().parts[f].comp.refs.size() == 1 && e.doc().parts[k].comp.refs.size() == 2);
+    CHECK(e.setField(v, "id", "VIN", err)); EQ(e.doc().parts[f].comp.refs[0], std::string("VIN"));
+    const int s0 = e.structureRevision(); CHECK(e.setField(f, "ref1", "V7", err)); EQ(e.doc().parts[f].comp.refs[0], std::string("V7")); CHECK(e.structureRevision() > s0);
+    CHECK(!e.setField(f, "ref1", "", err)); CHECK(!e.setField(f, "ref2", "V1", err)); e.undo(); EQ(e.doc().parts[f].comp.refs[0], std::string("VIN"));
+}
+
 TEST(ed_fields) {
     Editor e; const int r = e.place(Part::Type::Component, "R", {0, 0}, 0); std::string err; const int s0 = e.structureRevision(), v0 = e.valueRevision(); CHECK(e.setField(r, "value", "4k7", err)); NEAR(e.doc().parts[r].comp.get("value"), 4700, 1e-9); CHECK(e.structureRevision() == s0 && e.valueRevision() > v0);
     CHECK(!e.setField(r, "value", "-5", err) && !err.empty()); CHECK(!e.setField(r, "value", "abc", err)); CHECK(!e.setField(r, "nope", "1", err)); NEAR(e.doc().parts[r].comp.get("value"), 4700, 1e-9); e.stepField(r, "value", 1); NEAR(e.doc().parts[r].comp.get("value"), 5600, 1e-6); e.stepField(r, "value", -2); NEAR(e.doc().parts[r].comp.get("value"), 3900, 1e-6);

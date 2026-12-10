@@ -67,10 +67,21 @@ public:
     void loadAC(AcLoad& l) const override;
     std::complex<double> currentAC(const AcLoad& l, const std::complex<double>* xac) const override;
 
+    /// K: this inductor's flux gains M * (the other's current), M = k sqrt(L1 L2) read at every load.
+    void couple(const InductorDevice* other, const class CouplingDevice* k) { couplings_.push_back({ other, k, 0 }); }
+    double inductance() const { return l_; }
+
 private:
+    struct Coupling {
+        const InductorDevice* other;
+        const class CouplingDevice* k;
+        int slot;   ///< (this branch, the other's branch)
+    };
+    double mutual(const Coupling& c) const;   ///< k sqrt(L1 L2)
     double l_ = 0;
     int q_ = 0;
     int sAB_ = 0, sBB_ = 0, sBA_ = 0, sBC_ = 0, sLL_ = 0;
+    std::vector<Coupling> couplings_;
 };
 
 /// V: va - vb = the waveform, with one branch-current unknown.
@@ -241,6 +252,41 @@ private:
     int ip_[3] = { -1, -1, -1 };
     int slots_[3][3] = {};
     detail::TwoTerm rd_, rs_;
+};
+
+/// E: out+ - out- = gain (in+ - in-); one branch current.  G: gm (in+ - in-) from out+ through it to out-.
+class ControlledDevice final : public Device {
+public:
+    explicit ControlledDevice(Component c) : Device(std::move(c)) {}
+    int branchCount() const override { return comp.type == "E" || comp.type == "H" ? 1 : 0; }
+    void link(System& s) override;
+    void read() override;
+    void setup(Setup& s) override;
+    void load(Load& l) override;
+    double current(const Load& l) const override;
+    std::complex<double> currentAC(const AcLoad& l, const std::complex<double>* xac) const override;
+
+private:
+    enum class Kind { E, G, F, H } kind_ = Kind::E;
+    double k_ = 0;
+    int ctrl_ = -1;                       ///< F, H: the branch current of the controlling V
+    int s_[8] = {};
+};
+
+/// K: couples two inductors (see InductorDevice::couple); no unknowns, no stamps of its own.
+class CouplingDevice final : public Device {
+public:
+    explicit CouplingDevice(Component c) : Device(std::move(c)) {}
+    void link(System& s) override;
+    void read() override { k_ = comp.get("k"); }
+    double k() const { return k_; }
+    void setup(Setup& s) override { (void) s; }
+    void load(Load& l) override { (void) l; }
+    double current(const Load& l) const override { (void) l; return 0; }
+    std::complex<double> currentAC(const AcLoad& l, const std::complex<double>* xac) const override { (void) l; (void) xac; return 0; }
+
+private:
+    double k_ = 1;
 };
 
 /// OpAmp: out = gain * (in+ - in-), limited to vmin..vmax; one branch-current unknown, no input current.

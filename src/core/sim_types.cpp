@@ -103,6 +103,18 @@ std::vector<ParamDef> mosParams(double vth) {
     };
 }
 
+/// The mouse wheel adds `step` (Wheel::Add).
+ParamDef stepBy(ParamDef p, double step) {
+    p.wheelStep = step;
+    return p;
+}
+
+/// The type's parts name other parts: see TypeInfo::refs.
+TypeInfo withRefs(TypeInfo t, std::initializer_list<const char*> refs) {
+    for (const char* r : refs) t.refs.push_back(r);
+    return t;
+}
+
 /// The type is left out of the palette: see TypeInfo::palette.
 TypeInfo hidden(TypeInfo t) {
     t.palette = false;
@@ -201,6 +213,16 @@ const std::vector<TypeInfo>& partTypes() {
         type("PMOS", "P-channel MOSFET", "M", { "drain", "gate", "source" }, "", mosParams(-2)),
         type("NJFET", "N-channel JFET", "J", { "drain", "gate", "source" }, "", jfetParams()),
         type("PJFET", "P-channel JFET", "J", { "drain", "gate", "source" }, "", jfetParams()),
+        type("E", "Voltage-controlled voltage source", "E", { "out+", "out-", "in+", "in-" }, "gain",
+             { pd("gain", "Voltage gain", "", 1, Rule::Any, Wheel::Percent) }),
+        type("G", "Voltage-controlled current source", "G", { "out+", "out-", "in+", "in-" }, "gm",
+             { pd("gm", "Transconductance", "S", 1e-3, Rule::Any, Wheel::Percent) }),
+        withRefs(type("F", "Current-controlled current source", "F", { "out+", "out-" }, "gain",
+                      { pd("gain", "Current gain", "", 1, Rule::Any, Wheel::Percent) }), { "Controlling source" }),
+        withRefs(type("H", "Current-controlled voltage source", "H", { "out+", "out-" }, "r",
+                      { pd("r", "Transresistance", "Ohm", 1000, Rule::Any, Wheel::Percent) }), { "Controlling source" }),
+        withRefs(type("K", "Inductor coupling", "K", {}, "k",
+                      { stepBy(pd("k", "Coupling coefficient", "", 1, Rule::Fraction, Wheel::Add), 0.01) }), { "Inductor 1", "Inductor 2" }),
         type("OpAmp", "Op-amp", "U", { "out", "in+", "in-" }, "",
              { pd("gain", "Open-loop gain", "", 1e5, Rule::Positive, Wheel::Percent),
                pd("vmax", "Output maximum", "V", 15, Rule::Any, Wheel::Percent),

@@ -287,6 +287,33 @@ void jfet(const Ctx& c, bool p) {
     else c.arrowTip(-0.5, 0, 1, 0, 0.45);
 }
 
+/// E G F H: a diamond between out+ (-2, 0) and out- (2, 0); a voltage output has + and -, a current output an arrow
+/// from out+ to out-.  E and G also have the sensing pins in+ (-2, -2) and in- (2, -2), marked + and -.
+void controlled(const Ctx& c, bool voltage, bool sensing) {
+    c.line(-2, 0, -1, 0);
+    c.line(1, 0, 2, 0);
+    c.poly({{-1, 0}, {0, -1}, {1, 0}, {0, 1}, {-1, 0}});
+    if (voltage) {
+        c.sign(-0.45, 0, true);
+        c.sign(0.45, 0, false);
+    } else {
+        c.line(-0.5, 0, 0.3, 0);
+        c.arrowTip(0.55, 0, 1, 0, 0.4);
+    }
+    if (sensing) {
+        c.line(-2, -2, -1.3, -2);
+        c.line(1.3, -2, 2, -2);
+        c.sign(-1.0, -2, true);
+        c.sign(1.0, -2, false);
+    }
+}
+
+/// K: the two bars of a transformer core; it has no pins, its label names the inductors.
+void coupling(const Ctx& c) {
+    c.line(-0.2, -1, -0.2, 1);
+    c.line(0.2, -1, 0.2, 1);
+}
+
 /// The op-amp triangle.  Pin 1 (in+) is at (-3, 1), pin 2 (in-) at (-3, -1); the + and - signs
 /// never rotate upside down.
 void opAmp(const Ctx& c) {
@@ -351,6 +378,11 @@ void drawSymbol(ID2D1RenderTarget& rt, const SymbolSpec& d) {
     else if (t == "PMOS4") mos(c, true, true);
     else if (t == "NJFET") jfet(c, false);
     else if (t == "PJFET") jfet(c, true);
+    else if (t == "E") controlled(c, true, true);
+    else if (t == "G") controlled(c, false, true);
+    else if (t == "F") controlled(c, false, false);
+    else if (t == "H") controlled(c, true, false);
+    else if (t == "K") coupling(c);
     else if (t == "OpAmp") opAmp(c);
     else if (t == "Switch") swapSwitch(c);
 }

@@ -23,6 +23,9 @@ const char* typeOfLetter(int k) {
         case 'M': return "NMOS";
         case 'K': return "PMOS";
         case 'J': return "NJFET";
+        case 'E': return "E";
+        case 'H': return "H";
+        case 'X': return "K";
         case 'O': return "OpAmp";
         case 'S': return "Switch";
         default: return "R";
@@ -197,6 +200,9 @@ bool App::key(int k, Mods m, bool repeat) {
         case 'M':
         case 'K':
         case 'J':
+        case 'E':
+        case 'H':
+        case 'X':
         case 'O':
         case 'S':
             enterPlace(*this, Part::Type::Component, typeOfLetter(k));

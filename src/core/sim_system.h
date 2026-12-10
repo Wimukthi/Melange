@@ -110,6 +110,9 @@ public:
     /// Reads comp's parameters into the device's own fields.  comp has passed checkComponent.  Called before setup()
     /// and after every update; must not allocate after the first call.
     virtual void read() = 0;
+    /// Finds the parts that comp.refs names (F, H, K); the unknowns are numbered, setup() comes after.  Throws
+    /// CircuitError for a name that is not a part of the right type.
+    virtual void link(class System& s) { (void) s; }
     /// Asks for every matrix slot and state value the device will ever use.
     virtual void setup(Setup& s) = 0;
     /// Adds the device, linearised around l.x, into l.A and l.rhs.  In DC mode capacitors are open and inductors
