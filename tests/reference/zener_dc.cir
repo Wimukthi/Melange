@@ -1,0 +1,8 @@
+Zener: forward with series resistance, reverse breakdown at BV carrying IBV
+* melange-tolerance abs=1e-6 rel=1e-4
+V1 in 0 DC 0
+R1 in a 100
+D1 a 0 dz
+.model dz D(IS=1e-14 N=1 RS=2 BV=5.1 IBV=1m)
+.dc V1 -10 10 0.05
+.end

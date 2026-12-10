@@ -1,9 +1,11 @@
-// src/core/sim_dev_junction.cpp - the junction devices: the diode and the NPN and PNP transistors.
-// The equations are the Ebers-Moll ones of the old core; pnjlim keeps a junction voltage from
+// src/core/sim_dev_junction.cpp - the junction devices: the SPICE diode and the NPN and PNP transistors.
+// The transistor equations are the Ebers-Moll ones of the old core; pnjlim keeps a junction voltage from
 // jumping too far in one Newton step and the exponentials are capped so nothing overflows.
 #include "sim_devices.h"
 
+#include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace ohm::sim {
 namespace {
@@ -47,18 +49,6 @@ struct JunctionResult {
     double i[3] = { 0, 0, 0 };
     double g[3][2] = { { 0, 0 }, { 0, 0 }, { 0, 0 } };
 };
-
-/// A diode between anode (pin 0) and cathode (pin 1), v = vAnode - vCathode.
-JunctionResult diodeEquation(double v, double is, double nVt) {
-    JunctionResult r;
-    const double e = safeExp(v / nVt);
-    const double g = is / nVt * safeExpSlope(v / nVt);
-    r.i[0] = is * (e - 1.0);  // into the anode
-    r.i[1] = -r.i[0];  // into the cathode
-    r.g[0][0] = g;
-    r.g[1][0] = -g;
-    return r;
-}
 
 /// Ebers-Moll, transport form.  vbe and vbc already carry the polarity of the device (for a PNP they
 /// are negated node differences) and the returned currents are the currents into collector, base and
@@ -129,33 +119,142 @@ void DiodeDevice::read() {
     is_ = comp.get("is");
     nVt_ = comp.get("n") * kVt;
     vcrit_ = criticalVoltage(is_, nVt_);
+    const double rs = comp.get("rs");
+    grs_ = rs > 0 ? 1.0 / rs : 0.0;
+    cjo_ = comp.get("cjo");
+    vj_ = comp.get("vj");
+    m_ = comp.get("m");
+    fc_ = comp.get("fc");
+    tt_ = comp.get("tt");
+    charged_ = cjo_ > 0 || tt_ > 0;
+    f1_ = vj_ * (1.0 - std::pow(1.0 - fc_, 1.0 - m_)) / (1.0 - m_);
+    f2_ = std::pow(1.0 - fc_, 1.0 + m_);
+    f3_ = 1.0 - fc_ * (1.0 + m_);
+    // Breakdown: the voltage bvEff at which the reverse exponential carries IBV (ngspice diotemp.c): solve
+    // is * (exp((bv - x) / nVt) - 1 + x / nVt) = ibv for x by the same fixed point, to convergence.
+    const double bv = comp.get("bv"), ibv = comp.get("ibv");
+    bvEff_ = 0;
+    if (bv > 0) {
+        if (ibv < is_ * bv / nVt_) {
+            bvEff_ = bv;
+        } else {
+            double x = bv - nVt_ * std::log(1.0 + ibv / is_);
+            for (int it = 0; it < 50; ++it) {
+                const double next = bv - nVt_ * std::log(ibv / is_ + 1.0 - x / nVt_);
+                const bool done = std::fabs(next - x) < 1e-12 * (1.0 + std::fabs(x));
+                x = next;
+                if (done) break;
+            }
+            bvEff_ = x;
+        }
+    }
+}
+
+void DiodeDevice::junction(double v, double& i, double& g) const {
+    if (v >= -3.0 * nVt_) {   // forward and slightly reverse
+        const double e = safeExp(v / nVt_);
+        i = is_ * (e - 1.0);
+        g = is_ / nVt_ * safeExpSlope(v / nVt_);
+    } else if (bvEff_ == 0 || v >= -bvEff_) {   // reverse: SPICE's smooth approach to -is
+        const double a = 3.0 * nVt_ / (v * std::numbers::e), a3 = a * a * a;
+        i = -is_ * (1.0 + a3);
+        g = is_ * 3.0 * a3 / v;
+    } else {   // breakdown
+        const double e = safeExp(-(bvEff_ + v) / nVt_);
+        i = -is_ * e;
+        g = is_ / nVt_ * safeExpSlope(-(bvEff_ + v) / nVt_);
+    }
+}
+
+void DiodeDevice::charge(double v, double i, double g, double& q, double& c) const {
+    q = tt_ * i;
+    c = tt_ * g;
+    if (cjo_ <= 0) return;
+    if (v < fc_ * vj_) {
+        const double arg = 1.0 - v / vj_, sarg = std::pow(arg, -m_);
+        q += vj_ * cjo_ * (1.0 - arg * sarg) / (1.0 - m_);
+        c += cjo_ * sarg;
+    } else {
+        const double czof2 = cjo_ / f2_, fv = fc_ * vj_;
+        q += cjo_ * f1_ + czof2 * (f3_ * (v - fv) + m_ / (2.0 * vj_) * (v * v - fv * fv));
+        c += czof2 * (f3_ + m_ * v / vj_);
+    }
 }
 
 void DiodeDevice::setup(Setup& s) {
-    slots_ = detail::twoTermSlots(s, pins[0], pins[1]);
-    q_ = s.states(1);  // the junction voltage of the last iteration
+    slots_ = detail::twoTermSlots(s, junctionNode(), pins[1]);
+    if (!inner.empty()) rs_ = detail::twoTermSlots(s, pins[0], inner[0]);
+    q_ = s.states(3);  // the junction voltage of the last iteration, the charge and its derivative
 }
 
 void DiodeDevice::load(Load& l) {
-    double j = l.v(pins[0]) - l.v(pins[1]);
-    j = limitJunction(j, l.now[q_], nVt_, vcrit_, l.limited);
+    const int a = junctionNode();
+    if (!inner.empty()) detail::addTwoTerm(l, rs_, grs_);
+    double j = l.v(a) - l.v(pins[1]);
+    if (bvEff_ > 0 && j < std::min(0.0, -bvEff_ + 10.0 * nVt_)) {   // limit in breakdown, mirrored about -bv
+        const double mirrored = limitJunction(-(j + bvEff_), -(l.now[q_] + bvEff_), nVt_, vcrit_, l.limited);
+        j = -(mirrored + bvEff_);
+    } else {
+        j = limitJunction(j, l.now[q_], nVt_, vcrit_, l.limited);
+    }
     l.now[q_] = j;
-    const JunctionResult r = diodeEquation(j, is_, nVt_);
-    const double fixed = r.i[0] - r.g[0][0] * j;  // the constant part of the companion current
-    detail::addTwoTerm(l, slots_, r.g[0][0]);
-    l.rhsAdd(pins[0], -fixed);
+    double i = 0, g = 0;
+    junction(j, i, g);
+    if (charged_ && l.pass->mode == Pass::Mode::Transient) {
+        double q = 0, c = 0;
+        charge(j, i, g, q, c);
+        l.now[q_ + 1] = q;
+        i += l.integrate(q_ + 1);
+        g += c * l.ag();
+    }
+    const double fixed = i - g * j;  // the constant part of the companion current
+    detail::addTwoTerm(l, slots_, g);
+    l.rhsAdd(a, -fixed);
     l.rhsAdd(pins[1], fixed);
 }
 
 double DiodeDevice::current(const Load& l) const {
-    return diodeEquation(l.v(pins[0]) - l.v(pins[1]), is_, nVt_).i[0];
+    if (!inner.empty()) return grs_ * (l.v(pins[0]) - l.v(inner[0]));
+    double i = 0, g = 0;
+    junction(l.v(pins[0]) - l.v(pins[1]), i, g);
+    if (charged_ && l.pass->mode == Pass::Mode::Transient) i += l.now[q_ + 2];
+    return i;
+}
+
+void DiodeDevice::startTransient(double* prev, double* x, bool fromOperatingPoint) {
+    (void) fromOperatingPoint;   // either way the charge follows the junction voltage in x (0 V unless a capacitor's ic says otherwise)
+    const int a = junctionNode();
+    const double v = (a >= 0 ? x[a] : 0.0) - (pins[1] >= 0 ? x[pins[1]] : 0.0);
+    double i = 0, g = 0, q = 0, c = 0;
+    junction(v, i, g);
+    charge(v, i, g, q, c);
+    prev[q_] = v;
+    prev[q_ + 1] = charged_ ? q : 0.0;
+    prev[q_ + 2] = 0.0;
 }
 
 void DiodeDevice::resetGuess(double* state) const { state[q_] = vcrit_; }
 
+void DiodeDevice::loadAC(AcLoad& l) const {
+    if (!charged_) return;
+    const double v = l.v(junctionNode()) - l.v(pins[1]);
+    double i = 0, g = 0, q = 0, c = 0;
+    junction(v, i, g);
+    charge(v, i, g, q, c);
+    const std::complex<double> y(0.0, l.omega * c);
+    l.add(slots_.aa, y);
+    l.add(slots_.bb, y);
+    l.add(slots_.ab, -y);
+    l.add(slots_.ba, -y);
+}
+
 std::complex<double> DiodeDevice::currentAC(const AcLoad& l, const std::complex<double>* xac) const {
-    const JunctionResult r = diodeEquation(l.v(pins[0]) - l.v(pins[1]), is_, nVt_);
-    return r.g[0][0] * (detail::acV(xac, pins[0]) - detail::acV(xac, pins[1]));
+    if (!inner.empty()) return grs_ * (detail::acV(xac, pins[0]) - detail::acV(xac, inner[0]));
+    const double v = l.v(pins[0]) - l.v(pins[1]);
+    double i = 0, g = 0, q = 0, c = 0;
+    junction(v, i, g);
+    if (charged_) charge(v, i, g, q, c);
+    return std::complex<double>(g, l.omega * c) * (detail::acV(xac, pins[0]) - detail::acV(xac, pins[1]));
 }
 
 // -------------------------------------------------------------------------------- NPN and PNP

@@ -27,6 +27,12 @@ ParamDef withChoices(ParamDef p, std::initializer_list<const char*> choices) {
     return p;
 }
 
+/// The parameter is advanced: see ParamDef::advanced.
+ParamDef adv(ParamDef p) {
+    p.advanced = true;
+    return p;
+}
+
 /// The parameter is shown only while the parameter named `other` has one of `values`.
 ParamDef onlyWhen(ParamDef p, const char* other, std::initializer_list<int> values) {
     p.onlyIf = other;
@@ -109,7 +115,15 @@ const std::vector<TypeInfo>& partTypes() {
         type("I", "Current source", "I", { "a", "b" }, "", sourceParams("A")),
         type("D", "Diode", "D", { "anode", "cathode" }, "",
              { pd("is", "Saturation current", "A", 1e-14, Rule::Positive, Wheel::Percent),
-               pd("n", "Emission coefficient", "", 1, Rule::Positive, Wheel::Percent) }),
+               pd("n", "Emission coefficient", "", 1, Rule::Positive, Wheel::Percent),
+               adv(pd("rs", "Series resistance", "Ohm", 0, Rule::NonNegative, Wheel::Percent)),
+               adv(pd("cjo", "Zero-bias junction capacitance", "F", 0, Rule::NonNegative, Wheel::Percent)),
+               adv(pd("vj", "Junction potential", "V", 1, Rule::Positive, Wheel::Percent)),
+               adv(pd("m", "Grading coefficient", "", 0.5, Rule::Fraction, Wheel::Percent)),
+               adv(pd("fc", "Forward-bias capacitance coefficient", "", 0.5, Rule::Fraction, Wheel::Percent)),
+               adv(pd("tt", "Transit time", "s", 0, Rule::NonNegative, Wheel::Percent)),
+               adv(pd("bv", "Reverse breakdown voltage", "V", 0, Rule::NonNegative, Wheel::Percent)),     // 0: no breakdown
+               adv(pd("ibv", "Current at the breakdown voltage", "A", 1e-3, Rule::Positive, Wheel::Percent)) }),
         type("NPN", "NPN transistor", "Q", { "collector", "base", "emitter" }, "", bjtParams()),
         type("PNP", "PNP transistor", "Q", { "collector", "base", "emitter" }, "", bjtParams()),
         type("NMOS", "N-channel MOSFET", "M", { "drain", "gate", "source" }, "",
@@ -191,6 +205,9 @@ std::string checkComponent(const Component& c) {
             case Rule::Positive:
                 if (!std::isfinite(v) || !(v > 0)) return c.id + ": " + what + " must be greater than 0";
                 break;
+            case Rule::NonNegative:
+                if (!std::isfinite(v) || v < 0) return c.id + ": " + what + " must be 0 or more";
+                break;
             case Rule::Fraction:
                 if (!std::isfinite(v) || v < 0 || v > 1) return c.id + ": " + what + " must be between 0 and 1";
                 break;
@@ -202,6 +219,11 @@ std::string checkComponent(const Component& c) {
                 if (!(v == 0 || v == 1)) return c.id + ": " + what + " must be 0 or 1";
                 break;
         }
+    }
+    // A diode's grading and forward-bias capacitance coefficients divide by 1 - m and 1 - fc.
+    if (c.type == "D") {
+        if (c.get("m") >= 0.95) return c.id + ": the grading coefficient must be below 0.95";
+        if (c.get("fc") >= 0.95) return c.id + ": the forward-bias capacitance coefficient must be below 0.95";
     }
     // The rules between parameters: an op-amp's vmin must be below its vmax.
     const ParamDef* vmin = nullptr;

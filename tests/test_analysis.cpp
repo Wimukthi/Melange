@@ -83,6 +83,25 @@ TEST(an_tran_step_control) {
     for (size_t k = 0; k < t.x.size(); ++k) worst = std::max(worst, std::abs(at(t, "V(a)", k) - std::cos(w * t.x[k])));
     CHECK_MSG(worst < 0.03, "the LC tank differs from cos(wt) by " + std::to_string(worst) + " V");
 }
+TEST(an_diode_model) {
+    // RS puts an internal node between the resistance and the junction: it is not a signal of its own, and the diode's
+    // current is the one through RS (the same as through R1).
+    Circuit c{{V("V1", "in", "0", 5), R("R1", "in", "a", 1000), make("D1", "D", {"a", "0"}).set("rs", 50)}};
+    Analysis op; op.type = Analysis::Type::OP; const Dataset d = run(c, op);
+    CHECK(d.signals.size() == 5);   // V(in) V(a) I(V1) I(R1) I(D1)
+    NEAR(at(d, "I(D1)", 0), at(d, "I(R1)", 0), 1e-12);
+    NEAR(at(d, "V(a)", 0) - at(d, "I(D1)", 0) * 50, 0.025852 * std::log(at(d, "I(D1)", 0) / 1e-14 + 1), 1e-6);   // the junction behind RS
+    // The live simulator runs it, and refuses an update that would add or remove the internal node.
+    Simulator s(c, 1e-6); s.step(); NEAR(s.current("D1"), at(d, "I(D1)", 0), 1e-9);
+    Component bigger = c.components[2]; bigger.set("rs", 80); s.update(bigger); s.step();
+    Component none = c.components[2]; none.set("rs", 0); THROWS(s.update(none));
+    // The coefficients that 1 - m and 1 - fc divide by, and the non-negative model parameters.
+    Circuit bad = c; bad.components[2].set("m", 0.95); THROWS(run(bad, op));
+    bad = c; bad.components[2].set("fc", 0.97); THROWS(run(bad, op));
+    bad = c; bad.components[2].set("tt", -1e-9); THROWS(run(bad, op));
+    bad = c; bad.components[2].set("bv", 0).set("cjo", 0); (void) run(bad, op);   // 0: no breakdown, no capacitance
+}
+
 TEST(an_cancel_and_progress) {
     Circuit rc{{make("V1", "V", {"in", "0"}).setWave({Wave::Type::Sine, 0, 1, 1e3, 0, 0.5}), R("R1", "in", "c", 1000), make("C1", "C", {"c", "0"}).set("value", 1e-6)}};
     Analysis a; a.type = Analysis::Type::Tran; a.tstop = 1e-2; a.tstep = 1e-6; std::atomic<bool> stop{true}; std::atomic<double> progress{-1};

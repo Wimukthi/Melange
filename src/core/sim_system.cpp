@@ -51,6 +51,15 @@ System::System(const Circuit& c) {
     }
     if (!groundUsed) throw CircuitError("The circuit does not use the ground node \"0\"");
 
+    outer_ = nodes_;
+    for (std::unique_ptr<Device>& d : devices) {   // the internal nodes, after the circuit's own
+        const int count = d->internalNodeCount();
+        d->inner.resize(static_cast<size_t>(count));
+        for (int k = 0; k < count; ++k) {
+            d->inner[static_cast<size_t>(k)] = nodes_++;
+            nodeNames.push_back(d->comp.id + " (inside)");
+        }
+    }
     int branch = 0;
     for (std::unique_ptr<Device>& d : devices) {
         const int count = d->branchCount();

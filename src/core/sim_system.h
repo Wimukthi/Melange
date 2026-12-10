@@ -1,8 +1,9 @@
 // src/core/sim_system.h - the inside of the simulator: devices behind one interface, and one set of equations used by
 // DC, transient and AC.  Internal to the simulator core.  FIXED DESIGN: do not edit.
 //
-// Modified nodal analysis.  Unknowns: node voltages first (in order of first appearance in the circuit), then branch
-// currents (in device order).  The matrix is sparse (sparse.h): each device asks for its matrix slots once, in setup(),
+// Modified nodal analysis.  Unknowns: node voltages first (in order of first appearance in the circuit), then the
+// internal nodes of the devices (a diode's node between RS and its junction; in device order), then branch currents
+// (in device order).  The matrix is sparse (sparse.h): each device asks for its matrix slots once, in setup(),
 // and adds into them by slot in every load().  Everything a device remembers between time points (capacitor charge,
 // inductor flux, the junction voltages of the last Newton iteration) lives in two state vectors owned by the System,
 // so saving and restoring a time step is a plain copy and no device keeps hidden history.
@@ -98,6 +99,11 @@ public:
     Component comp;                 ///< as given; update() replaces it
     std::vector<int> pins;          ///< the unknown of each of comp.nodes, -1 for ground; set before setup()
     std::vector<int> branches;      ///< branchCount() unknowns; set before setup()
+    std::vector<int> inner;         ///< internalNodeCount() node unknowns of the device's own; set before setup()
+
+    /// Node unknowns inside the device, from comp: a diode with RS > 0 has 1 (between RS and the junction).  Fixed for
+    /// the life of the System: update() refuses a change of it.
+    virtual int internalNodeCount() const { return 0; }
 
     /// Branch-current unknowns this device needs: V, L and OpAmp 1, the rest 0.
     virtual int branchCount() const { return 0; }
@@ -145,7 +151,8 @@ public:
     /// everything a solve needs.
     explicit System(const Circuit& c);
     int dim() const { return dim_; }
-    int nodeCount() const { return nodes_; }
+    int nodeCount() const { return nodes_; }   ///< every node unknown, the devices' internal nodes too
+    int outerNodeCount() const { return outer_; }   ///< the circuit's own nodes: unknowns 0 .. outer-1, all named in nodeIndex
 
     /// Fills matrix().values() and rhs(), linearised around x, using and updating the state in `now`.
     /// Adds pass gmin from every node to ground and the anchor of settle().  Sets `limited`.  Allocates nothing.
@@ -174,7 +181,7 @@ public:
     std::vector<std::string> unknownNames;          ///< for messages: "node out", "the current of V1"
     std::vector<double> now, prev;                  ///< the device state, see Load
 private:
-    int nodes_ = 0, dim_ = 0;
+    int nodes_ = 0, outer_ = 0, dim_ = 0;
     std::unique_ptr<Pattern> pattern_;
     std::unique_ptr<SparseLU<double>> lu_;
     std::vector<double> rhs_;

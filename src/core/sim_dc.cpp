@@ -98,11 +98,11 @@ Solution solveDC(const Circuit& c) {
     p.sourceScale = 1;
 
     Solution sol;
-    std::vector<std::string> names(static_cast<size_t>(s.nodeCount()));
+    std::vector<std::string> names(static_cast<size_t>(s.outerNodeCount()));
     for (const auto& [name, idx] : s.nodeIndex)
         if (idx >= 0) names[static_cast<size_t>(idx)] = name;
     sol.voltages["0"] = 0;
-    for (int k = 0; k < s.nodeCount(); ++k) sol.voltages[names[static_cast<size_t>(k)]] = x[static_cast<size_t>(k)];
+    for (int k = 0; k < s.outerNodeCount(); ++k) sol.voltages[names[static_cast<size_t>(k)]] = x[static_cast<size_t>(k)];
     for (const std::unique_ptr<sim::Device>& d : s.devices) sol.currents[d->comp.id] = s.current(*d, x, p);
     return sol;
 }

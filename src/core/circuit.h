@@ -28,6 +28,7 @@ struct ParamDef {
     enum class Rule {
         Any,                        ///< any finite number
         Positive,                   ///< finite and > 0
+        NonNegative,                ///< finite and >= 0
         Fraction,                   ///< finite, 0 <= v <= 1
         Choice,                     ///< an integer index into `choices`
         Flag,                       ///< 0 or 1
@@ -44,6 +45,9 @@ struct ParamDef {
     /// Shown only while the parameter named `onlyIf` has one of `onlyValues` (amplitude only when wave is not DC).  Empty: always shown.
     std::string onlyIf;
     std::vector<int> onlyValues;
+    /// A model parameter a person rarely changes (a diode's RS, CJO, TT ...): files and SPICE decks carry it, the property
+    /// panel does not show it and a newly placed part does not store it (its default applies).
+    bool advanced = false;
 };
 
 /// One part type.

@@ -1,0 +1,13 @@
+Diode capacitance in AC: a reverse-biased junction (depletion) and a forward-biased one (diffusion, RS)
+* melange-tolerance abs=1e-6 rel=1e-4
+VIN in 0 DC -3 AC 1
+R1 in a 10k
+D1 a 0 dv
+VCC vcc 0 DC 5
+R2 vcc f 10k
+R3 in f 10k
+D2 f 0 dt
+.model dv D(IS=1e-14 N=1 CJO=10p VJ=0.7 M=0.4)
+.model dt D(IS=1e-14 N=1.2 RS=10 CJO=2p VJ=0.8 M=0.33 FC=0.5 TT=10n)
+.ac dec 20 1k 100meg
+.end

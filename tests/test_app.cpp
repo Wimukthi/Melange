@@ -17,7 +17,8 @@ TEST(ed_place_and_ids) {
     e.place(Part::Type::Component, "NPN", {0, 9}, 0); EQ(e.doc().parts.back().comp.id, "Q1"); e.place(Part::Type::Component, "PNP", {9, 9}, 0); EQ(e.doc().parts.back().comp.id, "Q2");
     e.place(Part::Type::Ground, "R", {0, 20}, 0); EQ(e.doc().parts.back().comp.id, "GND1"); e.place(Part::Type::Probe, "R", {5, 20}, 0); EQ(e.doc().parts.back().comp.id, "P1");
     for (const char* k : {"C", "L", "V", "I", "D", "NMOS", "OpAmp", "Switch"}) e.place(Part::Type::Component, k, {20, 0}, 0);
-    for (auto& p : e.doc().parts) if (p.type == Part::Type::Component) CHECK_MSG(p.comp.params.size() == findType(p.comp.type)->params.size(), p.comp.id + ": place() writes every parameter");
+    for (auto& p : e.doc().parts) if (p.type == Part::Type::Component) for (const ParamDef& pd : findType(p.comp.type)->params)   // every parameter but the advanced ones
+        CHECK_MSG(p.comp.params.count(pd.name) == (pd.advanced ? 0u : 1u), p.comp.id + ": place() and " + pd.name);
     for (auto& p : e.doc().parts) if (p.comp.type == "V") { CHECK(p.comp.wave().type == Wave::Type::Sine); NEAR(p.comp.wave().amplitude, 1, 0); }
     for (auto& p : e.doc().parts) if (p.type == Part::Type::Component && (p.comp.type == "R" || p.comp.type == "C" || p.comp.type == "L")) CHECK(p.comp.get("value") > 0);
     e.click({0, 0.2}, false); e.deleteSelection(); e.place(Part::Type::Component, "R", {0, 0}, 0); EQ(e.doc().parts.back().comp.id, "R1");

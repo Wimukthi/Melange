@@ -157,8 +157,8 @@ SpiceDeck SpiceDeckBuilder::finish() {
         const ModelDef& md = mit->second;
         if (pe.letter == 'd') {
             if (md.type != "d") fail(pe.line, comp.id + ": the model " + pe.model + " is not a diode");
-            setModelParam(md, "is", "is", comp);
-            setModelParam(md, "n", "n", comp);
+            for (const char* key : { "is", "n", "rs", "cjo", "vj", "m", "fc", "tt", "bv", "ibv" }) setModelParam(md, key, key, comp);
+            setModelParam(md, "cj0", "cjo", comp);   // SPICE's other spelling
         } else if (pe.letter == 'q') {
             if (md.type != "npn" && md.type != "pnp")
                 fail(pe.line, comp.id + ": the model " + pe.model + " is not a transistor");

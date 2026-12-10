@@ -1,0 +1,44 @@
+# Melange roadmap
+
+Written 2026-12-09 at the start of the "professional simulator" work, saved here 2026-12-10. Live mode (edit a value
+while it runs and the scope responds) stays the signature feature; the professional engine is built underneath it.
+
+## Phase 0: Foundations (done 2026-12-10)
+Part types with parameter tables instead of a fixed `Kind`; sparse LU; one `Device` class per part type; `run()` for OP,
+DC sweep, AC and transient; SPICE subset reader; file format 2; ngspice reference decks (`tests/reference`,
+`tools/make_reference.py`, ngspice 47). Step control with truncation-error estimate and breakpoints for the transient
+of `run()`. The worker-thread job runner moved to Phase 3.
+
+## Phase 1: Accuracy (results you can trust)
+In this order; each step adds ngspice reference decks for what it adds.
+1. *(done 2026-12-10)* **Diode, full SPICE model:** series resistance RS (internal nodes in the System), junction capacitance CJO VJ M FC,
+   transit time TT, breakdown BV IBV (zeners).
+2. **BJT, Gummel-Poon:** VAF VAR (Early), IKF IKR, ISE NE ISC NC, RB RC RE, CJE VJE MJE CJC VJC MJC, TF TR.
+3. **MOS level 1, full:** LAMBDA, GAMMA PHI (body effect), RD RS, CBD CBS CGSO CGDO CGBO, W L; **PMOS**.
+4. **JFET** (SPICE NJF/PJF).
+5. **Controlled sources** E, F, G, H and **coupled inductors** K (transformers).
+6. **Behavioural B sources** with an expression parser.
+7. **Temperature:** one circuit temperature, TNOM, the models' temperature coefficients (XTI EG for junctions, TC1 TC2
+   for resistors).
+8. **Live Simulator step control:** `step()` keeps its fixed output step but takes the same controlled internal steps
+   as `run()`. This changes what the live scope draws, so the app's reference pictures are renewed and looked at.
+9. **Gear-2** integration as an option (SPICE `method=gear`).
+
+Model parameters that a person rarely changes (RS, CJO, TT ...) are marked `advanced` in the part table: files and
+SPICE decks carry them, the property panel does not show them yet (part-specific dialogs are Phase 4).
+
+## Phase 2: SPICE interoperability
+`.model` and `.subckt` import, SPICE netlist import and export; a part library with symbol and model binding (1N4148,
+2N3904, BC547, TL072, NE5532, LM358 ...) and user libraries; subcircuit symbols in the schematic.
+
+## Phase 3: Analyses
+Worker-thread job runner with progress and cancel; parameter stepping, temperature sweep, Monte Carlo and worst case;
+noise; transfer function and impedance; FFT with THD and SINAD; Fourier; sensitivity; pole-zero later.
+
+## Phase 4: Professional UI
+Waveform viewer (zoom, pan, cursors, probes, trace math, panes, CSV export); PULSE, PWL and file sources; net labels,
+hierarchical sheets, buses, annotation, part-specific parameter dialogs, SVG/PDF export and printing, part search;
+a message panel with click-to-locate.
+
+## Phase 5: Mixed-signal (optional)
+Event-driven digital gates and flip-flops with analog/digital bridges; a simple MCU/PWM block.

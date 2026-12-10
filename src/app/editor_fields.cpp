@@ -33,6 +33,7 @@ const ParamDef* findParam(const Component& c, const std::string& name) {
 /// True when a parameter is shown now: always, or while the parameter named onlyIf has one of
 /// its onlyValues.
 bool shown(const Component& c, const ParamDef& pd) {
+    if (pd.advanced) return false;   // model parameters: files and SPICE decks only, for now
     if (pd.onlyIf.empty()) return true;
     const ParamDef* other = findParam(c, pd.onlyIf);
     if (other == nullptr) return false;
@@ -92,6 +93,7 @@ double stepE12(double v, int steps) {
 /// units the person sees.  Rules the sentence does not cover fall through to checkComponent.
 std::string ruleError(const ParamDef& pd, const std::string& verdict) {
     if (pd.rule == Rule::Positive) return pd.label + " must be greater than 0";
+    if (pd.rule == Rule::NonNegative) return pd.label + " must be 0 or more";
     if (pd.rule == Rule::Fraction)
         return pd.label + " must be between 0 and " + formatValue(pd.display) +
                (pd.unit.empty() ? std::string() : " " + pd.unit);

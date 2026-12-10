@@ -27,7 +27,7 @@ AcResult solveAC(const Circuit& c, const std::string& source, const std::vector<
 
     const std::vector<std::vector<std::complex<double>>> solutions = sim::acSolutions(s, src, freqs, x);
 
-    std::vector<std::string> names(static_cast<size_t>(s.nodeCount()));
+    std::vector<std::string> names(static_cast<size_t>(s.outerNodeCount()));
     for (const auto& [name, idx] : s.nodeIndex)
         if (idx >= 0) names[static_cast<size_t>(idx)] = name;
 
@@ -41,7 +41,7 @@ AcResult solveAC(const Circuit& c, const std::string& source, const std::vector<
     result.phaseDeg["0"].reserve(freqs.size());
 
     for (const std::vector<std::complex<double>>& z : solutions) {
-        for (int k = 0; k < s.nodeCount(); ++k) {
+        for (int k = 0; k < s.outerNodeCount(); ++k) {
             const std::complex<double> v = z[static_cast<size_t>(k)];
             double phase = std::atan2(v.imag(), v.real()) * 180.0 / std::numbers::pi;
             if (phase <= -180.0) phase = 180.0;  // the phase is in (-180, 180]

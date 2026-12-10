@@ -3,6 +3,7 @@
 // and checked when the deck is finished, so that the order of the lines does not matter.
 #include "sim_spice.h"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -51,7 +52,8 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             if (eq == std::string::npos)
                 b.fail(line, ".model " + tokens[1] + ": " + word + " is not a parameter");
             const std::string key = word.substr(0, eq);
-            const bool known = (type == "d" && (key == "is" || key == "n")) ||
+            static const char* const kDiode[] = { "is", "n", "rs", "cjo", "cj0", "vj", "m", "fc", "tt", "bv", "ibv" };
+            const bool known = (type == "d" && std::find(std::begin(kDiode), std::end(kDiode), key) != std::end(kDiode)) ||
                                ((type == "npn" || type == "pnp") && (key == "is" || key == "bf" || key == "br")) ||
                                (type == "nmos" && (key == "level" || key == "vto" || key == "kp"));
             if (!known) b.fail(line, ".model " + tokens[1] + ": " + key + " is not supported yet");

@@ -84,7 +84,12 @@ void Simulator::update(const Component& changed) {
     if (d.comp.nodes != changed.nodes) throw CircuitError(changed.id + ": an update must keep the nodes of the part");
     const std::string error = checkComponent(changed);
     if (!error.empty()) throw CircuitError(error);
+    const Component before = d.comp;
     d.comp = changed;  // the state, the junction voltages and the indices carry on
+    if (d.internalNodeCount() != static_cast<int>(d.inner.size())) {
+        d.comp = before;
+        throw CircuitError(changed.id + ": an update cannot add or remove the series resistance (0 to more or back)");
+    }
     d.read();
     st.beNext = true;
 }

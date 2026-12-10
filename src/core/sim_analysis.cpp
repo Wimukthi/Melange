@@ -69,7 +69,7 @@ double phaseDeg(const Signal& s, size_t k) {
 namespace sim {
 
 std::vector<std::string> nodeNames(const System& s) {
-    std::vector<std::string> out(static_cast<size_t>(s.nodeCount()));
+    std::vector<std::string> out(static_cast<size_t>(s.outerNodeCount()));
     for (const auto& [name, idx] : s.nodeIndex)
         if (idx >= 0) out[static_cast<size_t>(idx)] = name;
     return out;

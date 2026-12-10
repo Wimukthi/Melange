@@ -24,6 +24,12 @@ TEST(spice_elements) {
     const Component* m = part(d, "m1"); EQ(m->type, "NMOS"); CHECK((m->nodes == std::vector<std::string>{"vcc", "in", "out"})); NEAR(m->get("vth"), 1.2, 1e-12); NEAR(m->get("kp"), 50e-6 * 2, 1e-15);
     for (auto& c : d.circuit.components) EQ(checkComponent(c), "");
 }
+TEST(spice_diode_model) {
+    const SpiceDeck d = readSpice("t\nD1 a 0 dz\nR1 a 0 1k\n.model dz D(IS=2e-14 N=1.5 RS=3 CJ0=4p VJ=0.6 M=0.4 FC=0.4 TT=5n BV=6.2 IBV=2m)\n.op\n.end\n");
+    const Component* c = part(d, "d1"); if (c == nullptr) return;
+    const char* keys[] = { "is", "n", "rs", "cjo", "vj", "m", "fc", "tt", "bv", "ibv" }; const double want[] = { 2e-14, 1.5, 3, 4e-12, 0.6, 0.4, 0.4, 5e-9, 6.2, 2e-3 };
+    for (int k = 0; k < 10; ++k) NEAR(c->get(keys[k]), want[k], 1e-12 * want[k]);
+}
 TEST(spice_numbers) {
     struct { const char* t; double v; } ok[] = {{"1", 1}, {"1e3", 1e3}, {"2.2n", 2.2e-9}, {"1MEG", 1e6}, {"1meg", 1e6}, {"1M", 1e-3}, {"1m", 1e-3}, {"3mil", 3 * 25.4e-6}, {"5g", 5e9}, {"2T", 2e12}, {"7f", 7e-15}, {"4p7", 4e-12}, {"1kOhm", 1e3}, {"-2.5", -2.5}, {".5u", 0.5e-6}};
     for (auto& o : ok) { const SpiceDeck d = readSpice(std::string("t\nR1 a 0 1\nV1 a 0 ") + o.t + "\n"); NEAR(part(d, "v1")->wave().offset, o.v, std::abs(o.v) * 1e-12); }   // "4p7": letters after the suffix are ignored
@@ -41,7 +47,7 @@ TEST(spice_analyses) {
 }
 TEST(spice_refuses) {
     fails("t\nX1 a b sub\n", "a subcircuit instance"); fails("t\n.subckt foo a b\n.ends\n", ".subckt"); fails("t\n.include models.lib\n", ".include");
-    fails("t\nD1 a 0 nomodel\n", "a missing model"); fails("t\nD1 a 0 dm\n.model dm D(IS=1e-14 CJO=2p)\n", "a model parameter not supported yet"); fails("t\nQ1 c b e s qn\n.model qn NPN\n", "a substrate node");
+    fails("t\nD1 a 0 nomodel\n", "a missing model"); fails("t\nD1 a 0 dm\n.model dm D(IS=1e-14 KF=1e-16)\n", "a model parameter not supported yet"); fails("t\nQ1 c b e s qn\n.model qn NPN\n", "a substrate node");
     fails("t\nM1 d g s 0 nm\n.model nm NMOS(VTO=1)\nV1 s 0 1\n", "a bulk not on the source"); fails("t\nM1 d g s s nm\n.model nm NMOS(LEVEL=3)\n", "MOS level 3"); fails("t\nV1 a 0 SIN(0 1 1k 1m)\n", "a delayed sine");
     fails("t\nV1 a 0 DC 1 SIN(0 1 1k)\n", "DC unlike the sine's offset"); fails("t\nV1 a 0 PULSE(0 1 0 1n 1n 1u 2u)\n", "PULSE (not yet)"); fails("t\nV1 a 0 1 AC 1\nV2 b 0 1 AC 1\n.ac dec 1 1 10\n", "two AC sources");
     fails("t\n.ac dec 1 1 10\nV1 a 0 1\n", ".ac without an AC source"); fails("t\n.tran 1u 1m 0.5m\n", "tstart"); fails("t\nR1 a\n", "too few nodes"); fails("t\nR1 a 0 abc\n", "not a number"); fails("t\n.dc V9 0 1 0.1\nR1 a 0 1\n", ".dc of an unknown source");

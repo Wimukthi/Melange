@@ -84,7 +84,8 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot) 
         // Every parameter of the type, with its default; a V or an I becomes a 1 V sine.  The
         // simulator's own validator accepts every one of these.
         if (const TypeInfo* ti = findType(typeName)) {
-            for (const ParamDef& pd : ti->params) part.comp.params[pd.name] = pd.def;
+            for (const ParamDef& pd : ti->params)
+                if (!pd.advanced) part.comp.params[pd.name] = pd.def;   // an advanced parameter keeps its default unstored
             if (typeName == "V" || typeName == "I") {
                 part.comp.params["wave"] = static_cast<double>(Wave::Type::Sine);
                 part.comp.params["amplitude"] = 1;
