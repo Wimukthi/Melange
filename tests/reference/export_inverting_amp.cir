@@ -1,0 +1,8 @@
+Exported example (writeSpice, unchanged below this line): Inverting amplifier
+* melange-tolerance abs=2e-3 rel=2e-3
+V1 V1.0 0 SIN(0 1 1000 0 0 0)
+R1 V1.0 R1.1 10000
+R2 R1.1 R2.1 20000
+BU1 R2.1 0 V={max(min(1e+05*v(0,R1.1),15),-15)}
+.tran 2e-06 0.01 0 2e-06 uic
+.end

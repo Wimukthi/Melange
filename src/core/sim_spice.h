@@ -88,10 +88,12 @@ std::string spiceResolve(const std::string& name, const std::string& dir);  ///<
 std::string spiceDirOf(const std::string& path);
 /// The lines between ".lib section" and ".endl"; throws when there is no such section.
 std::vector<SpiceLogical> spiceLibSection(const std::vector<SpiceLogical>& lines, const std::string& section, int line);
-std::string spiceFmt(double v);                                            ///< %.17g
+std::string spiceFmt(double v);                                            ///< the shortest exact text
 std::string spiceTightEquals(const std::string& s);                        ///< "a = 1" -> "a=1"
 std::string spiceJoin(const std::vector<std::string>& t, size_t from = 0);
 std::vector<std::string> spiceSplitPairs(const std::vector<std::string>& t);   ///< "(3,0)" -> "3" "0"
+/// A PULSE (pulse) or PWL source that is one of Melange's waves: a square PULSE, a repeating (R=0) triangle PWL.
+bool spiceWaveOf(bool pulse, const std::vector<double>& v, bool repeats, Wave& w);
 /// SPICE's POLY polynomial of the controls x as an expression: p0 + p1 x1 + ... + p11 x1^2 + p12 x1 x2 + ...
 std::string spicePoly(const std::vector<std::string>& x, const std::vector<double>& coef);
 

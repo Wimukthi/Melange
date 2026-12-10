@@ -40,4 +40,13 @@ SpiceDeck readSpice(const std::string& text, const std::string& dir = std::strin
 /// A deck from a file; its .include and .lib files are found next to it.
 SpiceDeck readSpiceFile(const std::string& path);
 
+/// The circuit and its analyses as a deck that ngspice runs and readSpice reads back into the same circuit (sim_spice_write.cpp):
+/// the parts' ids and node names made SPICE names (a part starts with its element letter, "U1" of an op-amp becomes
+/// "BU1"; unique whatever their case), every semiconductor with a .model of its own values, the subcircuit
+/// definitions first.  An op-amp is written as the B source of its exact function and a switch as its resistance, so
+/// those two read back as a B source and a resistor.  A square wave becomes a PULSE with edges of 1e-5 of a period, a
+/// triangle a PWL that repeats; both read back as themselves.  Throws CircuitError for an analysis SPICE cannot say
+/// (a .dc of anything but a source's value, or not linear).
+std::string writeSpice(const Circuit& c, const std::vector<Analysis>& analyses, const std::string& title);
+
 }  // namespace ohm

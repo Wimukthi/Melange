@@ -74,6 +74,18 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
                 if (inside.size() > 5) w.phaseDeg = b.number(inside[5], line, id);
                 sineSeen = true;
                 ++k;
+            } else if (k < tokens.size() && (spiceStartsWith(tokens[k], "pulse(") || spiceStartsWith(tokens[k], "pwl("))) {
+                std::vector<std::string> inside;
+                if (!spiceParenContents(tokens[k], inside)) b.fail(line, id + ": " + tokens[k] + " is not closed");
+                std::vector<double> v;
+                for (const std::string& word : inside) v.push_back(b.number(word, line, id));
+                const bool repeats = k + 1 < tokens.size() && tokens[k + 1] == "r=0";
+                if (!spiceWaveOf(tokens[k][1] == 'u', v, repeats, w))
+                    b.fail(line, id + ": this " + (tokens[k][1] == 'u' ? std::string("PULSE") : std::string("PWL")) +
+                                     " is not supported yet; only a square wave (PULSE with tr = tf and pw = per - td - tr - tf) and a "
+                                     "repeating triangle (PWL ... R=0) are");
+                k += repeats ? 2 : 1;
+                sineSeen = true;
             }
             if (!sineSeen && !haveDc) {
                 if (tokens[k].find('(') != std::string::npos)
@@ -82,7 +94,7 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
                 w.offset = b.number(tokens[k], line, id);
                 ++k;
             }
-            if (haveDc && sineSeen && w.offset != dcValue)
+            if (haveDc && sineSeen && w.type == Wave::Type::Sine && w.offset != dcValue)
                 b.fail(line, id + ": the DC value is unlike the sine's offset");
             if (k < tokens.size()) {
                 if (tokens[k] != "ac") b.fail(line, id + ": " + tokens[k] + " is not supported yet");

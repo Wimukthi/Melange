@@ -1,0 +1,8 @@
+Exported example (writeSpice, unchanged below this line): RLC ringing
+* melange-tolerance abs=2e-3 rel=2e-3
+V1 V1.0 0 DC 10
+R1 V1.0 R1.1 10
+L1 R1.1 L1.1 0.01
+C1 L1.1 0 1e-06
+.tran 2e-06 0.005 0 2e-06 uic
+.end

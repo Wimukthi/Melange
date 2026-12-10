@@ -1,0 +1,16 @@
+Exported example (writeSpice, unchanged below this line): Common-emitter amplifier
+* melange-tolerance abs=2e-3 rel=2e-3
+V1 V1.0 0 DC 12
+V2 V2.0 0 SIN(0 0.02 1000 0 0 0)
+C1 V2.0 C1.1 1e-04 IC=-2.75
+R1 V1.0 C1.1 68000
+R2 C1.1 0 22000
+.model m_Q1 NPN(IS=1e-14 BF=200)
+Q1 Q1.0 C1.1 Q1.2 m_Q1
+R3 V1.0 Q1.0 1500
+R4 Q1.2 0 1000
+C3 Q1.2 0 1e-04 IC=2.1
+C2 Q1.0 C2.1 1e-04 IC=9
+R5 C2.1 0 10000
+.tran 2e-06 0.01 0 2e-06 uic
+.end

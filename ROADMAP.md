@@ -40,7 +40,9 @@ SPICE decks carry them, the property panel does not show them yet (part-specific
 3. *(done 2026-12-10)* **Part library:** built-in models and subcircuits (1N4148, 1N4007, 1N5819, BZX55C5V1, 2N3904, 2N3906, BC547,
    BC557, 2N7000, BS250, J310, TL072, NE5532, LM358 ...), a part bound to a model by name, user libraries read from
    .lib files; the properties panel picks the model.
-4. **Netlist export:** a schematic or a Circuit written as a SPICE deck that ngspice runs and that reads back the same.
+4. *(done 2026-12-10)* **Netlist export:** a schematic or a Circuit written as a SPICE deck that ngspice runs and that reads back the same.
+   File > Export SPICE netlist; every example round-trips, five exported examples are ngspice references (the buck
+   converter's ideal-switch edges stop ngspice's step, so it is not one).
 
 ## Phase 3: Analyses
 Worker-thread job runner with progress and cancel; parameter stepping, temperature sweep, Monte Carlo and worst case;

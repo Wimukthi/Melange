@@ -4,7 +4,9 @@
 #include <filesystem>
 #include <fstream>
 #include <random>
+#include <sstream>
 #include "../src/app/app.h"
+#include "../src/core/spice.h"
 #include "check.h"
 using namespace ohm;
 namespace {
@@ -12,6 +14,7 @@ struct Fake : Host {
     std::string open, saveTo; Answer answer = Answer::Discard; int asked = 0, edits = 0; bool editing = false; std::string text; Rc at;
     std::string askOpen() override { return open; }
     std::string askSaveAs(const std::string&) override { return saveTo; }
+    std::string exportTo; std::string askExport(const std::string&) override { return exportTo; }
     Answer askUnsaved(const std::string&) override { ++asked; return answer; }
     void showEdit(const Rc& r, const std::string& t) override { editing = true; ++edits; at = r; text = t; }
     void hideEdit() override { editing = false; }
@@ -92,4 +95,13 @@ TEST(ui_review_findings) {
       p.key('C'); const size_t n = p.a.ed.doc().parts.size(); p.a.key(App::kSpace, {}, false); p.drag(700, 300, 750, 300, MouseButton::Left, {false, false, true}); p.a.keyUp(App::kSpace); CHECK(p.a.ed.doc().parts.size() == n); CHECK(!u.scopePaused); p.a.doubleClick(u.sx(-6), u.sy(-6), {}); p.a.mouseUp(MouseButton::Left, u.sx(-6), u.sy(-6), {}); CHECK(p.a.ed.doc().parts.size() == n + 1);
       p.key('W'); const size_t w = p.a.ed.doc().wires.size(); p.drag(u.sx(-3), u.sy(8), u.sx(4), u.sy(8)); CHECK(p.a.ed.doc().wires.size() == w + 1); p.a.keyUp(App::kSpace); CHECK(!u.scopePaused); }
     { Person p; const double s = p.a.eng.secondsPerDiv(); for (auto& b : p.a.layout().buttons) if (b.act == Act::Slower) { const float x = b.r.x0 + 5, y = b.r.y0 + 5; p.click(x, y); p.a.doubleClick(x, y, {}); p.a.mouseUp(MouseButton::Left, x, y, {}); break; } CHECK(p.a.eng.secondsPerDiv() > s * 3.9); const Rc r = p.a.layout().plot; const double q = p.a.eng.secondsPerDiv(); for (int i = 0; i < 4; ++i) p.a.wheel(r.x0 + 50, r.y0 + 50, 0.25, {}); CHECK(p.a.eng.secondsPerDiv() < q * 0.6 && p.a.eng.secondsPerDiv() > q * 0.3); }
+}
+
+TEST(ui_export_netlist) {   // File > Export: the open circuit as a deck that reads back; cancelled writes nothing
+    Person p; p.h.exportTo = tmp("melange_export.cir"); std::filesystem::remove(p.h.exportTo);
+    CHECK(p.a.exportNetlist()); std::stringstream t; { std::ifstream in(p.h.exportTo, std::ios::binary); t << in.rdbuf(); }
+    const SpiceDeck d = readSpice(t.str()); const size_t n = buildNetlist(p.a.ed.doc()).circuit.components.size();
+    CHECK(n > 0 && d.circuit.components.size() == n && d.analyses.size() == 1 && d.analyses[0].uic);
+    CHECK(p.a.ui.message.find("Exported") == 0 && !p.a.ui.messageIsError); std::filesystem::remove(p.h.exportTo);
+    p.h.exportTo.clear(); CHECK(!p.a.exportNetlist());
 }

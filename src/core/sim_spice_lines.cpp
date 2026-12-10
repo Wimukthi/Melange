@@ -2,6 +2,9 @@
 // .lib bring in.  See sim_spice.h.
 #include "sim_spice.h"
 
+#include <algorithm>
+#include <charconv>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -119,10 +122,10 @@ std::vector<SpiceLogical> spiceLibSection(const std::vector<SpiceLogical>& lines
     return out;
 }
 
-std::string spiceFmt(double v) {
+std::string spiceFmt(double v) {   // the shortest text that reads back as exactly this number
     char buf[40];
-    std::snprintf(buf, sizeof buf, "%.17g", v);
-    return buf;
+    const auto r = std::to_chars(buf, buf + sizeof buf, v);
+    return std::string(buf, r.ptr);
 }
 
 std::string spiceTightEquals(const std::string& s) {
@@ -186,6 +189,44 @@ std::string spicePoly(const std::vector<std::string>& x, const std::vector<doubl
         }
     }
     return e;
+}
+
+bool spiceWaveOf(bool pulse, const std::vector<double>& v, bool repeats, Wave& w) {
+    if (pulse) {   // PULSE(v1 v2 td tr tf pw per): v1 until td, then v2 for the rest of the period
+        if (v.size() != 7 || repeats) return false;
+        const double td = v[2], tr = v[3], tf = v[4], pw = v[5], per = v[6];
+        if (!(per > 0) || tr != tf || tr < 0 || tr > 1e-3 * per || td < 0 || td > per) return false;
+        if (std::fabs(pw - (per - td - tr - tf)) > 1e-9 * per) return false;
+        w = Wave{};
+        w.type = Wave::Type::Square;
+        w.offset = (v[0] + v[1]) / 2;
+        w.amplitude = (v[0] - v[1]) / 2;
+        w.freq = 1 / per;
+        w.duty = td / per;
+        return true;
+    }
+    // PWL(t1 v1 ...) R=0, a triangle: from 0 to its period, its corners, values between two levels
+    if (!repeats || v.size() < 6 || v.size() > 8 || v.size() % 2 != 0 || v[0] != 0) return false;
+    double hi = v[1], lo = v[1];
+    for (size_t k = 1; k < v.size(); k += 2) {
+        hi = std::max(hi, v[k]);
+        lo = std::min(lo, v[k]);
+    }
+    const double per = v[v.size() - 2];
+    if (!(per > 0) || !(hi > lo)) return false;
+    w = Wave{};
+    w.type = Wave::Type::Triangle;
+    w.offset = (hi + lo) / 2;
+    w.amplitude = (hi - lo) / 2;
+    w.freq = 1 / per;
+    const double x = std::clamp((v[1] - w.offset) / w.amplitude, -1.0, 1.0);
+    const bool rising = v[3] > v[1];
+    double p0 = rising ? (x >= 0 ? x / 4 : 1 + x / 4) : (2 - x) / 4;
+    p0 -= std::floor(p0);
+    w.phaseDeg = p0 * 360;
+    for (size_t k = 0; k < v.size(); k += 2)   // it must be that triangle at every point
+        if (std::fabs(w.at(v[k]) - v[k + 1]) > 1e-9 * (hi - lo)) return false;
+    return true;
 }
 
 }  // namespace ohm

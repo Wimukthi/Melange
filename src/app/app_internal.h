@@ -43,6 +43,10 @@ inline std::filesystem::path fromUtf8(const std::string& s) {
     return std::filesystem::path(std::u8string(s.begin(), s.end()));
 }
 
+/// The age of the current status message, in seconds (app.cpp).  App has no member for it (app.h is a fixed
+/// contract) and only one message exists at a time, so this is enough; set it to 0 with a new message.
+extern double messageAge;
+
 /// The file name of a UTF-8 path, in UTF-8.
 std::string baseNameOf(const std::string& utf8path);
 

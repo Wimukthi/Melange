@@ -10,11 +10,9 @@
 
 namespace ohm {
 
-namespace {
-
-/// The age of the current status message.  App has no member for it (app.h is a fixed contract)
-/// and only one message exists at a time, so this is enough.
 double messageAge = 0;
+
+namespace {
 
 /// The engine's error in the status bar, in red; gone when the circuit no longer has one.
 /// Returns true when the message changed.

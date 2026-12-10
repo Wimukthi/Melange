@@ -45,12 +45,21 @@ std::string Window::askOpen() {
 }
 
 std::string Window::askSaveAs(const std::string& suggested) {
+    return askSave(suggested, L"Melange circuit (*.ohm)", L"*.ohm", L"ohm", L"Save the circuit");
+}
+
+std::string Window::askExport(const std::string& suggested) {
+    return askSave(suggested, L"SPICE netlist (*.cir)", L"*.cir", L"cir", L"Export a SPICE netlist");
+}
+
+std::string Window::askSave(const std::string& suggested, const wchar_t* kind, const wchar_t* pattern, const wchar_t* ext,
+                            const wchar_t* title) {
     Microsoft::WRL::ComPtr<IFileSaveDialog> dlg;
     if (FAILED(CoCreateInstance(CLSID_FileSaveDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return {};
-    const COMDLG_FILTERSPEC filters[] = {{L"Melange circuit (*.ohm)", L"*.ohm"}};
+    const COMDLG_FILTERSPEC filters[] = {{kind, pattern}};
     dlg->SetFileTypes(1, filters);
-    dlg->SetDefaultExtension(L"ohm");
-    dlg->SetTitle(L"Save the circuit");
+    dlg->SetDefaultExtension(ext);
+    dlg->SetTitle(title);
     const std::wstring sug = wide(suggested);
     dlg->SetFileName(sug.c_str());
     if (FAILED(dlg->Show(hwnd_))) return {};
@@ -170,6 +179,7 @@ void Window::buildMenu() {
     AppendMenuW(file, MF_STRING, kCmdOpen, L"Open\tCtrl+O");
     AppendMenuW(file, MF_STRING, kCmdSave, L"Save\tCtrl+S");
     AppendMenuW(file, MF_STRING, kCmdSaveAs, L"Save as\tCtrl+Shift+S");
+    AppendMenuW(file, MF_STRING, kCmdExport, L"Export SPICE netlist...");
     AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(file, MF_STRING, kCmdExit, L"Exit");
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(file), L"File");
@@ -222,6 +232,9 @@ void Window::menuCommand(int id) {
             break;
         case kCmdSaveAs:
             app_.saveAs();
+            break;
+        case kCmdExport:
+            app_.exportNetlist();
             break;
         case kCmdExit:
             PostMessageW(hwnd_, WM_CLOSE, 0, 0);
