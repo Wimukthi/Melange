@@ -159,6 +159,10 @@ SpiceDeck SpiceDeckBuilder::finish() {
             if (md.type != "d") fail(pe.line, comp.id + ": the model " + pe.model + " is not a diode");
             for (const char* key : { "is", "n", "rs", "cjo", "vj", "m", "fc", "tt", "bv", "ibv" }) setModelParam(md, key, key, comp);
             setModelParam(md, "cj0", "cjo", comp);   // SPICE's other spelling
+        } else if (pe.letter == 'j') {
+            if (md.type != "njf" && md.type != "pjf") fail(pe.line, comp.id + ": the model " + pe.model + " is not a JFET");
+            comp.type = md.type == "pjf" ? "PJFET" : "NJFET";
+            for (const char* key : { "vto", "beta", "lambda", "b", "rd", "rs", "cgs", "cgd", "pb", "is", "n", "fc" }) setModelParam(md, key, key, comp);
         } else if (pe.letter == 'q') {
             if (md.type != "npn" && md.type != "pnp")
                 fail(pe.line, comp.id + ": the model " + pe.model + " is not a transistor");

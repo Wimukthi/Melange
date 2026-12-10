@@ -1,0 +1,14 @@
+Common-source JFET amplifier with self bias: CGS and CGD (Miller) set the roll-off
+* melange-tolerance abs=1e-7 rel=1e-4
+VDD vdd 0 DC 15
+VIN in 0 DC 0 AC 1
+RSIG in g1 50k
+CIN g1 g 1u
+RG g 0 1meg
+RD vdd d 4.7k
+RS s 0 680
+CS s 0 100u
+J1 d g s jn
+.model jn NJF(VTO=-2 BETA=1.5m LAMBDA=0.01 CGS=6p CGD=3p PB=0.7 FC=0.5 RD=20 RS=20)
+.ac dec 20 10 1g
+.end

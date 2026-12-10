@@ -1,0 +1,12 @@
+JFET switch driven by a 1 MHz sine through a gate resistor: the gate junction conducts on the positive peaks
+* melange-tolerance abs=5e-3 rel=2e-3
+* trtol=1: at ngspice's default its own result is visibly off on the fast edges
+VDD vdd 0 DC 10
+VG in 0 SIN(-2 3 1meg)
+RG in g 10k
+RD vdd d 2k
+J1 d g 0 jn
+.model jn NJF(VTO=-2.5 BETA=1m LAMBDA=0.02 CGS=10p CGD=5p B=0.9)
+.options trtol=1
+.tran 2n 3u 0 2n
+.end

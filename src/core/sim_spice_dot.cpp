@@ -36,7 +36,7 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
         for (size_t t = 3; t < tokens.size(); ++t) paramsText += " " + tokens[t];
         for (char& ch : paramsText)
             if (ch == ')') ch = ' ';
-        if (type != "d" && type != "npn" && type != "pnp" && type != "nmos" && type != "pmos")
+        if (type != "d" && type != "npn" && type != "pnp" && type != "nmos" && type != "pmos" && type != "njf" && type != "pjf")
             b.fail(line, ".model " + tokens[1] + ": " + type + " is not a model type");
         SpiceDeckBuilder::ModelDef md;
         md.type = type;
@@ -60,15 +60,17 @@ static const char* const kBjt[] = { "is", "bf", "br", "nf", "nr", "vaf", "va", "
             // and Melange has neither yet: read and dropped.
             static const char* const kMos[] = { "level", "vto", "kp", "lambda", "gamma", "phi", "rd", "rs", "is", "cbd", "cbs", "pb", "cj",
                                                 "mj", "cjsw", "mjsw", "fc", "cgso", "cgdo", "cgbo", "tox", "u0", "ld" };
-            static const char* const kNoEffect[] = { "xti", "eg", "xtb", "kf", "af", "tnom" };
-            const bool junction = type == "d" || type == "npn" || type == "pnp" || type == "nmos" || type == "pmos";
+            static const char* const kJfet[] = { "vto", "beta", "lambda", "b", "rd", "rs", "cgs", "cgd", "pb", "is", "n", "fc" };
+            static const char* const kNoEffect[] = { "xti", "eg", "xtb", "kf", "af", "tnom", "vtotc", "betatce" };
+            const bool junction = type != "";
             if (junction && std::find(std::begin(kNoEffect), std::end(kNoEffect), key) != std::end(kNoEffect)) {
                 (void) b.number(word.substr(eq + 1), line, ".model " + tokens[1]);
                 continue;
             }
             const bool known = (type == "d" && std::find(std::begin(kDiode), std::end(kDiode), key) != std::end(kDiode)) ||
                                ((type == "npn" || type == "pnp") && std::find(std::begin(kBjt), std::end(kBjt), key) != std::end(kBjt)) ||
-                               ((type == "nmos" || type == "pmos") && std::find(std::begin(kMos), std::end(kMos), key) != std::end(kMos));
+                               ((type == "nmos" || type == "pmos") && std::find(std::begin(kMos), std::end(kMos), key) != std::end(kMos)) ||
+                               ((type == "njf" || type == "pjf") && std::find(std::begin(kJfet), std::end(kJfet), key) != std::end(kJfet));
             if (!known) b.fail(line, ".model " + tokens[1] + ": " + key + " is not supported yet");
             md.params[key] = b.number(word.substr(eq + 1), line, ".model " + tokens[1]);
         }

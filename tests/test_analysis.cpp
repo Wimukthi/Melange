@@ -134,6 +134,17 @@ TEST(an_mos_model) {
     Circuit bad = c; bad.components[3].set("ld", 60e-6); THROWS(run(bad, op));   // L - 2 LD <= 0
 }
 
+TEST(an_jfet_model) {
+    // Saturation: Id = beta (vgs - vto)^2 (1 + lambda vds); a P-channel the same with every sign turned round.
+    Circuit n{{V("VD", "d", "0", 8), V("VG", "g", "0", -1), make("J1", "NJFET", {"d", "g", "0"}).set("vto", -3).set("beta", 1e-3).set("lambda", 0.01)}};
+    Analysis op; op.type = Analysis::Type::OP; const Dataset dn = run(n, op);
+    const double id = 1e-3 * 4 * (1 + 0.08);
+    NEAR(at(dn, "I(J1)", 0), id, 1e-10);   // plus the gate-drain leakage and gmin: about 1e-11 A
+    Circuit p{{V("VD", "d", "0", -8), V("VG", "g", "0", 1), make("J1", "PJFET", {"d", "g", "0"}).set("vto", -3).set("beta", 1e-3).set("lambda", 0.01)}};
+    NEAR(at(run(p, op), "I(J1)", 0), -id, 1e-10);
+    Circuit bad = n; bad.components[2].set("pb", -4); THROWS(run(bad, op));   // pb must be above vto
+}
+
 TEST(an_cancel_and_progress) {
     Circuit rc{{make("V1", "V", {"in", "0"}).setWave({Wave::Type::Sine, 0, 1, 1e3, 0, 0.5}), R("R1", "in", "c", 1000), make("C1", "C", {"c", "0"}).set("value", 1e-6)}};
     Analysis a; a.type = Analysis::Type::Tran; a.tstop = 1e-2; a.tstep = 1e-6; std::atomic<bool> stop{true}; std::atomic<double> progress{-1};

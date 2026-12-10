@@ -116,6 +116,17 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             b.pending.push_back({ index, 'q', tokens[4], line });
             break;
         }
+        case 'j': {
+            if (tokens.size() < 5) b.fail(line, id + ": too few nodes");
+            if (tokens.size() > 5) b.fail(line, id + ": " + tokens[5] + " is not supported yet");
+            Component comp;
+            comp.id = id;
+            comp.type = "NJFET";  // the model decides N or P
+            comp.nodes = { tokens[1], tokens[2], tokens[3] };
+            const size_t index = b.addComponent(std::move(comp), line);
+            b.pending.push_back({ index, 'j', tokens[4], line, {} });
+            break;
+        }
         case 'm': {
             if (tokens.size() < 6) b.fail(line, id + ": too few nodes");
             Component comp;

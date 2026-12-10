@@ -211,6 +211,38 @@ private:
     detail::TwoTerm rd_, rs_;
 };
 
+/// NJFET, PJFET: SPICE's JFET, see sim_dev_jfet.cpp.  Pins drain, gate, source; an internal node behind each of RD and
+/// RS that is > 0.  State: vgs vgd of the last iteration, the G-S and G-D charges with their derivatives.
+class JfetDevice final : public Device {
+public:
+    explicit JfetDevice(Component c) : Device(std::move(c)) {}
+    int internalNodeCount() const override;
+    void read() override;
+    void setup(Setup& s) override;
+    void load(Load& l) override;
+    double current(const Load& l) const override;
+    void startTransient(double* prev, double* x, bool fromOperatingPoint) override;
+    void resetGuess(double* state) const override;
+    void loadAC(AcLoad& l) const override;
+    std::complex<double> currentAC(const AcLoad& l, const std::complex<double>* xac) const override;
+
+private:
+    void voltages(const double* x, double j[2]) const;   ///< vgs, vgd at the internal nodes, device polarity
+    void drain(double vgs, double vgd, double& id, double& dVgs, double& dVgd) const;
+    /// Currents into drain, gate, source and their slopes by vgs, vgd (device polarity); with the charges when
+    /// withCharge (writes the charge state through l).
+    void evaluate(const double j[2], bool withCharge, const Load* l, double i[3], double g[3][2]) const;
+    void caps(const double* x, double& cgs, double& cgd) const;
+
+    double s_ = 1, vto_ = -2, beta_ = 0, lambda_ = 0, b_ = 1, bfac_ = 0, pb_ = 1, is_ = 0, nVt_ = 0, fc_ = 0.5;
+    double cgs_ = 0, cgd_ = 0, grd_ = 0, grs_ = 0, vcrit_ = 0;
+    bool charged_ = false;
+    int q_ = 0;
+    int ip_[3] = { -1, -1, -1 };
+    int slots_[3][3] = {};
+    detail::TwoTerm rd_, rs_;
+};
+
 /// OpAmp: out = gain * (in+ - in-), limited to vmin..vmax; one branch-current unknown, no input current.
 class OpAmpDevice final : public Device {
 public:

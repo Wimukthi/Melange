@@ -17,20 +17,6 @@ constexpr double kEpsOx = 3.9 * 8.854214871e-12;   // the permittivity of silico
 /// exp(x) capped like the junction devices', so nothing overflows.
 double capExp(double x) { return std::exp(std::min(x, 80.0)); }
 
-/// SPICE pnjlim (see sim_dev_junction.cpp).
-double limitJunction(double vnew, double vold, double vt, double vcrit, bool& limited) {
-    if (vnew > vcrit && std::fabs(vnew - vold) > 2.0 * vt) {
-        if (vold > 0.0) {
-            const double arg = 1.0 + (vnew - vold) / vt;
-            vnew = arg > 0.0 ? vold + vt * std::log(arg) : vcrit;
-        } else {
-            vnew = vt * std::log(vnew / vt);
-        }
-        limited = true;
-    }
-    return vnew;
-}
-
 /// A bulk junction (ngspice mos1load): Is (exp(v/Vt) - 1) + gmin v above -3 Vt, gmin v - Is below.
 void bulkDiode(double v, double is, double& i, double& g) {
     if (is <= 0) { i = g = 0; return; }
@@ -196,9 +182,9 @@ void MosDevice::load(Load& l) {
     // Limit the bulk junctions as SPICE does: vbs in normal mode, vbd when drain and source have swapped.
     const double vbsOld = l.now[q_ + 2], vbdOld = vbsOld - l.now[q_ + 1];
     if (j[1] >= 0) {
-        j[2] = limitJunction(j[2], vbsOld, kVt, vcrit_, l.limited);
+        j[2] = detail::limitJunction(j[2], vbsOld, kVt, vcrit_, l.limited);
     } else {
-        const double vbd = limitJunction(j[2] - j[1], vbdOld, kVt, vcrit_, l.limited);
+        const double vbd = detail::limitJunction(j[2] - j[1], vbdOld, kVt, vcrit_, l.limited);
         j[2] = vbd + j[1];
     }
     for (int m = 0; m < 3; ++m) l.now[q_ + m] = j[m];

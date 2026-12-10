@@ -1,0 +1,111 @@
+// src/core/sim_types_check.cpp - checkComponent: whether a part is valid, by its type's table and the rules between
+// parameters.  The one place that decides it; the editor, the file loader and the simulator all call it.
+#include "circuit.h"
+
+#include <cmath>
+#include <string>
+#include <vector>
+
+namespace ohm {
+namespace {
+
+using Rule = ParamDef::Rule;
+
+std::string lower(const std::string& s) {
+    std::string r = s;
+    for (char& c : r)
+        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + 32);
+    return r;
+}
+
+/// "a" or "an" before a part title: "a resistor", "an NPN transistor".
+const char* article(const std::string& title) {
+    static const std::string kAnFirst = "AEIOUaeiouFHLMNRSXfhlmnrsx";
+    return !title.empty() && kAnFirst.find(title[0]) != std::string::npos ? "an" : "a";
+}
+
+std::string joinChoices(const std::vector<std::string>& choices) {
+    std::string s;
+    for (size_t k = 0; k < choices.size(); ++k) {
+        if (k != 0) s += ", ";
+        s += choices[k];
+    }
+    return s;
+}
+
+}  // namespace
+
+std::string checkComponent(const Component& c) {
+    const TypeInfo* t = findType(c.type);
+    if (t == nullptr) return c.id + ": there is no part type " + c.type;
+    if (c.nodes.size() != t->pins.size())
+        return c.id + ": " + article(t->title) + " " + t->title + " needs " + std::to_string(t->pins.size()) +
+               " pins, got " + std::to_string(c.nodes.size());
+    for (const auto& [name, value] : c.params) {
+        bool known = false;
+        for (const ParamDef& p : t->params)
+            if (p.name == name) known = true;
+        if (!known) return c.id + ": " + article(t->title) + " " + t->title + " has no parameter " + name;
+    }
+    for (const ParamDef& p : t->params) {
+        const auto it = c.params.find(p.name);
+        const double v = it == c.params.end() ? p.def : it->second;
+        const std::string what = "the " + lower(p.label);
+        switch (p.rule) {
+            case Rule::Any:
+                if (!std::isfinite(v)) return c.id + ": " + what + " must be a finite number";
+                break;
+            case Rule::Positive:
+                if (!std::isfinite(v) || !(v > 0)) return c.id + ": " + what + " must be greater than 0";
+                break;
+            case Rule::NonNegative:
+                if (!std::isfinite(v) || v < 0) return c.id + ": " + what + " must be 0 or more";
+                break;
+            case Rule::Fraction:
+                if (!std::isfinite(v) || v < 0 || v > 1) return c.id + ": " + what + " must be between 0 and 1";
+                break;
+            case Rule::Choice:
+                if (!std::isfinite(v) || v != std::floor(v) || v < 0 || v >= static_cast<double>(p.choices.size()))
+                    return c.id + ": " + what + " must be one of: " + joinChoices(p.choices);
+                break;
+            case Rule::Flag:
+                if (!(v == 0 || v == 1)) return c.id + ": " + what + " must be 0 or 1";
+                break;
+        }
+    }
+    // A diode's grading and forward-bias capacitance coefficients divide by 1 - m and 1 - fc.
+    if (c.type == "D") {
+        if (c.get("m") >= 0.95) return c.id + ": the grading coefficient must be below 0.95";
+        if (c.get("fc") >= 0.95) return c.id + ": the forward-bias capacitance coefficient must be below 0.95";
+    }
+    if (c.type == "NMOS" || c.type == "PMOS" || c.type == "NMOS4" || c.type == "PMOS4") {
+        if (!(c.get("l") - 2 * c.get("ld") > 0)) return c.id + ": the channel length must be more than twice the lateral diffusion";
+        if (c.get("mj") >= 0.95 || c.get("mjsw") >= 0.95) return c.id + ": the grading coefficients must be below 0.95";
+        if (c.get("fc") >= 0.95) return c.id + ": the forward-bias capacitance coefficient must be below 0.95";
+    }
+    if (c.type == "NJFET" || c.type == "PJFET") {
+        if (c.get("fc") >= 0.95) return c.id + ": the forward-bias capacitance coefficient must be below 0.95";
+        if (!(c.get("pb") > c.get("vto"))) return c.id + ": the junction potential must be above the pinch-off voltage";
+    }
+    if (c.type == "NPN" || c.type == "PNP") {
+        if (c.get("mje") >= 0.95 || c.get("mjc") >= 0.95) return c.id + ": the grading coefficients must be below 0.95";
+        if (c.get("fc") >= 0.95) return c.id + ": the forward-bias capacitance coefficient must be below 0.95";
+    }
+    // The rules between parameters: an op-amp's vmin must be below its vmax.
+    const ParamDef* vmin = nullptr;
+    const ParamDef* vmax = nullptr;
+    for (const ParamDef& p : t->params) {
+        if (p.name == "vmin") vmin = &p;
+        if (p.name == "vmax") vmax = &p;
+    }
+    if (vmin != nullptr && vmax != nullptr) {
+        auto valueOf = [&c, t](const ParamDef& p) {
+            const auto it = c.params.find(p.name);
+            return it == c.params.end() ? p.def : it->second;
+        };
+        if (!(valueOf(*vmin) < valueOf(*vmax))) return c.id + ": vmin must be below vmax";
+    }
+    return "";
+}
+
+}  // namespace ohm

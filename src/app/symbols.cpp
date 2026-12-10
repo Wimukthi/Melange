@@ -275,6 +275,18 @@ void mos(const Ctx& c, bool pmos, bool bulk) {
     }
 }
 
+/// The JFETs: gate lead with the arrow at the channel (into it for N, out of it for P), drain and source.
+void jfet(const Ctx& c, bool p) {
+    c.line(-2, 0, -0.45, 0);           // the gate lead, to the channel
+    c.line(-0.45, -1.1, -0.45, 1.1);   // the channel
+    c.line(-0.45, -0.7, 1, -0.7);      // the drain
+    c.line(1, -0.7, 1, -2);
+    c.line(-0.45, 0.7, 1, 0.7);        // the source
+    c.line(1, 0.7, 1, 2);
+    if (p) c.arrowTip(-1.5, 0, -1, 0, 0.45);
+    else c.arrowTip(-0.5, 0, 1, 0, 0.45);
+}
+
 /// The op-amp triangle.  Pin 1 (in+) is at (-3, 1), pin 2 (in-) at (-3, -1); the + and - signs
 /// never rotate upside down.
 void opAmp(const Ctx& c) {
@@ -337,6 +349,8 @@ void drawSymbol(ID2D1RenderTarget& rt, const SymbolSpec& d) {
     else if (t == "PMOS") mos(c, true, false);
     else if (t == "NMOS4") mos(c, false, true);
     else if (t == "PMOS4") mos(c, true, true);
+    else if (t == "NJFET") jfet(c, false);
+    else if (t == "PJFET") jfet(c, true);
     else if (t == "OpAmp") opAmp(c);
     else if (t == "Switch") swapSwitch(c);
 }

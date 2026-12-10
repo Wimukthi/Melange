@@ -61,7 +61,7 @@ struct TypeInfo {
     bool palette = true;            ///< false: not in the palette (NMOS4, PMOS4 until the part search of Phase 4)
 };
 
-/// Every part type, in palette order: R C L V I D NPN PNP NMOS PMOS OpAmp Switch, then NMOS4 PMOS4 (not in the palette).
+/// Every part type, in palette order: R C L V I D NPN PNP NMOS PMOS NJFET PJFET OpAmp Switch, then NMOS4 PMOS4 (not in the palette).
 const std::vector<TypeInfo>& partTypes();
 /// The type with this name, or nullptr.
 const TypeInfo* findType(const std::string& name);
