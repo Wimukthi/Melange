@@ -21,7 +21,7 @@ In this order; each step adds ngspice reference decks for what it adds.
 7. *(done 2026-12-10)* **Temperature:** one circuit temperature, TNOM, the models' temperature coefficients (XTI EG for junctions, TC1 TC2
    for resistors).  The SPICE reader now reads and drops XTI, EG, XTB (and KF, AF for noise): they must be stored
    from here on.
-8. **Live Simulator step control:** `step()` keeps its fixed output step but takes the same controlled internal steps
+8. *(done 2026-12-10)* **Live Simulator step control:** `step()` keeps its fixed output step but takes the same controlled internal steps
    as `run()`. This changes what the live scope draws, so the app's reference pictures are renewed and looked at.
 9. **Gear-2** integration as an option (SPICE `method=gear`).
 

@@ -1,0 +1,181 @@
+// src/core/sim_control.cpp - the transient step control of sim_control.h.
+#include "sim_control.h"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+namespace ohm::sim {
+
+namespace {
+
+constexpr double kLteRel = 1e-4;                   ///< the truncation error allowed per step: relative,
+constexpr double kLteVolts = 1e-5, kLteAmps = 1e-7;  ///< and absolute for a node voltage and a branch current
+constexpr double kRestart = 1e-2;                  ///< the first step after the start or a breakpoint, of the largest step
+constexpr double kMinStep = 1e-9;                  ///< the smallest step, of the largest step
+
+/// The first corner of a source waveform after time t (strictly), or +infinity.  Square: the start of each period
+/// and the end of its first `duty`.  Triangle: its peaks, at a quarter and three quarters of each period.
+double nextCorner(const Wave& w, double t) {
+    if (!(w.freq > 0)) return std::numeric_limits<double>::infinity();
+    std::vector<double> at;   // fractions of a period, in [0, 1)
+    if (w.type == Wave::Type::Square) {
+        at = { 0.0, w.duty };
+    } else if (w.type == Wave::Type::Triangle) {
+        double shift = w.phaseDeg / 360.0;
+        shift -= std::floor(shift);
+        for (double q : { 0.25, 0.75 }) {
+            double f = q - shift;
+            f -= std::floor(f);
+            at.push_back(f);
+        }
+    } else {
+        return std::numeric_limits<double>::infinity();
+    }
+    const double period = 1.0 / w.freq, m = std::floor(t * w.freq);
+    double best = std::numeric_limits<double>::infinity();
+    for (double base = m - 1; base <= m + 1; base += 1)
+        for (double f : at) {
+            const double c = (base + f) * period;
+            if (c > t * (1 + 1e-12) + 1e-300 && c < best) best = c;
+        }
+    return best;
+}
+
+}  // namespace
+
+void StepControl::History::push(const std::vector<double>& now, double time) {
+    std::swap(x[2], x[1]);
+    std::swap(x[1], x[0]);
+    std::copy(now.begin(), now.begin() + static_cast<std::ptrdiff_t>(x[0].size()), x[0].begin());
+    t[2] = t[1]; t[1] = t[0]; t[0] = time;
+    count = std::min(count + 1, 3);
+}
+
+StepControl::StepControl(const Stepper& st, double hmax)
+    : nodes_(static_cast<size_t>(st.sys.nodeCount())), hmax_(hmax), hmin_(hmax * kMinStep), h_(hmax * kRestart), lastH_(h_) {
+    for (const auto& dev : st.sys.devices)
+        if (dev->comp.type == "V" || dev->comp.type == "I") {
+            const Wave w = dev->comp.wave();
+            if (w.type == Wave::Type::Square || w.type == Wave::Type::Triangle) waves_.push_back(w);
+        }
+    for (auto& v : hist_.x) v.assign(static_cast<size_t>(st.sys.dim()), 0.0);
+    hist_.restart(st.x, st.time);
+    brk_ = nextBreak(st.time);
+}
+
+double StepControl::nextBreak(double t) const {
+    double b = std::numeric_limits<double>::infinity();
+    for (const Wave& w : waves_) b = std::min(b, nextCorner(w, t));
+    return b;
+}
+
+void StepControl::restart(Stepper& st) {
+    hist_.restart(st.x, st.time);
+    st.beNext = true;
+    h_ = hmax_ * kRestart;
+    brk_ = nextBreak(st.time);   // a changed source has other corners
+}
+
+/// The largest ratio of the estimated truncation error to the allowed one over the unknowns (the first `nodes` are
+/// node voltages, the rest branch currents), for a step of order `order` (1 backward Euler, 2 trapezoidal) that
+/// ended at time t with solution x.  0 when the history is too short.
+double StepControl::errorRatio(const std::vector<double>& x, double t, int order) const {
+    const History& h = hist_;
+    const size_t nodes = nodes_;
+    if (h.count < order + 1) return 0.0;
+    const double step = t - h.t[0];
+    double worst = 0.0;
+    for (size_t k = 0; k < h.x[0].size(); ++k) {
+        // Divided differences over (t, x), (t0, x0), (t1, x1) [, (t2, x2)].
+        const double d01 = (x[k] - h.x[0][k]) / (t - h.t[0]);
+        const double d12 = (h.x[0][k] - h.x[1][k]) / (h.t[0] - h.t[1]);
+        const double dd2 = (d01 - d12) / (t - h.t[1]);
+        double lte;
+        if (order == 1) {
+            lte = step * step * std::fabs(dd2);   // h^2 / 2 * |v''|, v'' = 2 dd2
+        } else {
+            const double d23 = (h.x[1][k] - h.x[2][k]) / (h.t[1] - h.t[2]);
+            const double dd2b = (d12 - d23) / (h.t[0] - h.t[2]);
+            const double dd3 = (dd2 - dd2b) / (t - h.t[2]);
+            lte = step * step * step * 0.5 * std::fabs(dd3);   // h^3 / 12 * |v'''|, v''' = 6 dd3
+        }
+        worst = std::max(worst, lte / (kLteRel * std::fabs(x[k]) + (k < nodes ? kLteVolts : kLteAmps)));
+    }
+    return worst;
+}
+
+void StepControl::advance(Stepper& st, double target) {
+    int taken = 0, failed = 0;
+    while (st.time < target - 1e-9 * hmin_) {
+        // Past the cap the rest is taken in whole steps, whatever their error (see setStepCap).
+        const bool forced = cap_ > 0 && ++taken > cap_;
+        // The step: never past the output point or the next corner, and no sliver left before either.
+        double end = std::min(target, brk_);
+        double step = std::min(h_, end - st.time);
+        if (forced || end - (st.time + step) < 0.1 * step) step = end - st.time;
+        else if (end - (st.time + step) < step) step = 0.5 * (end - st.time);
+        const bool landsOnBreak = std::isfinite(brk_) && std::fabs(st.time + step - brk_) <= 1e-9 * hmin_ + 1e-12 * brk_;
+        const bool landsOnTarget = std::fabs(st.time + step - target) <= 1e-9 * hmin_ + 1e-12 * target;
+
+        const bool be = st.beNext;
+        const double t0 = st.time;
+        st.save();
+        st.beNext = false;
+        // A step that ends on a corner sees the source just before it: the source changes at the corner, and the
+        // trapezoidal rule would otherwise spread the new value over half of this step.
+        const double runH = landsOnBreak ? step * (1 - 1e-9) : step;
+        bool ok = st.runStep(runH, be);
+        if (!ok && st.opAmps) {   // an op-amp at a rail may have to jump to the other one (sim_settle.h)
+            st.restore();
+            ok = st.runStep(runH, true, true);
+        }
+        if (!ok) {
+            st.restore();
+            st.beNext = be;
+            if (step <= hmin_ || forced || ++failed >= 4) {
+                // The old fallback: the whole way to the output point or the corner in backward Euler substeps that may
+                // flip the circuit to a far state (sim_settle.h), then an error.  A flip needs a step of some length:
+                // two transistors of an astable change over within one step, never within a sliver.
+                const double span = end - st.time;
+                bool ok = st.runSubsteps(span, 8, true);
+                if (!ok) { st.restore(); ok = st.runSubsteps(span, 64, true); }
+                if (!ok) { st.restore(); throw CircuitError("The simulation step did not converge; try a smaller time step"); }
+                st.time = end;
+                lastH_ = span / 8;
+                failed = 0;
+                if (std::isfinite(brk_) && end >= brk_) brk_ = nextBreak(st.time);
+                hist_.restart(st.x, st.time);
+                st.beNext = true;
+                h_ = hmax_ * kRestart;
+                continue;
+            }
+            h_ = std::max(step / 8, hmin_);
+            continue;
+        }
+        const int order = be ? 1 : 2;
+        const double tEnd = landsOnTarget ? target : (landsOnBreak ? brk_ : t0 + step);
+        const double ratio = errorRatio(st.x, tEnd, order);
+        if (ratio > 1.0 && step > hmin_ && !forced) {   // too large an error: the same step again, shorter
+            st.restore();
+            st.beNext = be;
+            h_ = std::max(hmin_, step * std::max(0.1, 0.9 * std::pow(ratio, -1.0 / (order + 1))));
+            continue;
+        }
+        st.time = tEnd;   // exactly the output point or the corner, no sum of small numbers
+        lastH_ = step;
+        if (ratio > 1.0 || landsOnBreak) {   // an accepted jump, or a corner: the history starts again
+            hist_.restart(st.x, st.time);
+            st.beNext = true;
+            h_ = hmax_ * kRestart;
+            if (landsOnBreak) brk_ = nextBreak(st.time);
+            continue;
+        }
+        hist_.push(st.x, st.time);
+        const double grow = ratio > 0 ? 0.9 * std::pow(ratio, -1.0 / (order + 1)) : 2.0;
+        h_ = std::min(hmax_, step * std::min(2.0, std::max(0.1, grow)));
+    }
+    st.time = target;
+}
+
+}  // namespace ohm::sim

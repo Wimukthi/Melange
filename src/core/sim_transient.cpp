@@ -1,23 +1,27 @@
-// src/core/sim_transient.cpp - the live transient simulation: fixed step, trapezoidal with backward
-// Euler for the first step and for the step after a change; failed steps are retried as backward
-// Euler substeps before an error is thrown.  The stepping itself lives in sim_stepper.h and is
-// shared with the transient analysis of analysis.h.
+// src/core/sim_transient.cpp - the live transient simulation: a fixed output step dt, reached by the internal steps of
+// the transient analysis (sim_control.h: truncation-error control, breakpoints on source corners, backward Euler after
+// the start and after a change).  The stepping itself is shared with run() in analysis.h.
 #include "circuit.h"
-#include "sim_stepper.h"
+#include "sim_control.h"
 
 #include <cmath>
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace ohm {
 
 struct Simulator::Impl {
-    Impl(const Circuit& c, double step) : st(c), dt(step) {
-        if (!(dt > 0) || !std::isfinite(dt)) throw CircuitError("The time step must be a positive number");
+    Impl(const Circuit& c, double step) : st(c), dt(checked(step)), ctl(st, dt) { ctl.setStepCap(64); }
+    static double checked(double step) {
+        if (!(step > 0) || !std::isfinite(step)) throw CircuitError("The time step must be a positive number");
+        return step;
     }
     sim::Stepper st;
     double dt;
+    sim::StepControl ctl;
+    std::vector<double> keepX, keepNow, keepPrev;   ///< the point step() started from, for a step that fails for good
 };
 
 Simulator::Simulator(const Circuit& c, double dt) : p(std::make_unique<Impl>(c, dt)) {}
@@ -28,28 +32,21 @@ Simulator& Simulator::operator=(Simulator&&) noexcept = default;
 
 void Simulator::step() {
     sim::Stepper& st = p->st;
-    st.save();
-    const bool be = st.beNext;
-    st.beNext = false;
-    if (st.runStep(p->dt, be)) {
-        ++st.stepCount;
-        st.time = static_cast<double>(st.stepCount) * p->dt;  // no sum of small numbers
-        return;
+    p->keepX = st.x;
+    p->keepNow = st.sys.now;
+    p->keepPrev = st.sys.prev;
+    const double t0 = st.time;
+    try {
+        p->ctl.advance(st, static_cast<double>(st.stepCount + 1) * p->dt);   // no sum of small numbers
+    } catch (const CircuitError&) {
+        st.x = p->keepX;   // a step that fails for good leaves no half-finished state behind
+        st.sys.now = p->keepNow;
+        st.sys.prev = p->keepPrev;
+        st.time = t0;
+        p->ctl.restart(st);
+        throw;
     }
-    st.restore();
-    if (st.runSubsteps(p->dt, 8, true)) {
-        ++st.stepCount;
-        st.time = static_cast<double>(st.stepCount) * p->dt;
-        return;
-    }
-    st.restore();
-    if (st.runSubsteps(p->dt, 64, true)) {
-        ++st.stepCount;
-        st.time = static_cast<double>(st.stepCount) * p->dt;
-        return;
-    }
-    st.restore();  // a step that fails for good leaves no half-finished state behind
-    throw CircuitError("The simulation step did not converge; try a smaller time step");
+    ++st.stepCount;
 }
 
 double Simulator::time() const { return static_cast<double>(p->st.stepCount) * p->dt; }
@@ -68,7 +65,7 @@ double Simulator::current(const std::string& id) const {
     sim::Pass pass;
     pass.mode = sim::Pass::Mode::Transient;
     pass.t = p->st.time;
-    pass.h = p->dt;
+    pass.h = p->ctl.lastStep();   // as the transient analysis records it
     pass.trapezoidal = true;
     pass.gmin = sim::kGmin;
     pass.sourceScale = 1;
@@ -95,7 +92,7 @@ void Simulator::update(const Component& changed) {
         throw CircuitError(changed.id + ": an update cannot add or remove the series resistance (0 to more or back)");
     }
     d.read();
-    st.beNext = true;
+    p->ctl.restart(st);   // the history starts again with a short backward Euler step
 }
 
 }  // namespace ohm
