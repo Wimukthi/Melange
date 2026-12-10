@@ -27,6 +27,7 @@
 #include <vector>
 #include "analysis.h"
 #include "measure.h"
+#include "step.h"
 
 namespace ohm {
 
@@ -35,12 +36,20 @@ struct SpiceDeck {
     Circuit circuit;                ///< in the order of the element lines; types R C L V I D NPN PNP NMOS
     std::vector<Analysis> analyses; ///< in the order of the dot lines
     std::vector<Measure> measures;  ///< the .meas (.measure) lines of tran, ac and dc, in order (measure.h)
+    /// .step lines (LTspice's syntax) and a .temp with more than one value: the axes every analysis is repeated over
+    /// (step.h).  .step [dec|oct] param NAME | temp | SOURCE  then  START STOP STEP (dec, oct: points per decade or
+    /// octave) or  list V1 V2 ...;  SOURCE is a V or I part, its DC value stepped.  At most three.
+    std::vector<StepAxis> steps;
     std::vector<std::string> warnings;
 };
 /// `dir`: the folder that relative .include and .lib file names are read from (the working folder when empty).
-SpiceDeck readSpice(const std::string& text, const std::string& dir = std::string());
+/// `params`: values that replace those of the deck's own top-level .param lines of the same names (stepping).
+SpiceDeck readSpice(const std::string& text, const std::string& dir = std::string(), const std::map<std::string, double>& params = {});
 /// A deck from a file; its .include and .lib files are found next to it.
 SpiceDeck readSpiceFile(const std::string& path);
+/// The circuit of a point of the deck's steps (runSteps): the deck read again with the stepped .param values when it
+/// steps any, then stepCircuit for the part values and the temperature.  `text` and `dir` as given to readSpice.
+CircuitAt spiceStepper(const std::string& text, const std::string& dir, const SpiceDeck& deck);
 
 /// The circuit and its analyses as a deck that ngspice runs and readSpice reads back into the same circuit (sim_spice_write.cpp):
 /// the parts' ids and node names made SPICE names (a part starts with its element letter, "U1" of an op-amp becomes

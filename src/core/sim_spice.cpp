@@ -148,6 +148,13 @@ void setModelParam(const SpiceDeckBuilder::ModelDef& md, const char* from, const
 
 SpiceDeck SpiceDeckBuilder::finish() {
     if (deck.circuit.components.empty() && deck.analyses.empty()) fail(1, "the deck is empty");
+    for (size_t k = 0; k < deck.steps.size(); ++k) {   // the stepped parts and .params exist
+        const StepAxis& ax = deck.steps[k];
+        if (ax.kind == StepAxis::Kind::Param && globalParams.count(ax.param) == 0)
+            fail(stepLines[k], ".step: the deck has no .param " + ax.param);
+        if (ax.kind == StepAxis::Kind::Part && std::find(ids.begin(), ids.end(), ax.part) == ids.end())
+            fail(stepLines[k], ".step: there is no part named " + ax.part);
+    }
 
     // The models are resolved now, so that the order of the lines does not matter.
     for (const Pending& pe : pending) {
@@ -224,8 +231,9 @@ SpiceDeck SpiceDeckBuilder::finish() {
 
 // -------------------------------------------------------------------------------- readSpice
 
-SpiceDeck readSpice(const std::string& text, const std::string& dir) {
+SpiceDeck readSpice(const std::string& text, const std::string& dir, const std::map<std::string, double>& params) {
     SpiceDeckBuilder b;
+    b.params = params;
     std::string title;
     const std::vector<SpiceLogical> logical = spiceExpand(b, spiceLogicalLines(text, &title), dir);
     b.deck.title = title;
@@ -243,6 +251,25 @@ SpiceDeck readSpice(const std::string& text, const std::string& dir) {
 
 SpiceDeck readSpiceFile(const std::string& path) {
     return readSpice(spiceReadFile(path, 0), spiceDirOf(path));
+}
+
+CircuitAt spiceStepper(const std::string& text, const std::string& dir, const SpiceDeck& deck) {
+    const bool reread = std::any_of(deck.steps.begin(), deck.steps.end(), [](const StepAxis& a) { return a.kind == StepAxis::Kind::Param; });
+    if (!reread) return [base = deck.circuit, axes = deck.steps](const std::vector<double>& at) { return stepCircuit(base, axes, at); };
+    return [text, dir, axes = deck.steps](const std::vector<double>& at) {
+        std::map<std::string, double> params;
+        std::vector<StepAxis> rest;
+        std::vector<double> restAt;
+        for (size_t k = 0; k < axes.size(); ++k) {
+            if (axes[k].kind == StepAxis::Kind::Param) {
+                params[axes[k].param] = at[k];
+            } else {
+                rest.push_back(axes[k]);
+                restAt.push_back(at[k]);
+            }
+        }
+        return stepCircuit(readSpice(text, dir, params).circuit, rest, restAt);
+    };
 }
 
 }  // namespace ohm

@@ -55,8 +55,8 @@ analysis):
    never waits for the AC sweep on the GUI thread.
 2. *(done 2026-12-10)* **Measurements:** `.meas` of the transient, AC and DC results (FIND/WHEN, MAX MIN AVG RMS PP INTEG, TRIG/TARG
    delays, DERIV), read from SPICE decks and checked against ngspice's own `.meas` output (meas_tran, meas_ac, meas_dc).
-3. **Stepping:** any analysis repeated over a part parameter (list, linear, decade, octave) or the temperature, nested
-   two deep, the runs spread over the job runner; `.step` (LTspice syntax) and `.temp` lists read from decks.  Each
+3. *(done 2026-12-10)* **Stepping:** any analysis repeated over a part parameter (list, linear, decade, octave) or the temperature, nested
+   up to three deep, the runs spread over the job runner; `.step` (LTspice syntax) and `.temp` lists read from decks.  Each
    run's measurements give a table.
 4. **Monte Carlo and worst case:** tolerances per part parameter (uniform or Gaussian, a default per part type), N runs
    from a seed whose results do not depend on the number of threads; worst case at the tolerance ends, every corner

@@ -3,6 +3,7 @@
 // to the simulator core.
 #pragma once
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 #include "spice.h"
@@ -55,6 +56,11 @@ struct SpiceDeckBuilder {
     double tnom = 27;      ///< .options tnom: the TNOM of every model that gives none
     bool gear = false;     ///< .options method=gear: every .tran integrates with Gear-2
 
+    using Scope = std::map<std::string, double>;
+    Scope params;                          ///< .param values given from outside (stepping); they replace the deck's
+    std::set<std::string> globalParams;    ///< the names of the deck's top-level .param lines
+    std::vector<int> stepLines;            ///< the line of every .step axis, for the checks of finish()
+
     /// A .dc or .ac line whose source is checked once every part is known.
     struct SrcRef {
         size_t analysis;
@@ -102,6 +108,10 @@ std::string spicePoly(const std::vector<std::string>& x, const std::vector<doubl
 /// The deck's lines with .include and .lib files spliced in (relative to dir), .param and {expressions} evaluated
 /// and every X line replaced by its subcircuit's lines, renamed (node x1.n, part r.x1.r1, model x1.m).
 std::vector<SpiceLogical> spiceExpand(SpiceDeckBuilder& b, const std::vector<SpiceLogical>& lines, const std::string& dir);
+
+/// A .step line, and an axis of .step or a .temp list added to the deck (at most three).
+void spiceStepLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);
+void spiceAddStep(SpiceDeckBuilder& b, const StepAxis& ax, int line);
 
 /// One element line (R C L V I D Q M); throws on anything the subset does not allow.
 void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);

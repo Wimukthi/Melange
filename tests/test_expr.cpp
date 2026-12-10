@@ -93,5 +93,6 @@ TEST(spice_options_method_and_temp) {   // .options method= picks the integratio
     CHECK(d.analyses.size() == 1 && d.analyses[0].gear); NEAR(d.circuit.temp, 75, 0);
     CHECK(!readSpice("t\nV1 a 0 1\nR1 a 0 1k\n.tran 1u 10u\n.end\n").analyses[0].gear);
     THROWS(readSpice("t\nV1 a 0 1\nR1 a 0 1k\n.options method=euler\n.tran 1u 10u\n.end\n"));
-    THROWS(readSpice("t\nV1 a 0 1\nR1 a 0 1k\n.temp 25 50\n.end\n"));
+    THROWS(readSpice("t\nV1 a 0 1\nR1 a 0 1k\n.temp 25 x\n.end\n"));
+    CHECK(readSpice("t\nV1 a 0 1\nR1 a 0 1k\n.temp 25 50\n.end\n").steps.size() == 1);   // a list: stepped
 }

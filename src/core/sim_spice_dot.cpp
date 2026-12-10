@@ -33,9 +33,19 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
         b.deck.analyses.push_back(an);
         return false;
     }
-    if (head == ".temp") {   // one temperature; a sweep of them is an analysis of its own (Phase 3)
-        if (tokens.size() != 2) b.fail(line, ".temp needs one temperature");
+    if (head == ".temp") {   // one temperature, or a list of them that every analysis is repeated over
+        if (tokens.size() < 2) b.fail(line, ".temp needs a temperature");
         b.deck.circuit.temp = b.number(tokens[1], line, ".temp");
+        if (tokens.size() > 2) {
+            StepAxis ax;
+            ax.kind = StepAxis::Kind::Temp;
+            for (size_t k = 1; k < tokens.size(); ++k) ax.values.push_back(b.number(tokens[k], line, ".temp"));
+            spiceAddStep(b, ax, line);
+        }
+        return false;
+    }
+    if (head == ".step") {
+        spiceStepLine(b, tokens, line);
         return false;
     }
     if (head == ".options" || head == ".option") {   // TEMP TNOM METHOD are read; the rest only tune ngspice's own solver
@@ -173,6 +183,56 @@ static const char* const kBjt[] = { "is", "bf", "br", "nf", "nr", "vaf", "va", "
     }
     b.fail(line, head + " is not supported yet");
     return false;
+}
+
+void spiceAddStep(SpiceDeckBuilder& b, const StepAxis& ax, int line) {
+    if (b.deck.steps.size() >= 3) b.fail(line, "at most three .step lines (and a .temp list) can be nested");
+    b.deck.steps.push_back(ax);
+    b.stepLines.push_back(line);
+}
+
+void spiceStepLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line) {
+    size_t k = 1;
+    const bool dec = k < tokens.size() && tokens[k] == "dec", oct = k < tokens.size() && tokens[k] == "oct";
+    if (dec || oct) ++k;
+    StepAxis ax;
+    if (k >= tokens.size()) b.fail(line, ".step needs param NAME, temp or a source, and its values");
+    if (tokens[k] == "param") {
+        ax.kind = StepAxis::Kind::Param;
+        if (++k >= tokens.size()) b.fail(line, ".step param needs the name of a .param");
+        ax.param = tokens[k++];
+    } else if (tokens[k] == "temp") {
+        ax.kind = StepAxis::Kind::Temp;
+        ++k;
+    } else {
+        if (tokens[k][0] != 'v' && tokens[k][0] != 'i') b.fail(line, ".step " + tokens[k] + ": only param NAME, temp or a V or I source can be stepped");
+        ax.part = tokens[k++];
+        ax.param = "offset";
+    }
+    if (k < tokens.size() && tokens[k] == "list") {
+        if (dec || oct) b.fail(line, ".step: a list has no dec or oct");
+        for (++k; k < tokens.size(); ++k) ax.values.push_back(b.number(tokens[k], line, ".step"));
+        if (ax.values.empty()) b.fail(line, ".step: the list is empty");
+    } else {
+        if (tokens.size() - k != 3) b.fail(line, ".step needs a start, a stop and a step (dec, oct: points), or list and values");
+        const double start = b.number(tokens[k], line, ".step"), stop = b.number(tokens[k + 1], line, ".step");
+        const double third = b.number(tokens[k + 2], line, ".step");
+        if (dec || oct) {
+            if (!(third >= 1) || third != std::floor(third)) b.fail(line, ".step: the points per decade or octave must be a whole number from 1");
+            try {
+                ax.values = sweepValues(Sweep{ dec ? Sweep::Scale::Decade : Sweep::Scale::Octave, start, stop, static_cast<int>(third) });
+            } catch (const CircuitError& e) {
+                b.fail(line, std::string(".step: ") + e.what());
+            }
+        } else {
+            if (third == 0) b.fail(line, ".step: the step must not be 0");
+            const double count = std::floor((stop - start) / third + 1e-9) + 1;
+            if (!(count >= 1)) b.fail(line, ".step: the step does not fit between the start and the stop");
+            if (count > 100000) b.fail(line, ".step: more than 100,000 values");
+            for (int n = 0; n < static_cast<int>(count); ++n) ax.values.push_back(start + n * third);
+        }
+    }
+    spiceAddStep(b, ax, line);
 }
 
 }  // namespace ohm
