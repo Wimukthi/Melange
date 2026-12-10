@@ -218,6 +218,7 @@ void drawBodePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
 
     if (!b.error.empty() || b.freqs.size() < 2) {
         const std::wstring msg = !b.error.empty() ? wide(b.error)
+                                 : b.computing    ? L"Computing..."
                                                   : L"Nothing to measure: the circuit has no AC source.";
         drawText(rt, sc, msg, plot.x0 + 12, plot.y0 + plot.h() / 2 - 8,
                  !b.error.empty() ? theme::kError : theme::kDim, theme::kFontSmall, plot.w() - 24);

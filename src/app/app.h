@@ -3,6 +3,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "../core/jobs.h"
 #include "ui.h"
 
 namespace ohm {
@@ -22,6 +23,7 @@ public:
     virtual Answer askUnsaved(const std::string& name) = 0;             ///< "Save the changes to ...?"
     virtual void showEdit(const Rc& r, const std::string& text) = 0;    ///< an edit box over a property value, all text selected, with the focus
     virtual void hideEdit() = 0;
+    virtual void wake() {}                                              ///< from a worker thread: call tick soon (a job is done)
 };
 
 class App {
@@ -33,7 +35,7 @@ public:
     UiState ui;
     Editor ed;
     Engine eng;
-    BodeData bode;                              ///< valid while ui.tab is Bode; computed again after every change of the circuit
+    BodeData bode;                              ///< valid while ui.tab is Bode; computed again on the job pool after every change of the circuit, taken over by tick()
     UiLayout layout() const { return layoutUi(ui, ed, eng); }
 
     // Events.  Positions in device-independent pixels.  The window captures the mouse while a button is down.
@@ -70,6 +72,7 @@ public:
     /// Once per frame: simulates, moves the dots.  `wall` is clamped to 0.1 s.  True when the picture must be drawn again.
     bool tick(double wall);
     Cursor cursor() const;
+    void waitForJobs();                         ///< waits for the running jobs and takes their results (tests, screenshots)
 
 private:
     Host& host_;
@@ -94,6 +97,10 @@ private:
     void startEdit(int part, const std::string& key);
     void press(const Button& b, float x, float y);
     void say(const std::string& text, bool error);
+    void startBode();                           ///< a new Bode job for the document as it is now
+    bool takeJobs();                            ///< results of finished jobs into the members; true when one changed
+    JobPool jobs_{ 2 };                         ///< last member: destroyed first, its jobs cancelled and waited for
+    JobSlot<BodeData> bodeJob_;
 };
 
 }  // namespace ohm

@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "../core/analysis.h"
 #include "../core/schematic.h"
 
 namespace ohm {
@@ -54,7 +55,9 @@ private:
 };
 
 /// Gain and phase from the first V or I source that is not DC to every probe, 10 Hz to 1 MHz, 200 logarithmic points.  error is set when there is no such source or the circuit cannot be solved.
-struct BodeData { std::vector<double> freqs; std::map<std::string, std::vector<double>> db, phaseDeg; std::string source, error; };
-BodeData computeBode(const Schematic& s);
+/// computing: the App has started the job that gives the next data (the panel says so while it has no curves yet).
+struct BodeData { std::vector<double> freqs; std::map<std::string, std::vector<double>> db, phaseDeg; std::string source, error; bool computing = false; };
+/// Runs on a worker thread (the App's job pool); throws Cancelled when control's cancel is set before it starts.
+BodeData computeBode(const Schematic& s, const RunControl& control = {});
 
 }  // namespace ohm

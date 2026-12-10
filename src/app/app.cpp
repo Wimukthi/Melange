@@ -178,12 +178,36 @@ void App::sync() {
     for (const Part& part : ed.doc().parts)
         if (part.type == Part::Type::Component) known_[part.comp.id] = part.comp;
     if (reportEngineError(*this)) dirtyPicture_ = true;
-    if (ui.tab == Tab::Bode) bode = computeBode(ed.doc());
+    if (ui.tab == Tab::Bode) startBode();
     dirtyPicture_ = true;
+}
+
+void App::startBode() {
+    bode.computing = true;
+    Host* host = &host_;
+    bodeJob_.start(jobs_, [doc = ed.doc()](const RunControl& rc) { return computeBode(doc, rc); }, [host] { host->wake(); });
+}
+
+bool App::takeJobs() {
+    const auto j = bodeJob_.take();
+    if (!j || j->cancelled()) return false;   // only the newest job is in the slot; a cancelled one was replaced
+    if (j->ok()) {
+        bode = std::move(j->result());
+    } else {
+        bode = {};
+        bode.error = j->error();
+    }
+    return true;
+}
+
+void App::waitForJobs() {
+    bodeJob_.wait();
+    if (takeJobs()) dirtyPicture_ = true;
 }
 
 bool App::tick(double wall) {
     wall = std::clamp(wall, 0.0, 0.1);
+    if (takeJobs()) dirtyPicture_ = true;
     bool redraw = dirtyPicture_;
     dirtyPicture_ = false;
     if (wall > 0) {
@@ -491,7 +515,7 @@ void App::command(Act a) {
         case Act::TabScope:
         case Act::TabBode:
             ui.tab = a == Act::TabBode ? Tab::Bode : Tab::Scope;
-            if (ui.tab == Tab::Bode) bode = computeBode(ed.doc());
+            if (ui.tab == Tab::Bode) startBode();
             dirtyPicture_ = true;
             break;
         case Act::Field:

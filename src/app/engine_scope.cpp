@@ -130,7 +130,8 @@ std::vector<Curve> Engine::scope() const {
     return out;
 }
 
-BodeData computeBode(const Schematic& s) {
+BodeData computeBode(const Schematic& s, const RunControl& control) {
+    if (control.cancel != nullptr && control.cancel->load()) throw Cancelled();
     BodeData b;
     try {
         const Netlist net = buildNetlist(s);

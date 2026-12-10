@@ -44,6 +44,7 @@ C++20, Win32, Direct2D, DirectWrite, standard library. No other libraries, one s
 - `run` is synchronous, safe to call from any thread, checks a cancel flag at least every 10 ms and reports progress. A worker thread for the app comes with the analysis window (Phase 3).
 - `solveDC`, `Simulator` and `solveAC` keep their behaviour; they are built on the same System.
 
+- Jobs (`jobs.h`, `sim_jobs.cpp`): a `JobPool` of worker threads runs work in the order it came; `submit<R>(pool, fn, finished)` gives a `Job<R>` with progress, cancel, wait and its result or error (CircuitError, Cancelled and any other exception become the error; `finished` runs on the worker afterwards). A `JobSlot<R>` keeps only the newest job of a kind: starting another cancels the one before. Destroying the pool cancels the work not started (done and cancelled, no callback) and the running work, and waits for it.
 ## SPICE netlists (`spice.h`, `sim_spice*.cpp`)
 - `readSpice` reads the subset that the part types can represent (see spice.h) and refuses everything else with a line number, so nothing is ever silently simulated differently from what the netlist says.
 - Before the element lines are read, `spiceExpand` (`sim_spice_subckt.cpp`) splices in `.include` files and `.lib file section`s (relative to the deck's folder: `readSpice(text, dir)`, `readSpiceFile`), evaluates `.param` and `{expression}` / `'expression'` values with the B-source parser, and flattens every X line into its `.subckt` lines, renamed as ngspice does (node `x1.n`, part `r.x1.r1`, the definition's own model `x1.m`, nested `x1.x2.n`). A definition sees the global parameters and its own (`params:` defaults, the X line's values, its `.param` lines), not its caller's. E G F H with `POLY(n)` or `VALUE={expr}` become B sources (POLY as its polynomial in SPICE's coefficient order). A problem inside an included file is reported at the line that brought it in.
@@ -77,7 +78,7 @@ Del, Ctrl+Z, Ctrl+Y, Ctrl+C/V/D, Ctrl+A, box selection, drag moves the selection
 
 **Oscilloscope**: 10 x 8 divisions, one trace per probe in its own colour, trigger on the first probe's rising edge, volts per division per trace (auto by default), time base from the toolbar or the wheel,
 readout of min, max, peak-to-peak, mean and frequency per trace, pause with the space key, cursor readout under the mouse.
-A second tab shows the Bode plot (`solveAC` from the first V or I source that is not DC, 10 Hz to 1 MHz, 200 points): gain in dB and phase per probe.
+A second tab shows the Bode plot (`solveAC` from the first V or I source that is not DC, 10 Hz to 1 MHz, 200 points): gain in dB and phase per probe. It is computed on the App's job pool after every change of the circuit, never on the GUI thread: the panel keeps the old curves (or says "Computing...") until the newest job is done, which wakes the window loop (`Host::wake`) so that `tick` takes the result.
 
 **Files**: File menu and Ctrl+N/O/S/Shift+S, extension `.ohm` (format "Melange 2"; "Melange 1" and "OhmBench 1" files still open), asks before losing changes, an Examples menu with all `examples()`, the title bar shows name and a dot when changed. Starts with the "ce-amp" example running.
 

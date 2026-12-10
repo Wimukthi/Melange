@@ -48,6 +48,27 @@ SPICE decks carry them, the property panel does not show them yet (part-specific
 Worker-thread job runner with progress and cancel; parameter stepping, temperature sweep, Monte Carlo and worst case;
 noise; transfer function and impedance; FFT with THD and SINAD; Fourier; sensitivity; pole-zero later.
 
+Steps, in order (each tested, committed and pushed on its own; results checked against ngspice where ngspice has the
+analysis):
+1. *(done 2026-12-10)* **Job runner:** a pool of worker threads (`jobs.h`) running analyses with progress, cancel and the error carried
+   back; a job that a newer one replaces is cancelled.  The app's Bode plot moves onto it, so a change of the circuit
+   never waits for the AC sweep on the GUI thread.
+2. **Measurements:** `.meas` of the transient, AC and DC results (FIND/WHEN, MAX MIN AVG RMS PP INTEG, TRIG/TARG
+   delays, DERIV), read from SPICE decks and checked against ngspice's own `.meas` output.
+3. **Stepping:** any analysis repeated over a part parameter (list, linear, decade, octave) or the temperature, nested
+   two deep, the runs spread over the job runner; `.step` (LTspice syntax) and `.temp` lists read from decks.  Each
+   run's measurements give a table.
+4. **Monte Carlo and worst case:** tolerances per part parameter (uniform or Gaussian, a default per part type), N runs
+   from a seed whose results do not depend on the number of threads; worst case at the tolerance ends, every corner
+   when there are few, else the corners the sensitivities choose.  Statistics of the measurements.
+5. **Noise:** `.noise` of resistors (thermal), junctions (shot and flicker) and the transistors' channels, the output
+   noise density and the input-referred one, and the total over the band; ngspice references.
+6. **Transfer function and impedance:** `.tf` (DC gain, input and output resistance) and the AC impedance seen at a
+   port; ngspice references.
+7. **FFT and Fourier:** the spectrum of a transient signal (window, resampling onto an even grid), THD, SINAD, SNR and
+   ENOB; `.four` with its harmonic table, checked against ngspice's.
+8. **Sensitivity:** `.sens` DC and AC sensitivity of an output to every parameter; ngspice references.
+
 ## Phase 4: Professional UI
 Waveform viewer (zoom, pan, cursors, probes, trace math, panes, CSV export); PULSE, PWL and file sources; net labels,
 hierarchical sheets, buses, annotation, part-specific parameter dialogs, SVG/PDF export and printing, part search;
