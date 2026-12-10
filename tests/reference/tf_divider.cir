@@ -1,0 +1,13 @@
+Transfer function of a resistor divider with a load, between two nodes
+* melange-tolerance abs=1e-12 rel=1e-9
+* melange-meas-tolerance abs=1e-12 rel=2e-6
+V1 in 0 DC 1
+R1 in out 1k
+R2 out x 2k
+R3 x 0 500
+R4 out 0 3k
+C1 out 0 1u
+L1 x y 1m
+R5 y 0 10k
+.tf v(out,x) v1
+.end

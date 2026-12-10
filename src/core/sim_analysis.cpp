@@ -132,14 +132,28 @@ Dataset run(const Circuit& c, const Analysis& a, const RunControl& control) {
             break;
         }
         case Analysis::Type::Noise:
-            if (s.nodeIndex.count(a.output) == 0 || (!a.outputRef.empty() && s.nodeIndex.count(a.outputRef) == 0))
-                throw CircuitError("There is no node named " + (s.nodeIndex.count(a.output) == 0 ? a.output : a.outputRef) + " for the noise output");
+        case Analysis::Type::TF:
+            if (a.outputCurrent && a.type == Analysis::Type::TF) {
+                if (s.deviceIndex.count(a.output) == 0) throw CircuitError("There is no part named " + a.output + " for the output current");
+            } else if (s.nodeIndex.count(a.output) == 0 || (!a.outputRef.empty() && s.nodeIndex.count(a.outputRef) == 0)) {
+                throw CircuitError("There is no node named " + (s.nodeIndex.count(a.output) == 0 ? a.output : a.outputRef) + " for the output");
+            }
+            if (a.type == Analysis::Type::TF) {
+                const auto it = s.deviceIndex.find(a.source);
+                if (it == s.deviceIndex.end()) throw CircuitError("There is no part named " + a.source);
+                const std::string& t = s.devices[static_cast<size_t>(it->second)]->comp.type;
+                if (t != "V" && t != "I") throw CircuitError(a.source + " is not a voltage or current source");
+                break;
+            }
             [[fallthrough]];
         case Analysis::Type::AC: {
             const auto it = s.deviceIndex.find(a.source);
             if (it == s.deviceIndex.end()) throw CircuitError("There is no part named " + a.source);
             const Component& sc = s.devices[static_cast<size_t>(it->second)]->comp;
             if (sc.type != "V" && sc.type != "I") throw CircuitError(a.source + " is not a voltage or current source");
+            if (a.type == Analysis::Type::AC && !a.output.empty() &&
+                (s.nodeIndex.count(a.output) == 0 || (!a.outputRef.empty() && s.nodeIndex.count(a.outputRef) == 0)))
+                throw CircuitError("There is no node named " + (s.nodeIndex.count(a.output) == 0 ? a.output : a.outputRef) + " for the impedance port");
             (void) sweepValues(a.sweep);
             break;
         }
@@ -156,7 +170,7 @@ Dataset run(const Circuit& c, const Analysis& a, const RunControl& control) {
         }
     }
 
-    const std::vector<sim::SavedSignal> signals = a.type == Analysis::Type::Noise ? std::vector<sim::SavedSignal>{} : sim::resolveSignals(s, a.save);
+    const std::vector<sim::SavedSignal> signals = a.type == Analysis::Type::Noise || a.type == Analysis::Type::TF ? std::vector<sim::SavedSignal>{} : sim::resolveSignals(s, a.save);
     if (control.cancel && control.cancel->load()) throw Cancelled();
 
     Dataset d;
@@ -166,6 +180,7 @@ Dataset run(const Circuit& c, const Analysis& a, const RunControl& control) {
         case Analysis::Type::AC: d = sim::runAC(s, a, signals, control); break;
         case Analysis::Type::Tran: d = sim::runTran(c, a, signals, control); break;
         case Analysis::Type::Noise: d = sim::runNoise(s, a, control); break;
+        case Analysis::Type::TF: d = sim::runTF(s, a); break;
     }
     if (control.progress) control.progress->store(1.0);
     return d;

@@ -22,12 +22,16 @@ struct Sweep {
 std::vector<double> sweepValues(const Sweep& s);
 
 struct Analysis {
-    enum class Type { OP, DC, AC, Tran, Noise } type = Type::OP;
+    enum class Type { OP, DC, AC, Tran, Noise, TF } type = Type::OP;
     /// DC: the part and the parameter that are swept; any numeric parameter of any part ("V1" "offset", "R2" "value").
     std::string part, param = "offset";
     Sweep sweep;                    ///< DC: the parameter's values.  AC, Noise: the frequencies in Hz.
-    std::string source;             ///< AC: the V or I that is the only excitation, amplitude 1, phase 0.  Noise: the input it is referred to
-    std::string output, outputRef;  ///< Noise: the output is v(output) - v(outputRef); outputRef "" is ground
+    std::string source;             ///< AC: the V or I that is the only excitation, amplitude 1, phase 0.  Noise, TF: the input
+    /// Noise, TF: the output is v(output) - v(outputRef); outputRef "" is ground.  TF with outputCurrent: I(output), the
+    /// current of that part.  AC with an output: two more signals, "Zin(SOURCE)", the impedance the source sees, and
+    /// "Zout(output[,outputRef])", the impedance at that port with the source at rest (V shorted, I open), unit "Ohm".
+    std::string output, outputRef;
+    bool outputCurrent = false;
     double tstop = 1e-3;            ///< Tran: the end time
     double tstep = 1e-6;            ///< Tran: the output step; one point is kept per step.  tstep > 0, tstop >= tstep, at most 10,000,000 steps
     /// Tran: the largest internal step, 0 = tstep.  The internal steps follow the truncation error, land on every output
@@ -53,6 +57,8 @@ struct Dataset {
     std::vector<double> x;          ///< OP: {0}; Tran: 0, tstep, 2 tstep ... up to tstop (round(tstop / tstep) steps)
     std::vector<Signal> signals;    ///< sorted by name
     /// Noise: "onoise_total" and "inoise_total", the noise integrated over the sweep (V or A RMS, as ngspice's).
+    /// TF (x {0}, no signals): "transfer_function" (output over input at the operating point, small signal),
+    /// "input_impedance" (seen by the source) and "output_impedance" (at a voltage output, the source at rest).
     std::vector<std::pair<std::string, double>> totals;
     const Signal* find(const std::string& name) const;              ///< nullptr when not kept
 };

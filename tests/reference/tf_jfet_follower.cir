@@ -1,0 +1,11 @@
+Transfer function of a JFET source follower driven by a current source: transimpedance and the impedances
+* melange-tolerance abs=1e-9 rel=1e-6
+* melange-meas-tolerance abs=1e-9 rel=1e-5
+VDD vdd 0 DC 15
+I1 0 g DC 0
+RG g 0 1meg
+J1 vdd g s jn
+RS s 0 2.2k
+.model jn NJF(VTO=-2 BETA=1m LAMBDA=0.01 RD=10 RS=10)
+.tf v(s) i1
+.end

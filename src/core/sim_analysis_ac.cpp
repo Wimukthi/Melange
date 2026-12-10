@@ -105,6 +105,7 @@ Dataset sim::runAC(sim::System& s, const Analysis& a, const std::vector<SavedSig
             d.signals[k].im.push_back(v.imag());
         }
     }
+    if (!a.output.empty()) addImpedances(s, a, x, solutions, d);
     return d;
 }
 

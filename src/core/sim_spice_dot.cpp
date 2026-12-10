@@ -163,6 +163,24 @@ static const char* const kBjt[] = { "is", "bf", "br", "nf", "nr", "vaf", "va", "
         b.deck.analyses.push_back(an);
         return false;
     }
+    if (head == ".tf") {   // .tf v(out[,ref]) | i(VX) SOURCE
+        if (tokens.size() != 3) b.fail(line, ".tf needs v(out) or i(source), and an input source");
+        const std::string& o = tokens[1];
+        if (o.size() < 4 || (o[0] != 'v' && o[0] != 'i') || o[1] != '(' || o.back() != ')') b.fail(line, ".tf: the output must be v(node), v(node,node) or i(source)");
+        const std::string in = o.substr(2, o.size() - 3);
+        Analysis an;
+        an.type = Analysis::Type::TF;
+        an.outputCurrent = o[0] == 'i';
+        const size_t comma = in.find(',');
+        if (an.outputCurrent && comma != std::string::npos) b.fail(line, ".tf: i( ) takes one source");
+        an.output = spiceTrim(in.substr(0, comma));
+        if (comma != std::string::npos) an.outputRef = spiceTrim(in.substr(comma + 1));
+        if (an.outputRef == "0") an.outputRef.clear();
+        an.source = an.part = tokens[2];
+        b.srcRefs.push_back({ b.deck.analyses.size(), line, false });
+        b.deck.analyses.push_back(an);
+        return false;
+    }
     if (head == ".noise") {   // .noise v(out[,ref]) SOURCE dec|oct|lin N F1 F2 [points per summary, ignored]
         if (tokens.size() != 7 && tokens.size() != 8) b.fail(line, ".noise needs v(out), a source, dec, oct or lin, a number of points, a start and a stop");
         const std::string& o = tokens[1];

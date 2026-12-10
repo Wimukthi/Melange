@@ -197,6 +197,9 @@ std::string writeSpice(const Circuit& c, const std::vector<Analysis>& analyses, 
             const double step = a.sweep.points > 1 ? (a.sweep.stop - a.sweep.start) / (a.sweep.points - 1) : 1;
             out += ".dc " + parts[a.part] + " " + spiceFmt(a.sweep.start) + " " + spiceFmt(a.sweep.stop) + " " + spiceFmt(step) + "\n";
         }
+        if (a.type == Analysis::Type::TF)
+            out += ".tf " + (a.outputCurrent ? "i(" + parts[a.output] + ")" : "v(" + nodes[a.output] + (a.outputRef.empty() ? "" : "," + nodes[a.outputRef]) + ")") + " " +
+                   parts[a.source] + "\n";
         if (a.type == Analysis::Type::Noise)
             out += ".noise v(" + nodes[a.output] + (a.outputRef.empty() ? "" : "," + nodes[a.outputRef]) + ") " + parts[a.source] + " " +
                    (a.sweep.scale == Sweep::Scale::Decade ? "dec" : a.sweep.scale == Sweep::Scale::Octave ? "oct" : "lin") + " " +

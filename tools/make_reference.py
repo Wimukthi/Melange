@@ -81,6 +81,9 @@ def run_deck(ngspice, cir, work):
     if noise:   # the densities are plot noise1, the totals plot noise2
         control = (f'{OPTIONS}.control\nset filetype=ascii\nrun\nsetplot noise1\nwrite {raw.as_posix()}\n'
                    'setplot noise2\nprint onoise_total inoise_total\n.endc\n')
+    tf = re.search(r'(?im)^\.tf\s', text) is not None
+    if tf:   # the results are printed: transfer_function, SRC#input_impedance, output_impedance_at_v(...)
+        control = f'{OPTIONS}.control\nset filetype=ascii\nrun\nwrite {raw.as_posix()}\nprint all\n.endc\n'
     body = re.split(r'(?im)^\.end\s*$', text)[0]
     # .include and .lib files are named relative to the deck; ngspice runs a copy elsewhere
     body = re.sub(r'(?im)^(\.(?:include|inc|lib)\s+)(\S+)', lambda m: m.group(1) + '"' + (cir.parent / m.group(2).strip('"\'')).as_posix() + '"', body)
@@ -110,12 +113,29 @@ def run_deck(ngspice, cir, work):
             for k, _ in keep:
                 cells += [repr(row[k][0]), repr(row[k][1])] if cplx else [repr(row[k])]
             out.append(','.join(cells))
+    if tf:   # the .tf results are only in NAME.meas
+        keep, out = [], ['x', '0']
     cir.with_suffix('.csv').write_text('\n'.join(out) + '\n', encoding='utf-8')
     # .meas lines: ngspice prints "name = value ..." for each; they go to NAME.meas as "name value" lines
     wanted = [m.lower() for m in re.findall(r'(?im)^\.meas(?:ure)?\s+\w+\s+(\w+)', text)]
     if noise:
         wanted += ['onoise_total', 'inoise_total']
-    if wanted:
+    if tf:
+        got = {}
+        for line in r.stdout.splitlines():
+            m = re.match(r'^\s*(\S+)\s*=\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*$', line)
+            if not m:
+                continue
+            n = m.group(1).lower()
+            key = ('transfer_function' if n == 'transfer_function' else 'input_impedance' if n.endswith('#input_impedance')
+                   else 'output_impedance' if n.startswith('output_impedance_at_') else None)   # SRC#output_impedance of i( ): 1e20, left out
+            if key:
+                got[key] = m.group(2)
+        if 'transfer_function' not in got:
+            sys.exit(f'{cir.name}: ngspice gave no transfer function\n' + r.stdout[-3000:])
+        cir.with_suffix('.meas').write_text(''.join(f'{k} {v}\n' for k, v in got.items()), encoding='utf-8')
+        wanted = list(got)
+    elif wanted:
         got = {}
         for line in r.stdout.splitlines():
             m = re.match(r'^\s*(\w+)\s*=\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)', line)

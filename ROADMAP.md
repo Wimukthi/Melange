@@ -63,7 +63,7 @@ analysis):
    when there are few, else the corners the sensitivities choose.  Statistics of the measurements.
 5. *(done 2026-12-10)* **Noise:** `.noise` of resistors (thermal), junctions (shot and flicker) and the transistors' channels, the output
    noise density and the input-referred one, and the total over the band; ngspice references.
-6. **Transfer function and impedance:** `.tf` (DC gain, input and output resistance) and the AC impedance seen at a
+6. *(done 2026-12-10)* **Transfer function and impedance:** `.tf` (DC gain, input and output resistance) and the AC impedance seen at a
    port; ngspice references.
 7. **FFT and Fourier:** the spectrum of a transient signal (window, resampling onto an even grid), THD, SINAD, SNR and
    ENOB; `.four` with its harmonic table, checked against ngspice's.

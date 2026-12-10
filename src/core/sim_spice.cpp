@@ -219,7 +219,7 @@ SpiceDeck SpiceDeckBuilder::finish() {
         } else {
             const auto it = std::find_if(deck.circuit.components.begin(), deck.circuit.components.end(),
                                          [&an](const Component& comp) { return comp.id == an.part; });
-            const std::string head = an.type == Analysis::Type::Noise ? ".noise " : ".dc ";
+            const std::string head = an.type == Analysis::Type::Noise ? ".noise " : an.type == Analysis::Type::TF ? ".tf " : ".dc ";
             if (it == deck.circuit.components.end()) fail(sr.line, head + an.part + " is not a part");
             if (it->type != "V" && it->type != "I") fail(sr.line, head + an.part + " is not a source");
         }

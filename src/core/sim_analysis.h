@@ -54,6 +54,10 @@ void acFactor(System& s, SparseLU<std::complex<double>>& lu, const Device& src, 
 /// The noise analysis (sim_noise.cpp): at every frequency the output noise of every device's noise sources, and the
 /// gain from the input source that refers it to the input.
 Dataset runNoise(System& s, const Analysis& a, const RunControl& control);
+/// .tf: the small-signal transfer function and the impedances at the operating point (sim_tf.cpp).
+Dataset runTF(System& s, const Analysis& a);
+/// An AC sweep with an output port: adds "Zin(SOURCE)" and "Zout(port)" to d from the sweep's solutions.
+void addImpedances(System& s, const Analysis& a, const std::vector<double>& x, const std::vector<std::vector<std::complex<double>>>& solutions, Dataset& d);
 
 /// The AC solutions around the operating point x: one complex solution of every unknown per
 /// frequency.  One implementation for solveAC and the analysis; throws CircuitError naming the
