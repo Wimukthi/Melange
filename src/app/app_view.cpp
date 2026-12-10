@@ -88,7 +88,7 @@ void App::viewMove(float x, float y) {
     dirtyPicture_ = true;
 }
 
-void App::viewUp(MouseButton b, float x, float) {
+void App::viewUp(MouseButton b, float x, float y) {
     const SimRun* run = shownRun(ui, runs);
     const ViewerGeom g = viewerGeom(ui.view, layoutUi(ui, ed, eng).plot);
     dirtyPicture_ = true;
@@ -96,10 +96,11 @@ void App::viewUp(MouseButton b, float x, float) {
     if (drag_ == DragKind::ViewBox) {
         ui.view.boxing = false;
         if (ok) zoomBox(ui.view, run->data, static_cast<size_t>(viewPane_), g.panes[static_cast<size_t>(viewPane_)], ui.view.bx0, ui.view.by0, ui.view.bx1, ui.view.by1);
-    } else if (drag_ == DragKind::ViewMaybe && ok && ui.view.cursors && !viewSpace_ && b != MouseButton::Middle) {
+    } else if (drag_ == DragKind::ViewMaybe && ok && b == MouseButton::Right) {
+        openMenu(x, y);   // the pane's context menu (it can also place cursor B)
+    } else if (drag_ == DragKind::ViewMaybe && ok && ui.view.cursors && !viewSpace_ && b == MouseButton::Left) {
         const Rc& r = g.panes[static_cast<size_t>(viewPane_)];
-        const double v = xAxis(ui.view, run->data, r).value(std::clamp(x, r.x0, r.x1));
-        (b == MouseButton::Left ? ui.view.cursorA : ui.view.cursorB) = v;
+        ui.view.cursorA = xAxis(ui.view, run->data, r).value(std::clamp(x, r.x0, r.x1));
     }
 }
 

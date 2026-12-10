@@ -81,28 +81,31 @@ void App::probeUp(float x, float y) {
     const Dataset& d = run->data;
     const float dx = x - downX_, dy = y - downY_;
     const bool dragged = dx * dx + dy * dy > kTravelPx * kTravelPx;
-    std::string add;
     if (dragged && !probeFrom_.empty() && !p.node.empty()) {   // a differential probe; to ground it is the voltage itself
         const std::string to = p.node == "0" ? std::string() : voltageSignal(d, net, p.node);
         if (p.node != "0" && to.empty()) {
             say("The run has no voltage of that net", true);
             return;
         }
-        if (to.empty() || to == probeFrom_) {
-            add = probeFrom_;
-        } else {
-            addMathTrace({ "V(" + inner(probeFrom_) + "," + inner(to) + ")", probeFrom_, to, "", YPart::Value });
-            return;
-        }
-    } else if (p.node == "0") {
+        if (to.empty() || to == probeFrom_) addProbed("", "", net, d, probeFrom_);
+        else addMathTrace({ "V(" + inner(probeFrom_) + "," + inner(to) + ")", probeFrom_, to, "", YPart::Value });
+    } else {
+        addProbed(p.node, p.part, net, d);
+    }
+}
+
+void App::addProbed(const std::string& node, const std::string& part, const Netlist& net, const Dataset& d, std::string add) {
+    if (!add.empty()) {
+        // a signal already found
+    } else if (node == "0") {
         say("That is ground: 0 V", false);
         return;
-    } else if (!p.node.empty()) {
-        add = voltageSignal(d, net, p.node);
+    } else if (!node.empty()) {
+        add = voltageSignal(d, net, node);
         if (add.empty()) say("The run has no voltage of that net", true);
-    } else if (!p.part.empty()) {
-        add = currentSignal(d, p.part);
-        if (add.empty()) say("The run has no current of " + p.part, true);
+    } else if (!part.empty()) {
+        add = currentSignal(d, part);
+        if (add.empty()) say("The run has no current of " + part, true);
     } else {
         say("Probe: click a net or a part of the schematic", false);
     }
@@ -112,6 +115,20 @@ void App::probeUp(float x, float y) {
     if (std::find(pane.signals.begin(), pane.signals.end(), add) != pane.signals.end()) say(add + " is shown already", false);
     else if (!toggleTrace(v, add)) say("A pane shows at most 8 traces: add a pane (+ Pane) for more", true);
     else say("Added " + add, false);
+}
+
+void App::plotAt(Vec g) {
+    syncView();
+    const SimRun* run = shownRun(ui, runs);
+    if (!viewerShown(ui.view) || run == nullptr) return;
+    dirtyPicture_ = true;
+    try {
+        const Netlist net = buildNetlist(ed.doc());
+        const Probed p = probedAt(ed, net, g);
+        addProbed(p.node, p.part, net, run->data);
+    } catch (const CircuitError& e) {
+        say(e.what(), true);
+    }
 }
 
 void App::addMathTrace(const MathTrace& m) {

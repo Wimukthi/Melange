@@ -69,6 +69,24 @@ struct Viewer {
     std::vector<MathTrace> maths;               ///< added to every new run of the same analysis
 };
 
+/// One entry of a context menu.  A separator has an empty label.
+struct MenuItem {
+    std::string label, shortcut;
+    std::string cmd;                            ///< what App does when it is chosen (app_menu.cpp)
+    bool enabled = true, checked = false;
+};
+/// The context menu open over the window: a right click on the sheet, a plot pane or a signal, or the menu key.
+/// Drawn over everything in the window's theme; the App keeps it.
+struct ContextMenu {
+    bool open = false;
+    float x = 0, y = 0;                         ///< where it was asked for; menuGeom keeps the box inside the window
+    std::vector<MenuItem> items;
+    int hot = -1;                               ///< the highlighted item: under the mouse or chosen with the arrow keys
+    Vec at;                                     ///< sheet menus: the grid point clicked
+    int pane = -1;                              ///< plot menus: the pane clicked
+    double atX = 0;                             ///< plot menus: the x value clicked
+};
+
 struct UiState {
     float w = 1600, h = 1000;
     float scopeShare = 0.35f;                   ///< of the height below the toolbar, 0.15 to 0.7
@@ -95,6 +113,7 @@ struct UiState {
     int analysis = -1;                          ///< the analysis of the document the Results tab shows and the panel edits
     bool analysesRunning = false;               ///< an analysis of the Simulate menu is running (the App keeps this current)
     Viewer view;                                ///< the Results tab's plot of the shown run (the App keeps it in step)
+    ContextMenu menu;
 
     Vec toGrid(float x, float y) const { return {(x - originX) / zoom, (y - originY) / zoom}; }
     float sx(double gx) const { return static_cast<float>(originX + gx * zoom); }
@@ -147,6 +166,16 @@ void fitView(UiState& s, const Editor& e, const Engine& g);
 
 /// The node of every wire of the schematic in this netlist of it ("" when unknown).
 std::vector<std::string> wireNodesOf(const Schematic& sch, const Netlist& net);
+
+/// Where the open context menu is: its box and one row per item (a separator's is thin), inside the window.
+struct MenuGeom { Rc box; std::vector<Rc> rows; };
+MenuGeom menuGeom(const UiState& s);
+int menuItemAt(const UiState& s, float x, float y);   ///< the enabled item under (x, y), -1 for none
+/// The menu of the sheet at grid point `at` in Select mode (app_menu.cpp): the selection's when `at` is on it, else the
+/// empty sheet's.  canPlot: the Results tab shows a plot, so a net or a part can be added to it.
+std::vector<MenuItem> sheetMenuItems(const Editor& e, Vec at, bool canPlot);
+/// The next enabled item after `from` going `step` (+1 down, -1 up), wrapping; -1 when none is enabled.
+int menuStep(const ContextMenu& m, int from, int step);
 
 /// What the status bar says about the thing under the mouse ("R1  4.7kOhm   2.13 mA   10.0 V"), "" when nothing is there.
 std::string describeHover(const UiState& s, const Editor& e, const Engine& g);

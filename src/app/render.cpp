@@ -281,6 +281,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
             {L"Ctrl+Z", L"undo"},
             {L"Ctrl+Y", L"redo"},
             {L"Esc", L"select"},
+            {L"Right click", L"what you can do there"},
         };
         float y = l.props.y0 + 12;
         drawText(rt, sc, L"Click a part to see its properties.", l.props.x0 + 10, y, theme::kDim, theme::kFontSmall,
@@ -301,7 +302,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
 
     // Every button.  The one under the mouse is drawn a little lighter.
     for (const Button& b : l.buttons) {
-        const bool hover = s.mouseX >= 0 && s.mouseY >= 0 && b.r.has(s.mouseX, s.mouseY);
+        const bool hover = !s.menu.open && s.mouseX >= 0 && s.mouseY >= 0 && b.r.has(s.mouseX, s.mouseY);
         if (b.act == Act::Splitter) {
             const float cy = b.r.y0 + b.r.h() / 2;
             const float cx = (b.r.x0 + b.r.x1) / 2;
@@ -352,6 +353,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
         drawText(rt, sc, status, l.status.x0 + 10, l.status.y0 + 4, statusColor, theme::kFontSmall,
                  l.status.w() - 20 - rightW - 12);
 
+    drawMenu(rt, sc, s);
     const HRESULT end = rt.EndDraw();
     if (FAILED(end)) forget();
     return SUCCEEDED(end);

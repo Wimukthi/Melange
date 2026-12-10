@@ -50,6 +50,7 @@ int appKeyOf(int vk) {
         case VK_OEM_MINUS:
         case VK_SUBTRACT: return App::kMinus;
         case VK_F5: return App::kF5;
+        case VK_APPS: return App::kMenu;
     }
     return -1;
 }
@@ -345,6 +346,12 @@ LRESULT Window::onMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (code >= 0) app_.key(code, mods(), (lp & (1 << 30)) != 0);  // bit 30: the key was already down
             return 0;
         }
+        case WM_SYSKEYDOWN:   // Shift+F10 is the menu key; Alt and F10 alone stay with Windows
+            if (wp == VK_F10 && (GetKeyState(VK_SHIFT) & 0x8000) != 0) {
+                app_.key(App::kMenu, mods(), false);
+                return 0;
+            }
+            break;
         case WM_KEYUP:
             if (wp == VK_SPACE) app_.keyUp(App::kSpace);
             return 0;

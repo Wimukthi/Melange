@@ -135,6 +135,7 @@ void App::resize(float w, float h) {
     const Rc oldCanvas = sized_ ? layoutUi(ui, ed, eng).canvas : Rc{};
     ui.w = w;
     ui.h = h;
+    ui.menu.open = false;
     if (!sized_) {
         sized_ = true;
         fitView(ui, ed, eng);
@@ -524,31 +525,6 @@ void App::command(Act a) {
         case Act::None:
             break;
     }
-}
-
-Cursor App::cursor() const {
-    switch (drag_) {
-        case DragKind::Pan: return Cursor::Hand;
-        case DragKind::Move: return Cursor::Move;
-        case DragKind::Box: return Cursor::Cross;
-        case DragKind::Splitter: return Cursor::SizeNS;
-        case DragKind::Maybe:
-        case DragKind::ViewMaybe: return Cursor::Arrow;
-        case DragKind::ViewPan: return Cursor::Hand;
-        case DragKind::Probe: return Cursor::Cross;
-        case DragKind::ViewBox: return Cursor::Cross;
-        case DragKind::ViewCursor: return Cursor::SizeWE;
-        case DragKind::None: break;
-    }
-    if (ui.mouseX < 0 || ui.mouseY < 0) return Cursor::Arrow;
-    const UiLayout l = layoutUi(ui, ed, eng);
-    for (const Button& b : l.buttons)
-        if (b.act == Act::Splitter && b.r.has(ui.mouseX, ui.mouseY)) return Cursor::SizeNS;
-    if (l.toolbar.has(ui.mouseX, ui.mouseY) || l.palette.has(ui.mouseX, ui.mouseY) ||
-        l.props.has(ui.mouseX, ui.mouseY) || l.scope.has(ui.mouseX, ui.mouseY) ||
-        l.status.has(ui.mouseX, ui.mouseY))
-        return Cursor::Arrow;
-    return ui.mode == Mode::Select && !(ui.view.probing && ui.tab == Tab::Results) ? Cursor::Arrow : Cursor::Cross;
 }
 
 }  // namespace ohm

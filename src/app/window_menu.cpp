@@ -19,11 +19,12 @@ namespace {
 
 /// The keys the Help box lists.
 const wchar_t* kKeysText =
-    L"Place:  R C L V I D N P M O S      G ground      T probe      W wire\n"
+    L"Place:  R C L V I D N P M O S      G ground      T probe      A net label      Q text      W wire\n"
     L"F fit the view      Space pause the scope      Esc select or cancel\n"
     L"Arrow keys move the selection      Del delete      Ctrl+R rotate\n"
     L"Ctrl+Z undo      Ctrl+Y redo      Ctrl+C copy      Ctrl+V paste      Ctrl+D duplicate\n"
-    L"Ctrl+A select all      F5 restart      + and - zoom      Mouse wheel: zoom, fields, time base";
+    L"Ctrl+A select all      F5 restart      + and - zoom      Mouse wheel: zoom, fields, time base\n"
+    L"Right click or the menu key (Shift+F10): a menu of what can be done there";
 
 }  // namespace
 

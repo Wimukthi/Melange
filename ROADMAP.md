@@ -93,7 +93,7 @@ a message panel with click-to-locate.  In order, each step tested and committed 
    chosen; a source editor with a preview of its waveform; a model picker for semiconductors.
 8. **Hierarchical sheets and buses:** a sheet as a block with pins that is itself a schematic; buses of named nets.
 9. **Export and printing:** the schematic and the plots as SVG and PDF, and printing through the Windows dialog.
-10. **Context menus:** a right click on a part, a wire, the empty sheet, a trace or a pane offers what can be done
+10. *(done 2026-12-11)* **Context menus:** a right click on a part, a wire, the empty sheet, a trace or a pane offers what can be done
     there (rotate, delete, properties, probe, add to a pane, remove a trace ...), the shortcuts shown beside them.
 11. **Dark menu bar:** the menu bar and its menus drawn in the window's dark theme instead of the white Windows
     standard, keyboard access (Alt, letters, arrows) kept.

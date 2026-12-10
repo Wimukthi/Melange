@@ -53,6 +53,37 @@ bool App::key(int k, Mods m, bool repeat) {
         }
         return false;
     }
+    if (ui.menu.open) {
+        dirtyPicture_ = true;
+        if (k == kEscape) {
+            ui.menu.open = false;
+            return true;
+        }
+        if (k == kUp || k == kDown) {
+            ui.menu.hot = menuStep(ui.menu, ui.menu.hot, k == kDown ? 1 : -1);
+            return true;
+        }
+        if (k == kEnter) {
+            runMenu(ui.menu.hot);
+            return true;
+        }
+        ui.menu.open = false;   // any other key closes the menu and does what it always does
+    }
+    if (k == kMenu) {   // the menu key or Shift+F10: at the mouse, else at the selection, else the middle of the sheet
+        const UiLayout l = layoutUi(ui, ed, eng);
+        float x = (l.canvas.x0 + l.canvas.x1) / 2, y = (l.canvas.y0 + l.canvas.y1) / 2;
+        if ((l.canvas.has(ui.mouseX, ui.mouseY) || l.plot.has(ui.mouseX, ui.mouseY))) {
+            x = ui.mouseX;
+            y = ui.mouseY;
+        } else if (!ed.selectedParts().empty()) {
+            const Pt p = ed.doc().parts[static_cast<size_t>(ed.selectedParts()[0])].pos;
+            x = ui.sx(p.x);
+            y = ui.sy(p.y);
+        }
+        openMenu(x, y);
+        ui.menu.hot = menuStep(ui.menu, -1, 1);
+        return true;
+    }
     if (k == kEscape && ui.view.probing) {   // the viewer's probe mode ends first
         ui.view.probing = false;
         dirtyPicture_ = true;

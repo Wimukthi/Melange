@@ -24,6 +24,8 @@ struct Person {
     Person() { a.resize(1600, 1000); }
     void click(float x, float y, Mods m = {}) { a.mouseMove(x, y, m); a.mouseDown(MouseButton::Left, x, y, m); a.mouseUp(MouseButton::Left, x, y, m); }
     void clickGrid(double x, double y, Mods m = {}) { click(a.ui.sx(x), a.ui.sy(y), m); }
+    /// Chooses an entry of the open context menu by its label, with the mouse.
+    bool choose(const std::string& label) { const MenuGeom g = menuGeom(a.ui); for (size_t i = 0; i < g.rows.size(); ++i) if (a.ui.menu.items[i].label == label) { const Rc r = g.rows[i]; a.mouseMove((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, {}); a.mouseDown(MouseButton::Left, (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, {}); a.mouseUp(MouseButton::Left, (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, {}); return true; } return false; }
     void drag(float x0, float y0, float x1, float y1, MouseButton b = MouseButton::Left, Mods m = {}) { a.mouseMove(x0, y0, m); a.mouseDown(b, x0, y0, m); for (int i = 1; i <= 8; ++i) a.mouseMove(x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8, m); a.mouseUp(b, x1, y1, m); }
     void key(int k, Mods m = {}) { a.key(k, m, false); a.keyUp(k); }
     bool press(Act act, const std::string& k = "") { for (auto& b : a.layout().buttons) if (b.act == act && (k.empty() || b.key == k)) { click((b.r.x0 + b.r.x1) / 2, (b.r.y0 + b.r.y1) / 2); return true; } return false; }
@@ -49,7 +51,7 @@ TEST(ui_move_select_rotate) {
     Person p; p.a.newFile(); p.key('R'); p.clickGrid(0, 0); p.clickGrid(8, 0); p.key(App::kEscape); auto& u = p.a.ui;
     p.drag(u.sx(0), u.sy(0), u.sx(3), u.sy(2)); CHECK(p.part("R1")->pos == (Pt{3, 2})); p.key('Z', ctrl); CHECK(p.part("R1")->pos == (Pt{0, 0}));
     p.drag(u.sx(-5), u.sy(-4), u.sx(12), u.sy(4)); CHECK(p.a.ed.selectedParts().size() == 2); p.key(App::kRight); CHECK(p.part("R1")->pos == (Pt{1, 0}) && p.part("R2")->pos == (Pt{9, 0})); p.clickGrid(4, 9); CHECK(p.a.ed.selectedParts().empty());
-    p.clickGrid(1, 0); p.clickGrid(9, 0, ctrl); CHECK(p.a.ed.selectedParts().size() == 2); p.clickGrid(1, 0); CHECK(p.a.ed.selectedParts().size() == 1); p.key('R', ctrl); CHECK(p.part("R1")->rot == 1); p.a.mouseMove(u.sx(1), u.sy(0), {}); p.a.mouseDown(MouseButton::Right, u.sx(1), u.sy(0), {}); p.a.mouseUp(MouseButton::Right, u.sx(1), u.sy(0), {}); CHECK(p.part("R1")->rot == 2);
+    p.clickGrid(1, 0); p.clickGrid(9, 0, ctrl); CHECK(p.a.ed.selectedParts().size() == 2); p.clickGrid(1, 0); CHECK(p.a.ed.selectedParts().size() == 1); p.key('R', ctrl); CHECK(p.part("R1")->rot == 1); p.a.mouseMove(u.sx(1), u.sy(0), {}); p.a.mouseDown(MouseButton::Right, u.sx(1), u.sy(0), {}); p.a.mouseUp(MouseButton::Right, u.sx(1), u.sy(0), {}); CHECK(p.a.ui.menu.open && p.choose("Rotate") && p.part("R1")->rot == 2);
     p.a.mouseDown(MouseButton::Left, u.sx(1), u.sy(0), {}); p.a.mouseMove(u.sx(5), u.sy(5), {}); p.key(App::kEscape); CHECK(p.part("R1")->pos == (Pt{1, 0})); p.a.mouseUp(MouseButton::Left, u.sx(5), u.sy(5), {}); CHECK(p.part("R1")->pos == (Pt{1, 0}));
     p.a.mouseDown(MouseButton::Left, u.sx(1), u.sy(0), {}); p.a.mouseMove(u.sx(5), u.sy(5), {}); p.a.captureLost(); CHECK(p.part("R1")->pos == (Pt{1, 0})); p.key(App::kDelete); CHECK(!p.part("R1") && p.part("R2"));
 }

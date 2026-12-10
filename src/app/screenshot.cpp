@@ -68,7 +68,7 @@ bool parseSize(const std::wstring& s, int& w, int& h) {
 int runScreenshot(const std::vector<std::wstring>& args) {
     // The options of SPEC.md, parsed strictly.
     std::wstring outPath, exampleKey, filePath, tab = L"scope", selectId, simulate;
-    bool haveExample = false, haveSelect = false, haveFile = false, cursors = false;
+    bool haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false;
     double runSeconds = -1, scale = 1.0;
     int sizeW = 1600, sizeH = 1000;
     std::wstring err;
@@ -115,6 +115,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             if (err.empty()) tab = L"results";
         } else if (a == L"--cursors") {   // the Results tab's viewer with its two cursors on
             cursors = true;
+        } else if (a == L"--menu") {   // the context menu of the part chosen with --select (else of the empty sheet), open beside it
+            menu = true;
         } else if (a == L"--select") {
             need(selectId);
             if (err.empty()) haveSelect = true;
@@ -238,6 +240,17 @@ int runScreenshot(const std::vector<std::wstring>& args) {
 
         fitView(ui, ed, g);
         const UiLayout l = layoutUi(ui, ed, g);
+        if (menu) {
+            const std::vector<int>& sel = ed.selectedParts();
+            const Vec at = sel.empty() ? ui.toGrid(l.canvas.x0 + 60, l.canvas.y0 + 60)
+                                       : Vec{static_cast<double>(ed.doc().parts[static_cast<size_t>(sel[0])].pos.x),
+                                             static_cast<double>(ed.doc().parts[static_cast<size_t>(sel[0])].pos.y)};
+            ui.menu.items = sheetMenuItems(ed, at, false);
+            ui.menu.open = !ui.menu.items.empty();
+            ui.menu.x = ui.sx(at.x) + 8;
+            ui.menu.y = ui.sy(at.y) + 4;
+            ui.menu.hot = 1;
+        }
 
         // The WIC bitmap at the physical size, and the software render target at the scaled DPI.
         const uint32_t pixW = static_cast<uint32_t>(std::lround(sizeW * scale));

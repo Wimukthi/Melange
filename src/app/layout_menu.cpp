@@ -1,0 +1,74 @@
+// src/app/layout_menu.cpp - where the open context menu is: its box, kept inside the window, and its rows.  Drawing
+// (render_menu.cpp) and clicking (app_menu.cpp) both use it.
+#include "ui.h"
+
+#include <algorithm>
+
+namespace ohm {
+
+namespace {
+
+constexpr float kRowH = 26, kSepH = 9, kPad = 4;
+
+/// Characters of UTF-8 text (an ellipsis is one).
+size_t chars(const std::string& s) {
+    size_t n = 0;
+    for (const char c : s)
+        if ((static_cast<unsigned char>(c) & 0xC0) != 0x80) ++n;
+    return n;
+}
+
+}  // namespace
+
+MenuGeom menuGeom(const UiState& s) {
+    MenuGeom g;
+    const ContextMenu& m = s.menu;
+    if (!m.open || m.items.empty()) return g;
+    size_t label = 0, shortcut = 0;
+    float h = 2 * kPad;
+    for (const MenuItem& it : m.items) {
+        label = std::max(label, chars(it.label));
+        shortcut = std::max(shortcut, chars(it.shortcut));
+        h += it.label.empty() ? kSepH : kRowH;
+    }
+    // A check column, the labels, a gap and the shortcuts: about 7 px a character at the menu's 13 px font.
+    float w = 30 + 7.0f * static_cast<float>(label) + 16;
+    if (shortcut > 0) w += 24 + 6.5f * static_cast<float>(shortcut);
+    w = std::max(w, 170.0f);
+    // Below and right of the click; above or left of it when there is no room, and never outside the window.
+    float x = m.x + 2, y = m.y + 2;
+    if (x + w > s.w - 2) x = m.x - w - 2;
+    if (y + h > s.h - 2) y = m.y - h - 2;
+    x = std::clamp(x, 2.0f, std::max(2.0f, s.w - w - 2));
+    y = std::clamp(y, 2.0f, std::max(2.0f, s.h - h - 2));
+    g.box = {x, y, x + w, y + h};
+    float top = y + kPad;
+    for (const MenuItem& it : m.items) {
+        const float rh = it.label.empty() ? kSepH : kRowH;
+        g.rows.push_back({x + kPad, top, x + w - kPad, top + rh});
+        top += rh;
+    }
+    return g;
+}
+
+int menuItemAt(const UiState& s, float x, float y) {
+    const MenuGeom g = menuGeom(s);
+    for (size_t i = 0; i < g.rows.size(); ++i) {
+        const MenuItem& it = s.menu.items[i];
+        if (g.rows[i].has(x, y) && !it.label.empty() && it.enabled) return static_cast<int>(i);
+    }
+    return -1;
+}
+
+int menuStep(const ContextMenu& m, int from, int step) {
+    const int n = static_cast<int>(m.items.size());
+    if (n == 0) return -1;
+    int i = from < 0 ? (step > 0 ? -1 : n) : from;
+    for (int k = 0; k < n; ++k) {
+        i = ((i + step) % n + n) % n;
+        if (!m.items[static_cast<size_t>(i)].label.empty() && m.items[static_cast<size_t>(i)].enabled) return i;
+    }
+    return -1;
+}
+
+}  // namespace ohm

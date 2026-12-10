@@ -97,6 +97,8 @@ std::string freeNetName(const Schematic& s) {
 
 }  // namespace ed
 
+bool Editor::canPaste() const { return !p->clip.parts.empty() || !p->clip.wires.empty(); }
+
 int Editor::renumber() {
     Impl& I = *p;
     Schematic& d = I.doc;

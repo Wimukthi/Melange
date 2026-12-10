@@ -51,7 +51,7 @@ public:
     void mouseLeave();
     void captureLost();                         ///< a drag in progress is cancelled
     /// A key went down.  Letters 'A'..'Z', digits, and the names below.  True when it was used.
-    enum : int { kEscape = 27, kEnter = 13, kSpace = 32, kDelete = 127, kLeft = 256, kRight, kUp, kDown, kPlus, kMinus, kF5 };
+    enum : int { kEscape = 27, kEnter = 13, kSpace = 32, kDelete = 127, kLeft = 256, kRight, kUp, kDown, kPlus, kMinus, kF5, kMenu };   ///< kMenu: the menu key or Shift+F10
     bool key(int k, Mods m, bool repeat);
     void keyUp(int k);                          ///< the space bar pauses on release, only when no space-drag happened in between
     void editDone(const std::string& text);     ///< Enter in the edit box, or it lost the focus.  Bad text: a red message, the old value stays
@@ -130,6 +130,16 @@ private:
     void probeUp(float x, float y);             ///< a click adds a voltage or a current, a drag between two nets their difference
     void addMathTrace(const MathTrace& m);      ///< into the run shown and the active pane; a red message when it cannot be
     std::string probeFrom_;                     ///< the voltage signal under the press ("" for none)
+    /// Adds the voltage of `node` or the current of `part` of the run shown (or the signal `add`) to the active pane (app_probe.cpp).
+    void addProbed(const std::string& node, const std::string& part, const Netlist& net, const Dataset& d, std::string add = "");
+    void plotAt(Vec g);                         ///< what a probe click at g adds
+    // Context menus (app_menu.cpp).
+    void openMenu(float x, float y);            ///< the menu of what is at (x, y), when it has one
+    bool menuDown(MouseButton b, float x, float y);   ///< true: the press was the menu's
+    void runMenu(int item);                     ///< closes the menu, then does the item
+    void sheetMenu(float x, float y);
+    void plotMenu(float x, float y, int pane);
+    bool menuPress_ = false;                    ///< a button went down inside the open menu
     long long nextRunId_ = 0;
     struct RunJob {
         Job<Dataset> job;

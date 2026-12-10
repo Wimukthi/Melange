@@ -24,6 +24,8 @@ struct Person {
     const Button* find(Act act, const std::string& k = "") { static UiLayout l; l = a.layout(); for (auto& b : l.buttons) if (b.act == act && (k.empty() || b.key == k)) return &b; return nullptr; }
     bool press(Act act, const std::string& k = "") { const Button* b = find(act, k); if (b == nullptr || !b->enabled) return false; click((b->r.x0 + b->r.x1) / 2, (b->r.y0 + b->r.y1) / 2); return true; }
     void click(float x, float y, MouseButton b = MouseButton::Left) { a.mouseMove(x, y, {}); a.mouseDown(b, x, y, {}); a.mouseUp(b, x, y, {}); }
+    /// Chooses an entry of the open context menu by its label, with the mouse.
+    bool choose(const std::string& label) { const MenuGeom g = menuGeom(a.ui); for (size_t i = 0; i < g.rows.size(); ++i) if (a.ui.menu.items[i].label == label) { const Rc r = g.rows[i]; a.mouseMove((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, {}); a.mouseDown(MouseButton::Left, (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, {}); a.mouseUp(MouseButton::Left, (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, {}); return true; } return false; }
     void drag(float x0, float y0, float x1, float y1, MouseButton b = MouseButton::Left) {
         a.mouseMove(x0, y0, {}); a.mouseDown(b, x0, y0, {});
         for (int k = 1; k <= 4; ++k) a.mouseMove(x0 + (x1 - x0) * k / 4, y0 + (y1 - y0) * k / 4, {});
@@ -97,13 +99,13 @@ TEST(ui_viewer_mouse) {
     NEAR(c0 - b0, (b1 - b0) * 100 / r.w(), (b1 - b0) * 1e-6);
     p.a.doubleClick(mx, my, {}); p.a.mouseUp(MouseButton::Left, mx, my, {});   // fit
     p.xr(c0, c1); CHECK(p.a.ui.view.autoX && p.a.ui.view.panes[0].autoY); NEAR(c1, a1, 0);
-    // cursors: on at a third and two thirds; left click puts A, right click B, a drag moves one
+    // cursors: on at a third and two thirds; left click puts A, the right click's menu B, a drag moves one
     CHECK(p.press(Act::ViewCursors) && p.a.ui.view.cursors);
     NEAR(p.a.ui.view.cursorA, a1 / 3, a1 * 1e-9);
     r = p.pane(0);   // narrower now: the readings take the right
     const Axis ax = xAxis(p.a.ui.view, p.data(), r);
     p.click(ax.px(a1 * 0.1), my); NEAR(p.a.ui.view.cursorA, a1 * 0.1, a1 * 0.002);
-    p.click(ax.px(a1 * 0.9), my, MouseButton::Right); NEAR(p.a.ui.view.cursorB, a1 * 0.9, a1 * 0.002);
+    p.click(ax.px(a1 * 0.9), my, MouseButton::Right); CHECK(p.a.ui.menu.open && p.choose("Cursor B here") && !p.a.ui.menu.open); NEAR(p.a.ui.view.cursorB, a1 * 0.9, a1 * 0.002);
     p.drag(ax.px(a1 * 0.9), my, ax.px(a1 * 0.5), my); NEAR(p.a.ui.view.cursorB, a1 * 0.5, a1 * 0.002);
     NEAR(p.a.ui.view.cursorA, a1 * 0.1, a1 * 0.002);
 }

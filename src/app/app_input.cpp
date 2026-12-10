@@ -45,6 +45,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
     }
     ui.mouseX = x;
     ui.mouseY = y;
+    if (ui.menu.open && menuDown(b, x, y)) return;
     // While the edit box is open, a click inside it belongs to the edit control; a click
     // anywhere else closes the box and goes on as a normal click.
     if (ui.editPart >= 0) {
@@ -88,22 +89,14 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
     if (b == MouseButton::Left && m.space) return;  // so does the left one with the space bar; it must not place or select anything
 
     if (b == MouseButton::Right) {
-        // In Select mode: select the part under the mouse if needed, then rotate the selection.
+        // In Select mode: select the part or wire under the mouse if needed; the release opens the context menu.
         // In Wire and Place mode the right button turns the corner or the ghost.
         if (ui.mode == Mode::Select) {
             const Hit h = ed.hit(g);
-            if (h.type == Hit::Type::Part || h.type == Hit::Type::Pin) {
-                const std::vector<int>& sel = ed.selectedParts();
-                if (std::find(sel.begin(), sel.end(), h.index) == sel.end()) ed.click(g, false);
-                ed.rotateSelection();
-                sync();
-            } else if (h.type == Hit::Type::Wire) {
-                const std::vector<int>& sel = ed.selectedWires();
-                if (std::find(sel.begin(), sel.end(), h.index) == sel.end()) ed.click(g, false);
-                ed.rotateSelection();
-                sync();
-            }
+            const std::vector<int>& sel = h.type == Hit::Type::Wire ? ed.selectedWires() : ed.selectedParts();
+            if (h.type != Hit::Type::None && std::find(sel.begin(), sel.end(), h.index) == sel.end()) ed.click(g, false);
             dirtyPicture_ = true;
+            return;   // drag_ stays Maybe: mouseUp opens the menu
         } else if (ui.mode == Mode::Wire) {
             ui.wireHorizontalFirst = !ui.wireHorizontalFirst;
             dirtyPicture_ = true;
@@ -160,6 +153,11 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
 void App::mouseMove(float x, float y, Mods m) {
     ui.mouseX = x;
     ui.mouseY = y;
+    if (ui.menu.open) {
+        ui.menu.hot = menuItemAt(ui, x, y);
+        dirtyPicture_ = true;
+        if (drag_ == DragKind::None) return;
+    }
     if (drag_ == DragKind::None) {
         dirtyPicture_ = true;  // the hover changes
         return;
@@ -222,6 +220,11 @@ void App::mouseMove(float x, float y, Mods m) {
 void App::mouseUp(MouseButton b, float x, float y, Mods m) {
     ui.mouseX = x;
     ui.mouseY = y;
+    if (menuPress_) {   // released inside the menu: the item under the mouse
+        menuPress_ = false;
+        if (ui.menu.open) runMenu(menuItemAt(ui, x, y));
+        return;
+    }
     if (b != dragButton_ || drag_ == DragKind::None) return;
     if (drag_ == DragKind::Probe) {
         probeUp(x, y);
@@ -234,6 +237,11 @@ void App::mouseUp(MouseButton b, float x, float y, Mods m) {
         return;
     }
     const UiLayout l = layoutUi(ui, ed, eng);
+    if (drag_ == DragKind::Maybe && b == MouseButton::Right) {
+        drag_ = DragKind::None;
+        if (!travelled(downX_, downY_, x, y)) openMenu(x, y);
+        return;
+    }
     if (drag_ == DragKind::Maybe) {
         // A click: nothing travelled.  In Select mode a click on a part of a larger selection
         // selects only that part; a click on empty canvas already cleared on the press.  A press
@@ -309,6 +317,11 @@ void App::doubleClick(float x, float y, Mods m) {
 void App::wheel(float x, float y, double notches, Mods m) {
     ui.mouseX = x;
     ui.mouseY = y;
+    if (ui.menu.open) {   // the wheel closes the menu and does nothing else
+        ui.menu.open = false;
+        dirtyPicture_ = true;
+        return;
+    }
     const UiLayout l = layoutUi(ui, ed, eng);
     if (l.canvas.has(x, y)) {
         // Zoom at the cursor: the grid point under it stays where it is.  1.15 per notch.

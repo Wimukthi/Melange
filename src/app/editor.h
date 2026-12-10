@@ -64,6 +64,7 @@ public:
     void copy();                                                ///< to an internal clipboard
     void paste(Pt offset);                                      ///< new ids, the copies become the selection
     void duplicate() { copy(); paste({2, 2}); }
+    bool canPaste() const;                                      ///< something was copied
     bool canUndo() const;
     bool canRedo() const;
     void undo();
