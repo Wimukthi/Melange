@@ -17,7 +17,7 @@ void JfetDevice::read() {
     // At the circuit's temperature (ngspice jfettemp.c): VTO by VTOTC, BETA by BETATCE, IS by the band gap, PB and the
     // gate capacitances by SPICE's junction rule (grading 0.5).  B's factor stays at TNOM, as in ngspice.
     const double tnom = comp.get("tnom") + kCtoK, vt = this->vt(), dt = temp - tnom;
-    vto_ = comp.get("vto") - comp.get("vtotc") * dt;
+    vto_ = comp.get("vto") + comp.get("vtotc") * dt;
     beta_ = comp.get("beta") * std::pow(1.01, comp.get("betatce") * dt);
     lambda_ = comp.get("lambda");
     b_ = comp.get("b");

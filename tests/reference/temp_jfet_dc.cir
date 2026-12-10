@@ -1,0 +1,10 @@
+An N-JFET at 60 C: IS by the band gap, VTO by VTOTC, BETA by BETATCE; the gate also forward-biased
+* melange-tolerance abs=1e-9 rel=1e-4
+.temp 60
+VG in 0 DC 0
+RG in g 1k
+VD d 0 DC 6
+J1 d g 0 jm
+.model jm NJF(VTO=-2 BETA=1.3m LAMBDA=0.01 IS=1e-14 VTOTC=-2.5m BETATCE=-0.5)
+.dc VG -3 1 0.02
+.end

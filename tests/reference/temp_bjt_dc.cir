@@ -1,0 +1,11 @@
+A Gummel-Poon BJT at -20 C: IS, the betas by XTB, the leakage currents, swept base drive
+* melange-tolerance abs=1e-7 rel=1e-4
+* abs 1e-7: at VB = 0 the base sits at tens of nV, set by how each program adds gmin to the leakage junctions
+.temp -20
+VB in 0 DC 0
+RB in b 10k
+VC c 0 DC 5
+Q1 c b 0 qm
+.model qm NPN(IS=2e-15 BF=150 BR=3 NF=1.01 VAF=80 IKF=50m ISE=5e-14 NE=1.6 ISC=1e-13 NC=2 XTB=1.5 XTI=3.5 EG=1.12)
+.dc VB 0 3 0.02
+.end

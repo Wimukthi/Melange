@@ -18,7 +18,7 @@ In this order; each step adds ngspice reference decks for what it adds.
 4. *(done 2026-12-10)* **JFET** (SPICE NJF/PJF).
 5. *(done 2026-12-10)* **Controlled sources** E, F, G, H and **coupled inductors** K (transformers).
 6. *(done 2026-12-10)* **Behavioural B sources** with an expression parser.
-7. **Temperature:** one circuit temperature, TNOM, the models' temperature coefficients (XTI EG for junctions, TC1 TC2
+7. *(done 2026-12-10)* **Temperature:** one circuit temperature, TNOM, the models' temperature coefficients (XTI EG for junctions, TC1 TC2
    for resistors).  The SPICE reader now reads and drops XTI, EG, XTB (and KF, AF for noise): they must be stored
    from here on.
 8. **Live Simulator step control:** `step()` keeps its fixed output step but takes the same controlled internal steps

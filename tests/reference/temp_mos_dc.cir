@@ -1,0 +1,14 @@
+MOS level 1 at 85 C: KP, PHI, the threshold and the bulk diodes move with temperature; an NMOS and a body-biased PMOS
+* melange-tolerance abs=1e-9 rel=1e-4
+.temp 85
+VG g 0 DC 0
+VD d 0 DC 3
+M1 d g 0 0 nm W=20u L=2u
+VS s 0 DC 5
+VB bp 0 DC 5.5
+M2 dp g s bp pm W=40u L=2u
+RP dp 0 2k
+.model nm NMOS(VTO=0.8 KP=60u GAMMA=0.5 PHI=0.65 LAMBDA=0.02 IS=1e-14)
+.model pm PMOS(VTO=-0.9 KP=25u GAMMA=0.4 PHI=0.7 LAMBDA=0.03 IS=1e-14)
+.dc VG 0 5 0.05
+.end

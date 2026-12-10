@@ -1,0 +1,13 @@
+R C L with TC1 and TC2 and a diode's junction capacitance at 120 C, in AC
+* melange-tolerance abs=1e-9 rel=1e-4
+.options temp=120
+V1 in 0 DC 2 AC 1
+R1 in a 1k tc1=3m tc2=1e-5
+C1 a 0 10n tc1=-1m tc2=2e-6
+L1 a b 1m tc1=5e-4
+R2 b k 100
+D1 k 0 dc1
+R3 k 0 1k
+.model dc1 D(IS=1e-14 CJO=50p VJ=0.7 M=0.4)
+.ac dec 10 1k 10meg
+.end

@@ -1,0 +1,15 @@
+Diodes at 100 C: IS by EG and XTI, a zener's breakdown, TNOM of 50 C on one model
+* melange-tolerance abs=1e-9 rel=1e-4
+.temp 100
+V1 in 0 DC 0
+R1 in a 1k
+D1 a 0 dm
+R2 in b 2k
+D2 b 0 dt
+R3 in z 500
+D3 0 z dz
+.model dm D(IS=1e-14 N=1.05 EG=1.11 XTI=3)
+.model dt D(IS=5e-15 N=1.2 EG=0.69 XTI=2 TNOM=50)
+.model dz D(IS=1e-14 BV=5.1 IBV=1m)
+.dc V1 -8 8 0.05
+.end
