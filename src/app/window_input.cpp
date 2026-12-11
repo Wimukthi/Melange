@@ -84,7 +84,8 @@ bool Window::inputMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, float ox, L
         case WM_MBUTTONDOWN:
         case WM_RBUTTONDBLCLK:
         case WM_MBUTTONDBLCLK:
-            SetFocus(hwnd);  // an open edit box loses the focus and takes its text over
+            // An open edit box loses the focus and takes its text over, unless the click is on its card.
+            if (!onEditCard(app_.ui, x, y)) SetFocus(hwnd);
             SetCapture(hwnd);
             selfReleased_ = false;
             app_.mouseDown(buttonOf(msg), x, y, mods());
@@ -100,7 +101,7 @@ bool Window::inputMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, float ox, L
             }
             return true;
         case WM_LBUTTONDBLCLK:
-            SetFocus(hwnd);
+            if (!onEditCard(app_.ui, x, y)) SetFocus(hwnd);
             SetCapture(hwnd);
             selfReleased_ = false;
             app_.doubleClick(x, y, mods());

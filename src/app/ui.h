@@ -6,17 +6,11 @@
 #include "editor.h"
 #include "engine.h"
 #include "settings.h"
+#include "ui_parts.h"
 
 struct ID2D1RenderTarget;
 
 namespace ohm {
-
-struct Rc {
-    float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
-    bool has(float x, float y) const { return x >= x0 && x < x1 && y >= y0 && y < y1; }
-    float w() const { return x1 - x0; }
-    float h() const { return y1 - y0; }
-};
 
 enum class Mode { Select, Wire, Place };
 enum class Tab { Scope, Bode, Results, Messages };
@@ -73,55 +67,6 @@ struct Viewer {
     std::vector<MathTrace> maths;               ///< added to every new run of the same analysis
 };
 
-/// One entry of a context menu.  A separator has an empty label.
-struct MenuItem {
-    std::string label, shortcut;
-    std::string cmd;                            ///< what App does when it is chosen (app_menu.cpp)
-    bool enabled = true, checked = false;
-};
-/// The context menu open over the window: a right click on the sheet, a plot pane or a signal, or the menu key.
-/// Drawn over everything in the window's theme; the App keeps it.
-struct ContextMenu {
-    bool open = false;
-    float x = 0, y = 0;                         ///< where it was asked for; menuGeom keeps the box inside the window
-    std::vector<MenuItem> items;
-    int hot = -1;                               ///< the highlighted item: under the mouse or chosen with the arrow keys
-    Vec at;                                     ///< sheet menus: the grid point clicked
-    int pane = -1;                              ///< plot menus: the pane clicked
-    double atX = 0;                             ///< plot menus: the x value clicked
-};
-
-/// The surfaces the picture is drawn on: the main window, and the scope panel and the properties panel when each is in a
-/// window of its own.  All of them share one coordinate space: a detached panel lies far to the right of any main window
-/// (at kScopeFloatX or kPropsFloatX, from y 0), so its window adds that offset to its mouse positions and draws shifted
-/// back, and the layout, the clicks and the menus need nothing else.
-enum class Surface { Main, Scope, Props };
-inline constexpr float kScopeFloatX = 100000, kPropsFloatX = 200000;
-
-/// One line of the message panel: an error, a warning or a note of a run, of reading a file or the library, or of the
-/// checks of the circuit.  `source` says which ("Circuit", "Run", "File", "Library").
-struct LogEntry {
-    enum class Kind { Error, Warning, Info };
-    Kind kind = Kind::Error;
-    std::string source, text;
-    bool operator==(const LogEntry&) const = default;
-};
-
-/// One thing the part search can find: a part type, a marker, or a library model or subcircuit (`model` then names it).
-struct FinderRow {
-    Part::Type what = Part::Type::Component;
-    std::string type;                           ///< a TypeInfo name
-    std::string model;
-    int pins = 2;                               ///< a subcircuit's
-    std::string label, detail, words;           ///< words: searched, not shown
-};
-/// The part search (Ctrl+F), and with `part` (an id) the picker of that part's model.  The App keeps it.
-struct Finder {
-    bool open = false;
-    std::string part, text;
-    std::vector<FinderRow> rows;                ///< what the text finds
-    int hot = -1, top = 0;                      ///< the highlighted row; the first one shown
-};
 struct UiState {
     float w = 1600, h = 1000;
     float scopeShare = 0.35f;                   ///< of the height below the toolbar, 0.15 to 0.7
@@ -148,6 +93,8 @@ struct UiState {
     Vec boxA, boxB;
     int editPart = -1;                          ///< the field being typed into (the window shows an edit box there)
     std::string editKey;
+    EditHelp edit;
+    double still = 0;                           ///< seconds the mouse has rested; after kTipDelay its button's tip shows
     std::string message;                        ///< shown in the status bar, red when messageIsError
     bool messageIsError = false;
     double animation = 0;                       ///< seconds, for the moving current dots
@@ -281,6 +228,21 @@ struct SettingsGeom {
 };
 SettingsGeom settingsGeom(const UiState& s);
 SettingsGeom aboutGeom(const UiState& s);
+
+/// The card beside the text box being typed into (edit_card.cpp).
+struct EditCardGeom {
+    Rc card, input, ok, cancel;
+    float errorY = 0, hintY = 0, exampleY = 0, chipY = 0;
+    std::vector<std::string> error, hint;       ///< lines
+    std::vector<Rc> rows, chips;                ///< the examples, the names
+};
+EditCardGeom editCardGeom(const UiState& s);
+bool onEditCard(const UiState& s, float x, float y);
+Rc valueBox(const Rc& row);                     ///< where a property row's value is
+EditHelp fieldHelp(const Field& f, const std::string& type, const Schematic& doc);   ///< type: as help_text.h fieldHint
+EditHelp settingHelp(const std::string& key);
+EditHelp mathHelp(const Viewer& v);
+inline constexpr double kTipDelay = 0.45;
 
 /// What the status bar says about the thing under the mouse ("R1  4.7kOhm   2.13 mA   10.0 V"), "" when nothing is there.
 std::string describeHover(const UiState& s, const Editor& e, const Engine& g);

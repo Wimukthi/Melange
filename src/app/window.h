@@ -90,6 +90,8 @@ public:
     Host::Answer askUnsaved(const std::string& name) override;
     void showEdit(const Rc& r, const std::string& text) override;
     void hideEdit() override;
+    void typeEdit(const std::string& text, bool all) override;
+    void endEdit() override { finishEdit(true, true); }
     void settingsChanged() override;
     void checkUpdates() override;
     void installUpdate() override;
@@ -111,7 +113,7 @@ private:
     void setTitle();
     float dpiScale() const;            ///< the one place that converts pixels to DIPs
     Mods mods() const;                 ///< the modifier keys right now
-    void finishEdit(bool commit);      ///< Enter or losing the focus in the edit box
+    void finishEdit(bool commit, bool stay = false, int tab = 0);      ///< Enter or losing the focus in the edit box
     /// The edit control's subclass proc (window_menu.cpp); it reaches into the edit box state.
     friend LRESULT CALLBACK editSubclassProc(HWND, UINT, WPARAM, LPARAM, UINT_PTR, DWORD_PTR);
     LRESULT editColours(HDC hdc);      ///< WM_CTLCOLOREDIT: dark colours, the font of the panel

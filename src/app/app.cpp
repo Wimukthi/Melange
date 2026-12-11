@@ -184,6 +184,8 @@ bool App::tick(double wall) {
     wall = std::clamp(wall, 0.0, 0.1);
     if (takeJobs() | takeRuns()) dirtyPicture_ = true;
     syncView();
+    if (ui.still < kTipDelay && ui.still + wall >= kTipDelay) dirtyPicture_ = true;
+    ui.still += wall;
     bool redraw = dirtyPicture_;
     dirtyPicture_ = false;
     if (wall > 0) {

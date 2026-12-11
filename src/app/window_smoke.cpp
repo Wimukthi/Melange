@@ -235,10 +235,15 @@ void CALLBACK menuShotTimer(HWND hwnd, UINT, UINT_PTR id, DWORD) {
 
 int Window::windowShot(const std::vector<std::wstring>& args) {
     std::wstring out;
-    bool undock = false;
+    bool undock = false, simulate = false;   // simulate: the AC sweep
+    std::vector<std::pair<float, float>> clicks;
+    std::string example;
     for (size_t i = 1; i < args.size(); ++i) {
         if (args[i] == L"--window-shot" && i + 1 < args.size()) out = args[++i];
         else if (args[i] == L"--undock") undock = true;
+        else if (args[i] == L"--click" && i + 2 < args.size()) clicks.emplace_back(std::stof(args[i + 1]), std::stof(args[i + 2])), i += 2;
+        else if (args[i] == L"--simulate") simulate = true;
+        else if (args[i] == L"--example" && i + 1 < args.size()) example = toUtf8(args[++i]);
         else if (args[i] == L"--scheme" && i + 1 < args.size()) app_.ui.prefs.scheme = toUtf8(args[++i]);
     }
     if (out.empty()) return report(L"--window-shot needs an output path");
@@ -271,6 +276,19 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
             if (f.hwnd != nullptr) ShowWindow(f.hwnd, SW_SHOWNOACTIVATE);
     }
     pump(1.0);
+    if (!example.empty()) app_.openExample(example);
+    if (simulate) {
+        app_.simulate(Analysis::Type::AC);
+        app_.waitForJobs();
+        pump(0.3);
+    }
+    for (const auto& [x, y] : clicks) {   // after them the last place stays under the mouse: its tip shows
+        app_.mouseMove(x, y, {});
+        app_.mouseDown(MouseButton::Left, x, y, {});
+        app_.mouseUp(MouseButton::Left, x, y, {});
+        app_.ui.still = 0;
+        pump(0.6);
+    }
     if (!captureWindow(hwnd_, out)) return report(L"the window picture could not be written");
     if (undock && (floats_[0].hwnd == nullptr || floats_[1].hwnd == nullptr || !captureWindow(floats_[0].hwnd, named(L"-scope")) ||
                    !captureWindow(floats_[1].hwnd, named(L"-props"))))

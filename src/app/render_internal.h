@@ -152,6 +152,17 @@ void dialogBox(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Rc
 void drawSettings(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 void drawAbout(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 
+/// A box with a value: typed into, chosen from a list, opening a dialog, or being typed into now (render_help.cpp).
+enum class BoxLook { Text, Choice, Dialog, Editing };
+uint32_t boxColour();                           ///< the background of a text box
+void drawValueBox(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r, const std::wstring& value, BoxLook look, bool hover);
+/// The card beside the text box being typed into; the tip of the button under the mouse; what the tool in hand does;
+/// how to start, on an empty sheet (render_help.cpp).
+void drawEditCard(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
+void drawTip(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, Surface surface);
+void drawToolHint(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Rc& canvas);
+void drawStart(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& canvas, const Editor& e);
+
 /// The open context menu, over everything (render_menu.cpp).
 void drawMenu(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 

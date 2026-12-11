@@ -23,64 +23,6 @@ std::string seconds(double s) {
 
 }  // namespace
 
-void App::startEdit(int part, const std::string& key) {
-    std::string text;
-    bool have = false;
-    const std::vector<Field> fs = part == kAnalysisEdit ? ed.analysisFields(ui.analysis) : ed.fields(part);
-    for (const Field& f : fs)
-        if (f.key == key) {
-            text = f.text;
-            have = true;
-        }
-    if (!have) return;
-    const std::vector<Button> rows = sourcePart(ui, ed) >= 0 ? sourceGeom(ui, ed).buttons : layoutUi(ui, ed, eng).buttons;
-    for (const Button& b : rows)
-        if (b.act == Act::Field && b.key == key) {
-            ui.editPart = part;
-            ui.editKey = key;
-            host_.showEdit(b.r, text);
-            dirtyPicture_ = true;
-            return;
-        }
-}
-
-void App::editDone(const std::string& text) {
-    if (ui.editPart < 0) return;
-    const int part = ui.editPart;
-    const std::string key = ui.editKey;
-    ui.editPart = -1;
-    ui.editKey.clear();
-    host_.hideEdit();
-    std::string error;
-    if (part == kMathEdit) {
-        std::string t = text;
-        while (!t.empty() && std::isspace(static_cast<unsigned char>(t.back()))) t.pop_back();
-        while (!t.empty() && std::isspace(static_cast<unsigned char>(t.front()))) t.erase(t.begin());
-        if (!t.empty()) addMathTrace({ t, "", "", t, ui.view.panes.empty() ? YPart::Value : ui.view.panes[static_cast<size_t>(std::clamp(ui.view.active, 0, static_cast<int>(ui.view.panes.size()) - 1))].part });
-        dirtyPicture_ = true;
-        return;
-    }
-    if (part == kSettingEdit) {
-        settingTyped(key, text);
-        return;
-    }
-    if (part == kAnalysisEdit) {
-        if (ed.setAnalysisField(ui.analysis, key, text, error)) dirtyPicture_ = true;
-        else say(error, true);
-        return;
-    }
-    if (ed.setField(part, key, text, error)) sync();
-    else say(error, true);  // bad text: a red message, the old value stays
-}
-
-void App::editCancelled() {
-    if (ui.editPart < 0) return;
-    ui.editPart = -1;
-    ui.editKey.clear();
-    host_.hideEdit();
-    dirtyPicture_ = true;
-}
-
 void App::pressField(const std::string& key) {
     const PanelTarget t = panelTarget(ui, ed);
     if (t.part >= 0 && key == "model") {

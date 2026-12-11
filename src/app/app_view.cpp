@@ -214,13 +214,7 @@ void App::viewCommand(Act a, const std::string& key) {
             }
             break;
         case Act::AddMath:
-            for (const Button& b : layoutUi(ui, ed, eng).buttons)
-                if (b.act == Act::AddMath) {
-                    ui.editPart = kMathEdit;
-                    ui.editKey = "math";
-                    host_.showEdit({ b.r.x0, b.r.y0, b.r.x0 + 360, b.r.y1 }, "");
-                    say("Type an expression of the signals, such as v(P1)/v(P2), v(P1)*i(R1) or 20*log10(abs(v(P1)))", false);
-                }
+            startMath();
             break;
         default:
             break;

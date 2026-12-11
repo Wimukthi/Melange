@@ -30,6 +30,8 @@ public:
     virtual Answer askUnsaved(const std::string& name) = 0;             ///< "Save the changes to ...?"
     virtual void showEdit(const Rc& r, const std::string& text) = 0;    ///< an edit box over a property value, all text selected, with the focus
     virtual void hideEdit() = 0;
+    virtual void typeEdit(const std::string&, bool) {}                  ///< text into the open edit box: in place of all of it, or at the caret
+    virtual void endEdit() {}                                           ///< as if Enter were pressed in it
     virtual void settingsChanged() {}                                   ///< a setting changed: write the file, colour the window
     virtual bool saveScheme(const std::string&, const std::string&) { return false; }   ///< a colour scheme's name and file text
     virtual void checkUpdates() {}
@@ -69,7 +71,9 @@ public:
     bool key(int k, Mods m, bool repeat);
     void character(unsigned c);                 ///< typed text (a UTF-16 unit): goes to the part search; '/' opens it
     void keyUp(int k);                          ///< the space bar pauses on release, only when no space-drag happened in between
-    void editDone(const std::string& text);     ///< Enter in the edit box, or it lost the focus.  Bad text: a red message, the old value stays
+    void editTab(const std::string& text, int step);   ///< Tab in the edit box: takes the text over and goes to the next box (-1: the one before)
+    /// `stay` (Enter): the box stays open when the text cannot be used.
+    void editDone(const std::string& text, bool stay = false);     ///< Enter in the edit box, or it lost the focus.  Bad text: a red message, the old value stays
     void editCancelled();
     void command(Act a);                        ///< a toolbar button or a menu entry; not for PlaceKind and Field
 
@@ -135,6 +139,10 @@ private:
     bool askFirst();                            ///< unsaved changes: true when it is fine to go on
     void setDocument(Schematic s, const std::string& path, const std::string& name);
     void startEdit(int part, const std::string& key);
+    void startMath();
+    void openEdit(int part, const std::string& key, const Rc& at, const std::string& text, EditHelp help);   ///< app_edit.cpp
+    bool editTake(int part, const std::string& key, const std::string& text);
+    bool cardPress(MouseButton b, float x, float y);   ///< true: the press was on the edit box's card
     void press(const Button& b, float x, float y);
     void say(const std::string& text, bool error);
     void refreshChecks();                       ///< ui.checks in step with the engine (app_log.cpp)

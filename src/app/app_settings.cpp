@@ -66,8 +66,6 @@ bool App::colourDragged() {
 }
 
 void App::editSetting(const Button& b) {
-    ui.editPart = kSettingEdit;
-    ui.editKey = b.key;
     std::string text;
     if (b.key == "hex") {
         for (const ColourDef& c : colourDefs())
@@ -75,8 +73,7 @@ void App::editSetting(const Button& b) {
     } else if (b.key != "savescheme") {
         text = settingText(ui.prefs, b.key);
     }
-    host_.showEdit(b.r, text);
-    dirtyPicture_ = true;
+    openEdit(kSettingEdit, b.key, b.r, text, settingHelp(b.key));
 }
 
 void App::settingTyped(const std::string& key, const std::string& textIn) {

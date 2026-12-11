@@ -46,6 +46,8 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
     ui.mouseX = x;
     ui.mouseY = y;
     swallowDouble_ = false;
+    ui.still = -1e9;   // no tip until the mouse moves again
+    if (cardPress(b, x, y)) return;
     if (dialogOpen()) {
         dialogDown(b, x, y);
         return;
@@ -158,6 +160,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
 }
 
 void App::mouseMove(float x, float y, Mods m) {
+    if (x != ui.mouseX || y != ui.mouseY) ui.still = 0;
     ui.mouseX = x;
     ui.mouseY = y;
     if (ui.settings.drag != 0) {
@@ -311,6 +314,7 @@ void App::doubleClick(float x, float y, Mods m) {
         swallowDouble_ = false;
         return;
     }
+    if (cardPress(MouseButton::Left, x, y)) return;
     if (dialogOpen()) {
         mouseDown(MouseButton::Left, x, y, m);
         return;

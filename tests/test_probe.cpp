@@ -11,7 +11,9 @@ struct Fake : Host {
     std::string askOpen() override { return {}; }
     std::string askSaveAs(const std::string&) override { return {}; }
     Answer askUnsaved(const std::string&) override { return Answer::Discard; }
-    void showEdit(const Rc&, const std::string&) override { editing = true; }
+    void showEdit(const Rc& r, const std::string&) override { editing = true; at = r; }
+    Rc at; std::string typed; bool all = false;
+    void typeEdit(const std::string& s, bool a) override { typed = s; all = a; }
     void hideEdit() override { editing = false; }
 };
 struct Person {
@@ -77,6 +79,23 @@ TEST(ui_probe_clicks) {
     CHECK(has(p.pane(), diff) && p.data().find(diff) != nullptr);
     p.a.key(App::kEscape, {}, false); CHECK(!p.a.ui.view.probing);
     p.clickAt(r1->pos); CHECK(p.a.ed.selectedParts().size() == 1);
+}
+
+TEST(ui_math_card) {       // the box explains itself: examples and signals to click, an error in place
+    Person p; p.a.openExample("rc-charge"); p.a.simulate(Analysis::Type::Tran); p.a.waitForJobs();
+    CHECK(p.press(Act::AddMath));
+    EditCardGeom g = editCardGeom(p.a.ui);
+    CHECK(!g.rows.empty() && !g.chips.empty() && g.card.has(p.h.at.x0, p.h.at.y0) && g.card.has(p.h.at.x1, p.h.at.y1) && p.h.at.w() > 300);
+    CHECK(g.card.x0 >= 0 && g.card.y0 >= 0 && g.card.x1 <= 1600 && g.card.y1 <= 1000);
+    const auto at = [&](const Rc& r) { p.a.mouseDown(MouseButton::Left, r.x0 + 4, r.y0 + 4, {}); p.a.mouseUp(MouseButton::Left, r.x0 + 4, r.y0 + 4, {}); };
+    const std::vector<EditHelp::Example> examples = p.a.ui.edit.examples;
+    at(g.rows[0]); CHECK(p.h.typed == examples[0].text && p.h.all && p.h.editing && p.a.ui.editPart == kMathEdit);
+    at(g.chips[0]); CHECK(p.h.typed == p.a.ui.edit.names[0] && !p.h.all);
+    p.a.editDone("v(nothing)", true); CHECK(p.h.editing && p.a.ui.editPart == kMathEdit && !p.a.ui.edit.error.empty());   // Enter: stays open
+    g = editCardGeom(p.a.ui); at(g.cancel); CHECK(!p.h.editing && p.a.ui.editPart < 0);
+    for (const auto& e : examples) {   // every example works
+        CHECK(p.press(Act::AddMath)); p.a.editDone(e.text, true); CHECK_MSG(!p.h.editing, e.text); p.a.editCancelled();
+    }
 }
 
 TEST(ui_math_typed) {

@@ -55,6 +55,20 @@ TEST(ui_move_select_rotate) {
     p.a.mouseDown(MouseButton::Left, u.sx(1), u.sy(0), {}); p.a.mouseMove(u.sx(5), u.sy(5), {}); p.key(App::kEscape); CHECK(p.part("R1")->pos == (Pt{1, 0})); p.a.mouseUp(MouseButton::Left, u.sx(5), u.sy(5), {}); CHECK(p.part("R1")->pos == (Pt{1, 0}));
     p.a.mouseDown(MouseButton::Left, u.sx(1), u.sy(0), {}); p.a.mouseMove(u.sx(5), u.sy(5), {}); p.a.captureLost(); CHECK(p.part("R1")->pos == (Pt{1, 0})); p.key(App::kDelete); CHECK(!p.part("R1") && p.part("R2"));
 }
+TEST(ui_everything_explains_itself) {   // every button has a tip; Tab goes from box to box; examples of every kind read
+    Person p;
+    for (Tab tab : { Tab::Scope, Tab::Bode, Tab::Results, Tab::Messages }) { p.a.ui.tab = tab; for (auto& b : p.a.layout().buttons) CHECK_MSG(!b.tip.empty(), b.label); }
+    p.a.ui.tab = Tab::Scope;
+    for (const Part& q : p.a.ed.doc().parts) for (const Field& f : p.a.ed.fields(static_cast<int>(&q - p.a.ed.doc().parts.data()))) {
+        const EditHelp h = fieldHelp(f, q.comp.type, p.a.ed.doc()); CHECK_MSG(!h.hint.empty(), f.key);
+        if (!f.unit.empty()) for (const auto& x : h.examples) { double v = 0; CHECK_MSG(parseValue(x.text, v), x.text); }
+    }
+    const Vec at{ static_cast<double>(p.part("R1")->pos.x), static_cast<double>(p.part("R1")->pos.y) };
+    p.clickGrid(at.x, at.y); CHECK(p.press(Act::Field, "value") && p.a.ui.editKey == "value");
+    p.a.editTab("47k", 1); CHECK(p.a.ui.editKey == "id" && p.h.editing); NEAR(p.part("R1")->comp.get("value"), 47e3, 1e-6);
+    p.a.editTab("R1", -1); CHECK(p.a.ui.editKey == "value");
+    p.a.editDone("nonsense", true); CHECK(p.h.editing && !p.a.ui.edit.error.empty()); p.a.editDone("nonsense"); CHECK(!p.h.editing);
+}
 TEST(ui_view) {
     Person p; for (int i = 0; i < 10; ++i) p.a.tick(0.02); auto& u = p.a.ui; const Vec g = u.toGrid(700, 300); const double z = u.zoom; p.a.wheel(700, 300, 2, {}); CHECK(u.zoom > z); NEAR(u.toGrid(700, 300).x, g.x, 1e-3); NEAR(u.toGrid(700, 300).y, g.y, 1e-3); for (int i = 0; i < 100; ++i) p.a.wheel(700, 300, 1, {}); CHECK(u.zoom <= 80); for (int i = 0; i < 200; ++i) p.a.wheel(700, 300, -1, {}); CHECK(u.zoom >= 4); p.key('F'); NEAR(u.zoom, z, 1e-6);
     const double ox = u.originX; p.drag(600, 300, 650, 320, MouseButton::Middle); NEAR(u.originX, ox + 50, 0.01); const bool paused = u.scopePaused; p.a.key(App::kSpace, {}, false); p.drag(600, 300, 650, 320, MouseButton::Left, {false, false, true}); p.a.keyUp(App::kSpace); NEAR(u.originX, ox + 100, 0.01); CHECK(u.scopePaused == paused); CHECK(!p.a.ed.dirty()); p.key(App::kSpace); CHECK(u.scopePaused != paused); CHECK(!u.frozen.empty()); p.key(App::kSpace); CHECK(u.scopePaused == paused);

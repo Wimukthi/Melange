@@ -204,27 +204,21 @@ void drawFieldRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, const 
                   bool hover) {
     const PanelTarget t = panelTarget(s, e);
     std::wstring value;
-    bool editing = false;
+    BoxLook look = BoxLook::Text;
     for (const Field& f : panelFields(s, e)) {
         if (f.key != b.key) continue;
         value = prettyField(f);
-        if (f.choice) value += L" \u25B8";  // a small marker for choice fields
-        editing = s.editPart == (t.part >= 0 ? t.part : kAnalysisEdit) && s.editKey == b.key;
+        if (s.editPart == (t.part >= 0 ? t.part : kAnalysisEdit) && s.editKey == b.key) look = BoxLook::Editing;
+        else if (f.choice) look = BoxLook::Choice;
+        else if (f.key == "model" && t.part >= 0) look = BoxLook::Dialog;
         break;
     }
-    const uint32_t bg = editing ? theme::mix(theme::kPanel, theme::kAccent, 0.15)
-                                : theme::mix(theme::kPanel, theme::kText, hover ? 0.10f : 0.04f);
-    rt.FillRectangle(D2D1::RectF(b.r.x0, b.r.y0, b.r.x1, b.r.y1), sc.brush(rt, bg));
-    if (editing)
-        rt.DrawRectangle(D2D1::RectF(b.r.x0 + 0.5f, b.r.y0 + 0.5f, b.r.x1 - 0.5f, b.r.y1 - 0.5f),
-                         sc.brush(rt, theme::kAccent), 1.0f);
-    float lw = 0, lh = 0, vw = 0, vh = 0;
+    const Rc box = valueBox(b.r);
+    float lw = 0, lh = 0;
     textSize(sc, wide(b.label), theme::kFontSmall, DWRITE_FONT_WEIGHT_NORMAL, lw, lh);
-    textSize(sc, value, theme::kFont, DWRITE_FONT_WEIGHT_NORMAL, vw, vh);
-    drawText(rt, sc, wide(b.label), b.r.x0 + 4, b.r.y0 + (b.r.h() - lh) / 2, theme::kDim, theme::kFontSmall,
-             b.r.w() * 0.5f);
-    drawText(rt, sc, value, b.r.x1 - vw - 4, b.r.y0 + (b.r.h() - vh) / 2, theme::kText, theme::kFont,
-             b.r.w() * 0.5f);
+    drawText(rt, sc, wide(b.label), b.r.x0 + 4, b.r.y0 + (b.r.h() - lh) / 2, theme::mix(theme::kDim, theme::kText, 0.4), theme::kFontSmall,
+             box.x0 - b.r.x0 - 10);
+    drawValueBox(rt, sc, box, value, look, hover);
 }
 
 struct Renderer::Impl {
@@ -282,6 +276,8 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
             drawResultsPanel(rt, sc, s, l, e, runs);
         }
         drawButtons(rt, sc, s, l, e, surface);
+        if (surfaceAt(s, s.edit.anchor.x0, s.edit.anchor.y0) == surface) drawEditCard(rt, sc, s);
+        drawTip(rt, sc, s, l, surface);
         if (s.menu.open && surfaceAt(s, s.menu.x, s.menu.y) == surface) drawMenu(rt, sc, s);
         rt.SetTransform(D2D1::Matrix3x2F::Identity());
         const HRESULT end = rt.EndDraw();
@@ -299,6 +295,8 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     rt.PushAxisAlignedClip(D2D1::RectF(l.canvas.x0, l.canvas.y0, l.canvas.x1, l.canvas.y1),
                            D2D1_ANTIALIAS_MODE_ALIASED);
     drawCanvas(rt, sc, s, l, e, g);
+    drawStart(rt, sc, l.canvas, e);
+    drawToolHint(rt, sc, s, l.canvas);
     rt.PopAxisAlignedClip();
 
     if (s.scopeFloat) {
@@ -351,6 +349,8 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     if (s.finder.open) drawFinder(rt, sc, s);
     if (s.settings.open) drawSettings(rt, sc, s);
     if (s.aboutOpen) drawAbout(rt, sc, s);
+    if (surfaceAt(s, s.edit.anchor.x0, s.edit.anchor.y0) == Surface::Main) drawEditCard(rt, sc, s);
+    drawTip(rt, sc, s, l, Surface::Main);
     if (s.menu.open && surfaceAt(s, s.menu.x, s.menu.y) == Surface::Main) drawMenu(rt, sc, s);
     const HRESULT end = rt.EndDraw();
     if (FAILED(end)) forget();

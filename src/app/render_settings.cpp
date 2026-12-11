@@ -80,10 +80,7 @@ void label(ID2D1RenderTarget& rt, StyleCache& sc, const std::wstring& t, const R
 void drawSettingRow(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Button& b, bool hover) {
     rt.FillRoundedRectangle(roundF(b.r, 4), sc.brush(rt, theme::mix(theme::kPanel, theme::kText, hover ? 0.10 : 0.04)));
     label(rt, sc, wide(b.label), b.r, theme::kText, 0);
-    if (s.editPart == kSettingEdit && s.editKey == b.key) return;
     const SettingDef* d = settingDef(b.key);
-    Rc right = b.r;
-    right.x0 += b.r.w() * 0.45f;
     if (d != nullptr && d->kind == SettingDef::Kind::Toggle) {
         const float x1 = b.r.x1 - 10, cy = (b.r.y0 + b.r.y1) / 2;
         const Rc pill{ x1 - 36, cy - 9, x1, cy + 9 };
@@ -95,12 +92,13 @@ void drawSettingRow(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     if (b.key == "hex") {
         value = L"#" + wide(colourText(colourNow(s.settings.colour)));
     } else if (b.key == "savescheme") {
-        value = L"…";
+        value.clear();
     } else {
         value = wide(settingText(s.prefs, b.key));
-        if (d != nullptr && d->kind == SettingDef::Kind::Choice) value += L"  ▾";
     }
-    label(rt, sc, value, right, theme::kText, 1);
+    const bool choice = d != nullptr && d->kind == SettingDef::Kind::Choice;
+    const bool editing = s.editPart == kSettingEdit && s.editKey == b.key;
+    drawValueBox(rt, sc, valueBox(b.r), value, editing ? BoxLook::Editing : choice ? BoxLook::Choice : BoxLook::Text, hover);
 }
 
 void pickers(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const SettingsGeom& g) {

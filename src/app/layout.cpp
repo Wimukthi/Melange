@@ -4,6 +4,7 @@
 #include "editor_internal.h"
 #include "../core/sch_analysis.h"
 #include "viewer.h"
+#include "help_text.h"
 
 #include <algorithm>
 #include <map>
@@ -244,7 +245,8 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
             b.act = pe.act;
             b.kind = pe.kind;
             b.label = pe.name;
-            b.key = pe.key;
+            b.key = b.shortcut = pe.key;
+            b.tip = placeTip(pe.act, pe.kind);
             const bool sheet = s.placeModel.rfind("sheet:", 0) == 0;
             b.on = (pe.act == Act::Select && s.mode == Mode::Select) ||
                    (pe.act == Act::Wire && s.mode == Mode::Wire && !s.wireBus) || (pe.act == Act::WireBus && s.mode == Mode::Wire && s.wireBus) ||
@@ -277,6 +279,9 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
     {
         const std::vector<Field> fs = panelFields(s, e);
         float y = l.props.y0 + 30;
+        std::string type;
+        if (const PanelTarget t = panelTarget(s, e); t.part >= 0) type = e.doc().parts[static_cast<size_t>(t.part)].comp.type;
+        else if (t.analysis >= 0) type = analysisKeyword(e.doc().analyses[static_cast<size_t>(t.analysis)].type);
         for (const Field& f : fs) {
             Button b;
             b.r = {l.props.x0 + 8, y, l.props.x1 - 8, y + theme::kFieldRowH - 4};
@@ -284,7 +289,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
             b.key = f.key;
             b.label = f.label;
             l.buttons.push_back(b);
-            if (f.key == "model") l.buttons.back().tip = "Choose a model from the library";
+            l.buttons.back().tip = f.choice ? "Click to change it (or turn the mouse wheel over it)" : fieldHint(f.key, f.unit, type);
             y += theme::kFieldRowH;
         }
         if (const PanelTarget t = panelTarget(s, e); t.part >= 0) {
