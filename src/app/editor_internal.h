@@ -114,7 +114,7 @@ struct Editor::Impl {
 
     Schematic doc;                            ///< as Editor::doc: while a sheet is shown, its own entry of doc.sheets is empty and the main drawing is the entry ""
     std::vector<SheetStep> path;              ///< how the sheet shown was reached; empty: the main drawing
-    Library lib = builtinLibrary();           ///< the models and subcircuits a part can take
+    Library lib = standardLibrary();         ///< the models and subcircuits a part can take
     std::string savedText;                    ///< saveSchematic of the last load() or markSaved()
     struct Snapshot {
         Schematic doc;

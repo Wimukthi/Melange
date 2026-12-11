@@ -1,0 +1,200 @@
+* Melange part library: Vacuum tubes after Norman Koren's formulas.  Triode pins: plate grid cathode; pentode: plate screen grid cathode.
+* The heaters are not drawn.
+* A line of this kind before a .model or .subckt is its description in Find part.
+* Triode vacuum tube, ECC83, high gain, mu 100
+.subckt 12AX7 plate grid cathode
+Be e 0 V={v(plate,cathode)/600*ln(1+exp(600*(1/100+v(grid,cathode)/sqrt(300+v(plate,cathode)*v(plate,cathode)))))}
+Re e 0 1meg
+Bp plate cathode I={2*pow(max(v(e),0),1.4)/1060}
+Dg grid g2 dg
+Rg g2 cathode 1k
+Cgp grid plate 1.7p
+Cgk grid cathode 1.6p
+Cpk plate cathode 0.5p
+Rpk plate cathode 1g
+.model dg D(IS=1n N=1.5)
+.ends 12AX7
+* Triode vacuum tube, ECC81, mu 60
+.subckt 12AT7 plate grid cathode
+Be e 0 V={v(plate,cathode)/300*ln(1+exp(300*(1/60+v(grid,cathode)/sqrt(300+v(plate,cathode)*v(plate,cathode)))))}
+Re e 0 1meg
+Bp plate cathode I={2*pow(max(v(e),0),1.35)/460}
+Dg grid g2 dg
+Rg g2 cathode 1k
+Cgp grid plate 1.5p
+Cgk grid cathode 2.2p
+Cpk plate cathode 0.5p
+Rpk plate cathode 1g
+.model dg D(IS=1n N=1.5)
+.ends 12AT7
+* Triode vacuum tube, ECC82, mu 20
+.subckt 12AU7 plate grid cathode
+Be e 0 V={v(plate,cathode)/84*ln(1+exp(84*(1/21.5+v(grid,cathode)/sqrt(300+v(plate,cathode)*v(plate,cathode)))))}
+Re e 0 1meg
+Bp plate cathode I={2*pow(max(v(e),0),1.3)/1180}
+Dg grid g2 dg
+Rg g2 cathode 1k
+Cgp grid plate 1.6p
+Cgk grid cathode 1.6p
+Cpk plate cathode 0.5p
+Rpk plate cathode 1g
+.model dg D(IS=1n N=1.5)
+.ends 12AU7
+* Triode vacuum tube, ECC88, mu 33
+.subckt 6DJ8 plate grid cathode
+Be e 0 V={v(plate,cathode)/320*ln(1+exp(320*(1/28+v(grid,cathode)/sqrt(300+v(plate,cathode)*v(plate,cathode)))))}
+Re e 0 1meg
+Bp plate cathode I={2*pow(max(v(e),0),1.3)/330}
+Dg grid g2 dg
+Rg g2 cathode 1k
+Cgp grid plate 1.4p
+Cgk grid cathode 3.3p
+Cpk plate cathode 1.8p
+Rpk plate cathode 1g
+.model dg D(IS=1n N=1.5)
+.ends 6DJ8
+* Triode vacuum tube, octal, mu 20
+.subckt 6SN7 plate grid cathode
+Be e 0 V={v(plate,cathode)/155*ln(1+exp(155*(1/21+v(grid,cathode)/sqrt(370+v(plate,cathode)*v(plate,cathode)))))}
+Re e 0 1meg
+Bp plate cathode I={2*pow(max(v(e),0),1.36)/1460}
+Dg grid g2 dg
+Rg g2 cathode 1k
+Cgp grid plate 4p
+Cgk grid cathode 2.8p
+Cpk plate cathode 0.8p
+Rpk plate cathode 1g
+.model dg D(IS=1n N=1.5)
+.ends 6SN7
+* Triode vacuum tube, octal, mu 70
+.subckt 6SL7 plate grid cathode
+Be e 0 V={v(plate,cathode)/580*ln(1+exp(580*(1/70+v(grid,cathode)/sqrt(310+v(plate,cathode)*v(plate,cathode)))))}
+Re e 0 1meg
+Bp plate cathode I={2*pow(max(v(e),0),1.4)/1500}
+Dg grid g2 dg
+Rg g2 cathode 1k
+Cgp grid plate 2.8p
+Cgk grid cathode 3p
+Cpk plate cathode 3.8p
+Rpk plate cathode 1g
+.model dg D(IS=1n N=1.5)
+.ends 6SL7
+* Triode power vacuum tube, mu 3.9
+.subckt 300B plate grid cathode
+Be e 0 V={v(plate,cathode)/65*ln(1+exp(65*(1/3.95+v(grid,cathode)/sqrt(300+v(plate,cathode)*v(plate,cathode)))))}
+Re e 0 1meg
+Bp plate cathode I={2*pow(max(v(e),0),1.4)/1550}
+Dg grid g2 dg
+Rg g2 cathode 1k
+Cgp grid plate 15p
+Cgk grid cathode 9p
+Cpk plate cathode 4.3p
+Rpk plate cathode 1g
+.model dg D(IS=1n N=1.5)
+.ends 300B
+* Triode power vacuum tube, mu 4.2
+.subckt 2A3 plate grid cathode
+Be e 0 V={v(plate,cathode)/60*ln(1+exp(60*(1/4.2+v(grid,cathode)/sqrt(300+v(plate,cathode)*v(plate,cathode)))))}
+Re e 0 1meg
+Bp plate cathode I={2*pow(max(v(e),0),1.4)/1500}
+Dg grid g2 dg
+Rg g2 cathode 1k
+Cgp grid plate 16.5p
+Cgk grid cathode 7.5p
+Cpk plate cathode 5.5p
+Rpk plate cathode 1g
+.model dg D(IS=1n N=1.5)
+.ends 2A3
+* Triode vacuum tube, driver, mu 17
+.subckt 5687 plate grid cathode
+Be e 0 V={v(plate,cathode)/130*ln(1+exp(130*(1/18+v(grid,cathode)/sqrt(300+v(plate,cathode)*v(plate,cathode)))))}
+Re e 0 1meg
+Bp plate cathode I={2*pow(max(v(e),0),1.3)/500}
+Dg grid g2 dg
+Rg g2 cathode 1k
+Cgp grid plate 4p
+Cgk grid cathode 4p
+Cpk plate cathode 0.6p
+Rpk plate cathode 1g
+.model dg D(IS=1n N=1.5)
+.ends 5687
+* Beam power vacuum tube, 30 W
+.subckt 6L6GC plate screen grid cathode
+Be e 0 V={max(v(screen,cathode),1)/48*ln(1+exp(48*(1/8.7+v(grid,cathode)/max(v(screen,cathode),1))))}
+Re e 0 1meg
+Bp plate cathode I={2*pow(max(v(e),0),1.35)/1460*atan(max(v(plate,cathode),0)/12)}
+Bs screen cathode I={pow(max(v(screen,cathode)/8.7+v(grid,cathode),0),1.5)/4500*tanh(max(v(screen,cathode),0))}
+Dg grid g2 dg
+Rg g2 cathode 1k
+Cgp grid plate 0.6p
+Cgk grid cathode 10p
+Cpk plate cathode 6.5p
+Rpk plate cathode 1g
+.model dg D(IS=1n N=1.5)
+.ends 6L6GC
+* Power pentode vacuum tube, 6CA7, 25 W
+.subckt EL34 plate screen grid cathode
+Be e 0 V={max(v(screen,cathode),1)/60*ln(1+exp(60*(1/11+v(grid,cathode)/max(v(screen,cathode),1))))}
+Re e 0 1meg
+Bp plate cathode I={2*pow(max(v(e),0),1.35)/650*atan(max(v(plate,cathode),0)/24)}
+Bs screen cathode I={pow(max(v(screen,cathode)/11+v(grid,cathode),0),1.5)/4200*tanh(max(v(screen,cathode),0))}
+Dg grid g2 dg
+Rg g2 cathode 1k
+Cgp grid plate 1p
+Cgk grid cathode 15.2p
+Cpk plate cathode 8.4p
+Rpk plate cathode 1g
+.model dg D(IS=1n N=1.5)
+.ends EL34
+* Beam power vacuum tube, 42 W
+.subckt KT88 plate screen grid cathode
+Be e 0 V={max(v(screen,cathode),1)/32*ln(1+exp(32*(1/8.8+v(grid,cathode)/max(v(screen,cathode),1))))}
+Re e 0 1meg
+Bp plate cathode I={2*pow(max(v(e),0),1.35)/730*atan(max(v(plate,cathode),0)/16)}
+Bs screen cathode I={pow(max(v(screen,cathode)/8.8+v(grid,cathode),0),1.5)/4200*tanh(max(v(screen,cathode),0))}
+Dg grid g2 dg
+Rg g2 cathode 1k
+Cgp grid plate 1.2p
+Cgk grid cathode 16p
+Cpk plate cathode 12p
+Rpk plate cathode 1g
+.model dg D(IS=1n N=1.5)
+.ends KT88
+* Beam power vacuum tube, 42 W
+.subckt 6550 plate screen grid cathode
+Be e 0 V={max(v(screen,cathode),1)/60*ln(1+exp(60*(1/7.9+v(grid,cathode)/max(v(screen,cathode),1))))}
+Re e 0 1meg
+Bp plate cathode I={2*pow(max(v(e),0),1.35)/890*atan(max(v(plate,cathode),0)/24)}
+Bs screen cathode I={pow(max(v(screen,cathode)/7.9+v(grid,cathode),0),1.5)/4800*tanh(max(v(screen,cathode),0))}
+Dg grid g2 dg
+Rg g2 cathode 1k
+Cgp grid plate 0.85p
+Cgk grid cathode 15p
+Cpk plate cathode 10p
+Rpk plate cathode 1g
+.model dg D(IS=1n N=1.5)
+.ends 6550
+* Beam power vacuum tube, 14 W
+.subckt 6V6GT plate screen grid cathode
+Be e 0 V={max(v(screen,cathode),1)/41.2*ln(1+exp(41.2*(1/12.7+v(grid,cathode)/max(v(screen,cathode),1))))}
+Re e 0 1meg
+Bp plate cathode I={2*pow(max(v(e),0),1.31)/1170*atan(max(v(plate,cathode),0)/12.7)}
+Bs screen cathode I={pow(max(v(screen,cathode)/12.7+v(grid,cathode),0),1.5)/8700*tanh(max(v(screen,cathode),0))}
+Dg grid g2 dg
+Rg g2 cathode 1k
+Cgp grid plate 0.7p
+Cgk grid cathode 9p
+Cpk plate cathode 7.5p
+Rpk plate cathode 1g
+.model dg D(IS=1n N=1.5)
+.ends 6V6GT
+* Rectifier vacuum tube, full wave, 5 V heater
+.subckt GZ34 plate1 plate2 cathode
+B1 plate1 cathode I={pow(max(v(plate1,cathode),0),1.5)*3.2m+v(plate1,cathode)*1n}
+B2 plate2 cathode I={pow(max(v(plate2,cathode),0),1.5)*3.2m+v(plate2,cathode)*1n}
+.ends GZ34
+* Rectifier vacuum tube, full wave, soft
+.subckt 5Y3GT plate1 plate2 cathode
+B1 plate1 cathode I={pow(max(v(plate1,cathode),0),1.5)*0.27m+v(plate1,cathode)*1n}
+B2 plate2 cathode I={pow(max(v(plate2,cathode),0),1.5)*0.27m+v(plate2,cathode)*1n}
+.ends 5Y3GT

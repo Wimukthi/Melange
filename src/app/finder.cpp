@@ -89,7 +89,7 @@ std::vector<FinderRow> finderRows(const Library& lib, const Component* picker, c
         if (picker != nullptr && m.type != want) continue;
         const TypeInfo* ti = findType(m.type);
         if (ti == nullptr) continue;
-        FinderRow r = row(Part::Type::Component, picker != nullptr ? picker->type : m.type, m.name, modelDetail(m, *ti), wordsFor(m.type));
+        FinderRow r = row(Part::Type::Component, picker != nullptr ? picker->type : m.type, m.name, lib.note(m.name).empty() ? modelDetail(m, *ti) : lib.note(m.name), wordsFor(m.type));
         r.model = m.name;
         all.push_back(r);
     }
@@ -97,7 +97,8 @@ std::vector<FinderRow> finderRows(const Library& lib, const Component* picker, c
         if (picker != nullptr && want != "X") continue;
         std::string detail = "Subcircuit, " + std::to_string(s.pins.size()) + (s.pins.size() == 1 ? " pin:" : " pins:");
         for (const std::string& p : s.pins) detail += " " + p;
-        FinderRow r = row(Part::Type::Component, "X", subcktTitle(s), detail, "subckt opamp library");
+        const std::string& note = lib.note(s.name);
+        FinderRow r = row(Part::Type::Component, "X", subcktTitle(s), note.empty() ? detail : note, "subckt library " + detail);
         r.model = subcktTitle(s);
         r.pins = static_cast<int>(s.pins.size());
         all.push_back(r);

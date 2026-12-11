@@ -90,7 +90,7 @@ TEST(spice_write_examples) {   // every example reads back part for part and run
 TEST(spice_write_every_part) {   // names that SPICE would not take, every type, waves, models, a subcircuit, analyses
     Circuit c;
     c.temp = 50;
-    c.subckts = { *builtinLibrary().subckt("TL072") };
+    c.subckts = { *standardLibrary().subckt("TL072") };
     auto add = [&](const char* id, const char* type, std::vector<std::string> nodes) -> Component& {
         Component x;
         x.id = id;
@@ -109,9 +109,9 @@ TEST(spice_write_every_part) {   // names that SPICE would not take, every type,
     add("K1", "K", {}).set("k", 0.9).refs = { "L1", "L2" };
     add("Rb", "R", { "b", "0" });
     add("Rc", "R", { "c", "0" });
-    applyModel(add("D1", "D", { "a", "d" }), *builtinLibrary().model("1N4148"));
+    applyModel(add("D1", "D", { "a", "d" }), *standardLibrary().model("1N4148"));
     add("Rd", "R", { "d", "0" });
-    applyModel(add("Q1", "NPN", { "q", "t", "0" }), *builtinLibrary().model("2N3904"));
+    applyModel(add("Q1", "NPN", { "q", "t", "0" }), *standardLibrary().model("2N3904"));
     add("Rq", "R", { "s", "q" });
     add("M1", "NMOS", { "m", "s", "0" }).set("kp", 0.02);
     add("Rm", "R", { "t", "m" });

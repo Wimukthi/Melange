@@ -1,4 +1,4 @@
-* A copy of the TL072 macromodel of src/core/sim_library_builtin.cpp, for subckt_opamp_tran
+* A copy of the TL072 macromodel of lib/Op-amps.lib, for subckt_opamp_tran
 .subckt TL072 inp inn vcc vee out params: aol=200k gbw=3meg sr=13meg rout=100 vdroph=1.5 vdropl=1.5 iq=1.4m
 .param cc=10p gm={6.2831853*gbw*cc} imax={sr*cc}
 Rin inp inn 1t

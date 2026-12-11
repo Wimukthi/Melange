@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
+#include <sstream>
 #include "sim_spice.h"
 #include "sim_system.h"
 
@@ -33,7 +34,38 @@ std::string modelType(const std::vector<std::string>& t) {
     return paren == std::string::npos ? w : w.substr(0, paren);
 }
 
+/// What each model and definition is: the comment line right before it ("* NPN transistor, 40 V"; "* ---" is a heading).
+std::map<std::string, std::string> readNotes(const std::string& text) {
+    std::map<std::string, std::string> out;
+    std::istringstream in(text);
+    std::string note;
+    for (std::string line; std::getline(in, line);) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.rfind("* ", 0) == 0 && line.rfind("* -", 0) != 0) {
+            note = line.substr(2);
+            continue;
+        }
+        if (!note.empty() && !line.empty() && line[0] == '.') {
+            std::istringstream words(line);
+            std::string dot, name;
+            words >> dot >> name;
+            dot = lowerOf(dot);
+            if (dot == ".model" || dot == ".subckt") out[lowerOf(name)] = note;
+        }
+        note.clear();
+    }
+    return out;
+}
+
+Library& theStandard() {
+    static Library lib;
+    return lib;
+}
+
 }  // namespace
+
+const Library& standardLibrary() { return theStandard(); }
+void setStandardLibrary(Library lib) { theStandard() = std::move(lib); }
 
 const LibraryModel* Library::model(const std::string& name) const {
     const std::string want = lowerOf(name);
@@ -49,6 +81,12 @@ const Subcircuit* Library::subckt(const std::string& name) const {
     return nullptr;
 }
 
+const std::string& Library::note(const std::string& name) const {
+    static const std::string none;
+    const auto it = notes.find(lowerOf(name));
+    return it == notes.end() ? none : it->second;
+}
+
 void Library::add(const Library& other) {
     for (const LibraryModel& m : other.models) {
         const LibraryModel* old = model(m.name);
@@ -60,6 +98,7 @@ void Library::add(const Library& other) {
         if (old != nullptr) subckts[static_cast<size_t>(old - subckts.data())] = s;
         else subckts.push_back(s);
     }
+    for (const auto& [name, text] : other.notes) notes[name] = text;
     warnings.insert(warnings.end(), other.warnings.begin(), other.warnings.end());
 }
 
@@ -78,6 +117,7 @@ void applyModel(Component& c, const LibraryModel& m) {
 
 Library readLibrary(const std::string& text, const std::string& dir) {
     Library lib;
+    lib.notes = readNotes(text);
     std::vector<SpiceLogical> lines;
     try {   // .include and .lib lines first, by the reader's own rules; then the lines one by one
         SpiceDeckBuilder b;

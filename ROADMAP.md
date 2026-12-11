@@ -99,6 +99,10 @@ a message panel with click-to-locate.  In order, each step tested and committed 
     standard, keyboard access (Alt, letters, arrows) kept.
 12. *(done 2026-12-11)* **Detachable panels:** the scope/results panel and the properties panel can be undocked into their own windows
     (a second monitor) and docked back; the layout is remembered between runs.
+13. *(done 2026-12-11)* **Settings, colour schemes, About:** a settings dialog, seventeen schemes as files with every colour changeable, all kept in
+    Melange.ini beside the program.
+14. *(done 2026-12-11)* **Updates and installer:** looks for GitHub releases, downloads, checks and installs; an Inno Setup installer.
+15. *(done 2026-12-11)* **Part library in files:** some 700 common parts in `lib/`, none compiled in; the examples likewise.
 
 ## Phase 5: Mixed-signal (optional)
 Event-driven digital gates and flip-flops with analog/digital bridges; a simple MCU/PWM block.

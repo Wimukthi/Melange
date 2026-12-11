@@ -117,7 +117,7 @@ void compare(const fs::path& cir) {
 }  // namespace
 
 TEST(reference_against_ngspice) {
-    const fs::path dir = fs::path(MELANGE_SOURCE_DIR) / "tests" / "reference"; std::vector<fs::path> decks;
+    const fs::path dir = fs::path(MELANGE_SOURCE) / "tests" / "reference"; std::vector<fs::path> decks;
     for (auto& e : fs::directory_iterator(dir)) if (e.path().extension() == ".cir") decks.push_back(e.path()); std::sort(decks.begin(), decks.end());
     CHECK_MSG(decks.size() >= 10, "the reference decks are missing"); for (auto& p : decks) compare(p);
 }

@@ -1,0 +1,400 @@
+* Melange part library: Diodes: switching, rectifier, fast, Schottky, zener, LED, varicap, suppressor and reference diodes.
+* A line of this kind before a .model or .subckt is its description in Find part.
+
+* --- Switching
+* Switching diode, 100 V 0.3 A 4 ns
+.model 1N4148 D(IS=2.52n N=1.752 RS=0.568 CJO=4p M=0.4 VJ=0.75 TT=20n BV=100 IBV=100u)
+* Switching diode, 100 V 0.2 A 4 ns
+.model 1N914 D(IS=1.296e-10 N=1.8 RS=0.6 CJO=4p M=0.4 VJ=0.7 TT=20n BV=100 IBV=10u)
+* Switching diode, 100 V 0.5 A 4 ns
+.model 1N4448 D(IS=3.796e-10 N=1.8 RS=0.6 CJO=4p M=0.4 VJ=0.7 TT=20n BV=100 IBV=10u)
+* Switching diode, 75 V 0.2 A 2 ns
+.model 1N4151 D(IS=3.796e-10 N=1.8 RS=0.6 CJO=2p M=0.4 VJ=0.7 TT=8n BV=75 IBV=10u)
+* Switching diode, 250 V 0.25 A
+.model BAV21 D(IS=1.112e-09 N=1.8 RS=0.6 CJO=2p M=0.4 VJ=0.7 TT=70n BV=250 IBV=10u)
+* Switching diode, 75 V 0.2 A
+.model BAW62 D(IS=2.47e-10 N=1.8 RS=0.6 CJO=2p M=0.4 VJ=0.7 TT=8n BV=75 IBV=10u)
+* Switching diode, 100 V 0.2 A, SOT-23
+.model BAS16 D(IS=3.796e-10 N=1.8 RS=0.6 CJO=1.5p M=0.4 VJ=0.7 TT=8n BV=100 IBV=10u)
+* Low-leakage diode, 150 V 0.15 A
+.model 1N3595 D(IS=3.256e-09 N=1.8 RS=0.6 CJO=8p M=0.4 VJ=0.7 TT=2u BV=150 IBV=10u)
+* Very low leakage diode, 35 V 5 pA
+.model BAV45 D(IS=3.256e-09 N=1.8 RS=0.6 CJO=1.3p M=0.4 VJ=0.7 TT=500n BV=35 IBV=10u)
+* Switching diode, 75 V 0.2 A
+.model 1N3600 D(IS=2.118e-09 N=1.8 RS=0.6 CJO=2.5p M=0.4 VJ=0.7 TT=8n BV=75 IBV=10u)
+* Germanium point-contact detector diode, 60 V
+.model 1N34A D(IS=2u N=1.6 RS=8 CJO=0.8p M=0.4 VJ=0.3 EG=0.67 TT=100n BV=60 IBV=15u)
+* Germanium point-contact detector diode, 45 V
+.model OA90 D(IS=1.5u N=1.6 RS=20 CJO=0.8p M=0.4 VJ=0.3 EG=0.67 TT=100n BV=45 IBV=20u)
+* Germanium point-contact detector diode, 100 V
+.model AA119 D(IS=1u N=1.6 RS=25 CJO=0.8p M=0.4 VJ=0.3 EG=0.67 TT=100n BV=100 IBV=20u)
+
+* --- Rectifiers
+* Rectifier diode, 1000 V 1 A
+.model 1N4007 D(IS=7n N=1.8 RS=0.034 CJO=10p M=0.33 VJ=0.7 TT=4.3u BV=1000 IBV=5u)
+* Rectifier diode, 50 V 1 A
+.model 1N4001 D(IS=4.342e-09 N=1.8 RS=0.034 CJO=30p M=0.4 VJ=0.7 TT=4.3u BV=50 IBV=10u)
+* Rectifier diode, 100 V 1 A
+.model 1N4002 D(IS=4.342e-09 N=1.8 RS=0.034 CJO=30p M=0.4 VJ=0.7 TT=4.3u BV=100 IBV=10u)
+* Rectifier diode, 200 V 1 A
+.model 1N4003 D(IS=4.342e-09 N=1.8 RS=0.034 CJO=30p M=0.4 VJ=0.7 TT=4.3u BV=200 IBV=10u)
+* Rectifier diode, 400 V 1 A
+.model 1N4004 D(IS=4.342e-09 N=1.8 RS=0.034 CJO=30p M=0.4 VJ=0.7 TT=4.3u BV=400 IBV=10u)
+* Rectifier diode, 600 V 1 A
+.model 1N4005 D(IS=4.342e-09 N=1.8 RS=0.034 CJO=30p M=0.4 VJ=0.7 TT=4.3u BV=600 IBV=10u)
+* Rectifier diode, 800 V 1 A
+.model 1N4006 D(IS=4.342e-09 N=1.8 RS=0.034 CJO=30p M=0.4 VJ=0.7 TT=4.3u BV=800 IBV=10u)
+* Rectifier diode, 50 V 3 A
+.model 1N5400 D(IS=1.074e-08 N=1.8 RS=0.015 CJO=80p M=0.4 VJ=0.7 TT=5u BV=50 IBV=10u)
+* Rectifier diode, 100 V 3 A
+.model 1N5401 D(IS=1.074e-08 N=1.8 RS=0.015 CJO=80p M=0.4 VJ=0.7 TT=5u BV=100 IBV=10u)
+* Rectifier diode, 200 V 3 A
+.model 1N5402 D(IS=1.074e-08 N=1.8 RS=0.015 CJO=80p M=0.4 VJ=0.7 TT=5u BV=200 IBV=10u)
+* Rectifier diode, 400 V 3 A
+.model 1N5404 D(IS=1.074e-08 N=1.8 RS=0.015 CJO=80p M=0.4 VJ=0.7 TT=5u BV=400 IBV=10u)
+* Rectifier diode, 600 V 3 A
+.model 1N5406 D(IS=1.074e-08 N=1.8 RS=0.015 CJO=80p M=0.4 VJ=0.7 TT=5u BV=600 IBV=10u)
+* Rectifier diode, 800 V 3 A
+.model 1N5407 D(IS=1.074e-08 N=1.8 RS=0.015 CJO=80p M=0.4 VJ=0.7 TT=5u BV=800 IBV=10u)
+* Rectifier diode, 1000 V 3 A
+.model 1N5408 D(IS=1.074e-08 N=1.8 RS=0.015 CJO=80p M=0.4 VJ=0.7 TT=5u BV=1000 IBV=10u)
+* Rectifier diode, 400 V 6 A
+.model 6A4 D(IS=2.29e-08 N=1.8 RS=0.008 CJO=150p M=0.4 VJ=0.7 TT=5u BV=400 IBV=10u)
+* Rectifier diode, 1000 V 6 A
+.model 6A10 D(IS=2.29e-08 N=1.8 RS=0.008 CJO=150p M=0.4 VJ=0.7 TT=5u BV=1000 IBV=10u)
+* Fast rectifier diode, 600 V 1 A 200 ns
+.model 1N4937 D(IS=1.44e-09 N=1.9 RS=0.05 CJO=25p M=0.4 VJ=0.7 TT=250n BV=600 IBV=10u)
+* Fast rectifier diode, 1000 V 1 A 500 ns
+.model FR107 D(IS=5.202e-10 N=1.9 RS=0.05 CJO=25p M=0.4 VJ=0.7 TT=600n BV=1000 IBV=10u)
+* Fast rectifier diode, 1000 V 2 A 500 ns
+.model FR207 D(IS=1.275e-09 N=1.9 RS=0.03 CJO=40p M=0.4 VJ=0.7 TT=600n BV=1000 IBV=10u)
+* Fast rectifier diode, 1000 V 1 A 500 ns
+.model BA159 D(IS=5.202e-10 N=1.9 RS=0.05 CJO=20p M=0.4 VJ=0.7 TT=600n BV=1000 IBV=10u)
+* Ultrafast rectifier diode, 100 V 1 A 50 ns
+.model UF4002 D(IS=1.103e-08 N=1.9 RS=0.05 CJO=30p M=0.4 VJ=0.7 TT=60n BV=100 IBV=10u)
+* Ultrafast rectifier diode, 400 V 1 A 50 ns
+.model UF4004 D(IS=1.103e-08 N=1.9 RS=0.05 CJO=30p M=0.4 VJ=0.7 TT=60n BV=400 IBV=10u)
+* Ultrafast rectifier diode, 1000 V 1 A 75 ns
+.model UF4007 D(IS=3.205e-12 N=1.9 RS=0.1 CJO=20p M=0.4 VJ=0.7 TT=90n BV=1000 IBV=10u)
+* Ultrafast rectifier diode, 1000 V 3 A 75 ns
+.model UF5408 D(IS=1.445e-11 N=1.9 RS=0.04 CJO=60p M=0.4 VJ=0.7 TT=90n BV=1000 IBV=10u)
+* Ultrafast rectifier diode, 200 V 1 A 25 ns
+.model MUR120 D(IS=6.89e-08 N=1.9 RS=0.04 CJO=40p M=0.4 VJ=0.7 TT=30n BV=200 IBV=10u)
+* Ultrafast rectifier diode, 600 V 1 A 50 ns
+.model MUR160 D(IS=6.377e-10 N=1.9 RS=0.06 CJO=30p M=0.4 VJ=0.7 TT=60n BV=600 IBV=10u)
+* Ultrafast rectifier diode, 600 V 4 A 50 ns
+.model MUR460 D(IS=3.833e-09 N=1.9 RS=0.02 CJO=80p M=0.4 VJ=0.7 TT=60n BV=600 IBV=10u)
+* Ultrafast rectifier diode, 600 V 8 A 50 ns
+.model MUR860 D(IS=2.26e-09 N=1.9 RS=0.015 CJO=120p M=0.4 VJ=0.7 TT=60n BV=600 IBV=10u)
+* Ultrafast rectifier diode, 600 V 15 A 60 ns
+.model MUR1560 D(IS=4.237e-09 N=1.9 RS=0.008 CJO=200p M=0.4 VJ=0.7 TT=70n BV=600 IBV=10u)
+* Ultrafast rectifier diode, 1000 V 1 A 75 ns
+.model BYV26E D(IS=1.158e-12 N=1.9 RS=0.15 CJO=25p M=0.4 VJ=0.7 TT=90n BV=1000 IBV=10u)
+* Ultrafast rectifier diode, 200 V 8 A 25 ns
+.model BYW29 D(IS=1.244e-06 N=1.9 RS=0.01 CJO=150p M=0.4 VJ=0.7 TT=30n BV=200 IBV=10u)
+* Ultrafast rectifier diode, 200 V 1 A 35 ns, SMA
+.model ES1D D(IS=3.741e-08 N=1.9 RS=0.04 CJO=30p M=0.4 VJ=0.7 TT=40n BV=200 IBV=10u)
+* Hyperfast rectifier diode, 600 V 8 A 30 ns
+.model RHRP860 D(IS=7.557e-12 N=1.9 RS=0.03 CJO=80p M=0.4 VJ=0.7 TT=35n BV=600 IBV=10u)
+
+* --- Schottky
+* Schottky diode, 40 V 1 A
+.model 1N5819 D(IS=31.7u N=1.373 RS=0.051 CJO=110p M=0.35 VJ=0.35 EG=0.69 XTI=2 BV=40 IBV=1m)
+* Schottky diode, 20 V 1 A
+.model 1N5817 D(IS=5.999e-07 N=1.08 RS=0.05 CJO=190p M=0.45 VJ=0.45 TT=1n BV=20 IBV=10u EG=0.69 XTI=2)
+* Schottky diode, 30 V 1 A
+.model 1N5818 D(IS=1.432e-07 N=1.08 RS=0.06 CJO=150p M=0.45 VJ=0.45 TT=1n BV=30 IBV=10u EG=0.69 XTI=2)
+* Schottky diode, 20 V 3 A
+.model 1N5820 D(IS=2.575e-06 N=1.08 RS=0.02 CJO=450p M=0.45 VJ=0.45 TT=1n BV=20 IBV=10u EG=0.69 XTI=2)
+* Schottky diode, 40 V 3 A
+.model 1N5822 D(IS=7.35e-07 N=1.08 RS=0.025 CJO=400p M=0.45 VJ=0.45 TT=1n BV=40 IBV=10u EG=0.69 XTI=2)
+* Schottky diode, 40 V 1 A
+.model SB140 D(IS=1.432e-07 N=1.08 RS=0.06 CJO=150p M=0.45 VJ=0.45 TT=1n BV=40 IBV=10u EG=0.69 XTI=2)
+* Schottky diode, 60 V 1 A
+.model SB160 D(IS=1.361e-09 N=1.08 RS=0.08 CJO=110p M=0.45 VJ=0.45 TT=1n BV=60 IBV=10u EG=0.69 XTI=2)
+* Schottky diode, 60 V 3 A
+.model SB360 D(IS=5.84e-09 N=1.08 RS=0.04 CJO=250p M=0.45 VJ=0.45 TT=1n BV=60 IBV=10u EG=0.69 XTI=2)
+* Schottky diode, 60 V 5 A
+.model SB560 D(IS=1.392e-08 N=1.08 RS=0.02 CJO=500p M=0.45 VJ=0.45 TT=1n BV=60 IBV=10u EG=0.69 XTI=2)
+* Schottky diode, 40 V 1 A, SMA
+.model SS14 D(IS=1.432e-07 N=1.08 RS=0.06 CJO=150p M=0.45 VJ=0.45 TT=1n BV=40 IBV=10u EG=0.69 XTI=2)
+* Schottky diode, 40 V 3 A, SMC
+.model SS34 D(IS=7.35e-07 N=1.08 RS=0.025 CJO=400p M=0.45 VJ=0.45 TT=1n BV=40 IBV=10u EG=0.69 XTI=2)
+* Schottky diode, 40 V 5 A, SMC
+.model SS54 D(IS=5.985e-07 N=1.08 RS=0.015 CJO=600p M=0.45 VJ=0.45 TT=1n BV=40 IBV=10u EG=0.69 XTI=2)
+* Schottky diode, 45 V 10 A
+.model MBR1045 D(IS=2.388e-07 N=1.08 RS=0.008 CJO=1.2n M=0.45 VJ=0.45 TT=1n BV=45 IBV=10u EG=0.69 XTI=2)
+* Schottky diode, 45 V 16 A
+.model MBR1645 D(IS=2.315e-07 N=1.08 RS=0.006 CJO=2n M=0.45 VJ=0.45 TT=1n BV=45 IBV=10u EG=0.69 XTI=2)
+* Schottky diode, 100 V 10 A (one of two)
+.model MBR20100 D(IS=7.751e-10 N=1.08 RS=0.01 CJO=800p M=0.45 VJ=0.45 TT=1n BV=100 IBV=10u EG=0.69 XTI=2)
+* Schottky diode, 40 V 3 A, SMC
+.model MBRS340 D(IS=7.35e-07 N=1.08 RS=0.025 CJO=450p M=0.45 VJ=0.45 TT=1n BV=40 IBV=10u EG=0.69 XTI=2)
+* Schottky signal diode, 30 V 0.2 A
+.model BAT85 D(IS=1.001e-08 N=1.08 RS=2 CJO=11p M=0.45 VJ=0.45 TT=1n BV=30 IBV=10u EG=0.69 XTI=2)
+* Schottky signal diode, 100 V 0.15 A
+.model BAT46 D(IS=1.669e-09 N=1.08 RS=2.5 CJO=12p M=0.45 VJ=0.45 TT=1n BV=100 IBV=10u EG=0.69 XTI=2)
+* Schottky signal diode, 30 V 0.2 A, SOT-23
+.model BAT54 D(IS=1.001e-08 N=1.08 RS=1.5 CJO=12p M=0.45 VJ=0.45 TT=1n BV=30 IBV=10u EG=0.69 XTI=2)
+* Schottky signal diode, 100 V 0.1 A
+.model BAT41 D(IS=1.669e-09 N=1.08 RS=3.5 CJO=4p M=0.45 VJ=0.45 TT=1n BV=100 IBV=10u EG=0.69 XTI=2)
+* Schottky RF diode, 70 V 15 mA
+.model 1N5711 D(IS=5.126e-10 N=1.08 RS=28 CJO=2p M=0.45 VJ=0.45 TT=1n BV=70 IBV=10u EG=0.69 XTI=2)
+* Schottky RF diode, 60 V 15 mA
+.model 1N6263 D(IS=5.126e-10 N=1.08 RS=28 CJO=2.2p M=0.45 VJ=0.45 TT=1n BV=60 IBV=10u EG=0.69 XTI=2)
+* Schottky RF detector diode, 15 V
+.model HSMS2820 D(IS=2.513e-08 N=1.08 RS=6 CJO=0.7p M=0.45 VJ=0.45 TT=1n BV=15 IBV=10u EG=0.69 XTI=2)
+* Schottky power diode, silicon carbide, 600 V 4 A
+.model C3D04060 D(IS=1.2e-18 N=1.1 RS=0.1 CJO=250p M=0.47 VJ=1.2 EG=3.2 TT=0 BV=600 IBV=10u)
+
+* --- Zener, 0.5 W, specified at 5 mA
+* Zener diode, 5.1 V 0.5 W
+.model BZX55C5V1 D(IS=2.5n N=1.5 RS=7 CJO=150p M=0.33 VJ=0.75 BV=5.1 IBV=5m)
+* Zener diode, 2.4 V 0.5 W
+.model BZX55C2V4 D(IS=2.5n N=1.5 RS=40 CJO=250p M=0.33 VJ=0.75 BV=2.2 IBV=0.005)
+* Zener diode, 2.7 V 0.5 W
+.model BZX55C2V7 D(IS=2.5n N=1.5 RS=40 CJO=222.2p M=0.33 VJ=0.75 BV=2.5 IBV=0.005)
+* Zener diode, 3 V 0.5 W
+.model BZX55C3V0 D(IS=2.5n N=1.5 RS=40 CJO=200p M=0.33 VJ=0.75 BV=2.8 IBV=0.005)
+* Zener diode, 3.3 V 0.5 W
+.model BZX55C3V3 D(IS=2.5n N=1.5 RS=40 CJO=181.8p M=0.33 VJ=0.75 BV=3.1 IBV=0.005)
+* Zener diode, 3.6 V 0.5 W
+.model BZX55C3V6 D(IS=2.5n N=1.5 RS=40 CJO=166.7p M=0.33 VJ=0.75 BV=3.4 IBV=0.005)
+* Zener diode, 3.9 V 0.5 W
+.model BZX55C3V9 D(IS=2.5n N=1.5 RS=40 CJO=153.8p M=0.33 VJ=0.75 BV=3.7 IBV=0.005)
+* Zener diode, 4.3 V 0.5 W
+.model BZX55C4V3 D(IS=2.5n N=1.5 RS=30 CJO=139.5p M=0.33 VJ=0.75 BV=4.15 IBV=0.005)
+* Zener diode, 4.7 V 0.5 W
+.model BZX55C4V7 D(IS=2.5n N=1.5 RS=30 CJO=127.7p M=0.33 VJ=0.75 BV=4.55 IBV=0.005)
+* Zener diode, 5.6 V 0.5 W
+.model BZX55C5V6 D(IS=2.5n N=1.5 RS=8 CJO=107.1p M=0.33 VJ=0.75 BV=5.56 IBV=0.005)
+* Zener diode, 6.2 V 0.5 W
+.model BZX55C6V2 D(IS=2.5n N=1.5 RS=8 CJO=96.77p M=0.33 VJ=0.75 BV=6.16 IBV=0.005)
+* Zener diode, 6.8 V 0.5 W
+.model BZX55C6V8 D(IS=2.5n N=1.5 RS=8 CJO=88.24p M=0.33 VJ=0.75 BV=6.76 IBV=0.005)
+* Zener diode, 7.5 V 0.5 W
+.model BZX55C7V5 D(IS=2.5n N=1.5 RS=8 CJO=80p M=0.33 VJ=0.75 BV=7.46 IBV=0.005)
+* Zener diode, 8.2 V 0.5 W
+.model BZX55C8V2 D(IS=2.5n N=1.5 RS=8 CJO=73.17p M=0.33 VJ=0.75 BV=8.16 IBV=0.005)
+* Zener diode, 9.1 V 0.5 W
+.model BZX55C9V1 D(IS=2.5n N=1.5 RS=8 CJO=65.93p M=0.33 VJ=0.75 BV=9.06 IBV=0.005)
+* Zener diode, 10 V 0.5 W
+.model BZX55C10 D(IS=2.5n N=1.5 RS=9 CJO=60p M=0.33 VJ=0.75 BV=9.955 IBV=0.005)
+* Zener diode, 11 V 0.5 W
+.model BZX55C11 D(IS=2.5n N=1.5 RS=9.9 CJO=54.55p M=0.33 VJ=0.75 BV=10.95 IBV=0.005)
+* Zener diode, 12 V 0.5 W
+.model BZX55C12 D(IS=2.5n N=1.5 RS=10.8 CJO=50p M=0.33 VJ=0.75 BV=11.95 IBV=0.005)
+* Zener diode, 13 V 0.5 W
+.model BZX55C13 D(IS=2.5n N=1.5 RS=11.7 CJO=46.15p M=0.33 VJ=0.75 BV=12.94 IBV=0.005)
+* Zener diode, 15 V 0.5 W
+.model BZX55C15 D(IS=2.5n N=1.5 RS=13.5 CJO=40p M=0.33 VJ=0.75 BV=14.93 IBV=0.005)
+* Zener diode, 16 V 0.5 W
+.model BZX55C16 D(IS=2.5n N=1.5 RS=14.4 CJO=37.5p M=0.33 VJ=0.75 BV=15.93 IBV=0.005)
+* Zener diode, 18 V 0.5 W
+.model BZX55C18 D(IS=2.5n N=1.5 RS=16.2 CJO=33.33p M=0.33 VJ=0.75 BV=17.92 IBV=0.005)
+* Zener diode, 20 V 0.5 W
+.model BZX55C20 D(IS=2.5n N=1.5 RS=18 CJO=30p M=0.33 VJ=0.75 BV=19.91 IBV=0.005)
+* Zener diode, 22 V 0.5 W
+.model BZX55C22 D(IS=2.5n N=1.5 RS=19.8 CJO=27.27p M=0.33 VJ=0.75 BV=21.9 IBV=0.005)
+* Zener diode, 24 V 0.5 W
+.model BZX55C24 D(IS=2.5n N=1.5 RS=21.6 CJO=25p M=0.33 VJ=0.75 BV=23.89 IBV=0.005)
+* Zener diode, 27 V 0.5 W
+.model BZX55C27 D(IS=2.5n N=1.5 RS=24.3 CJO=22.22p M=0.33 VJ=0.75 BV=26.88 IBV=0.005)
+* Zener diode, 30 V 0.5 W
+.model BZX55C30 D(IS=2.5n N=1.5 RS=27 CJO=20p M=0.33 VJ=0.75 BV=29.93 IBV=0.0025)
+* Zener diode, 33 V 0.5 W
+.model BZX55C33 D(IS=2.5n N=1.5 RS=29.7 CJO=18.18p M=0.33 VJ=0.75 BV=32.93 IBV=0.0025)
+* Zener diode, 36 V 0.5 W
+.model BZX55C36 D(IS=2.5n N=1.5 RS=32.4 CJO=16.67p M=0.33 VJ=0.75 BV=35.92 IBV=0.0025)
+* Zener diode, 39 V 0.5 W
+.model BZX55C39 D(IS=2.5n N=1.5 RS=35.1 CJO=15.38p M=0.33 VJ=0.75 BV=38.91 IBV=0.0025)
+* Zener diode, 43 V 0.5 W
+.model BZX55C43 D(IS=2.5n N=1.5 RS=38.7 CJO=13.95p M=0.33 VJ=0.75 BV=42.9 IBV=0.0025)
+* Zener diode, 47 V 0.5 W
+.model BZX55C47 D(IS=2.5n N=1.5 RS=42.3 CJO=12.77p M=0.33 VJ=0.75 BV=46.89 IBV=0.0025)
+* Zener diode, 51 V 0.5 W
+.model BZX55C51 D(IS=2.5n N=1.5 RS=45.9 CJO=11.76p M=0.33 VJ=0.75 BV=50.89 IBV=0.0025)
+* Zener diode, 56 V 0.5 W
+.model BZX55C56 D(IS=2.5n N=1.5 RS=50.4 CJO=10.71p M=0.33 VJ=0.75 BV=55.87 IBV=0.0025)
+* Zener diode, 62 V 0.5 W
+.model BZX55C62 D(IS=2.5n N=1.5 RS=55.8 CJO=9.677p M=0.33 VJ=0.75 BV=61.86 IBV=0.0025)
+* Zener diode, 68 V 0.5 W
+.model BZX55C68 D(IS=2.5n N=1.5 RS=61.2 CJO=8.824p M=0.33 VJ=0.75 BV=67.85 IBV=0.0025)
+* Zener diode, 75 V 0.5 W
+.model BZX55C75 D(IS=2.5n N=1.5 RS=67.5 CJO=8p M=0.33 VJ=0.75 BV=74.83 IBV=0.0025)
+
+* --- Zener, 1 W and more
+* Zener diode, 3.3 V 1 W
+.model 1N4728A D(IS=3n N=1.5 RS=6 CJO=454.5p M=0.33 VJ=0.75 BV=2.844 IBV=76m)
+* Zener diode, 3.6 V 1 W
+.model 1N4729A D(IS=3n N=1.5 RS=6 CJO=416.7p M=0.33 VJ=0.75 BV=3.186 IBV=69m)
+* Zener diode, 3.9 V 1 W
+.model 1N4730A D(IS=3n N=1.5 RS=5.4 CJO=384.6p M=0.33 VJ=0.75 BV=3.554 IBV=64m)
+* Zener diode, 4.3 V 1 W
+.model 1N4731A D(IS=3n N=1.5 RS=5.4 CJO=348.8p M=0.33 VJ=0.75 BV=3.987 IBV=58m)
+* Zener diode, 4.7 V 1 W
+.model 1N4732A D(IS=3n N=1.5 RS=4.8 CJO=319.1p M=0.33 VJ=0.75 BV=4.446 IBV=53m)
+* Zener diode, 5.1 V 1 W
+.model 1N4733A D(IS=3n N=1.5 RS=4.2 CJO=294.1p M=0.33 VJ=0.75 BV=4.894 IBV=49m)
+* Zener diode, 5.6 V 1 W
+.model 1N4734A D(IS=3n N=1.5 RS=3 CJO=267.9p M=0.33 VJ=0.75 BV=5.465 IBV=45m)
+* Zener diode, 6.2 V 1 W
+.model 1N4735A D(IS=3n N=1.5 RS=1.2 CJO=241.9p M=0.33 VJ=0.75 BV=6.151 IBV=41m)
+* Zener diode, 6.8 V 1 W
+.model 1N4736A D(IS=3n N=1.5 RS=2.1 CJO=220.6p M=0.33 VJ=0.75 BV=6.722 IBV=37m)
+* Zener diode, 7.5 V 1 W
+.model 1N4737A D(IS=3n N=1.5 RS=2.4 CJO=200p M=0.33 VJ=0.75 BV=7.418 IBV=34m)
+* Zener diode, 8.2 V 1 W
+.model 1N4738A D(IS=3n N=1.5 RS=2.7 CJO=182.9p M=0.33 VJ=0.75 BV=8.116 IBV=31m)
+* Zener diode, 9.1 V 1 W
+.model 1N4739A D(IS=3n N=1.5 RS=3 CJO=164.8p M=0.33 VJ=0.75 BV=9.016 IBV=28m)
+* Zener diode, 10 V 1 W
+.model 1N4740A D(IS=3n N=1.5 RS=4.2 CJO=150p M=0.33 VJ=0.75 BV=9.895 IBV=25m)
+* Zener diode, 11 V 1 W
+.model 1N4741A D(IS=3n N=1.5 RS=4.8 CJO=136.4p M=0.33 VJ=0.75 BV=10.89 IBV=23m)
+* Zener diode, 12 V 1 W
+.model 1N4742A D(IS=3n N=1.5 RS=5.4 CJO=125p M=0.33 VJ=0.75 BV=11.89 IBV=21m)
+* Zener diode, 13 V 1 W
+.model 1N4743A D(IS=3n N=1.5 RS=6 CJO=115.4p M=0.33 VJ=0.75 BV=12.89 IBV=19m)
+* Zener diode, 15 V 1 W
+.model 1N4744A D(IS=3n N=1.5 RS=8.4 CJO=100p M=0.33 VJ=0.75 BV=14.86 IBV=17m)
+* Zener diode, 16 V 1 W
+.model 1N4745A D(IS=3n N=1.5 RS=9.6 CJO=93.75p M=0.33 VJ=0.75 BV=15.85 IBV=15.5m)
+* Zener diode, 18 V 1 W
+.model 1N4746A D(IS=3n N=1.5 RS=12 CJO=83.33p M=0.33 VJ=0.75 BV=17.83 IBV=14m)
+* Zener diode, 20 V 1 W
+.model 1N4747A D(IS=3n N=1.5 RS=13.2 CJO=75p M=0.33 VJ=0.75 BV=19.84 IBV=12.5m)
+* Zener diode, 22 V 1 W
+.model 1N4748A D(IS=3n N=1.5 RS=13.8 CJO=68.18p M=0.33 VJ=0.75 BV=21.84 IBV=11.5m)
+* Zener diode, 24 V 1 W
+.model 1N4749A D(IS=3n N=1.5 RS=15 CJO=62.5p M=0.33 VJ=0.75 BV=23.84 IBV=10.5m)
+* Zener diode, 27 V 1 W
+.model 1N4750A D(IS=3n N=1.5 RS=21 CJO=55.56p M=0.33 VJ=0.75 BV=26.8 IBV=9.5m)
+* Zener diode, 30 V 1 W
+.model 1N4751A D(IS=3n N=1.5 RS=24 CJO=50p M=0.33 VJ=0.75 BV=29.8 IBV=8.5m)
+* Zener diode, 33 V 1 W
+.model 1N4752A D(IS=3n N=1.5 RS=27 CJO=45.45p M=0.33 VJ=0.75 BV=32.8 IBV=7.5m)
+* Zener diode, 36 V 1 W
+.model 1N4753A D(IS=3n N=1.5 RS=30 CJO=41.67p M=0.33 VJ=0.75 BV=35.79 IBV=7m)
+* Zener diode, 39 V 1 W
+.model 1N4754A D(IS=3n N=1.5 RS=36 CJO=38.46p M=0.33 VJ=0.75 BV=38.77 IBV=6.5m)
+* Zener diode, 43 V 1 W
+.model 1N4755A D(IS=3n N=1.5 RS=42 CJO=34.88p M=0.33 VJ=0.75 BV=42.75 IBV=6m)
+* Zener diode, 47 V 1 W
+.model 1N4756A D(IS=3n N=1.5 RS=48 CJO=31.91p M=0.33 VJ=0.75 BV=46.74 IBV=5.5m)
+* Zener diode, 51 V 1 W
+.model 1N4757A D(IS=3n N=1.5 RS=57 CJO=29.41p M=0.33 VJ=0.75 BV=50.72 IBV=5m)
+* Zener diode, 56 V 1 W
+.model 1N4758A D(IS=3n N=1.5 RS=66 CJO=26.79p M=0.33 VJ=0.75 BV=55.7 IBV=4.5m)
+* Zener diode, 62 V 1 W
+.model 1N4759A D(IS=3n N=1.5 RS=75 CJO=24.19p M=0.33 VJ=0.75 BV=61.7 IBV=4m)
+* Zener diode, 68 V 1 W
+.model 1N4760A D(IS=3n N=1.5 RS=90 CJO=22.06p M=0.33 VJ=0.75 BV=67.67 IBV=3.7m)
+* Zener diode, 75 V 1 W
+.model 1N4761A D(IS=3n N=1.5 RS=105 CJO=20p M=0.33 VJ=0.75 BV=74.65 IBV=3.3m)
+* Zener diode, 82 V 1 W
+.model 1N4762A D(IS=3n N=1.5 RS=120 CJO=18.29p M=0.33 VJ=0.75 BV=81.64 IBV=3m)
+* Zener diode, 91 V 1 W
+.model 1N4763A D(IS=3n N=1.5 RS=150 CJO=16.48p M=0.33 VJ=0.75 BV=90.58 IBV=2.8m)
+* Zener diode, 100 V 1 W
+.model 1N4764A D(IS=3n N=1.5 RS=210 CJO=15p M=0.33 VJ=0.75 BV=99.47 IBV=2.5m)
+* Zener diode, 3.3 V 5 W
+.model 1N5333B D(IS=10n N=1.5 RS=2 CJO=1212p M=0.33 VJ=0.75 BV=2.54 IBV=380m)
+* Zener diode, 5.1 V 5 W
+.model 1N5338B D(IS=10n N=1.5 RS=1 CJO=784.3p M=0.33 VJ=0.75 BV=4.86 IBV=240m)
+* Zener diode, 12 V 5 W
+.model 1N5349B D(IS=10n N=1.5 RS=1.5 CJO=333.3p M=0.33 VJ=0.75 BV=11.85 IBV=100m)
+* Zener diode, 15 V 5 W
+.model 1N5352B D(IS=10n N=1.5 RS=1.5 CJO=266.7p M=0.33 VJ=0.75 BV=14.89 IBV=75m)
+* Zener diode, 24 V 5 W
+.model 1N5359B D(IS=10n N=1.5 RS=2.5 CJO=166.7p M=0.33 VJ=0.75 BV=23.88 IBV=50m)
+* Zener diode, 51 V 5 W
+.model 1N5369B D(IS=10n N=1.5 RS=15 CJO=78.43p M=0.33 VJ=0.75 BV=50.62 IBV=25m)
+* Zener diode, 200 V 5 W
+.model 1N5388B D(IS=10n N=1.5 RS=250 CJO=20p M=0.33 VJ=0.75 BV=198.8 IBV=5m)
+
+* --- Voltage references (two-terminal)
+* Voltage reference diode, 1.235 V
+.model LM385Z-1.2 D(IS=1f N=1 RS=0.5 CJO=30p BV=1.235 IBV=1m)
+* Voltage reference diode, 2.5 V
+.model LM385Z-2.5 D(IS=1f N=1 RS=0.5 CJO=30p BV=2.5 IBV=1m)
+* Voltage reference diode, 2.49 V
+.model LM336-2.5 D(IS=1f N=1 RS=0.3 CJO=30p BV=2.49 IBV=1m)
+* Voltage reference diode, 5 V
+.model LM336-5.0 D(IS=1f N=1 RS=0.6 CJO=30p BV=5 IBV=1m)
+* Voltage reference diode, 2.5 V 0.2 %
+.model LT1009 D(IS=1f N=1 RS=0.2 CJO=30p BV=2.5 IBV=1m)
+* Voltage reference diode, 2.5 V
+.model LM4040-2.5 D(IS=1f N=1 RS=0.3 CJO=30p BV=2.5 IBV=1m)
+* Voltage reference diode, 4.096 V
+.model LM4040-4.1 D(IS=1f N=1 RS=0.4 CJO=30p BV=4.096 IBV=1m)
+* Voltage reference diode, 5 V
+.model LM4040-5.0 D(IS=1f N=1 RS=0.5 CJO=30p BV=5 IBV=1m)
+* Voltage reference diode, 6.9 V, low noise
+.model LM329 D(IS=1f N=1 RS=0.8 CJO=30p BV=6.9 IBV=1m)
+* Voltage reference diode, 6.95 V, heated
+.model LM399 D(IS=1f N=1 RS=0.5 CJO=30p BV=6.95 IBV=1m)
+* Voltage reference diode, 1.23 V
+.model ICL8069 D(IS=1f N=1 RS=1 CJO=30p BV=1.23 IBV=1m)
+
+* --- LEDs, at 20 mA
+* LED, infrared 940 nm, 1.25 V
+.model LED-IR D(IS=1.131e-12 N=2 RS=1.5 CJO=30p M=0.4 VJ=0.7 TT=50n BV=5 IBV=10u)
+* LED, red, 1.9 V
+.model LED-RED D(IS=7.01e-18 N=2 RS=3 CJO=30p M=0.4 VJ=0.7 TT=50n BV=5 IBV=10u)
+* LED, red, high brightness, 2.1 V
+.model LED-RED-HB D(IS=3.175e-19 N=2 RS=5 CJO=30p M=0.4 VJ=0.7 TT=50n BV=5 IBV=10u)
+* LED, orange, 2.05 V
+.model LED-ORANGE D(IS=5.672e-19 N=2 RS=4 CJO=30p M=0.4 VJ=0.7 TT=50n BV=5 IBV=10u)
+* LED, yellow, 2.1 V
+.model LED-YELLOW D(IS=3.175e-19 N=2 RS=5 CJO=30p M=0.4 VJ=0.7 TT=50n BV=5 IBV=10u)
+* LED, yellow-green, 2.15 V
+.model LED-GREEN D(IS=1.777e-19 N=2 RS=6 CJO=30p M=0.4 VJ=0.7 TT=50n BV=5 IBV=10u)
+* LED, pure green, 3.1 V
+.model LED-GREEN-HB D(IS=1.153e-18 N=3 RS=10 CJO=30p M=0.4 VJ=0.7 TT=50n BV=6 IBV=10u)
+* LED, blue, 3.2 V
+.model LED-BLUE D(IS=3.175e-19 N=3 RS=10 CJO=30p M=0.4 VJ=0.7 TT=50n BV=6 IBV=10u)
+* LED, white, 3.1 V
+.model LED-WHITE D(IS=1.153e-18 N=3 RS=10 CJO=30p M=0.4 VJ=0.7 TT=50n BV=6 IBV=10u)
+* LED, ultraviolet 395 nm, 3.3 V
+.model LED-UV D(IS=8.746e-20 N=3 RS=10 CJO=30p M=0.4 VJ=0.7 TT=50n BV=6 IBV=10u)
+* LED, red, low current, 1.7 V at 2 mA
+.model LED-LOW D(IS=3.841e-19 N=1.8 RS=8 CJO=20p TT=50n BV=6 IBV=10u)
+* Power LED, white 1 W, 3.2 V at 350 mA
+.model LED-1W D(IS=1.559e-17 N=3 RS=0.8 CJO=200p M=0.4 VJ=0.7 TT=50n BV=15 IBV=10u)
+* Power LED, white 3 W, 3.5 V at 700 mA
+.model LED-3W D(IS=3.961e-18 N=3 RS=0.6 CJO=200p M=0.4 VJ=0.7 TT=50n BV=15 IBV=10u)
+* Power LED, white 10 W array, 10.5 V at 900 mA
+.model LED-10W D(IS=2.35e-18 N=9 RS=1.2 CJO=200p M=0.4 VJ=0.7 TT=50n BV=15 IBV=10u)
+
+* --- Varicaps
+* Varicap diode, AM tuning, 500 to 20 pF
+.model BB112 D(IS=10f N=1 RS=0.5 CJO=730p M=0.9 VJ=2 BV=30 IBV=1u)
+* Varicap diode, FM tuning, 45 to 15 pF
+.model BB204 D(IS=10f N=1 RS=0.5 CJO=60p M=0.5 VJ=0.7 BV=30 IBV=1u)
+* Varicap diode, VHF tuning, 40 to 2.5 pF
+.model BB910 D(IS=10f N=1 RS=0.5 CJO=55p M=0.9 VJ=1.2 BV=30 IBV=1u)
+* Varicap diode, 29 pF at 3 V
+.model MV209 D(IS=10f N=1 RS=0.5 CJO=70p M=0.45 VJ=0.6 BV=30 IBV=1u)
+
+* --- Suppressors
+* Transient voltage suppressor diode, breaks down at 6.8 V
+.model P6KE6.8A D(IS=10n N=1.5 RS=0.034 CJO=2941p M=0.4 VJ=0.75 BV=6.8 IBV=1m)
+* Transient voltage suppressor diode, breaks down at 15 V
+.model P6KE15A D(IS=10n N=1.5 RS=0.075 CJO=1333p M=0.4 VJ=0.75 BV=15 IBV=1m)
+* Transient voltage suppressor diode, breaks down at 33 V
+.model P6KE33A D(IS=10n N=1.5 RS=0.165 CJO=606.1p M=0.4 VJ=0.75 BV=33 IBV=1m)
+* Transient voltage suppressor diode, breaks down at 200 V
+.model P6KE200A D(IS=10n N=1.5 RS=1 CJO=100p M=0.4 VJ=0.75 BV=200 IBV=1m)
+* Transient voltage suppressor diode, breaks down at 400 V
+.model P6KE400A D(IS=10n N=1.5 RS=2 CJO=50p M=0.4 VJ=0.75 BV=400 IBV=1m)
+* Transient voltage suppressor diode, breaks down at 18 V
+.model 1.5KE18A D(IS=10n N=1.5 RS=0.09 CJO=1111p M=0.4 VJ=0.75 BV=18 IBV=1m)
+* Transient voltage suppressor diode, breaks down at 39 V
+.model 1.5KE39A D(IS=10n N=1.5 RS=0.195 CJO=512.8p M=0.4 VJ=0.75 BV=39 IBV=1m)
+* Transient voltage suppressor diode, breaks down at 6.7 V
+.model SMBJ5.0A D(IS=10n N=1.5 RS=0.0335 CJO=2985p M=0.4 VJ=0.75 BV=6.7 IBV=1m)
+* Transient voltage suppressor diode, breaks down at 14 V
+.model SMBJ12A D(IS=10n N=1.5 RS=0.07 CJO=1429p M=0.4 VJ=0.75 BV=14 IBV=1m)
+* Transient voltage suppressor diode, breaks down at 28 V
+.model SMBJ24A D(IS=10n N=1.5 RS=0.14 CJO=714.3p M=0.4 VJ=0.75 BV=28 IBV=1m)

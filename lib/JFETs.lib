@@ -1,0 +1,80 @@
+* Melange part library: Junction field-effect transistors, from typical drain current and pinch-off voltage.
+* A line of this kind before a .model or .subckt is its description in Find part.
+
+* --- N-channel
+* N-channel JFET, RF, 25 V, 24 to 60 mA
+.model J310 NJF(VTO=-3 BETA=3.3m LAMBDA=0.02 RD=1 RS=1 CGS=5p CGD=2.5p IS=1e-14)
+* N-channel JFET, general purpose, 25 V 3 mA
+.model 2N5457 NJF(VTO=-1.5 BETA=1.3m LAMBDA=0.003 RD=1 RS=1 CGS=4.5p CGD=1.5p IS=1e-14)
+* N-channel JFET, general purpose, 25 V 10 mA
+.model 2N3819 NJF(VTO=-3 BETA=0.001111 LAMBDA=0.01 RD=2 RS=2 CGS=4p CGD=1.6p PB=0.8 IS=2f)
+* N-channel JFET, general purpose, 25 V 6 mA
+.model 2N5458 NJF(VTO=-2.8 BETA=0.0007653 LAMBDA=0.01 RD=2 RS=2 CGS=4.5p CGD=1.5p PB=0.8 IS=2f)
+* N-channel JFET, general purpose, 25 V 9 mA
+.model 2N5459 NJF(VTO=-4.5 BETA=0.0004444 LAMBDA=0.01 RD=2 RS=2 CGS=4.5p CGD=1.5p PB=0.8 IS=2f)
+* N-channel JFET, RF, 25 V 3 mA
+.model 2N5484 NJF(VTO=-1.2 BETA=0.002083 LAMBDA=0.01 RD=2 RS=2 CGS=4p CGD=1p PB=0.8 IS=2f)
+* N-channel JFET, RF, 25 V 7 mA
+.model 2N5485 NJF(VTO=-2 BETA=0.00175 LAMBDA=0.01 RD=2 RS=2 CGS=4p CGD=1p PB=0.8 IS=2f)
+* N-channel JFET, RF, 25 V 14 mA
+.model 2N5486 NJF(VTO=-3.5 BETA=0.001143 LAMBDA=0.01 RD=2 RS=2 CGS=4p CGD=1p PB=0.8 IS=2f)
+* N-channel JFET, RF, 30 V 10 mA
+.model 2N4416 NJF(VTO=-3.2 BETA=0.0009766 LAMBDA=0.01 RD=2 RS=2 CGS=3p CGD=0.8p PB=0.8 IS=2f)
+* N-channel JFET switch, 40 V, 30 ohm
+.model 2N4391 NJF(VTO=-7 BETA=0.002041 LAMBDA=0.01 RD=2 RS=2 CGS=12p CGD=3.5p PB=0.8 IS=2f)
+* N-channel JFET switch, 40 V, 100 ohm
+.model 2N4393 NJF(VTO=-1.8 BETA=0.005556 LAMBDA=0.01 RD=2 RS=2 CGS=12p CGD=3.5p PB=0.8 IS=2f)
+* N-channel JFET switch, 35 V, 30 ohm
+.model J111 NJF(VTO=-6 BETA=0.0025 LAMBDA=0.01 RD=2 RS=2 CGS=10p CGD=5p PB=0.8 IS=2f)
+* N-channel JFET switch, 35 V, 50 ohm
+.model J112 NJF(VTO=-3 BETA=0.004444 LAMBDA=0.01 RD=2 RS=2 CGS=10p CGD=5p PB=0.8 IS=2f)
+* N-channel JFET switch, 35 V, 100 ohm
+.model J113 NJF(VTO=-1.7 BETA=0.00519 LAMBDA=0.01 RD=2 RS=2 CGS=10p CGD=5p PB=0.8 IS=2f)
+* N-channel JFET, low current, 40 V 0.6 mA
+.model J201 NJF(VTO=-0.8 BETA=0.0009375 LAMBDA=0.01 RD=2 RS=2 CGS=4p CGD=1.3p PB=0.8 IS=2f)
+* N-channel JFET, low current, 40 V 2 mA
+.model J202 NJF(VTO=-1.8 BETA=0.0006173 LAMBDA=0.01 RD=2 RS=2 CGS=4p CGD=1.3p PB=0.8 IS=2f)
+* N-channel JFET, RF, 25 V 18 mA
+.model J309 NJF(VTO=-2.2 BETA=0.003719 LAMBDA=0.01 RD=2 RS=2 CGS=5p CGD=2.5p PB=0.8 IS=2f)
+* N-channel JFET, RF, 30 V 4 mA
+.model BF245A NJF(VTO=-1.6 BETA=0.001562 LAMBDA=0.01 RD=2 RS=2 CGS=3p CGD=1.1p PB=0.8 IS=2f)
+* N-channel JFET, RF, 30 V 10 mA
+.model BF245B NJF(VTO=-2.8 BETA=0.001276 LAMBDA=0.01 RD=2 RS=2 CGS=3p CGD=1.1p PB=0.8 IS=2f)
+* N-channel JFET, RF, 30 V 18 mA
+.model BF245C NJF(VTO=-4.5 BETA=0.0008889 LAMBDA=0.01 RD=2 RS=2 CGS=3p CGD=1.1p PB=0.8 IS=2f)
+* N-channel JFET, RF, 30 V 9 mA
+.model BF256B NJF(VTO=-2.6 BETA=0.001331 LAMBDA=0.01 RD=2 RS=2 CGS=3p CGD=0.8p PB=0.8 IS=2f)
+* N-channel JFET, RF, 25 V 8 mA
+.model MPF102 NJF(VTO=-3 BETA=0.0008889 LAMBDA=0.01 RD=2 RS=2 CGS=4p CGD=1.6p PB=0.8 IS=2f)
+* N-channel JFET, very low noise, 40 V 8 mA
+.model 2SK170 NJF(VTO=-0.55 BETA=0.02645 LAMBDA=0.01 RD=2 RS=2 CGS=24p CGD=6p PB=0.8 IS=2f)
+* N-channel JFET, audio, 50 V 3 mA
+.model 2SK30A NJF(VTO=-1.8 BETA=0.0009259 LAMBDA=0.01 RD=2 RS=2 CGS=6p CGD=2.6p PB=0.8 IS=2f)
+* N-channel JFET, very low noise, 40 V 9 mA
+.model LSK170B NJF(VTO=-0.6 BETA=0.025 LAMBDA=0.01 RD=2 RS=2 CGS=20p CGD=5p PB=0.8 IS=2f)
+* N-channel JFET, one of a low-noise pair, 40 V 9 mA
+.model LSK389B NJF(VTO=-0.6 BETA=0.025 LAMBDA=0.01 RD=2 RS=2 CGS=20p CGD=5p PB=0.8 IS=2f)
+* N-channel JFET, very low noise, 20 V 15 mA
+.model BF862 NJF(VTO=-0.7 BETA=0.03061 LAMBDA=0.01 RD=2 RS=2 CGS=8p CGD=1.9p PB=0.8 IS=2f)
+* N-channel JFET, lowest noise, large area
+.model IF3601 NJF(VTO=-1 BETA=0.15 LAMBDA=0.01 RD=2 RS=2 CGS=250p CGD=100p PB=0.8 IS=2f)
+* P-channel JFET, 40 V 3 mA
+.model 2N5460 PJF(VTO=-2 BETA=0.00075 LAMBDA=0.01 RD=2 RS=2 CGS=4.5p CGD=1.2p PB=0.8 IS=2f)
+* P-channel JFET, 40 V 5 mA
+.model 2N5461 PJF(VTO=-3 BETA=0.0005556 LAMBDA=0.01 RD=2 RS=2 CGS=4.5p CGD=1.2p PB=0.8 IS=2f)
+* P-channel JFET, 40 V 9 mA
+.model 2N5462 PJF(VTO=-4.5 BETA=0.0004444 LAMBDA=0.01 RD=2 RS=2 CGS=4.5p CGD=1.2p PB=0.8 IS=2f)
+* P-channel JFET, 20 V 5 mA
+.model 2N3820 PJF(VTO=-3 BETA=0.0005556 LAMBDA=0.01 RD=2 RS=2 CGS=15p CGD=5p PB=0.8 IS=2f)
+* P-channel JFET switch, 30 V, 85 ohm
+.model J174 PJF(VTO=-7 BETA=0.001224 LAMBDA=0.01 RD=2 RS=2 CGS=10p CGD=5p PB=0.8 IS=2f)
+* P-channel JFET switch, 30 V, 125 ohm
+.model J175 PJF(VTO=-4.5 BETA=0.001481 LAMBDA=0.01 RD=2 RS=2 CGS=10p CGD=5p PB=0.8 IS=2f)
+* P-channel JFET switch, 30 V, 250 ohm
+.model J176 PJF(VTO=-2.2 BETA=0.002479 LAMBDA=0.01 RD=2 RS=2 CGS=10p CGD=5p PB=0.8 IS=2f)
+* P-channel JFET switch, 30 V, 300 ohm
+.model J177 PJF(VTO=-1.4 BETA=0.003061 LAMBDA=0.01 RD=2 RS=2 CGS=10p CGD=5p PB=0.8 IS=2f)
+* P-channel JFET, very low noise, 25 V 8 mA
+.model 2SJ74 PJF(VTO=-0.6 BETA=0.02222 LAMBDA=0.01 RD=2 RS=2 CGS=90p CGD=32p PB=0.8 IS=2f)
+* P-channel JFET, very low noise, 25 V 9 mA
+.model LSJ74 PJF(VTO=-0.6 BETA=0.025 LAMBDA=0.01 RD=2 RS=2 CGS=80p CGD=30p PB=0.8 IS=2f)

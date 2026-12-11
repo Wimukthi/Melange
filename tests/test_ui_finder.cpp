@@ -26,7 +26,7 @@ struct Person {
     bool panel(Act act, const std::string& k = "") { for (const Button& b : a.layout().buttons) if (b.act == act && (k.empty() || b.key == k)) { click((b.r.x0 + b.r.x1) / 2, (b.r.y0 + b.r.y1) / 2); return true; } return false; }
 };
 const Mods ctrl{true, false, false};
-std::string first(const std::string& text) { const auto r = finderRows(builtinLibrary(), nullptr, text); return r.empty() ? "" : r[0].label; }
+std::string first(const std::string& text) { const auto r = finderRows(standardLibrary(), nullptr, text); return r.empty() ? "" : r[0].label; }
 }  // namespace
 
 TEST(ui_finder_matches) {
@@ -35,15 +35,15 @@ TEST(ui_finder_matches) {
     EQ(first("tl0"), "TL072");
     EQ(first("ground"), "Ground");
     EQ(first("transformer"), findType("K")->title);
-    EQ(first("battery"), findType("V")->title);
-    CHECK(finderRows(builtinLibrary(), nullptr, "zzz").empty());
-    const auto npn = finderRows(builtinLibrary(), nullptr, "npn 39");   // every word, in any field
-    CHECK(npn.size() == 1 && npn[0].model == "2N3904" && npn[0].type == "NPN");
+    EQ(first("battery"), "BATTERY-AA"); EQ(first("555 timer"), "NE555"); EQ(first("zener 5.1"), "BZX55C5V1");
+    CHECK(finderRows(standardLibrary(), nullptr, "zzz").empty());
+    const auto npn = finderRows(standardLibrary(), nullptr, "npn 39");   // every word, in any field
+    CHECK(!npn.empty() && npn[0].model == "2N3904" && npn[0].type == "NPN");
     bool bulk = false;
-    for (const FinderRow& r : finderRows(builtinLibrary(), nullptr, "mosfet bulk")) bulk = bulk || r.type == "NMOS4";
+    for (const FinderRow& r : finderRows(standardLibrary(), nullptr, "mosfet bulk")) bulk = bulk || r.type == "NMOS4";
     CHECK(bulk);   // the types that are not in the palette
-    const size_t all = finderRows(builtinLibrary(), nullptr, "  ").size();
-    CHECK(all == partTypes().size() + 6 + builtinLibrary().models.size() + builtinLibrary().subckts.size());
+    const size_t all = finderRows(standardLibrary(), nullptr, "  ").size();
+    CHECK(all == partTypes().size() + 6 + standardLibrary().models.size() + standardLibrary().subckts.size());
 }
 
 TEST(ui_finder_places) {
@@ -78,7 +78,7 @@ TEST(ui_model_picker) {
     p.key('N'); p.clickGrid(0, 0); p.key(App::kEscape);
     p.twice(0, 0);
     CHECK(p.a.ui.finder.open && p.a.ui.finder.part == "Q1");
-    for (const FinderRow& r : p.a.ui.finder.rows) CHECK(r.model.empty() || builtinLibrary().model(r.model)->type == "NPN");
+    for (const FinderRow& r : p.a.ui.finder.rows) CHECK(r.model.empty() || standardLibrary().model(r.model)->type == "NPN");
     p.type("bc547"); p.key(App::kEnter);
     CHECK(!p.a.ui.finder.open && p.part(0).comp.model == "BC547B");
     const double beta = p.part(0).comp.get("beta");

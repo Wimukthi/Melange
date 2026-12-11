@@ -26,7 +26,7 @@ Component volts(const char* id, const char* a, const char* b, double v) {
 /// An inverting amplifier, gain -rf/1k, with the library's op-amp `name` on +-15 V (or 0..+30 V for `single`).
 Circuit inverting(const std::string& name, double vin, double rf) {
     Circuit c;
-    c.subckts = { *builtinLibrary().subckt(name) };
+    c.subckts = { *standardLibrary().subckt(name) };
     Component r1 = part("R1", "R", { "in", "n" }), r2 = part("R2", "R", { "n", "out" }), rl = part("RL", "R", { "out", "0" });
     r1.set("value", 1e3);
     r2.set("value", rf);
@@ -40,7 +40,7 @@ Circuit inverting(const std::string& name, double vin, double rf) {
 }  // namespace
 
 TEST(library_builtin) {   // everything reads, and every model runs in a part of its type
-    const Library& lib = builtinLibrary();
+    const Library& lib = standardLibrary();
     CHECK_MSG(lib.warnings.empty(), lib.warnings.empty() ? "" : lib.warnings[0]);
     for (const char* name : { "1N4148", "1N4007", "1N5819", "BZX55C5V1", "2N3904", "2N3906", "BC547B", "BC557B", "2N7000", "BS250", "J310", "2N5457" })
         CHECK_MSG(lib.model(name) != nullptr, name);
@@ -100,7 +100,7 @@ TEST(library_from_a_file) {   // models a part cannot take and definitions that 
     CHECK(lib.subckt("good") != nullptr && lib.subckt("bad") == nullptr && lib.subckt("open") == nullptr);
     CHECK(lib.subckt("good")->text.find(".model qx") != std::string::npos);   // the model it uses comes along
     CHECK(lib.warnings.size() == 4);
-    Library both = builtinLibrary();
+    Library both = standardLibrary();
     both.add(lib);
     CHECK(both.model("mydiode") != nullptr && both.model("1N4148") != nullptr && both.subckt("good") != nullptr);
 }

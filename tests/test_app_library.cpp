@@ -2,6 +2,8 @@
 // parts, and placing a subcircuit.
 #include "check.h"
 #include "../src/app/editor.h"
+#include "../src/app/engine.h"
+#include "../src/core/library.h"
 
 using namespace ohm;
 
@@ -28,10 +30,10 @@ TEST(ed_model_field) {   // a library model sets the part's parameters; its own 
     CHECK(!ed.setField(d, "model", "2N3904", err) && err.find("1N4148") != std::string::npos);   // a transistor model, not a diode's
     CHECK(!ed.setField(d, "model", "nosuch", err));
     ed.stepField(d, "model", 1);
-    EQ(ed.doc().parts[static_cast<size_t>(d)].comp.model, "1N4007");
+    EQ(ed.doc().parts[static_cast<size_t>(d)].comp.model, "1N914");
     CHECK(ed.setField(d, "is", "1n", err));
     EQ(ed.doc().parts[static_cast<size_t>(d)].comp.model, "");
-    NEAR(ed.doc().parts[static_cast<size_t>(d)].comp.get("bv"), 1000, 0);   // the other values stay
+    NEAR(ed.doc().parts[static_cast<size_t>(d)].comp.get("bv"), 100, 0);   // the other values stay
     const int q = ed.place(Part::Type::Component, "PNP", {10, 0}, 0);
     ed.stepField(q, "model", 1);
     EQ(ed.doc().parts[static_cast<size_t>(q)].comp.model, "2N3906");
@@ -62,4 +64,49 @@ TEST(ed_place_subcircuit) {   // the library's first definition comes into the d
     Library none;
     ed.setLibrary(none);
     CHECK(ed.place(Part::Type::Component, "X", {10, 0}, 0) < 0);   // nothing to place
+}
+
+TEST(ed_parts_live) {   // parts of the library in the live simulation: a 555 at 480 Hz, a flip-flop that halves it, a 7805
+    Editor ed;
+    std::string err;
+    int x = 0;
+    const auto put = [&](const char* type, const std::string& model, const std::vector<std::string>& nets) {
+        const int k = ed.place(Part::Type::Component, type, {40 * x++, 0}, 0, model);
+        CHECK_MSG(k >= 0, model);
+        const std::vector<Pt> at = pinPositions(ed.doc().parts[static_cast<size_t>(k)]);
+        CHECK_MSG(at.size() == nets.size(), model);
+        for (size_t i = 0; i < at.size(); ++i) {
+            const int l = ed.place(nets[i] == "0" ? Part::Type::Ground : Part::Type::Label, "", at[i], 0);
+            if (nets[i] != "0") CHECK_MSG(ed.setField(l, "net", nets[i], err), err);
+        }
+        return ed.doc().parts[static_cast<size_t>(k)].comp.id;
+    };
+    const auto value = [&](const std::string& id, const char* key, const char* v) { for (size_t k = 0; k < ed.doc().parts.size(); ++k) if (ed.doc().parts[k].comp.id == id) CHECK_MSG(ed.setField(static_cast<int>(k), key, v, err), err); };
+    const std::string v = put("V", "", {"in", "0"});
+    value(v, "wave", "DC");
+    value(v, "offset", "9");
+    put("X", "LM7805", {"in", "0", "vcc"});
+    value(put("R", "", {"vcc", "dis"}), "value", "10k");
+    value(put("R", "", {"dis", "t"}), "value", "10k");
+    value(put("C", "", {"t", "0"}), "value", "100n");
+    const std::string timer = put("X", "NE555", {"0", "t", "q", "vcc", "c", "t", "dis", "vcc"});
+    const std::string ff = put("X", "74HC74", {"dn", "q", "vcc", "vcc", "d", "dn", "vcc", "0"});
+    put("R", "", {"d", "0"});
+    Engine g;
+    g.restart(ed.doc());
+    EQ(g.error(), "");
+    int rises = 0, halves = 0;
+    double q = 0, d = 0;
+    for (int k = 0; k < 5000; ++k) {   // 50 ms
+        g.simulate(10e-6);
+        const double q1 = g.pinVoltage(timer, 2), d1 = g.pinVoltage(ff, 4);
+        rises += q < 2 && q1 >= 2;
+        halves += d < 2 && d1 >= 2;
+        q = q1;
+        d = d1;
+    }
+    EQ(g.error(), "");
+    NEAR(g.pinVoltage(timer, 7), 5, 0.1);
+    CHECK_MSG(rises >= 22 && rises <= 26, std::to_string(rises));
+    CHECK_MSG(std::abs(halves * 2 - rises) <= 2, std::to_string(halves));
 }

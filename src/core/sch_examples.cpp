@@ -1,8 +1,5 @@
-// src/core/sch_examples.cpp - the examples: .ohm files.  The ones in the examples folder of the source are built into
-// the program (sch_examples.h); the program also reads the examples folder beside it and the person's own folder
-// (readExampleFolder), and a file there takes the place of a built-in one with the same key.
-#include "sch_examples.h"
-
+// src/core/sch_examples.cpp - the examples: .ohm files, none compiled in.  The program reads the examples folder beside
+// it and then the person's own (readExampleFolder); a file there takes the place of one with the same key.
 #include "schematic.h"
 
 #include <algorithm>
@@ -24,14 +21,7 @@ std::string withoutNumber(const std::string& s) {
 }
 
 std::vector<Example>& current() {
-    static std::vector<Example> list = [] {
-        std::vector<Example> out;
-        for (std::size_t k = 0; k < detail::kExampleFileCount; ++k) {
-            const detail::EmbeddedFile& f = detail::kExampleFiles[k];
-            out.push_back(exampleFromText(f.path, std::string(reinterpret_cast<const char*>(f.data), f.size), ""));
-        }
-        return out;
-    }();
+    static std::vector<Example> list;
     return list;
 }
 

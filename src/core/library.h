@@ -1,6 +1,6 @@
 // src/core/library.h - part libraries: SPICE text whose .model lines become models a part can take and whose .subckt
-// blocks become subcircuit definitions.  The built-in library (sim_library_builtin.cpp) and the person's .lib files
-// are read the same way.
+// blocks become subcircuit definitions.  None is compiled in: the parts that come with Melange are the files of the
+// lib folder, read the same way as the person's.
 #pragma once
 #include <map>
 #include <string>
@@ -18,10 +18,12 @@ struct LibraryModel {
 struct Library {
     std::vector<LibraryModel> models;
     std::vector<Subcircuit> subckts;
+    std::map<std::string, std::string> notes;   ///< lower-case name -> what the part is: the * line before its .model or .subckt
     std::vector<std::string> warnings;      ///< what could not be read, one sentence each; everything else is kept
 
     const LibraryModel* model(const std::string& name) const;   ///< by name, whatever its case; null when there is none
     const Subcircuit* subckt(const std::string& name) const;
+    const std::string& note(const std::string& name) const;     ///< "" when there is none
     /// The models and definitions of another library; one of the same name replaces the one here.
     void add(const Library& other);
 };
@@ -34,8 +36,9 @@ Library readLibrary(const std::string& text, const std::string& dir = std::strin
 /// is skipped.  Each warning names its file.
 Library readLibraryFolders(const std::vector<std::string>& folders);
 
-/// The library that comes with Melange: diodes, transistors, JFETs and op-amp macromodels.
-const Library& builtinLibrary();
+/// The library a new editor starts with; the program reads it from its lib folder once, at the start.
+const Library& standardLibrary();
+void setStandardLibrary(Library lib);
 
 /// The name of a definition as its .subckt line writes it ("TL072"; Subcircuit::name is lower case).
 std::string subcktTitle(const Subcircuit& s);

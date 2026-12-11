@@ -1,0 +1,425 @@
+* Melange part library: Transformers, bridges, batteries, crystals, sensors, lamps, loudspeakers and motors.  Many have parameters to set.
+* A line of this kind before a .model or .subckt is its description in Find part.
+* Potentiometer: r is its resistance, pos the wiper, 0 to 1
+.subckt POT a wiper b params: r=10k pos=0.5
+R1 a wiper {r*(1-pos)+0.1}
+R2 wiper b {r*pos+0.1}
+.ends POT
+* Rheostat: r is its resistance, pos 0 to 1
+.subckt RHEOSTAT a b params: r=10k pos=0.5
+R1 a b {r*pos+0.1}
+.ends RHEOSTAT
+
+* --- Bridge rectifiers
+* Bridge rectifier, 400 V 1.5 A
+.subckt W04M ac1 ac2 plus minus
+D1 ac1 plus dr
+D2 ac2 plus dr
+D3 minus ac1 dr
+D4 minus ac2 dr
+.model dr D(IS=3e-09 N=1.9 RS=0.05 CJO=25p TT=3u BV=1000)
+.ends W04M
+* Bridge rectifier, 1000 V 1 A
+.subckt DB107 ac1 ac2 plus minus
+D1 ac1 plus dr
+D2 ac2 plus dr
+D3 minus ac1 dr
+D4 minus ac2 dr
+.model dr D(IS=3e-09 N=1.9 RS=0.05 CJO=25p TT=3u BV=1000)
+.ends DB107
+* Bridge rectifier, 600 V 2 A
+.subckt KBP206 ac1 ac2 plus minus
+D1 ac1 plus dr
+D2 ac2 plus dr
+D3 minus ac1 dr
+D4 minus ac2 dr
+.model dr D(IS=6e-09 N=1.9 RS=0.03 CJO=50p TT=3u BV=1000)
+.ends KBP206
+* Bridge rectifier, 1000 V 8 A
+.subckt KBU8M ac1 ac2 plus minus
+D1 ac1 plus dr
+D2 ac2 plus dr
+D3 minus ac1 dr
+D4 minus ac2 dr
+.model dr D(IS=2.4e-08 N=1.9 RS=0.01 CJO=200p TT=3u BV=1000)
+.ends KBU8M
+* Bridge rectifier, 1000 V 25 A
+.subckt GBJ2510 ac1 ac2 plus minus
+D1 ac1 plus dr
+D2 ac2 plus dr
+D3 minus ac1 dr
+D4 minus ac2 dr
+.model dr D(IS=7.5e-08 N=1.9 RS=0.004 CJO=625p TT=3u BV=1000)
+.ends GBJ2510
+* Bridge rectifier, 1000 V 35 A
+.subckt KBPC3510 ac1 ac2 plus minus
+D1 ac1 plus dr
+D2 ac2 plus dr
+D3 minus ac1 dr
+D4 minus ac2 dr
+.model dr D(IS=1.05e-07 N=1.9 RS=0.003 CJO=875p TT=3u BV=1000)
+.ends KBPC3510
+
+* --- Transformers: the primary, then the secondaries
+* Transformer, mains 230 V to 9 V, 10 VA
+.subckt TRAFO-230-9 p1 p2 s1 s2
+Rp p1 a 150
+L1 a p2 20
+Rs s1 b 0.4
+L2 b s2 0.03705
+K1 L1 L2 0.9995
+.ends TRAFO-230-9
+* Transformer, mains 230 V to 12 V, 20 VA
+.subckt TRAFO-230-12 p1 p2 s1 s2
+Rp p1 a 60
+L1 a p2 15
+Rs s1 b 0.25
+L2 b s2 0.04792
+K1 L1 L2 0.9995
+.ends TRAFO-230-12
+* Transformer, mains 230 V to 24 V, 50 VA
+.subckt TRAFO-230-24 p1 p2 s1 s2
+Rp p1 a 20
+L1 a p2 10
+Rs s1 b 0.3
+L2 b s2 0.1278
+K1 L1 L2 0.9995
+.ends TRAFO-230-24
+* Transformer, mains 230 V to 12-0-12 V, 30 VA
+.subckt TRAFO-230-2X12 p1 p2 s1 ct s2
+Rp p1 a 40
+L1 a p2 12
+R1 s1 b 0.3
+L2 b ct 0.03834
+L3 ct c 0.03834
+R2 c s2 0.3
+K1 L1 L2 0.9995
+K2 L1 L3 0.9995
+K3 L2 L3 0.9995
+.ends TRAFO-230-2X12
+* Transformer, mains 230 V to 18-0-18 V, 80 VA
+.subckt TRAFO-230-2X18 p1 p2 s1 ct s2
+Rp p1 a 12
+L1 a p2 10
+R1 s1 b 0.25
+L2 b ct 0.06969
+L3 ct c 0.06969
+R2 c s2 0.25
+K1 L1 L2 0.9995
+K2 L1 L3 0.9995
+K3 L2 L3 0.9995
+.ends TRAFO-230-2X18
+* Transformer, mains 230 V to 25-0-25 V, 225 VA
+.subckt TRAFO-230-2X25 p1 p2 s1 ct s2
+Rp p1 a 3.5
+L1 a p2 8
+R1 s1 b 0.1
+L2 b ct 0.1022
+L3 ct c 0.1022
+R2 c s2 0.1
+K1 L1 L2 0.9995
+K2 L1 L3 0.9995
+K3 L2 L3 0.9995
+.ends TRAFO-230-2X25
+* Transformer, mains 120 V to 12 V, 20 VA
+.subckt TRAFO-120-12 p1 p2 s1 s2
+Rp p1 a 16
+L1 a p2 5
+Rs s1 b 0.25
+L2 b s2 0.05868
+K1 L1 L2 0.9995
+.ends TRAFO-120-12
+* Transformer, mains 120 V to 12-0-12 V, 30 VA
+.subckt TRAFO-120-2X12 p1 p2 s1 ct s2
+Rp p1 a 10
+L1 a p2 4
+R1 s1 b 0.3
+L2 b ct 0.04694
+L3 ct c 0.04694
+R2 c s2 0.3
+K1 L1 L2 0.9995
+K2 L1 L3 0.9995
+K3 L2 L3 0.9995
+.ends TRAFO-120-2X12
+* Transformer, audio line 600:600 ohm
+.subckt TRAFO-AUDIO-1-1 p1 p2 s1 s2
+Rp p1 a 40
+L1 a p2 2
+Rs s1 b 40
+L2 b s2 2
+K1 L1 L2 0.9995
+.ends TRAFO-AUDIO-1-1
+* Transformer, tube output, single ended 5 kohm to 8 ohm
+.subckt TRAFO-SE-5K-8 p1 p2 s1 s2
+Rp p1 a 150
+L1 a p2 15
+Rs s1 b 0.4
+L2 b s2 0.024
+K1 L1 L2 0.9995
+.ends TRAFO-SE-5K-8
+* Transformer, tube output, push-pull 6.6 kohm to 8 ohm
+.subckt TRAFO-PP-6K6-8 p1 bplus p2 s1 s2
+R1 p1 a 80
+L1 a bplus 25
+L2 bplus b 25
+R2 b p2 80
+R3 s1 c 0.4
+L3 c s2 0.1212
+K1 L1 L2 0.9995
+K2 L1 L3 0.9995
+K3 L2 L3 0.9995
+.ends TRAFO-PP-6K6-8
+* Transformer, ideal, with primary inductance: n is the turns ratio secondary/primary
+.subckt TRAFO p1 p2 s1 s2 params: n=0.1 lp=1
+L1 p1 p2 {lp}
+L2 s1 s2 {lp*n*n}
+K1 L1 L2 0.9999
+.ends TRAFO
+
+* --- Batteries
+* Battery, alkaline AA 1.5 V
+.subckt BATTERY-AA plus minus params: v=1.55 rint=0.15
+V1 a minus {v}
+R1 a plus {rint}
+.ends BATTERY-AA
+* Battery, alkaline 9 V block
+.subckt BATTERY-9V plus minus params: v=9.3 rint=1.7
+V1 a minus {v}
+R1 a plus {rint}
+.ends BATTERY-9V
+* Battery, lithium coin cell CR2032 3 V
+.subckt BATTERY-CR2032 plus minus params: v=3.1 rint=15
+V1 a minus {v}
+R1 a plus {rint}
+.ends BATTERY-CR2032
+* Battery, lithium-ion 18650 3.7 V
+.subckt BATTERY-18650 plus minus params: v=3.8 rint=0.04
+V1 a minus {v}
+R1 a plus {rint}
+.ends BATTERY-18650
+* Battery, NiMH AA 1.2 V
+.subckt BATTERY-NIMH plus minus params: v=1.28 rint=0.03
+V1 a minus {v}
+R1 a plus {rint}
+.ends BATTERY-NIMH
+* Battery, lead acid 12 V 7 Ah
+.subckt BATTERY-12V plus minus params: v=12.8 rint=0.025
+V1 a minus {v}
+R1 a plus {rint}
+.ends BATTERY-12V
+* Battery, lithium polymer 3 cells 11.1 V
+.subckt BATTERY-LIPO3S plus minus params: v=11.7 rint=0.03
+V1 a minus {v}
+R1 a plus {rint}
+.ends BATTERY-LIPO3S
+
+* --- Crystals
+* Crystal, 32.768 kHz
+.subckt XTAL-32K768 a b
+L1 a m 6740.19326
+C1 m n 3.5f
+R1 n b 2.313e+04
+C0 a b 1.6p
+.ends XTAL-32K768
+* Crystal, 1 MHz
+.subckt XTAL-1M a b
+L1 a m 3.16628699
+C1 m n 8f
+R1 n b 663.1
+C0 a b 4p
+.ends XTAL-1M
+* Crystal, 4 MHz
+.subckt XTAL-4M a b
+L1 a m 0.131928625
+C1 m n 12f
+R1 n b 82.89
+C0 a b 4p
+.ends XTAL-4M
+* Crystal, 8 MHz
+.subckt XTAL-8M a b
+L1 a m 0.0219881041
+C1 m n 18f
+R1 n b 22.1
+C0 a b 5p
+.ends XTAL-8M
+* Crystal, 16 MHz
+.subckt XTAL-16M a b
+L1 a m 0.00494732342
+C1 m n 20f
+R1 n b 9.947
+C0 a b 5p
+.ends XTAL-16M
+* Crystal, 20 MHz
+.subckt XTAL-20M a b
+L1 a m 0.00316628699
+C1 m n 20f
+R1 n b 7.958
+C0 a b 5p
+.ends XTAL-20M
+
+* --- Sensors: set what they sense as a parameter
+* Thermistor, NTC 10 kohm; tc is its temperature, C
+.subckt NTC-10K a b params: tc=25 r25=10k beta=3950
+R1 a b {r25*exp(beta*(1/(tc+273.15)-1/298.15))}
+.ends NTC-10K
+* Thermistor, NTC 100 kohm; tc is its temperature, C
+.subckt NTC-100K a b params: tc=25 r25=100k beta=3950
+R1 a b {r25*exp(beta*(1/(tc+273.15)-1/298.15))}
+.ends NTC-100K
+* Inrush limiter, NTC 5 ohm; tc is its temperature, C
+.subckt NTC-5D a b params: tc=25 r25=5 beta=3000
+R1 a b {r25*exp(beta*(1/(tc+273.15)-1/298.15))}
+.ends NTC-5D
+* Platinum temperature sensor, 100 ohm at 0 C; tc is its temperature, C
+.subckt PT100 a b params: tc=25
+R1 a b {100*(1+3.9083m*tc-0.5775u*tc*tc)}
+.ends PT100
+* Platinum temperature sensor, 1000 ohm at 0 C; tc is its temperature, C
+.subckt PT1000 a b params: tc=25
+R1 a b {1000*(1+3.9083m*tc-0.5775u*tc*tc)}
+.ends PT1000
+* Temperature sensor, 10 mV per degree; tc is its temperature, C
+.subckt LM35 vs out com params: tc=25
+B1 x com V={min(tc*10m,max(v(vs,com)-1.5,0))}
+R1 x out 1
+I1 vs com 60u
+.ends LM35
+* Light-dependent resistor, GL5528; lux is the light on it
+.subckt LDR a b params: lux=10
+R1 a b {10k*exp(-0.7*ln(lux/10))}
+.ends LDR
+* Photodiode, BPW34; light is its photocurrent
+.subckt BPW34 anode cathode params: light=10u
+D1 anode cathode dp
+I1 cathode anode {light}
+.model dp D(IS=2n N=1.3 RS=20 CJO=72p M=0.4 VJ=0.6 BV=60)
+.ends BPW34
+* Phototransistor, BPX43; light is the collector current it lets through
+.subckt BPX43 collector emitter params: light=1m
+B1 collector emitter I={light*tanh(v(collector,emitter)/0.2)}
+R1 collector emitter 1g
+.ends BPX43
+* Solar panel, 5 W 18 V; sun is 0 to 1
+.subckt SOLAR-5W plus minus params: sun=1
+I1 minus a {0.3*sun}
+D1 a minus ds
+Rp a minus 3k
+R1 a plus 1
+.model ds D(IS=10n N=48)
+.ends SOLAR-5W
+
+* --- Lamps and protection
+* Lamp, incandescent 12 V 5 W
+.subckt LAMP-12V-5W a b
+B1 a b I={v(a,b)/(28.8*(0.1+0.9*min(max(v(t),0),2)))}
+Bt 0 t I={v(a,b)*v(a,b)/(28.8*(0.1+0.9*min(max(v(t),0),2)))}
+Rt t 0 0.2
+Ct t 0 0.5
+.ends LAMP-12V-5W
+* Lamp, incandescent 6 V 0.3 A
+.subckt LAMP-6V-0.3A a b
+B1 a b I={v(a,b)/(20*(0.1+0.9*min(max(v(t),0),2)))}
+Bt 0 t I={v(a,b)*v(a,b)/(20*(0.1+0.9*min(max(v(t),0),2)))}
+Rt t 0 0.5556
+Ct t 0 0.108
+.ends LAMP-6V-0.3A
+* Lamp, incandescent 12 V 50 mA, Wien bridge stabilizer
+.subckt LAMP-12V-50MA a b
+B1 a b I={v(a,b)/(240*(0.1+0.9*min(max(v(t),0),2)))}
+Bt 0 t I={v(a,b)*v(a,b)/(240*(0.1+0.9*min(max(v(t),0),2)))}
+Rt t 0 1.667
+Ct t 0 0.06
+.ends LAMP-12V-50MA
+* Lamp, incandescent 230 V 60 W
+.subckt LAMP-230V-60W a b
+B1 a b I={v(a,b)/(881.7*(0.1+0.9*min(max(v(t),0),2)))}
+Bt 0 t I={v(a,b)*v(a,b)/(881.7*(0.1+0.9*min(max(v(t),0),2)))}
+Rt t 0 0.01667
+Ct t 0 6
+.ends LAMP-230V-60W
+* Varistor, 275 V AC mains, 430 V
+.subckt MOV-14D431 a b
+D1 m a dz
+D2 m b dz
+.model dz D(IS=10p N=2 RS=0.7167 CJO=232.6p BV=430 IBV=1m)
+.ends MOV-14D431
+* Varistor, 150 V AC, 240 V
+.subckt MOV-14D241 a b
+D1 m a dz
+D2 m b dz
+.model dz D(IS=10p N=2 RS=0.4 CJO=416.7p BV=240 IBV=1m)
+.ends MOV-14D241
+* Varistor, 22 V
+.subckt MOV-07D220 a b
+D1 m a dz
+D2 m b dz
+.model dz D(IS=10p N=2 RS=0.03667 CJO=4545p BV=22 IBV=1m)
+.ends MOV-07D220
+
+* --- Loudspeakers and motors
+* Loudspeaker, 8 ohm woofer, resonance 40 Hz
+.subckt SPEAKER-8 plus minus
+Re plus a 6.2
+Le a b 0.7m
+Lc b minus 30m
+Cm b minus 528u
+Rs b minus 38
+.ends SPEAKER-8
+* Loudspeaker, 4 ohm woofer, resonance 45 Hz
+.subckt SPEAKER-4 plus minus
+Re plus a 3.3
+Le a b 0.4m
+Lc b minus 15m
+Cm b minus 834u
+Rs b minus 22
+.ends SPEAKER-4
+* Loudspeaker, 8 ohm tweeter, resonance 800 Hz
+.subckt SPEAKER-TWEETER plus minus
+Re plus a 5.8
+Le a b 0.05m
+Lc b minus 0.3m
+Cm b minus 132u
+Rs b minus 8
+.ends SPEAKER-TWEETER
+* Loudspeaker, 8 ohm 5 cm, resonance 300 Hz
+.subckt SPEAKER-SMALL plus minus
+Re plus a 7.2
+Le a b 0.1m
+Lc b minus 1.5m
+Cm b minus 188u
+Rs b minus 8
+.ends SPEAKER-SMALL
+* Headphone, 32 ohm, resonance 90 Hz
+.subckt HEADPHONE-32 plus minus
+Re plus a 32
+Le a b 0.1m
+Lc b minus 4m
+Cm b minus 782u
+Rs b minus 20
+.ends HEADPHONE-32
+* DC motor, 3 V toy motor; load is its torque, Nm
+.subckt MOTOR-DC-3V plus minus params: load=0
+R1 plus a 1.2
+L1 a b 0.5m
+Vs b c 0
+Be c minus V={2.5m*v(speed)}
+Bt 0 speed I={2.5m*i(Vs)-load*tanh(v(speed))}
+Cj speed 0 0.5u
+Rf speed 0 400k
+.ends MOTOR-DC-3V
+* DC motor, 12 V 2000 rpm; load is its torque, Nm
+.subckt MOTOR-DC-12V plus minus params: load=0
+R1 plus a 2.5
+L1 a b 2m
+Vs b c 0
+Be c minus V={50m*v(speed)}
+Bt 0 speed I={50m*i(Vs)-load*tanh(v(speed))}
+Cj speed 0 20u
+Rf speed 0 20k
+.ends MOTOR-DC-12V
+* Electret microphone; level is its signal current, A
+.subckt ELECTRET plus minus params: level=2u freq=1k
+B1 plus minus I={(0.25m+level*sin(6.2831853*freq*time))*tanh(max(v(plus,minus),0)/0.3)}
+R1 plus minus 100k
+C1 plus minus 100p
+.ends ELECTRET

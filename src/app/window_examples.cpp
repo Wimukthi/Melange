@@ -1,8 +1,9 @@
 // src/app/window_examples.cpp - the examples as files: the examples folder beside the program (the build copies the
 // source's examples there) and the person's own, Documents\Melange\Examples, read at the start; a file there takes
-// the place of the built-in example with its key.  The Examples menu has a submenu for each folder.
+// the place of the program's example with its key.  The Examples menu has a submenu for each folder.
 #include "window.h"
 
+#include "beside.h"
 #include "render_internal.h"  // wide()
 
 #include <shlobj.h>
@@ -18,9 +19,7 @@ void Window::loadExamples() {
         return std::string(u.begin(), u.end());
     };
     std::vector<std::string> warnings;
-    wchar_t exe[MAX_PATH] = {};
-    if (GetModuleFileNameW(nullptr, exe, MAX_PATH) > 0)
-        addExamples(readExampleFolder(utf8(std::filesystem::path(exe).parent_path() / L"examples"), "", warnings));
+    addExamples(readExampleFolder(besideProgram("examples"), "", warnings));
     PWSTR docs = nullptr;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &docs)))
         addExamples(readExampleFolder(utf8(std::filesystem::path(docs) / L"Melange" / L"Examples"), "My examples", warnings));

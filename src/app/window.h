@@ -96,7 +96,7 @@ private:
 
     void loadExamples();               ///< the examples folder beside the program and Documents\Melange\Examples (window_examples.cpp)
     HMENU examplesMenu() const;        ///< the Examples menu: a submenu for each group
-    void loadLibraries();              ///< the built-in library and the .lib files of the person's library folders
+    void loadLibraries();              ///< the .lib files beside the program and in the person's library folders
     bool createTarget();               ///< (re)creates the D2D target at the window's DPI
     void waitFor(double seconds);      ///< until the next frame is due or a message comes
     HANDLE frameTimer_ = nullptr;

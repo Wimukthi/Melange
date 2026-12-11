@@ -2,6 +2,8 @@
 // the routing of mouse, keys and file drops to the App.  No logic lives here.
 #include "window.h"
 
+#include "beside.h"
+
 #include "render_internal.h"  // Renderer, wide()
 
 #include <shellapi.h>
@@ -54,15 +56,14 @@ bool Window::registerClass(HINSTANCE instance) {
     return done;
 }
 
-/// The built-in library and the person's: the .lib files in "lib" beside the program and in Documents\Melange\Libraries.
+/// The parts that come with Melange and the person's: the .lib files in "lib" beside the program and in Documents\Melange\Libraries.
 void Window::loadLibraries() {
     std::vector<std::string> folders;
     auto utf8 = [](const std::filesystem::path& p) {
         const std::u8string u = p.u8string();
         return std::string(u.begin(), u.end());
     };
-    wchar_t exe[MAX_PATH] = {};
-    if (GetModuleFileNameW(nullptr, exe, MAX_PATH) > 0) folders.push_back(utf8(std::filesystem::path(exe).parent_path() / L"lib"));
+    folders.push_back(besideProgram("lib"));
     PWSTR docs = nullptr;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &docs)))
         folders.push_back(utf8(std::filesystem::path(docs) / L"Melange" / L"Libraries"));
@@ -70,10 +71,9 @@ void Window::loadLibraries() {
     std::istringstream more(app_.ui.prefs.libraries);
     for (std::string folder; std::getline(more, folder, ';');)
         if (!folder.empty()) folders.push_back(folder);
-    Library lib = builtinLibrary();
-    const Library mine = readLibraryFolders(folders);
-    lib.add(mine);
-    app_.ed.setLibrary(std::move(lib));
+    Library mine = readLibraryFolders(folders);
+    if (mine.models.empty() && mine.subckts.empty()) mine.warnings.push_back("There are no parts: the folder lib beside Melange.exe is missing or empty");
+    app_.ed.setLibrary(mine);
     for (const std::string& w : mine.warnings) app_.note(LogEntry::Kind::Warning, "Library", w);   // the rest of the library is there
     if (!mine.warnings.empty()) {   // the first problem in the status bar; all of them in the Messages tab
         app_.ui.message = mine.warnings[0] + (mine.warnings.size() == 1 ? "" : " (and " + std::to_string(mine.warnings.size() - 1) + " more in Messages)");

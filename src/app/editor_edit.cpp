@@ -102,9 +102,9 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot, 
                 part.comp.model = "sheet";
                 part.comp.nodes = ghost.comp.nodes;
                 part.left = ghost.left;
-            } else if (typeName == "X") {   // the library's first definition (an op-amp); another one is picked in its Model field
+            } else if (typeName == "X") {   // an op-amp, or the library's first definition; another one is picked in its Model field
                 if (I.lib.subckts.empty()) return -1;
-                const Subcircuit* named = model.empty() ? nullptr : I.lib.subckt(model);
+                const Subcircuit* named = I.lib.subckt(model.empty() ? "TL072" : model);
                 const Subcircuit& s = named != nullptr ? *named : I.lib.subckts.front();
                 ed::bringSubckt(I.doc, s);
                 part.comp.subckt = subcktTitle(s);

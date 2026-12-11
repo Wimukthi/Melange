@@ -1,0 +1,443 @@
+* Melange part library: Logic gates, flip-flops and the 555 timer.  One gate of each chip, with its supply pins; behavioural, thresholds at half
+* the supply, with the delay and the output resistance of the family.
+* A line of this kind before a .model or .subckt is its description in Find part.
+* NAND gate, 2 inputs, high-speed CMOS
+.subckt 74HC00 a b out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Bx x 0 V={1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5))))}
+Rx x y 1k
+Cx y 0 1.26e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 50
+Rq vdd vss 10meg
+.ends 74HC00
+* NOR gate, 2 inputs, high-speed CMOS
+.subckt 74HC02 a b out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Bx x 0 V={(1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5)))))*(1-(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5)))))}
+Rx x y 1k
+Cx y 0 1.26e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 50
+Rq vdd vss 10meg
+.ends 74HC02
+* Inverter, high-speed CMOS
+.subckt 74HC04 a out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Bx x 0 V={1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))}
+Rx x y 1k
+Cx y 0 1.26e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 50
+Rq vdd vss 10meg
+.ends 74HC04
+* AND gate, 2 inputs, high-speed CMOS
+.subckt 74HC08 a b out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Bx x 0 V={(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5))))}
+Rx x y 1k
+Cx y 0 1.26e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 50
+Rq vdd vss 10meg
+.ends 74HC08
+* NAND gate, 3 inputs, high-speed CMOS
+.subckt 74HC10 a b c out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Rc c vss 1g
+Cc c vss 4p
+Bx x 0 V={1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(c,vss)/max(v(vdd,vss),0.5)-(0.5))))}
+Rx x y 1k
+Cx y 0 1.26e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 50
+Rq vdd vss 10meg
+.ends 74HC10
+* AND gate, 3 inputs, high-speed CMOS
+.subckt 74HC11 a b c out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Rc c vss 1g
+Cc c vss 4p
+Bx x 0 V={(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(c,vss)/max(v(vdd,vss),0.5)-(0.5))))}
+Rx x y 1k
+Cx y 0 1.26e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 50
+Rq vdd vss 10meg
+.ends 74HC11
+* Inverter with Schmitt trigger, high-speed CMOS
+.subckt 74HC14 a out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Bx x 0 V={1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5--0.18*(0.5-v(y))))))}
+Rx x y 1k
+Cx y 0 1.26e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 50
+Rq vdd vss 10meg
+.ends 74HC14
+* NAND gate, 4 inputs, high-speed CMOS
+.subckt 74HC20 a b c d out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Rc c vss 1g
+Cc c vss 4p
+Rd d vss 1g
+Cd d vss 4p
+Bx x 0 V={1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(c,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(d,vss)/max(v(vdd,vss),0.5)-(0.5))))}
+Rx x y 1k
+Cx y 0 1.26e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 50
+Rq vdd vss 10meg
+.ends 74HC20
+* NOR gate, 3 inputs, high-speed CMOS
+.subckt 74HC27 a b c out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Rc c vss 1g
+Cc c vss 4p
+Bx x 0 V={(1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5)))))*(1-(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5)))))*(1-(0.5+0.5*tanh(20*(v(c,vss)/max(v(vdd,vss),0.5)-(0.5)))))}
+Rx x y 1k
+Cx y 0 1.26e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 50
+Rq vdd vss 10meg
+.ends 74HC27
+* OR gate, 2 inputs, high-speed CMOS
+.subckt 74HC32 a b out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Bx x 0 V={1-(1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5)))))*(1-(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5)))))}
+Rx x y 1k
+Cx y 0 1.26e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 50
+Rq vdd vss 10meg
+.ends 74HC32
+* XOR gate, 2 inputs, high-speed CMOS
+.subckt 74HC86 a b out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Bx x 0 V={(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))+(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5))))-2*(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5))))}
+Rx x y 1k
+Cx y 0 1.26e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 50
+Rq vdd vss 10meg
+.ends 74HC86
+* NAND gate with Schmitt trigger, 2 inputs, high-speed CMOS
+.subckt 74HC132 a b out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Bx x 0 V={1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5--0.15*(0.5-v(y))))))*(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5--0.15*(0.5-v(y))))))}
+Rx x y 1k
+Cx y 0 1.26e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 50
+Rq vdd vss 10meg
+.ends 74HC132
+* NOR gate, 2 inputs, CMOS 3 to 15 V
+.subckt CD4001 a b out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Bx x 0 V={(1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5)))))*(1-(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5)))))}
+Rx x y 1k
+Cx y 0 8.4e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 400
+Rq vdd vss 10meg
+.ends CD4001
+* NAND gate, 2 inputs, CMOS 3 to 15 V
+.subckt CD4011 a b out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Bx x 0 V={1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5))))}
+Rx x y 1k
+Cx y 0 8.4e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 400
+Rq vdd vss 10meg
+.ends CD4011
+* NAND gate, 4 inputs, CMOS 3 to 15 V
+.subckt CD4012 a b c d out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Rc c vss 1g
+Cc c vss 4p
+Rd d vss 1g
+Cd d vss 4p
+Bx x 0 V={1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(c,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(d,vss)/max(v(vdd,vss),0.5)-(0.5))))}
+Rx x y 1k
+Cx y 0 8.4e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 400
+Rq vdd vss 10meg
+.ends CD4012
+* NAND gate, 3 inputs, CMOS 3 to 15 V
+.subckt CD4023 a b c out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Rc c vss 1g
+Cc c vss 4p
+Bx x 0 V={1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(c,vss)/max(v(vdd,vss),0.5)-(0.5))))}
+Rx x y 1k
+Cx y 0 8.4e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 400
+Rq vdd vss 10meg
+.ends CD4023
+* NOR gate, 3 inputs, CMOS 3 to 15 V
+.subckt CD4025 a b c out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Rc c vss 1g
+Cc c vss 4p
+Bx x 0 V={(1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5)))))*(1-(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5)))))*(1-(0.5+0.5*tanh(20*(v(c,vss)/max(v(vdd,vss),0.5)-(0.5)))))}
+Rx x y 1k
+Cx y 0 8.4e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 400
+Rq vdd vss 10meg
+.ends CD4025
+* Inverting buffer, CMOS 3 to 15 V
+.subckt CD4049 a out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Bx x 0 V={1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))}
+Rx x y 1k
+Cx y 0 8.4e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 400
+Rq vdd vss 10meg
+.ends CD4049
+* Buffer, CMOS 3 to 15 V
+.subckt CD4050 a out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Bx x 0 V={(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))}
+Rx x y 1k
+Cx y 0 8.4e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 400
+Rq vdd vss 10meg
+.ends CD4050
+* Inverter, CMOS 3 to 15 V
+.subckt CD4069 a out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Bx x 0 V={1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))}
+Rx x y 1k
+Cx y 0 8.4e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 400
+Rq vdd vss 10meg
+.ends CD4069
+* XOR gate, 2 inputs, CMOS 3 to 15 V
+.subckt CD4070 a b out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Bx x 0 V={(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))+(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5))))-2*(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5))))}
+Rx x y 1k
+Cx y 0 8.4e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 400
+Rq vdd vss 10meg
+.ends CD4070
+* OR gate, 2 inputs, CMOS 3 to 15 V
+.subckt CD4071 a b out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Bx x 0 V={1-(1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5)))))*(1-(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5)))))}
+Rx x y 1k
+Cx y 0 8.4e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 400
+Rq vdd vss 10meg
+.ends CD4071
+* XNOR gate, 2 inputs, CMOS 3 to 15 V
+.subckt CD4077 a b out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Bx x 0 V={1-((0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))+(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5))))-2*(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5)))))}
+Rx x y 1k
+Cx y 0 8.4e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 400
+Rq vdd vss 10meg
+.ends CD4077
+* AND gate, 2 inputs, CMOS 3 to 15 V
+.subckt CD4081 a b out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Bx x 0 V={(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5))))*(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5))))}
+Rx x y 1k
+Cx y 0 8.4e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 400
+Rq vdd vss 10meg
+.ends CD4081
+* NAND gate with Schmitt trigger, 2 inputs, CMOS 3 to 15 V
+.subckt CD4093 a b out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Rb b vss 1g
+Cb b vss 4p
+Bx x 0 V={1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5--0.18*(0.5-v(y))))))*(0.5+0.5*tanh(20*(v(b,vss)/max(v(vdd,vss),0.5)-(0.5--0.18*(0.5-v(y))))))}
+Rx x y 1k
+Cx y 0 8.4e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 400
+Rq vdd vss 10meg
+.ends CD4093
+* Inverter with Schmitt trigger, CMOS 3 to 15 V
+.subckt CD40106 a out vdd vss
+Ra a vss 1g
+Ca a vss 4p
+Bx x 0 V={1-(0.5+0.5*tanh(20*(v(a,vss)/max(v(vdd,vss),0.5)-(0.5--0.2*(0.5-v(y))))))}
+Rx x y 1k
+Cx y 0 8.4e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 400
+Rq vdd vss 10meg
+.ends CD40106
+* D flip-flop, set and reset active low, high-speed CMOS
+.subckt 74HC74 d clk set rst q qn vdd vss
+R1 d vss 1g
+R2 clk vss 1g
+R3 set vss 1g
+R4 rst vss 1g
+Bc c 0 V={0.5+0.5*tanh(20*(v(clk,vss)/max(v(vdd,vss),0.5)-0.5))}
+Bs s 0 V={(1-(0.5+0.5*tanh(20*(v(set,vss)/max(v(vdd,vss),0.5)-0.5))))}
+Br r 0 V={(1-(0.5+0.5*tanh(20*(v(rst,vss)/max(v(vdd,vss),0.5)-0.5))))}
+Bm mi 0 V={max(min((1-v(c))*(0.5+0.5*tanh(20*(v(d,vss)/max(v(vdd,vss),0.5)-0.5)))+v(c)*(0.5+0.5*tanh(8*(v(m)-0.5)))+v(s)-v(r),1),0)}
+Rm mi m 1k
+Cm m 0 1.2e-11
+Bq si 0 V={max(min(v(c)*(0.5+0.5*tanh(8*(v(m)-0.5)))+(1-v(c))*(0.5+0.5*tanh(8*(v(l)-0.5)))+v(s)-v(r),1),0)}
+Rs si l 1k
+Cs l 0 1.2e-11
+Bo1 o1 vss V={max(v(vdd,vss),0)*v(l)}
+Ro1 o1 q 50
+Bo2 o2 vss V={max(v(vdd,vss),0)*(1-v(l))}
+Ro2 o2 qn 50
+Rq vdd vss 10meg
+.ends 74HC74
+* D flip-flop, set and reset active high, CMOS 3 to 15 V
+.subckt CD4013 d clk set rst q qn vdd vss
+R1 d vss 1g
+R2 clk vss 1g
+R3 set vss 1g
+R4 rst vss 1g
+Bc c 0 V={0.5+0.5*tanh(20*(v(clk,vss)/max(v(vdd,vss),0.5)-0.5))}
+Bs s 0 V={(0.5+0.5*tanh(20*(v(set,vss)/max(v(vdd,vss),0.5)-0.5)))}
+Br r 0 V={(0.5+0.5*tanh(20*(v(rst,vss)/max(v(vdd,vss),0.5)-0.5)))}
+Bm mi 0 V={max(min((1-v(c))*(0.5+0.5*tanh(20*(v(d,vss)/max(v(vdd,vss),0.5)-0.5)))+v(c)*(0.5+0.5*tanh(8*(v(m)-0.5)))+v(s)-v(r),1),0)}
+Rm mi m 1k
+Cm m 0 6e-11
+Bq si 0 V={max(min(v(c)*(0.5+0.5*tanh(8*(v(m)-0.5)))+(1-v(c))*(0.5+0.5*tanh(8*(v(l)-0.5)))+v(s)-v(r),1),0)}
+Rs si l 1k
+Cs l 0 6e-11
+Bo1 o1 vss V={max(v(vdd,vss),0)*v(l)}
+Ro1 o1 q 400
+Bo2 o2 vss V={max(v(vdd,vss),0)*(1-v(l))}
+Ro2 o2 qn 400
+Rq vdd vss 10meg
+.ends CD4013
+* Timer, the classic 555
+.subckt NE555 com trig out reset ctrl thr dis vcc
+R1 vcc ctrl 5k
+R2 ctrl low 5k
+R3 low com 5k
+Rt trig com 100meg
+Rh thr com 100meg
+Rr reset vcc 100k
+Bs s 0 V={0.5+0.5*tanh(100*v(low,trig))}
+Br r 0 V={0.5+0.5*tanh(100*v(thr,ctrl))}
+Bq x 0 V={(0.5+0.5*tanh(8*(v(q)-0.5+1.5*(v(s)-v(r)*(1-v(s))))))*(0.5+0.5*tanh(20*(v(reset,com)-0.7)))}
+Rq x q 1k
+Cq q 0 100p
+Bo o com V={max(v(q)*(v(vcc,com)-1.3),0.1*tanh(max(v(vcc,com),0)))}
+Ro o out 6
+Bd dis com I={0.2*pow(max(1-v(q),0),4)*tanh(v(dis,com)/0.1)}
+Iq vcc com 3m
+.ends NE555
+* Timer, CMOS 555
+.subckt TLC555 com trig out reset ctrl thr dis vcc
+R1 vcc ctrl 40k
+R2 ctrl low 40k
+R3 low com 40k
+Rt trig com 100meg
+Rh thr com 100meg
+Rr reset vcc 100k
+Bs s 0 V={0.5+0.5*tanh(100*v(low,trig))}
+Br r 0 V={0.5+0.5*tanh(100*v(thr,ctrl))}
+Bq x 0 V={(0.5+0.5*tanh(8*(v(q)-0.5+1.5*(v(s)-v(r)*(1-v(s))))))*(0.5+0.5*tanh(20*(v(reset,com)-0.7)))}
+Rq x q 1k
+Cq q 0 100p
+Bo o com V={max(v(q)*(v(vcc,com)-0.1),0.05*tanh(max(v(vcc,com),0)))}
+Ro o out 30
+Bd dis com I={0.1*pow(max(1-v(q),0),4)*tanh(v(dis,com)/0.1)}
+Iq vcc com 0.17m
+.ends TLC555
+* Timer, CMOS 555, micropower
+.subckt LMC555 com trig out reset ctrl thr dis vcc
+R1 vcc ctrl 100k
+R2 ctrl low 100k
+R3 low com 100k
+Rt trig com 100meg
+Rh thr com 100meg
+Rr reset vcc 100k
+Bs s 0 V={0.5+0.5*tanh(100*v(low,trig))}
+Br r 0 V={0.5+0.5*tanh(100*v(thr,ctrl))}
+Bq x 0 V={(0.5+0.5*tanh(8*(v(q)-0.5+1.5*(v(s)-v(r)*(1-v(s))))))*(0.5+0.5*tanh(20*(v(reset,com)-0.7)))}
+Rq x q 1k
+Cq q 0 100p
+Bo o com V={max(v(q)*(v(vcc,com)-0.1),0.05*tanh(max(v(vcc,com),0)))}
+Ro o out 30
+Bd dis com I={0.1*pow(max(1-v(q),0),4)*tanh(v(dis,com)/0.1)}
+Iq vcc com 0.1m
+.ends LMC555

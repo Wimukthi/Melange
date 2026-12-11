@@ -1,5 +1,6 @@
 // src/app/screenshot.cpp - the --screenshot mode of SPEC.md: parse the options strictly, render one
 // frame offscreen into a WIC bitmap with a software render target, write the PNG, never show a window.
+#include "beside.h"
 #include "render_internal.h"
 #include "viewer.h"
 #include "../core/sch_analysis.h"
@@ -149,6 +150,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
     if (!err.empty()) return report(err);
     if (outPath.empty()) return report(L"--screenshot needs an output path");
 
+    readProgramFiles();
     // The circuit: the named example, or an empty document.
     Schematic sch;
     if (haveExample) {

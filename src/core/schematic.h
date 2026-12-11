@@ -100,7 +100,7 @@ Schematic loadSchematic(const std::string& text);               ///< throws Circ
 /// the name is the file's title and the description its description line.
 /// Keys that must exist: "rc-charge" "rlc-ringing" "half-wave" "bridge" "inverting-amp" "ce-amp" "astable" "buck" "sallen-key" "diode-clipper"
 struct Example { std::string key, name, description, group; Schematic schematic; };
-/// The examples in use: those built into the program, in file order, then what addExamples added.
+/// The examples in use: what addExamples added, in order.
 const std::vector<Example>& examples();
 /// An example from a file's text; relPath is its path below the examples folder with '/' ("01-Basic/01-rc-charge.ohm"),
 /// defaultGroup the group of a file that is in no folder.  Throws CircuitError when the text does not load.

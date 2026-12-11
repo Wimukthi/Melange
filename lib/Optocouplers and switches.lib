@@ -1,0 +1,440 @@
+* Melange part library: Optocouplers, thyristors, relays, analog switches and gate drivers.
+* A line of this kind before a .model or .subckt is its description in Find part.
+
+* --- Optocouplers: LED anode and cathode, then the transistor
+* Optocoupler, transistor output, current ratio 150 %
+.subckt PC817 anode cathode emitter collector params: ctr=1.5
+D1 anode a dl
+Vs a cathode 0
+Bx x 0 V={max(i(Vs),0)}
+Rx x y 1k
+Cx y 0 3e-09
+Bc collector emitter I={ctr*v(y)*tanh(v(collector,emitter)/0.15)}
+Rc collector emitter 1g
+.model dl D(IS=2.211e-15 N=1.5 RS=2 CJO=30p BV=6 IBV=10u)
+.ends PC817
+* Optocoupler, transistor output, current ratio 50 %
+.subckt 4N25 anode cathode emitter collector params: ctr=0.5
+D1 anode a dl
+Vs a cathode 0
+Bx x 0 V={max(i(Vs),0)}
+Rx x y 1k
+Cx y 0 3e-09
+Bc collector emitter I={ctr*v(y)*tanh(v(collector,emitter)/0.15)}
+Rc collector emitter 1g
+.model dl D(IS=2.211e-15 N=1.5 RS=2 CJO=30p BV=6 IBV=10u)
+.ends 4N25
+* Optocoupler, transistor output, current ratio 120 %
+.subckt 4N35 anode cathode emitter collector params: ctr=1.2
+D1 anode a dl
+Vs a cathode 0
+Bx x 0 V={max(i(Vs),0)}
+Rx x y 1k
+Cx y 0 4e-09
+Bc collector emitter I={ctr*v(y)*tanh(v(collector,emitter)/0.15)}
+Rc collector emitter 1g
+.model dl D(IS=2.211e-15 N=1.5 RS=2 CJO=30p BV=6 IBV=10u)
+.ends 4N35
+* Optocoupler, transistor output, current ratio 150 %
+.subckt CNY17-3 anode cathode emitter collector params: ctr=1.5
+D1 anode a dl
+Vs a cathode 0
+Bx x 0 V={max(i(Vs),0)}
+Rx x y 1k
+Cx y 0 4e-09
+Bc collector emitter I={ctr*v(y)*tanh(v(collector,emitter)/0.15)}
+Rc collector emitter 1g
+.model dl D(IS=2.211e-15 N=1.5 RS=2 CJO=30p BV=6 IBV=10u)
+.ends CNY17-3
+* Optocoupler, transistor output, current ratio 150 %
+.subckt TLP621 anode cathode emitter collector params: ctr=1.5
+D1 anode a dl
+Vs a cathode 0
+Bx x 0 V={max(i(Vs),0)}
+Rx x y 1k
+Cx y 0 3e-09
+Bc collector emitter I={ctr*v(y)*tanh(v(collector,emitter)/0.15)}
+Rc collector emitter 1g
+.model dl D(IS=2.211e-15 N=1.5 RS=2 CJO=30p BV=6 IBV=10u)
+.ends TLP621
+* Optocoupler, transistor output, current ratio 60 %
+.subckt MOC8101 anode cathode emitter collector params: ctr=0.6
+D1 anode a dl
+Vs a cathode 0
+Bx x 0 V={max(i(Vs),0)}
+Rx x y 1k
+Cx y 0 3e-09
+Bc collector emitter I={ctr*v(y)*tanh(v(collector,emitter)/0.15)}
+Rc collector emitter 1g
+.model dl D(IS=2.211e-15 N=1.5 RS=2 CJO=30p BV=6 IBV=10u)
+.ends MOC8101
+* Optocoupler, transistor output, current ratio 150 %
+.subckt LTV817 anode cathode emitter collector params: ctr=1.5
+D1 anode a dl
+Vs a cathode 0
+Bx x 0 V={max(i(Vs),0)}
+Rx x y 1k
+Cx y 0 3e-09
+Bc collector emitter I={ctr*v(y)*tanh(v(collector,emitter)/0.15)}
+Rc collector emitter 1g
+.model dl D(IS=2.211e-15 N=1.5 RS=2 CJO=30p BV=6 IBV=10u)
+.ends LTV817
+* Optocoupler, transistor output, current ratio 150 %
+.subckt SFH615A-3 anode cathode emitter collector params: ctr=1.5
+D1 anode a dl
+Vs a cathode 0
+Bx x 0 V={max(i(Vs),0)}
+Rx x y 1k
+Cx y 0 4e-09
+Bc collector emitter I={ctr*v(y)*tanh(v(collector,emitter)/0.15)}
+Rc collector emitter 1g
+.model dl D(IS=2.211e-15 N=1.5 RS=2 CJO=30p BV=6 IBV=10u)
+.ends SFH615A-3
+* Optocoupler, Darlington output, current ratio 1500 %
+.subckt 6N138 anode cathode emitter collector params: ctr=15
+D1 anode a dl
+Vs a cathode 0
+Bx x 0 V={max(i(Vs),0)}
+Rx x y 1k
+Cx y 0 5e-09
+Bc collector emitter I={ctr*v(y)*tanh(v(collector,emitter)/0.15)}
+Rc collector emitter 1g
+.model dl D(IS=2.211e-15 N=1.5 RS=2 CJO=30p BV=6 IBV=10u)
+.ends 6N138
+* Optocoupler, Darlington output, current ratio 800 %
+.subckt 4N32 anode cathode emitter collector params: ctr=8
+D1 anode a dl
+Vs a cathode 0
+Bx x 0 V={max(i(Vs),0)}
+Rx x y 1k
+Cx y 0 2e-08
+Bc collector emitter I={ctr*v(y)*tanh(v(collector,emitter)/0.15)}
+Rc collector emitter 1g
+.model dl D(IS=2.211e-15 N=1.5 RS=2 CJO=30p BV=6 IBV=10u)
+.ends 4N32
+* Optocoupler, fast logic output (open collector), 10 Mbit/s
+.subckt 6N137 anode cathode vcc com out
+D1 anode a dl
+Vs a cathode 0
+Bx x 0 V={0.5+0.5*tanh(4k*(i(Vs)-3m))}
+Rx x y 1k
+Cx y 0 40p
+Bo out com I={20m*v(y)*tanh(v(out,com)/0.2)*min(max(v(vcc,com),0),1)}
+Iq vcc com 7m
+.model dl D(IS=1e-15 N=1.9 RS=3 CJO=60p BV=5 IBV=10u)
+.ends 6N137
+
+* --- Thyristors
+* Thyristor (SCR), sensitive gate, 30 V 0.8 A
+.subckt 2N5060 anode gate cathode
+Q1 gate m a qp
+Q2 m gate cathode qn
+Ra anode a 0.3
+Rgk gate cathode 1.24e+04
+Raa a m 1.2e+05
+.model qp PNP(IS=1e-13 BF=2 BR=0.01 CJE=20p CJC=10p TF=200n TR=1u)
+.model qn NPN(IS=1e-13 BF=60 BR=0.01 CJE=50p CJC=10p TF=200n TR=1u)
+.ends 2N5060
+* Thyristor (SCR), sensitive gate, 400 V 4 A
+.subckt C106 anode gate cathode
+Q1 gate m a qp
+Q2 m gate cathode qn
+Ra anode a 0.1
+Rgk gate cathode 1.24e+04
+Raa a m 1.2e+05
+.model qp PNP(IS=1e-13 BF=2 BR=0.01 CJE=20p CJC=10p TF=200n TR=1u)
+.model qn NPN(IS=1e-13 BF=60 BR=0.01 CJE=50p CJC=10p TF=200n TR=1u)
+.ends C106
+* Thyristor (SCR), sensitive gate, 400 V 0.8 A
+.subckt BT169 anode gate cathode
+Q1 gate m a qp
+Q2 m gate cathode qn
+Ra anode a 0.3
+Rgk gate cathode 1.24e+04
+Raa a m 1.2e+05
+.model qp PNP(IS=1e-13 BF=2 BR=0.01 CJE=20p CJC=10p TF=200n TR=1u)
+.model qn NPN(IS=1e-13 BF=60 BR=0.01 CJE=50p CJC=10p TF=200n TR=1u)
+.ends BT169
+* Thyristor (SCR), sensitive gate, 400 V 5 A
+.subckt TIC106 anode gate cathode
+Q1 gate m a qp
+Q2 m gate cathode qn
+Ra anode a 0.08
+Rgk gate cathode 6200
+Raa a m 6e+04
+.model qp PNP(IS=1e-13 BF=2 BR=0.01 CJE=20p CJC=10p TF=200n TR=1u)
+.model qn NPN(IS=1e-13 BF=60 BR=0.01 CJE=50p CJC=10p TF=200n TR=1u)
+.ends TIC106
+* Thyristor (SCR), 500 V 12 A
+.subckt BT151 anode gate cathode
+Q1 gate m a qp
+Q2 m gate cathode qn
+Ra anode a 0.02
+Rgk gate cathode 155
+Raa a m 1500
+.model qp PNP(IS=1e-13 BF=2 BR=0.01 CJE=20p CJC=10p TF=200n TR=1u)
+.model qn NPN(IS=1e-13 BF=60 BR=0.01 CJE=50p CJC=10p TF=200n TR=1u)
+.ends BT151
+* Thyristor (SCR), 800 V 25 A
+.subckt 2N6509 anode gate cathode
+Q1 gate m a qp
+Q2 m gate cathode qn
+Ra anode a 0.01
+Rgk gate cathode 62
+Raa a m 600
+.model qp PNP(IS=1e-13 BF=2 BR=0.01 CJE=20p CJC=10p TF=200n TR=1u)
+.model qn NPN(IS=1e-13 BF=60 BR=0.01 CJE=50p CJC=10p TF=200n TR=1u)
+.ends 2N6509
+* Triac, 600 V 4 A
+.subckt BT136 mt2 gate mt1
+Vg gate gs 0
+Rg gs gi 20
+D1 gi mt1 dg
+D2 mt1 gi dg
+Bi 0 x V={sqrt(i(Vg)*i(Vg)+1e-14)-1e-7}
+Rx 0 x 1k
+Ba mt1 ga I={-v(x)}
+Bb mt2 gb I={-v(x)}
+Q1 ga m a1 qp
+Q2 m ga mt1 qn
+R1 ga mt1 60
+R3 mt2 a1 0.04
+Q3 gb w a2 qp
+Q4 w gb mt2 qn
+R2 gb mt2 60
+R4 mt1 a2 0.04
+.model qp PNP(IS=1e-13 BF=2 BR=0.01 CJE=20p CJC=10p TF=200n TR=1u)
+.model qn NPN(IS=1e-13 BF=60 BR=0.01 CJE=50p CJC=10p TF=200n TR=1u)
+.model dg D(IS=1e-12 N=1.4)
+.ends BT136
+* Triac, 600 V 12 A
+.subckt BT138 mt2 gate mt1
+Vg gate gs 0
+Rg gs gi 20
+D1 gi mt1 dg
+D2 mt1 gi dg
+Bi 0 x V={sqrt(i(Vg)*i(Vg)+1e-14)-1e-7}
+Rx 0 x 1k
+Ba mt1 ga I={-v(x)}
+Bb mt2 gb I={-v(x)}
+Q1 ga m a1 qp
+Q2 m ga mt1 qn
+R1 ga mt1 30
+R3 mt2 a1 0.02
+Q3 gb w a2 qp
+Q4 w gb mt2 qn
+R2 gb mt2 30
+R4 mt1 a2 0.02
+.model qp PNP(IS=1e-13 BF=2 BR=0.01 CJE=20p CJC=10p TF=200n TR=1u)
+.model qn NPN(IS=1e-13 BF=60 BR=0.01 CJE=50p CJC=10p TF=200n TR=1u)
+.model dg D(IS=1e-12 N=1.4)
+.ends BT138
+* Triac, 600 V 16 A
+.subckt BTA16 mt2 gate mt1
+Vg gate gs 0
+Rg gs gi 20
+D1 gi mt1 dg
+D2 mt1 gi dg
+Bi 0 x V={sqrt(i(Vg)*i(Vg)+1e-14)-1e-7}
+Rx 0 x 1k
+Ba mt1 ga I={-v(x)}
+Bb mt2 gb I={-v(x)}
+Q1 ga m a1 qp
+Q2 m ga mt1 qn
+R1 ga mt1 24
+R3 mt2 a1 0.015
+Q3 gb w a2 qp
+Q4 w gb mt2 qn
+R2 gb mt2 24
+R4 mt1 a2 0.015
+.model qp PNP(IS=1e-13 BF=2 BR=0.01 CJE=20p CJC=10p TF=200n TR=1u)
+.model qn NPN(IS=1e-13 BF=60 BR=0.01 CJE=50p CJC=10p TF=200n TR=1u)
+.model dg D(IS=1e-12 N=1.4)
+.ends BTA16
+* Triac, sensitive gate, 400 V 0.6 A
+.subckt MAC97A6 mt2 gate mt1
+Vg gate gs 0
+Rg gs gi 20
+D1 gi mt1 dg
+D2 mt1 gi dg
+Bi 0 x V={sqrt(i(Vg)*i(Vg)+1e-14)-1e-7}
+Rx 0 x 1k
+Ba mt1 ga I={-v(x)}
+Bb mt2 gb I={-v(x)}
+Q1 ga m a1 qp
+Q2 m ga mt1 qn
+R1 ga mt1 200
+R3 mt2 a1 0.2
+Q3 gb w a2 qp
+Q4 w gb mt2 qn
+R2 gb mt2 200
+R4 mt1 a2 0.2
+.model qp PNP(IS=1e-13 BF=2 BR=0.01 CJE=20p CJC=10p TF=200n TR=1u)
+.model qn NPN(IS=1e-13 BF=60 BR=0.01 CJE=50p CJC=10p TF=200n TR=1u)
+.model dg D(IS=1e-12 N=1.4)
+.ends MAC97A6
+* Triac, sensitive gate, 600 V 0.8 A
+.subckt Z0607 mt2 gate mt1
+Vg gate gs 0
+Rg gs gi 20
+D1 gi mt1 dg
+D2 mt1 gi dg
+Bi 0 x V={sqrt(i(Vg)*i(Vg)+1e-14)-1e-7}
+Rx 0 x 1k
+Ba mt1 ga I={-v(x)}
+Bb mt2 gb I={-v(x)}
+Q1 ga m a1 qp
+Q2 m ga mt1 qn
+R1 ga mt1 200
+R3 mt2 a1 0.2
+Q3 gb w a2 qp
+Q4 w gb mt2 qn
+R2 gb mt2 200
+R4 mt1 a2 0.2
+.model qp PNP(IS=1e-13 BF=2 BR=0.01 CJE=20p CJC=10p TF=200n TR=1u)
+.model qn NPN(IS=1e-13 BF=60 BR=0.01 CJE=50p CJC=10p TF=200n TR=1u)
+.model dg D(IS=1e-12 N=1.4)
+.ends Z0607
+* Diac, breaks over at 32 V
+.subckt DB3 a b
+Q1 ga m a qp
+Q2 m ga c1 qn
+R1 ga c1 1k
+D1 z1 ga dd
+D3 z1 a dz
+Q3 gb w b qp
+Q4 w gb c2 qn
+R2 gb c2 1k
+D2 z2 gb dd
+D4 z2 b dz
+D5 c1 b dd
+D6 c2 a dd
+.model qp PNP(IS=1e-13 BF=2 BR=0.01 CJE=20p CJC=10p TF=100n)
+.model qn NPN(IS=1e-13 BF=60 BR=0.01 CJE=20p CJC=10p TF=100n)
+.model dd D(IS=1e-12 N=1.5 RS=5)
+.model dz D(IS=1e-12 N=1.5 RS=20 BV=30.5 IBV=100u)
+.ends DB3
+
+* --- Relays: coil, then the common, normally open and normally closed contacts
+* Relay, 5 V coil 70 ohm, changeover contact
+.subckt RELAY-5V coil1 coil2 common no nc
+Lc coil1 a 60m
+Rc a b 70
+Vs b coil2 0
+Bx x 0 V={0.5+0.5*tanh(30*(abs(i(Vs))*70/5-0.6+0.4*(v(y)-0.5)))}
+Rx x y 1k
+Cx y 0 4u
+Ba common no I={v(common,no)*(1n+20*pow(max(min(v(y),1),0),10))}
+Bb common nc I={v(common,nc)*(1n+20*pow(max(min(1-v(y),1),0),10))}
+.ends RELAY-5V
+* Relay, 12 V coil 400 ohm, changeover contact
+.subckt RELAY-12V coil1 coil2 common no nc
+Lc coil1 a 350m
+Rc a b 400
+Vs b coil2 0
+Bx x 0 V={0.5+0.5*tanh(30*(abs(i(Vs))*400/12-0.6+0.4*(v(y)-0.5)))}
+Rx x y 1k
+Cx y 0 4u
+Ba common no I={v(common,no)*(1n+20*pow(max(min(v(y),1),0),10))}
+Bb common nc I={v(common,nc)*(1n+20*pow(max(min(1-v(y),1),0),10))}
+.ends RELAY-12V
+* Relay, 24 V coil 1600 ohm, changeover contact
+.subckt RELAY-24V coil1 coil2 common no nc
+Lc coil1 a 1.4
+Rc a b 1600
+Vs b coil2 0
+Bx x 0 V={0.5+0.5*tanh(30*(abs(i(Vs))*1600/24-0.6+0.4*(v(y)-0.5)))}
+Rx x y 1k
+Cx y 0 4u
+Ba common no I={v(common,no)*(1n+20*pow(max(min(v(y),1),0),10))}
+Bb common nc I={v(common,nc)*(1n+20*pow(max(min(1-v(y),1),0),10))}
+.ends RELAY-24V
+* Reed relay, 5 V coil 500 ohm, changeover contact
+.subckt REED-5V coil1 coil2 common no nc
+Lc coil1 a 100m
+Rc a b 500
+Vs b coil2 0
+Bx x 0 V={0.5+0.5*tanh(30*(abs(i(Vs))*500/5-0.6+0.4*(v(y)-0.5)))}
+Rx x y 1k
+Cx y 0 4u
+Ba common no I={v(common,no)*(1n+20*pow(max(min(v(y),1),0),10))}
+Bb common nc I={v(common,nc)*(1n+20*pow(max(min(1-v(y),1),0),10))}
+.ends REED-5V
+
+* --- Analog switches and drivers
+* Analog switch, CMOS, one of four, 80 ohm
+.subckt CD4066 a b ctl vdd vss
+Rc ctl vss 1g
+Bx x 0 V={0.5+0.5*tanh(20*(v(ctl,vss)/max(v(vdd,vss),0.5)-0.5))}
+Rx x y 1k
+Cx y 0 30p
+Bs a b I={v(a,b)*(1e-10+0.0125*v(y)*v(y)*v(y)*v(y))}
+Rl vdd vss 100meg
+.ends CD4066
+* Analog switch, CMOS, changeover, one of three, 100 ohm
+.subckt CD4053 com a b ctl vdd vee vss
+Rc ctl vss 1g
+Bx x 0 V={0.5+0.5*tanh(20*(v(ctl,vss)/max(v(vdd,vss),0.5)-0.5))}
+Rx x y 1k
+Cx y 0 100p
+Ba com a I={v(com,a)*(1e-10+0.01*pow(max(1-v(y),0),4))}
+Bb com b I={v(com,b)*(1e-10+0.01*pow(max(v(y),0),4))}
+Rl vdd vee 100meg
+.ends CD4053
+* MOSFET gate driver, 6 A
+.subckt TC4420 in vdd vss out
+Rin in vss 100k
+Bx x 0 V={0.5+0.5*tanh(8*(v(in,vss)-1.6))}
+Rx x y 1k
+Cx y 0 7e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 2
+Rq vdd vss 12k
+.ends TC4420
+* MOSFET gate driver, inverting, 6 A
+.subckt TC4429 in vdd vss out
+Rin in vss 100k
+Bx x 0 V={0.5-0.5*tanh(8*(v(in,vss)-1.6))}
+Rx x y 1k
+Cx y 0 7e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 2
+Rq vdd vss 12k
+.ends TC4429
+* MOSFET gate driver, one of two, 1.5 A
+.subckt TC4427 in vdd vss out
+Rin in vss 100k
+Bx x 0 V={0.5+0.5*tanh(8*(v(in,vss)-1.6))}
+Rx x y 1k
+Cx y 0 5.6e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 8
+Rq vdd vss 12k
+.ends TC4427
+* MOSFET gate driver, 4 A, 13 ns
+.subckt UCC27517 in vdd vss out
+Rin in vss 100k
+Bx x 0 V={0.5+0.5*tanh(8*(v(in,vss)-1.6))}
+Rx x y 1k
+Cx y 0 1.82e-11
+Bo o vss V={max(v(vdd,vss),0)*v(y)}
+Ro o out 3
+Rq vdd vss 12k
+.ends UCC27517
+* MOSFET half-bridge driver, high and low side, 2 A
+.subckt IR2110 hin lin vcc com vb vs ho lo
+R1 hin com 100k
+R2 lin com 100k
+Bh x 0 V={0.5+0.5*tanh(5*(v(hin,com)-2.5))}
+Rh x y 1k
+Ch y 0 170p
+Bl u0 0 V={0.5+0.5*tanh(5*(v(lin,com)-2.5))}
+Rl u0 w 1k
+Cl w 0 170p
+Bho p vs V={max(v(vb,vs),0)*v(y)}
+Rho p ho 6
+Blo q com V={max(v(vcc,com),0)*v(w)}
+Rlo q lo 6
+Rq vcc com 100k
+Rqb vb vs 150k
+.ends IR2110
