@@ -53,7 +53,7 @@ struct ParamDef {
 
 /// One part type.
 struct TypeInfo {
-    std::string name;               ///< the key in files and in Component::type: "R", "C", "L", "V", "I", "D", "NPN", "PNP", "NMOS", "OpAmp", "Switch"
+    std::string name;               ///< the key in files and in Component::type: "R", "C", "L", "V", "I", "D", "NPN", "PNP", "NMOS", "NVDMOS", "OpAmp", "Switch"
     std::string title;              ///< "Resistor", "NPN transistor" ...
     std::string idPrefix;           ///< new parts are named prefix + number: "R", "Q" for both transistors, "M", "U", "S" ...
     std::vector<std::string> pins;  ///< pin names in the order of Component::nodes (see below)
@@ -65,7 +65,7 @@ struct TypeInfo {
     std::string digital;            ///< a gate or flip-flop: the group it is in; "" for an analog part
 };
 
-/// Every part type, in palette order: R C L V I D NPN PNP NMOS PMOS NJFET PJFET E G F H K B OpAmp Switch Gate Inverter DFF JKFF, then NMOS4 PMOS4 (not in the palette), X (the palette's Subcircuit).
+/// Every part type, in palette order: R C L V I D NPN PNP NMOS PMOS NJFET PJFET E G F H K B OpAmp Switch Gate Inverter DFF JKFF, then NMOS4 PMOS4 NVDMOS PVDMOS (not in the palette), X (the palette's Subcircuit).
 const std::vector<TypeInfo>& partTypes();
 /// The type with this name, or nullptr.
 const TypeInfo* findType(const std::string& name);

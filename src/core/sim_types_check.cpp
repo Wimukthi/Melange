@@ -117,6 +117,11 @@ std::string checkComponent(const Component& c) {
         if (c.get("mj") >= 0.95 || c.get("mjsw") >= 0.95) return c.id + ": the grading coefficients must be below 0.95";
         if (c.get("fc") >= 0.95) return c.id + ": the forward-bias capacitance coefficient must be below 0.95";
     }
+    if (c.type == "NVDMOS" || c.type == "PVDMOS") {
+        if (c.get("m") >= 0.95) return c.id + ": the grading coefficient must be below 0.95";
+        if (c.get("fc") >= 0.95) return c.id + ": the forward-bias capacitance coefficient must be below 0.95";
+        if (c.get("cgdmin") > c.get("cgdmax")) return c.id + ": the smallest gate-drain capacitance must not be above the largest";
+    }
     if (c.type == "NJFET" || c.type == "PJFET") {
         if (c.get("fc") >= 0.95) return c.id + ": the forward-bias capacitance coefficient must be below 0.95";
         if (!(c.get("pb") > c.get("vto"))) return c.id + ": the junction potential must be above the pinch-off voltage";

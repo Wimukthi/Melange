@@ -45,6 +45,9 @@ TypeInfo type(const char* name, const char* title, const char* prefix, std::init
 /// The gates and flip-flops (sim_types_logic.cpp).
 std::vector<TypeInfo> logicTypes();
 
+/// The power MOSFETs (sim_types_vdmos.cpp).
+std::vector<TypeInfo> vdmosTypes();
+
 /// The parameters of a V or an I (sim_types_source.cpp), with `unit` for its values.
 std::vector<ParamDef> sourceParams(const char* unit);
 

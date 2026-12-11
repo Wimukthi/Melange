@@ -1,0 +1,9 @@
+Power MOSFET (VDMOS) with quasi-saturation
+* melange-tolerance abs=1e-5 rel=2e-3
+VD d 0 DC 0
+VG g 0 DC 10
+VA d a DC 0
+M1 a g 0 nm
+.model nm VDMOS(VTO=3 KP=20 RD=0.1 RQ=0.5 VQ=10 RS=0.02)
+.dc VD 0 30 0.5
+.end

@@ -24,7 +24,7 @@ const char* wordsFor(const std::string& type) {
         { "R", "ohm" }, { "C", "condenser farad" }, { "L", "coil choke henry" },
         { "V", "battery dc ac sine square triangle pulse pwl supply signal generator" }, { "I", "dc ac sine pulse" },
         { "D", "rectifier zener schottky led" }, { "NPN", "bjt" }, { "PNP", "bjt" }, { "NMOS", "mosfet fet" },
-        { "PMOS", "mosfet fet" }, { "NMOS4", "nmos fet body" }, { "PMOS4", "pmos fet body" }, { "NJFET", "fet" }, { "PJFET", "fet" },
+        { "PMOS", "mosfet fet" }, { "NMOS4", "nmos fet body" }, { "PMOS4", "pmos fet body" }, { "NVDMOS", "nmos mosfet fet vdmos switch" }, { "PVDMOS", "pmos mosfet fet vdmos switch" }, { "NJFET", "fet" }, { "PJFET", "fet" },
         { "E", "vcvs gain" }, { "G", "vccs transconductance" }, { "F", "cccs" }, { "H", "ccvs transresistance" },
         { "K", "transformer mutual inductance" }, { "B", "arbitrary expression math multiplier bsource" },
         { "OpAmp", "operational amplifier opamp comparator" }, { "Switch", "button contact" }, { "Gate", "and nand or nor xor xnor digital logic" }, { "Inverter", "not gate buffer schmitt digital logic" },
@@ -87,7 +87,7 @@ std::vector<FinderRow> finderRows(const Library& lib, const Component* picker, c
         all.push_back(row(Part::Type::Component, picker->type, "No model", "Keep the part's values as they are", "none generic ideal"));
     }
     for (const LibraryModel& m : lib.models) {
-        if (picker != nullptr && m.type != want) continue;
+        if (picker != nullptr && !ed::modelFits(*picker, m)) continue;
         const TypeInfo* ti = findType(m.type);
         if (ti == nullptr) continue;
         FinderRow r = row(Part::Type::Component, picker != nullptr ? picker->type : m.type, m.name, lib.note(m.name).empty() ? modelDetail(m, *ti) : lib.note(m.name), wordsFor(m.type));

@@ -11,7 +11,7 @@ namespace ohm {
 
 struct LibraryModel {
     std::string name;                       ///< as the library writes it: "1N4148"
-    std::string type;                       ///< the part type it fits: D NPN PNP NMOS PMOS NJFET PJFET
+    std::string type;                       ///< the part type it fits: D NPN PNP NMOS PMOS NVDMOS PVDMOS NJFET PJFET
     std::map<std::string, double> params;   ///< that part's parameters, as the SPICE reader makes them from the .model line
 };
 

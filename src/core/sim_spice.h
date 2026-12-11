@@ -126,4 +126,8 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
 /// .four .noise .tf .sens (sim_spice_dot_out.cpp): true when the line was one of those.
 bool spiceOutputLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);
 
+/// A MOSFET whose .model is a VDMOS: the part's type and parameters; and the keys such a model has (sim_spice_vdmos.cpp).
+void spiceVdmos(const SpiceDeckBuilder::Pending& pe, const SpiceDeckBuilder::ModelDef& md, Component& comp);
+const std::vector<std::string>& spiceVdmosKeys();
+
 }  // namespace ohm

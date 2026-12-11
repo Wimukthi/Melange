@@ -27,7 +27,7 @@ std::vector<Pt> pinPositions(const Part& p) {
     };
     std::vector<Pt> pins;
     if (p.comp.type == "NPN" || p.comp.type == "PNP" || p.comp.type == "NMOS" || p.comp.type == "PMOS" ||
-        p.comp.type == "NJFET" || p.comp.type == "PJFET")
+        p.comp.type == "NVDMOS" || p.comp.type == "PVDMOS" || p.comp.type == "NJFET" || p.comp.type == "PJFET")
         pins = {turned({1, -2}), turned({-2, 0}), turned({1, 2})};
     else if (p.comp.type == "NMOS4" || p.comp.type == "PMOS4")
         pins = {turned({1, -2}), turned({-2, 0}), turned({1, 2}), turned({2, 0})};

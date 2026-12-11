@@ -286,8 +286,8 @@ void drawSymbol(ID2D1RenderTarget& rt, const SymbolSpec& d) {
     else if (t == "D") diode(c);
     else if (t == "NPN") bipolar(c, false);
     else if (t == "PNP") bipolar(c, true);
-    else if (t == "NMOS") mos(c, false, false);
-    else if (t == "PMOS") mos(c, true, false);
+    else if (t == "NMOS" || t == "NVDMOS") mos(c, false, false);
+    else if (t == "PMOS" || t == "PVDMOS") mos(c, true, false);
     else if (t == "NMOS4") mos(c, false, true);
     else if (t == "PMOS4") mos(c, true, true);
     else if (t == "NJFET") jfet(c, false);

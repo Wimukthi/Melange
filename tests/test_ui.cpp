@@ -121,3 +121,12 @@ TEST(ui_export_netlist) {   // File > Export: the open circuit as a deck that re
     CHECK(p.a.ui.message.find("Exported") == 0 && !p.a.ui.messageIsError); std::filesystem::remove(p.h.exportTo);
     p.h.exportTo.clear(); CHECK(!p.a.exportNetlist());
 }
+
+TEST(ui_power_mosfet) {   // an NMOS takes a power MOSFET's model and becomes one; a level-1 model turns it back
+    Person p; p.a.newFile(); p.key('M'); p.clickGrid(0, 0); p.key(App::kEscape); std::string e;
+    CHECK(p.part("M1") && p.part("M1")->comp.type == "NMOS");
+    const int k = 0; CHECK(p.a.ed.setField(k, "model", "IRF540N", e)); EQ(e, "");
+    EQ(p.part("M1")->comp.type, "NVDMOS"); EQ(p.part("M1")->comp.model, "IRF540N"); NEAR(p.part("M1")->comp.get("bv"), 110, 1e-9);
+    CHECK(!p.a.ed.setField(k, "model", "IRF9540N", e)); CHECK(!e.empty()); EQ(p.part("M1")->comp.type, "NVDMOS");   // a P-channel one does not fit
+    p.a.ed.undo(); EQ(p.part("M1")->comp.type, "NMOS");
+}

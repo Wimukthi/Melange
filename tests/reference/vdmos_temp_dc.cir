@@ -1,0 +1,13 @@
+Power MOSFET (VDMOS) at 100 C with temperature coefficients
+* melange-tolerance abs=1e-7 rel=2e-4
+VG g 0 DC 0
+VD d 0 DC 10
+VA d a DC 0
+M1 a g 0 nh
+I2 0 e DC -1
+M2 e 0 0 nh
+.model nh VDMOS(RG=20 VTO=4.30 KP=0.5 RS=35m KSUBTHRES=0.23 MTRIODE=0.35 RD=1 LAMBDA=3m BEX=-2.4 VTOTC=-6m TKSUBTHRES1=4m TRS1=3.5m TRD1=5m
++ CGDMAX=260p CGDMIN=10p A=0.35 CGS=125p CJO=120p M=0.3 VJ=0.75 IS=4n N=1.5 EG=1.05 RB=0.06 TRB1=2.5m VDS=200 RON=1.5 QG=8nC MFG=Vish)
+.temp 100
+.dc VG 0 10 0.1
+.end

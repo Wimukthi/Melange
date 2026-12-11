@@ -89,6 +89,8 @@ std::string placeTip(Act act, const std::string& kind) {
         { "PNP", "PNP transistor: as NPN, with the opposite polarity" },
         { "NMOS", "N-channel MOSFET: a switch the gate voltage closes" },
         { "PMOS", "P-channel MOSFET: closes when the gate is below the source" },
+        { "NVDMOS", "N-channel power MOSFET: a switch for large currents, with its body diode" },
+        { "PVDMOS", "P-channel power MOSFET: as the N-channel one, upside down" },
         { "NJFET", "N-channel JFET: on until the gate goes negative" },
         { "PJFET", "P-channel JFET: on until the gate goes positive" },
         { "E", "Ideal amplifier: output voltage = gain x input voltage" },

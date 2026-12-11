@@ -1,0 +1,14 @@
+Power MOSFET (VDMOS) P-channel switching an RL load, its body diode carrying the current back
+* melange-tolerance abs=0.05 rel=8e-3
+VDD vdd 0 DC 20
+VG in vdd PULSE(0 -10 0.2u 50n 50n 3u 8u)
+RG in g 22
+M1 d g vdd pm
+L1 d x 20u
+R1 x 0 4
+D1 0 d dm
+C1 d 0 1n
+.model pm VDMOS(PCHAN VTO=-3.192 RS=0.05098 KP=13.966 RD=0.0985 RG=21.486 CGDMAX=2n CGDMIN=20p CJO=513p IS=2.39e-27 RB=0.0447 TT=146n CGS=1.27n KSUBTHRES=0.1 LAMBDA=4m)
+.model dm D(IS=1e-10 N=1.1 RS=0.02)
+.tran 10n 16u 0 4n
+.end

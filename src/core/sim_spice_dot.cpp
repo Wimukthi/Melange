@@ -12,6 +12,10 @@ namespace ohm {
 
 namespace {
 
+/// VDMOS, and ngspice's VDMOSN and VDMOSP.
+bool isVdmos(const std::string& type) { return type == "vdmos" || type == "vdmosn" || type == "vdmosp"; }
+std::string familyOf(const std::string& type) { return isVdmos(type) ? "vdmos" : type; }
+
 /// What the reader does with a .model parameter.
 enum class ModelKey { Unknown, Known, NoEffect };
 
@@ -25,6 +29,11 @@ ModelKey modelKey(const std::string& type, const std::string& key) {
                                         "mj", "cjsw", "mjsw", "fc", "cgso", "cgdo", "cgbo", "tox", "u0", "ld", "tnom", "kf", "af" };
     static const char* const kJfet[] = { "vto", "beta", "lambda", "b", "rd", "rs", "cgs", "cgd", "pb", "is", "n", "fc", "tnom",
                                          "vtotc", "betatce", "kf", "af" };
+    if (type == "vdmos") {   // and LTspice's notes on the part, which are not parameters
+        const std::vector<std::string>& k = spiceVdmosKeys();
+        if (std::find(k.begin(), k.end(), key) != k.end()) return ModelKey::Known;
+        return key == "mfg" || key == "vds" || key == "ron" || key == "qg" ? ModelKey::NoEffect : ModelKey::Unknown;
+    }
     // The temperature keys a model type does not use are ignored, as in SPICE.
     static const char* const kNoEffect[] = { "xti", "eg", "xtb", "vtotc", "betatce" };
     const bool known = (type == "d" && std::find(std::begin(kDiode), std::end(kDiode), key) != std::end(kDiode)) ||
@@ -110,10 +119,12 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
         for (size_t t = 3; t < tokens.size(); ++t) paramsText += " " + tokens[t];
         for (char& ch : paramsText)
             if (ch == '(' || ch == ')' || ch == ',') ch = ' ';
-        if (type != "d" && type != "npn" && type != "pnp" && type != "nmos" && type != "pmos" && type != "njf" && type != "pjf")
+        if (type != "d" && type != "npn" && type != "pnp" && type != "nmos" && type != "pmos" && type != "njf" && type != "pjf" &&
+            !isVdmos(type))
             b.fail(line, ".model " + tokens[1] + ": " + type + " is not a model type");
         SpiceDeckBuilder::ModelDef md;
-        md.type = type;
+        md.type = familyOf(type);
+        if (type == "vdmosp") md.params["pchan"] = 1;
         size_t p = 0;
         while (p < paramsText.size()) {
             while (p < paramsText.size() && (paramsText[p] == ' ' || paramsText[p] == '\t')) ++p;
@@ -123,12 +134,16 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             p = e;
             if (word.empty()) continue;
             const size_t eq = word.find('=');
+            if (md.type == "vdmos" && (word == "nchan" || word == "pchan")) {
+                if (word == "pchan") md.params["pchan"] = 1;
+                continue;
+            }
             if (eq == std::string::npos)
                 b.fail(line, ".model " + tokens[1] + ": " + word + " is not a parameter");
             const std::string key = word.substr(0, eq);
-            const ModelKey known = modelKey(type, key);
+            const ModelKey known = modelKey(md.type, key);
             if (known == ModelKey::NoEffect) {
-                (void) b.number(word.substr(eq + 1), line, ".model " + tokens[1]);
+                if (md.type != "vdmos") (void) b.number(word.substr(eq + 1), line, ".model " + tokens[1]);
                 continue;
             }
             if (known == ModelKey::Unknown) b.fail(line, ".model " + tokens[1] + ": " + key + " is not supported yet");
@@ -259,15 +274,19 @@ std::string spiceTidyModel(const std::string& line, std::vector<std::string>& ig
     const std::vector<std::string> t = spiceTokens(spiceTightEquals(flat));
     if (t.size() < 3) return line;
     const std::string type = spiceLower(t[2]);
-    static const char* const kTypes[] = { "d", "npn", "pnp", "nmos", "pmos", "njf", "pjf" };
+    static const char* const kTypes[] = { "d", "npn", "pnp", "nmos", "pmos", "njf", "pjf", "vdmos", "vdmosn", "vdmosp" };
     if (std::find(std::begin(kTypes), std::end(kTypes), type) == std::end(kTypes)) return line;
     std::string out = t[0] + " " + t[1] + " " + t[2];
     for (size_t k = 3; k < t.size(); ++k) {
         const size_t eq = t[k].find('=');
         const std::string key = spiceLower(t[k].substr(0, eq));
+        if (isVdmos(type)) {
+            if (key == "nchan" || key == "pchan") out += " " + key;
+            if (key == "nchan" || key == "pchan" || modelKey("vdmos", key) == ModelKey::NoEffect) continue;
+        }
         double v = 0;
         const std::string value = eq == std::string::npos ? std::string() : t[k].substr(eq + 1);
-        if (modelKey(type, key) == ModelKey::Unknown || value.empty() || (value[0] != '{' && value[0] != '\'' && !spiceNumber(value, v))) ignored.push_back(key);
+        if (modelKey(familyOf(type), key) == ModelKey::Unknown || value.empty() || (value[0] != '{' && value[0] != '\'' && !spiceNumber(value, v))) ignored.push_back(key);
         else out += " " + t[k];
     }
     return out;

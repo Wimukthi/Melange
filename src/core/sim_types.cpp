@@ -209,6 +209,8 @@ const std::vector<TypeInfo>& partTypes() {
         };
         const std::vector<TypeInfo> logic = logicTypes();
         all.insert(all.end() - 3, logic.begin(), logic.end());
+        const std::vector<TypeInfo> power = vdmosTypes();
+        all.insert(all.end() - 1, power.begin(), power.end());
         return all;
     }();
     return types;

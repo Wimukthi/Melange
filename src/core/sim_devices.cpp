@@ -1,5 +1,6 @@
 // src/core/sim_devices.cpp - makeDevice: the one place that maps a type name to a device class.
 #include "sim_devices.h"
+#include "sim_dev_vdmos.h"
 #include "sim_digital.h"
 
 #include <memory>
@@ -18,6 +19,7 @@ std::unique_ptr<Device> makeDevice(const Component& c) {
     if (t == "D") return std::make_unique<DiodeDevice>(c);
     if (t == "NPN" || t == "PNP") return std::make_unique<BjtDevice>(c);
     if (t == "NMOS" || t == "PMOS" || t == "NMOS4" || t == "PMOS4") return std::make_unique<MosDevice>(c);
+    if (t == "NVDMOS" || t == "PVDMOS") return std::make_unique<VdmosDevice>(c);
     if (t == "NJFET" || t == "PJFET") return std::make_unique<JfetDevice>(c);
     if (t == "E" || t == "G" || t == "F" || t == "H") return std::make_unique<ControlledDevice>(c);
     if (t == "K") return std::make_unique<CouplingDevice>(c);

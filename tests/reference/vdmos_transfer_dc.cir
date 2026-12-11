@@ -1,0 +1,14 @@
+Power MOSFET (VDMOS) transfer through the subthreshold region, N and P channel
+* melange-tolerance abs=1e-9 rel=1e-4
+VG g 0 DC 0
+VD d 0 DC 10
+EG 0 gp g 0 1
+EN 0 dp d 0 1
+VA d a DC 0
+VB dp b DC 0
+M1 a g 0 nm
+M2 b gp 0 pm
+.model nm VDMOS(VTO=3.542 RS=0.03646 KP=35.149 RD=0.0291 RG=6 CGDMAX=2.70n CGDMIN=40p CJO=476p IS=1.32p RB=0.01 TT=230n CGS=1.54n KSUBTHRES=0.1 LAMBDA=3m THETA=0.02 MTRIODE=0.9 BV=100 IBV=1m)
+.model pm VDMOS(PCHAN VTO=-3.192 RS=0.05098 KP=13.966 RD=0.0985 RG=21.486 CGDMAX=2n CGDMIN=20p CJO=513p IS=2.39e-27 RB=0.0447 TT=146n CGS=1.27n KSUBTHRES=0.1 LAMBDA=4m)
+.dc VG 0 8 0.05
+.end

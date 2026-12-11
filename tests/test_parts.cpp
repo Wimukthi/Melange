@@ -1,5 +1,6 @@
 // tests/test_parts.cpp - the part library that comes with Melange (the files of lib): every part reads and runs, and one
 // of each kind does what its datasheet says.
+#include <algorithm>
 #include <cmath>
 #include <set>
 #include <tuple>
@@ -82,8 +83,8 @@ TEST(parts_models) {
         }
         const std::string& t = standardLibrary().note(m.name);
         const size_t ohm = t.find(" mohm");
-        if ((m.type == "NMOS" || m.type == "PMOS") && ohm != std::string::npos) {   // fully on, 0.1 A
-            const double s = m.type == "PMOS" ? -1 : 1, g0 = t.find("logic") != std::string::npos ? 4.5 : m.name == "C2M0080120D" ? 20 : 10;
+        if ((m.type == "NVDMOS" || m.type == "PVDMOS") && ohm != std::string::npos) {   // fully on, 0.1 A
+            const double s = m.type == "PVDMOS" ? -1 : 1, g0 = t.find("logic") != std::string::npos ? 4.5 : m.name == "C2M0080120D" ? 20 : 10;
             Rig g; g.v("V1", "g", g0 * s); g.add("I1", "I", { "0", "d" }).set("offset", 0.1 * s); g.model("M1", m.name, { "d", "g", "0" });
             const double said = std::atof(t.substr(t.rfind(' ', ohm - 1)).c_str()), got = g.dc("d") * s / 0.1 * 1e3;
             CHECK_MSG(got > said * 0.5 && got < said * 1.5, m.name + ": " + std::to_string(got));
@@ -139,4 +140,22 @@ TEST(parts_others) {
     { Rig g; g.v("V1", "i", 12); g.r("R1", "i", "a", 24); g.v("VG", "gs", 0); g.r("RG", "gs", "g", 1e3); g.x("C106", { "a", "g", "0" }); CHECK(g.dc("a") > 11); g.set("VG", 5); CHECK(g.dc("a") < 1.6); }
     for (const double sign : { 1.0, -1.0 }) for (const double gate : { 0.0, 12.0, -12.0 }) { Rig g; g.v("V1", "i", 24 * sign); g.r("R1", "i", "a", 24); g.v("VG", "gs", gate); g.r("RG", "gs", "g", 120); g.x("BT136", { "a", "g", "0" }); CHECK_MSG(gate == 0 ? std::fabs(g.dc("a")) > 22 : std::fabs(g.dc("a")) < 2.5, "triac " + std::to_string(sign) + " " + std::to_string(gate) + " " + std::to_string(g.dc("a"))); }
     { Rig g; g.v("V1", "i", 20); g.r("R1", "i", "a", 1e3); g.x("DB3", { "a", "0" }); CHECK(g.dc("a") > 19); g.set("V1", -60); CHECK(std::fabs(g.dc("a")) < 5); g.set("V1", 60); CHECK(std::fabs(g.dc("a")) < 5); }
+}
+TEST(parts_power_mosfets) {   // every one switches a resistor on and off through its gate
+    for (const auto& m : standardLibrary().models) {
+        if (m.type != "NVDMOS" && m.type != "PVDMOS") continue;
+        const double s = m.type == "PVDMOS" ? -1 : 1, v = 12, r = standardLibrary().note(m.name).find("power") != std::string::npos ? 12 : 1200;
+        Rig g; g.v("V1", "vdd", v * s); g.r("RL", "vdd", "d", r); g.v("VG", "in", 0); g.r("RG", "in", "g", 47); g.model("M1", m.name, { "d", "g", "0" });
+        Wave w; w.type = Wave::Type::Pulse; w.v1 = 0; w.v2 = 10 * s; w.td = 20e-6; w.tr = w.tf = 50e-9; w.pw = 20e-6; w.per = 200e-6; g.c.components[2].setWave(w);
+        try {
+            const auto y = g.tran("d", 80e-6, 50e-9);
+            const double off = y[380].second * s, on = y[780].second * s, again = y.back().second * s;
+            CHECK_MSG(y.size() > 1000 && off > v * 0.97 && on < v * 0.15 && again > v * 0.97, m.name + ": " + std::to_string(off) + " " + std::to_string(on) + " " + std::to_string(again));
+        } catch (const std::exception& e) { CHECK_MSG(false, m.name + ": " + e.what()); }
+    }
+    // an inductor switched off without a diode: the MOSFET's breakdown holds the drain
+    Rig g; g.v("V1", "vdd", 12); g.add("L1", "L", { "vdd", "d" }).set("value", 100e-6); g.v("VG", "g", 0); g.model("M1", "IRF540N", { "d", "g", "0" });
+    Wave w; w.type = Wave::Type::Pulse; w.v2 = 10; w.td = 1e-6; w.tr = w.tf = 50e-9; w.pw = 20e-6; w.per = 100e-6; g.c.components[2].setWave(w);
+    double top = 0; for (const auto& [t, y] : g.tran("d", 40e-6, 20e-9)) top = std::max(top, y);
+    NEAR(top, 111, 2);
 }

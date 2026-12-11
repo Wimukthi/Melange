@@ -22,6 +22,7 @@ std::string partLine(const std::string& type, const std::string& name) {
     if (type == "d") return "d1 a 0 " + name;
     if (type == "npn" || type == "pnp") return "q1 c b 0 " + name;
     if (type == "nmos" || type == "pmos") return "m1 d g 0 0 " + name;
+    if (type == "vdmos" || type == "vdmosn" || type == "vdmosp") return "m1 d g 0 " + name;
     if (type == "njf" || type == "pjf") return "j1 d g 0 " + name;
     return "";
 }

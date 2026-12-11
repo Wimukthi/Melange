@@ -1,0 +1,27 @@
+Melange 2
+title Power MOSFET switch
+description A pulse of 10 V switches an IRF540N with a 10 ohm load. While the drain (P1) falls, the gate (P2) stops on the way up: the Miller plateau, the gate charge it takes to swing the drain. Make RG larger to see the switching slow down, or give M1 another model.
+dt 1e-08
+div 3e-06
+analysis tran tstop=0.0001 tstep=2e-08 tmax=0 uic=0 gear=0
+part V1 V 14 -4 1 offset=24 wave=0
+part V2 V -6 2 1 pw=1.5e-05 per=3e-05 td=2e-06 tf=1e-07 tr=1e-07 v1=0 v2=10 wave=4
+part RG R 0 0 0 value=470
+part RL R 7 -6 1 value=10
+part M1 NVDMOS 6 0 0 a=0.35 bv=110 cgdmax=1.8e-09 cgdmin=1.6e-12 cgs=1.92e-09 cjo=840e-12 ibv=250e-06 is=3.3e-12 kp=13.78 lambda=0.005 m=0.5 rb=0.006061 rd=0.0246 rg=2 rs=0.002733 tcvth=-0.006 trd1=5e-03 trs1=3e-03 tt=120e-09 vj=0.8 vth=3.2 model=IRF540N
+ground GND1 7 6 0
+probe P1 10 -3 0
+probe P2 3 -2 0
+wire -6 0 -2 0
+wire 2 0 4 0
+wire 3 0 3 -2
+wire 7 -4 7 -2
+wire 7 -3 10 -3
+wire 7 -8 7 -10
+wire 7 -10 14 -10
+wire 14 -10 14 -6
+wire 14 -2 14 4
+wire 7 2 7 4
+wire -6 4 14 4
+wire 7 4 7 6
+end

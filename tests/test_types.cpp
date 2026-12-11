@@ -12,7 +12,7 @@ static const ParamDef* def(const TypeInfo& t, const char* name) { for (auto& p :
 
 TEST(types_table) {
     std::vector<std::string> names; for (auto& t : partTypes()) names.push_back(t.name);
-    CHECK((names == std::vector<std::string>{"R", "C", "L", "V", "I", "D", "NPN", "PNP", "NMOS", "PMOS", "NJFET", "PJFET", "E", "G", "F", "H", "K", "B", "OpAmp", "Switch", "Gate", "Inverter", "DFF", "JKFF", "NMOS4", "PMOS4", "X"}));
+    CHECK((names == std::vector<std::string>{"R", "C", "L", "V", "I", "D", "NPN", "PNP", "NMOS", "PMOS", "NJFET", "PJFET", "E", "G", "F", "H", "K", "B", "OpAmp", "Switch", "Gate", "Inverter", "DFF", "JKFF", "NMOS4", "PMOS4", "NVDMOS", "PVDMOS", "X"}));
     CHECK(!findType("NMOS4")->palette && !findType("PMOS4")->palette && findType("X")->palette && findType("PMOS")->palette);
     for (auto& t : partTypes()) {
         CHECK_MSG(findType(t.name) == &t, t.name); CHECK_MSG(!t.title.empty() && !t.idPrefix.empty(), t.name); CHECK_MSG((t.pins.size() >= 2 && t.pins.size() <= 7) || t.name == "K" || t.name == "X", t.name);

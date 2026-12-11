@@ -1,0 +1,10 @@
+Power MOSFET (VDMOS) body diode, forward, and breakdown at BV, gate off; gate on in reverse
+* melange-tolerance abs=1e-6 rel=2e-4
+I1 0 d DC 0
+M1 d 0 0 nm
+VX g 0 DC 8
+I2 e 0 DC 2
+M2 e g 0 nm
+.model nm VDMOS(VTO=3.542 RS=0.03646 KP=35.149 RD=0.0291 RG=6 CGDMAX=2.70n CGDMIN=40p CJO=476p IS=1.32p RB=0.01 TT=230n CGS=1.54n KSUBTHRES=0.1 LAMBDA=3m THETA=0.02 MTRIODE=0.9 BV=100 IBV=1m)
+.dc I1 -10.05 9.95 0.1
+.end

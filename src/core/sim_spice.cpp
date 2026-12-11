@@ -187,6 +187,8 @@ SpiceDeck SpiceDeckBuilder::finish() {
             for (const auto& [from, to] : { std::pair<const char*, const char*>{ "va", "vaf" }, { "vb", "var" }, { "ik", "ikf" },
                                             { "pe", "vje" }, { "me", "mje" }, { "pc", "vjc" }, { "mc", "mjc" } })
                 setModelParam(md, from, to, comp);
+        } else if (md.type == "vdmos") {
+            spiceVdmos(pe, md, comp);
         } else {
             if (md.type != "nmos" && md.type != "pmos") fail(pe.line, comp.id + ": the model " + pe.model + " is not a MOSFET");
             const auto level = md.params.find("level");
@@ -204,7 +206,10 @@ SpiceDeck SpiceDeckBuilder::finish() {
             if (kp != md.params.end()) comp.set("kp", kp->second);
             else if (tox != md.params.end()) comp.set("kp", (u0 != md.params.end() ? u0->second : 600.0) * 1e-4 * 3.9 * 8.854214871e-12 / tox->second);
             else comp.set("kp", 2e-5);
-            for (const auto& [key, value] : pe.inst) comp.set(key, value);
+            for (const auto& [key, value] : pe.inst) {
+                if (key == "m" && value != 1) fail(pe.line, comp.id + ": m= works with a VDMOS model only");
+                if (key != "m") comp.set(key, value);
+            }
         }
     }
 

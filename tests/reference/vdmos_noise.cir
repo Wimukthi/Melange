@@ -1,0 +1,13 @@
+Power MOSFET (VDMOS) amplifier's noise
+* no RG and no KF: ngspice leaves the thermal noise of RG out, and its flicker noise of a VDMOS is not KF I^AF / f
+* melange-tolerance abs=1e-12 rel=1e-3
+* melange-meas-tolerance abs=1e-12 rel=1e-3
+VDD vdd 0 DC 30
+VG in 0 DC 4.2 AC 1
+RS in g 100
+RL vdd d 8
+M1 d g 0 nk
+.model nm VDMOS(VTO=3.542 RS=0.03646 KP=35.149 RD=0.0291 RG=6 CGDMAX=2.70n CGDMIN=40p CJO=476p IS=1.32p RB=0.01 TT=230n CGS=1.54n KSUBTHRES=0.1 LAMBDA=3m THETA=0.02 MTRIODE=0.9 BV=100 IBV=1m)
+.model nk VDMOS(VTO=3.542 RS=0.03646 KP=35.149 RD=0.0291)
+.noise v(d) VG dec 5 10 10meg
+.end

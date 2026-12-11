@@ -32,7 +32,7 @@ std::string unique(std::string name, std::set<std::string>& taken) {
 char letterOf(const Component& c) {
     const std::string& t = c.type;
     if (t == "NPN" || t == "PNP") return 'Q';
-    if (t == "NMOS" || t == "PMOS" || t == "NMOS4" || t == "PMOS4") return 'M';
+    if (t == "NMOS" || t == "PMOS" || t == "NMOS4" || t == "PMOS4" || t == "NVDMOS" || t == "PVDMOS") return 'M';
     if (t == "NJFET" || t == "PJFET") return 'J';
     if (t == "OpAmp") return 'B';   // its exact function as a behavioural source
     if (t == "Gate" || t == "Inverter") return 'B';   // its levels without its delay
@@ -75,12 +75,13 @@ std::string renameExpr(const std::string& e, const Names& nodes, const Names& pa
 std::string modelLine(const Component& c, const std::string& name) {
     const TypeInfo* ti = findType(c.type);
     std::string kind = c.type == "D" ? "D" : c.type == "NJFET" ? "NJF" : c.type == "PJFET" ? "PJF" : c.type.substr(0, 4);
-    if (kind == "NMOS" || kind == "PMOS") kind += "(LEVEL=1";
+    if (c.type == "NVDMOS" || c.type == "PVDMOS") kind = c.type == "PVDMOS" ? "VDMOS(PCHAN" : "VDMOS(NCHAN";
+    else if (kind == "NMOS" || kind == "PMOS") kind += "(LEVEL=1";
     else kind += "(";
     std::string line = ".model " + name + " " + kind;
     bool first = kind.back() == '(';
     for (const ParamDef& pd : ti->params) {
-        if (pd.name == "ad" || pd.name == "as" || pd.name == "pd" || pd.name == "ps") continue;
+        if (pd.name == "parallel" || pd.name == "ad" || pd.name == "as" || pd.name == "pd" || pd.name == "ps") continue;
         const bool always = pd.name == "vth" || pd.name == "kp" || pd.name == "vto" || pd.name == "beta" || pd.name == "is";
         if (!always && c.get(pd.name) == pd.def) continue;
         std::string key = pd.name == "beta" && (c.type == "NPN" || c.type == "PNP") ? "BF" : pd.name == "betaR" ? "BR" : pd.name == "vth" ? "VTO" : pd.name;
@@ -207,7 +208,9 @@ std::string writeSpice(const Circuit& c, const std::vector<Analysis>& analyses, 
             const std::string model = unique(clean(comp.model.empty() ? "m_" + comp.id : comp.model), takenModels);
             out += modelLine(comp, model) + "\n";
             line += " " + model;
-            if (t.find("MOS") != std::string::npos)
+            if (t == "NVDMOS" || t == "PVDMOS") {
+                if (comp.get("parallel") != 1) line += " m=" + spiceFmt(comp.get("parallel"));
+            } else if (t.find("MOS") != std::string::npos)
                 for (const char* k : { "ad", "as", "pd", "ps" })
                     if (comp.get(k) != 0) line += std::string(" ") + k + "=" + spiceFmt(comp.get(k));
         }

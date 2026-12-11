@@ -20,7 +20,7 @@ std::filesystem::path pathOf(const std::string& utf8) { return std::filesystem::
 std::vector<std::vector<std::string>> modelPins(const std::string& type) {
     if (type == "D") return { { "A", "1" }, { "K", "2" } };
     if (type == "NPN" || type == "PNP") return { { "C", "1" }, { "B", "2" }, { "E", "3" } };
-    if (type == "NMOS" || type == "PMOS" || type == "NJFET" || type == "PJFET") return { { "D", "1" }, { "G", "2" }, { "S", "3" } };
+    if (type == "NMOS" || type == "PMOS" || type == "NVDMOS" || type == "PVDMOS" || type == "NJFET" || type == "PJFET") return { { "D", "1" }, { "G", "2" }, { "S", "3" } };
     return { { "+", "1" }, { "-", "2" } };
 }
 
@@ -212,15 +212,19 @@ bool Mapper::simPart(const Symbol& s) {
     Library made;
     if (m == nullptr && !model.empty()) {
         std::string spice = device == "NJFET" ? "NJF" : device == "PJFET" ? "PJF" : device;
+        if (type == "VDMOS" && (device == "NMOS" || device == "PMOS")) spice = "VDMOS";
+        if (spice == "VDMOS") model += device == "PMOS" ? " pchan" : " nchan";
         made = readLibrary(".model part " + spice + "(" + model + ")\n");
         m = made.model("part");
     }
-    if (m != nullptr && m->type == device) {
+    if (m != nullptr && (m->type == device || m->type == std::string(1, device[0]) + "VDMOS") && modelPins(m->type) == modelPins(device)) {
+        c.type = m->type;
         applyModel(c, *m);
         if (m->name == "part") c.model.clear();
     } else if (!name.empty() || !model.empty()) {
         out.notes.push_back(s.ref + ": its model" + (name.empty() ? std::string() : " " + name) + " could not be taken over; a generic " + findType(device)->title + " stands for it");
-    } else if (const LibraryModel* known = this->model(s.value, { device })) {
+    } else if (const LibraryModel* known = this->model(s.value, device == "NMOS" ? std::vector<std::string>{ "NMOS", "NVDMOS" } : device == "PMOS" ? std::vector<std::string>{ "PMOS", "PVDMOS" } : std::vector<std::string>{ device })) {
+        c.type = known->type;
         applyModel(c, *known);
     }
     return add(s, c, pins);

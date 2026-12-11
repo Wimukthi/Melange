@@ -46,14 +46,14 @@ TEST(library_builtin) {   // everything reads, and every model runs in a part of
         CHECK_MSG(lib.model(name) != nullptr, name);
     for (const char* name : { "TL072", "NE5532", "LM358" }) CHECK_MSG(lib.subckt(name) != nullptr && lib.subckt(name)->pins.size() == 5, name);
     CHECK(lib.model("1n4148") == lib.model("1N4148") && lib.model("nosuch") == nullptr);
-    CHECK(lib.model("2N3906")->type == "PNP" && lib.model("BS250")->type == "PMOS" && lib.model("J310")->type == "NJFET");
+    CHECK(lib.model("2N3906")->type == "PNP" && lib.model("BS250")->type == "PVDMOS" && lib.model("J310")->type == "NJFET");
     EQ(subcktTitle(*lib.subckt("tl072")), "TL072");
     for (const LibraryModel& m : lib.models) {   // a diode or the transistor's junction, biased through 1k
         Circuit c;
         Component d = part("Q1", m.type.c_str(), m.type == "D" ? std::vector<std::string>{ "a", "0" } : std::vector<std::string>{ "a", "a", "0" });
         applyModel(d, m);
         EQ(d.model, m.name);
-        const bool p = m.type == "PNP" || m.type == "PMOS";
+        const bool p = m.type == "PNP" || m.type == "PVDMOS";
         Component r = part("R1", "R", { "s", "a" });
         c.components = { volts("V1", "s", "0", p ? -5 : 5), r, d };
         if (m.type == "NJFET") c.components[0].set("offset", -5);

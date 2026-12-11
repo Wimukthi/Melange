@@ -136,7 +136,14 @@ private:
         switch (letter) {
             case 'd': nodes(1, 3); model(3); break;
             case 'q': case 'j': nodes(1, 4); model(4); break;
-            case 'm': nodes(1, 5); model(5); break;
+            case 'm': {   // M d g s b model, or a power MOSFET's M d g s model
+                size_t words = 1;
+                while (words < t.size() && t[words].find('=') == std::string::npos) ++words;
+                const size_t at = words > 5 ? 5 : 4;
+                nodes(1, at);
+                model(at);
+                break;
+            }
             case 'e': case 'g': case 'f': case 'h': {
                 const bool current = letter == 'f' || letter == 'h';
                 if (poly) {   // POLY(n) controls coefficients: a VALUE expression, which the reader makes a B source

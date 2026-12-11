@@ -91,6 +91,8 @@ Change stepModel(Schematic& doc, const Library& lib, int part, int steps);
 void bringSubckt(Schematic& doc, const Subcircuit& s);
 /// The library models a part takes: a LibraryModel::type, "X" for the subcircuits, "" for none (editor_model.cpp).
 std::string modelKind(const Component& c);
+/// Whether the part takes the model: one of its kind, and for a MOSFET without a bulk pin also a power MOSFET's.
+bool modelFits(const Component& c, const LibraryModel& m);
 /// A Label's or Note's own fields (editor_annotate.cpp): a label's "net", a note's "text".
 std::vector<Field> annotationFields(const Part& p);
 /// Sets one; false with an error for bad text.  `changed`: the document changed (one undo step for the caller).

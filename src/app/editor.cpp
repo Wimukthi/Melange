@@ -211,7 +211,7 @@ Box partBox(const Part& p) {
     else if (p.comp.type == "OpAmp" || p.comp.type == "Gate") b = {-3, -1.8, 3, 1.8};
     else if (p.comp.type == "DFF" || p.comp.type == "JKFF") b = {-3, -3, 3, 3};
     else if (p.comp.type == "NPN" || p.comp.type == "PNP") b = {-2, -2, 1.85, 2};
-    else if (p.comp.type == "NMOS" || p.comp.type == "PMOS" || p.comp.type == "NJFET" || p.comp.type == "PJFET") b = {-2, -2, 1.3, 2};
+    else if (p.comp.type == "NMOS" || p.comp.type == "PMOS" || p.comp.type == "NVDMOS" || p.comp.type == "PVDMOS" || p.comp.type == "NJFET" || p.comp.type == "PJFET") b = {-2, -2, 1.3, 2};
     else if (p.comp.type == "NMOS4" || p.comp.type == "PMOS4") b = {-2, -2, 2, 2};
     else if (p.comp.type == "V" || p.comp.type == "I") b = {-2, -1.3, 2, 1.3};
     else if (p.comp.type == "E" || p.comp.type == "G") b = {-2, -2.3, 2, 1.1};

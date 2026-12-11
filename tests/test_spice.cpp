@@ -57,3 +57,19 @@ fails("t\nM1 d g s s nm\n.model nm NMOS(LEVEL=3)\n", "MOS level 3"); fails("t\nV
     fails("", "an empty file"); fails("t\nR1 a 0 1\nR1 b 0 1\n", "duplicate names");
     for (std::string s = "t\nV1 a 0 SIN(0 1 1k) AC 1\nR1 a b 1k\nC1 b 0 1u ic=1\n.model dm D(IS=1e-14)\n.tran 1u 1m\n.end\n"; !s.empty(); s.pop_back()) { try { (void) readSpice(s); } catch (const CircuitError&) {} }   // anything else is a crash
 }
+
+TEST(spice_power_mosfets) {   // VDMOS models: three nodes or four, N or P, LTspice's spellings and notes
+    const std::string models = ".model a VDMOS(Rg=6 Vto=3.5 Kp=35 Cgdmax=2.7n Vtotc=-6m Bex=-2 Vds=100 Ron=70m Qg=70n mfg=International_Rectifier)\n"
+                               ".model b vdmos pchan VTO=-3.2 KP=14\n.model c VDMOSP(VTO=-2)\n";
+    const SpiceDeck d = readSpice("t\nV1 d 0 10\nM1 d g 0 a m=2\nM2 d g s s b\nM3 d g s c\nX1 d g pair\nR1 g 0 1k\nR2 s 0 1\n.subckt pair x y\nM9 x y 0 a\n.ends\n" + models + ".op\n.end\n");
+    const Component* m1 = part(d, "m1");
+    EQ(m1->type, "NVDMOS"); CHECK(m1->nodes.size() == 3); NEAR(m1->get("vth"), 3.5, 0); NEAR(m1->get("parallel"), 2, 0); NEAR(m1->get("tcvth"), -6e-3, 0); NEAR(m1->get("mu"), -2, 0); NEAR(m1->get("cgdmax"), 2.7e-9, 0);
+    EQ(part(d, "m2")->type, "PVDMOS"); EQ(part(d, "m3")->type, "PVDMOS"); NEAR(part(d, "m3")->get("vth"), -2, 0);
+    const std::string text = writeSpice(d.circuit, d.analyses, "t");   // and back
+    const SpiceDeck e = readSpice(text);
+    EQ(part(e, "m1")->type, "NVDMOS"); EQ(part(e, "m2")->type, "PVDMOS");
+    for (const char* id : { "m1", "m2", "m3" })
+        for (const ParamDef& q : findType("NVDMOS")->params) CHECK_MSG(std::fabs(part(e, id)->get(q.name) - part(d, id)->get(q.name)) <= 1e-9 * std::fabs(part(d, id)->get(q.name)), std::string(id) + " " + q.name);
+    CHECK(fails("t\nM1 d g 0 b a\nR1 d 0 1\n.model a VDMOS(VTO=3)\n.end\n", "a body of its own"));
+    CHECK(fails("t\nM1 d g 0 a\nR1 d 0 1\n.model a VDMOS(nosuch=3)\n.end\n", "an unknown key"));
+}

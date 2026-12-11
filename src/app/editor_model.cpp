@@ -13,13 +13,19 @@ std::string lowerOf(std::string s) {
     return s;
 }
 
-/// The library model type a part takes: its own, the 3-pin one for a MOSFET with a bulk pin; "" for none.
+/// The library model type a part takes: its own, NMOS or PMOS for every MOSFET; "" for none.
 std::string modelType(const std::string& type) {
-    if (type == "NMOS4") return "NMOS";
-    if (type == "PMOS4") return "PMOS";
+    if (type == "NMOS4" || type == "NVDMOS") return "NMOS";
+    if (type == "PMOS4" || type == "PVDMOS") return "PMOS";
     for (const char* t : { "D", "NPN", "PNP", "NMOS", "PMOS", "NJFET", "PJFET" })
         if (type == t) return type;
     return "";
+}
+
+/// Whether the part takes this model: one of its kind; a MOSFET without a bulk pin takes the power MOSFETs too.
+bool fits(const Component& c, const LibraryModel& m) {
+    const std::string kind = modelType(c.type);
+    return !kind.empty() && (m.type == kind || (findType(c.type)->pins.size() == 3 && modelType(m.type) == kind));
 }
 
 /// The names this part can take, in library order.
@@ -29,9 +35,8 @@ std::vector<std::string> choices(const Library& lib, const Component& c) {
         for (const Subcircuit& s : lib.subckts) out.push_back(subcktTitle(s));
         return out;
     }
-    const std::string want = modelType(c.type);
     for (const LibraryModel& m : lib.models)
-        if (m.type == want) out.push_back(m.name);
+        if (fits(c, m)) out.push_back(m.name);
     return out;
 }
 
@@ -43,6 +48,8 @@ std::string listOf(const std::vector<std::string>& names) {
 }
 
 }  // namespace
+
+bool modelFits(const Component& c, const LibraryModel& m) { return !isBlock(c) && fits(c, m); }
 
 std::string modelKind(const Component& c) { return isBlock(c) ? "" : c.type == "X" ? c.type : modelType(c.type); }
 
@@ -89,13 +96,14 @@ bool setModel(Schematic& doc, const Library& lib, int part, const std::string& t
         return true;
     }
     const LibraryModel* m = lib.model(text);
-    if (m == nullptr || m->type != modelType(c.type)) {
+    if (m == nullptr || !fits(c, *m)) {
         const TypeInfo* ti = findType(c.type);
         error = "The library has no " + std::string(ti ? ti->title : c.type) + " model " + text +
                 (names.empty() ? "" : "; it has " + listOf(names));
         return false;
     }
     if (c.model == m->name && c.params == m->params) return true;
+    if (c.type != "NMOS4" && c.type != "PMOS4") c.type = m->type;   // a power MOSFET model makes it a power MOSFET
     applyModel(c, *m);
     change = Change::Structure;   // a model can bring a series resistance the running simulation does not have
     return true;

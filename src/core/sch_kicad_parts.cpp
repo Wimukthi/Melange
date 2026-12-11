@@ -270,9 +270,9 @@ bool Mapper::semiconductor(const Symbol& s, const std::string& kind, const std::
         const bool p = has(all, "PMOS") || has(all, "P-CH") || has(all, "PJF") || has(all, "P-JFET") || has(all, "P-MOS");
         const bool n = has(all, "NMOS") || has(all, "N-CH") || has(all, "NJF") || has(all, "N-JFET") || has(all, "N-MOS");
         const bool j = has(all, "JFET") || has(all, "NJF") || has(all, "PJF");
-        if (p && !n) types = { j ? "PJFET" : "PMOS" };
-        else if (n && !p) types = { j ? "NJFET" : "NMOS" };
-        else types = { "NMOS", "PMOS", "NJFET", "PJFET" };
+        if (p && !n) types = j ? std::vector<std::string>{ "PJFET" } : std::vector<std::string>{ "PMOS", "PVDMOS" };
+        else if (n && !p) types = j ? std::vector<std::string>{ "NJFET" } : std::vector<std::string>{ "NMOS", "NVDMOS" };
+        else types = { "NMOS", "PMOS", "NVDMOS", "PVDMOS", "NJFET", "PJFET" };
     } else {
         return false;
     }

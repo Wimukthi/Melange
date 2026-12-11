@@ -264,20 +264,23 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             break;
         }
         case 'm': {
-            if (tokens.size() < 6) b.fail(line, id + ": too few nodes");
+            size_t words = 1;   // M d g s b model, or a power MOSFET's M d g s model
+            while (words < tokens.size() && tokens[words].find('=') == std::string::npos) ++words;
+            if (words < 5) b.fail(line, id + ": too few nodes");
+            const size_t at = words > 5 ? 5 : 4;
             Component comp;
             comp.id = id;
             comp.type = "NMOS";   // the model decides N or P; a bulk not on the source makes it the four-pin type
             comp.nodes = { tokens[1], tokens[2], tokens[3] };
-            if (tokens[4] != tokens[3]) comp.nodes.push_back(tokens[4]);
+            if (at == 5 && tokens[4] != tokens[3]) comp.nodes.push_back(tokens[4]);
             SpiceDeckBuilder::Pending pe;
             pe.letter = 'm';
-            pe.model = tokens[5];
+            pe.model = tokens[at];
             pe.line = line;
-            for (size_t t = 6; t < tokens.size(); ++t) {
+            for (size_t t = at + 1; t < tokens.size(); ++t) {
                 const size_t eq = tokens[t].find('=');
                 const std::string key = eq == std::string::npos ? std::string() : tokens[t].substr(0, eq);
-                if (key == "w" || key == "l" || key == "ad" || key == "as" || key == "pd" || key == "ps")
+                if (key == "w" || key == "l" || key == "ad" || key == "as" || key == "pd" || key == "ps" || key == "m")
                     pe.inst.emplace_back(key, b.number(tokens[t].substr(eq + 1), line, id));
                 else
                     b.fail(line, id + ": " + tokens[t] + " is not supported yet");

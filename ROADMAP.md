@@ -110,3 +110,6 @@ a message panel with click-to-locate.  In order, each step tested and committed 
 2. *(done 2026-12-11)* **KiCad schematic import** (`.kicad_sch`): the parts Melange knows, with their values and wires; what it does not know is listed.
 3. A clock/PWM and simple MCU block.
 4. Counters, registers, multiplexers, ADC/DAC as library parts.
+5. *(done 2026-12-11)* **Easy to use:** visible text boxes with examples and explanations, tips on every button, hints for the tools,
+   a first-circuit guide on an empty sheet.
+6. *(done 2026-12-11)* **Power MOSFETs:** SPICE's VDMOS model, checked against ngspice; the library's MOSFETs are such models.

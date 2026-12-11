@@ -117,7 +117,7 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot, 
         }
     }
     if (const LibraryModel* m = type != Part::Type::Component || model.empty() || typeName == "X" ? nullptr : I.lib.model(model);
-        m != nullptr && m->type == ed::modelKind(part.comp))
+        m != nullptr && ed::modelFits(part.comp, *m))
         applyModel(part.comp, *m);
     const bool port = type == Part::Type::Label && model == "port";
     if (port) part.comp.type = "port";
