@@ -32,19 +32,6 @@ std::vector<ParamDef> withTemp(std::vector<ParamDef> params, std::initializer_li
     return params;
 }
 
-TypeInfo type(const char* name, const char* title, const char* prefix,
-              std::initializer_list<const char*> pins, const char* mainParam,
-              std::vector<ParamDef> params) {
-    TypeInfo t;
-    t.name = name;
-    t.title = title;
-    t.idPrefix = prefix;
-    for (const char* pin : pins) t.pins.push_back(pin);
-    t.mainParam = mainParam;
-    t.params = std::move(params);
-    return t;
-}
-
 /// The three parameters of an NPN and of a PNP.
 /// The MOSFET's parameters; vth is SPICE's VTO (negative for a PMOS), kp its KP, the rest level-1 model and instance
 /// parameters at SPICE's defaults (W = L = 100 um, so that kp is the transconductance factor itself).
@@ -168,7 +155,8 @@ const char* article(const std::string& title) {
 }  // namespace
 
 const std::vector<TypeInfo>& partTypes() {
-    static const std::vector<TypeInfo> types = {
+    static const std::vector<TypeInfo> types = [] {
+        std::vector<TypeInfo> all = {
         type("R", "Resistor", "R", { "a", "b" }, "value",
              withTemp({ pd("value", "Resistance", "Ohm", 1000, Rule::Positive, Wheel::E12) }, { "tc1", "tc2" })),
         type("C", "Capacitor", "C", { "a", "b" }, "value",
@@ -218,7 +206,11 @@ const std::vector<TypeInfo>& partTypes() {
         hidden(type("NMOS4", "N-channel MOSFET with bulk", "M", { "drain", "gate", "source", "bulk" }, "", mosParams(2))),
         hidden(type("PMOS4", "P-channel MOSFET with bulk", "M", { "drain", "gate", "source", "bulk" }, "", mosParams(-2))),
         type("X", "Subcircuit", "X", {}, "", {}),   // pins and parameters from its definition (Component::subckt)
-    };
+        };
+        const std::vector<TypeInfo> logic = logicTypes();
+        all.insert(all.end() - 3, logic.begin(), logic.end());
+        return all;
+    }();
     return types;
 }
 

@@ -59,6 +59,9 @@ TEST(spice_write_examples) {   // every example reads back part for part and run
     const char* dir = std::getenv("MELANGE_EXPORT_DIR");
     for (const Example& e : examples()) {
         const Netlist n = buildNetlist(e.schematic);
+        bool logic = false;   // gates have delays and flip-flops a memory that a SPICE deck does not
+        for (const Component& c : n.circuit.components) logic = logic || !findType(c.type)->digital.empty();
+        if (logic) continue;
         const Analysis an = tran(e.schematic.dt, 10 * e.schematic.secondsPerDiv);
         const std::string deck = writeSpice(n.circuit, { an }, e.name);
         if (dir != nullptr) std::ofstream(std::string(dir) + "/" + e.key + ".cir", std::ios::binary) << deck;

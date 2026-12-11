@@ -1,0 +1,49 @@
+Melange 2
+title Binary counter
+description Three flip-flops divide a 10 kHz clock by 2, 4 and 8. Each one feeds its own inverted output back to D and clocks the next. Change F3's clock edge, or add a gate that resets the counter at 5.
+dt 1e-06
+div 0.0002
+part V1 V 0 2 1 amplitude=2.5 freq=10000 offset=2.5 wave=2
+part F1 DFF 10 0 0
+part F2 DFF 24 0 0
+part F3 DFF 38 0 0
+part R1 R 46 -1 0 value=10000
+ground GND1 0 6 0
+ground GND2 50 2 0
+probe P1 2 -8 0
+probe P2 14 -8 0
+probe P3 28 -8 0
+probe P4 42 -8 0
+wire 0 0 2 0
+wire 2 0 2 -8
+wire 2 0 4 0
+wire 4 0 4 1
+wire 4 1 7 1
+wire 0 4 0 6
+wire 13 -1 14 -1
+wire 14 -1 14 -8
+wire 13 1 18 1
+wire 18 1 21 1
+wire 18 1 18 -5
+wire 18 -5 5 -5
+wire 5 -5 5 -1
+wire 5 -1 7 -1
+wire 27 -1 28 -1
+wire 28 -1 28 -8
+wire 27 1 32 1
+wire 32 1 35 1
+wire 32 1 32 -5
+wire 32 -5 19 -5
+wire 19 -5 19 -1
+wire 19 -1 21 -1
+wire 41 -1 42 -1
+wire 42 -1 44 -1
+wire 42 -1 42 -8
+wire 41 1 43 1
+wire 43 1 43 -5
+wire 43 -5 33 -5
+wire 33 -5 33 -1
+wire 33 -1 35 -1
+wire 48 -1 50 -1
+wire 50 -1 50 2
+end

@@ -208,7 +208,8 @@ Box partBox(const Part& p) {
     Box b{-2, -1, 2, 1};  // the symbol at rot 0, pins included
     if (p.type == Part::Type::Ground) b = {-1, 0, 1, 1.5};
     else if (p.type == Part::Type::Probe) b = {-0.3, -1.3, 1.1, 0.3};
-    else if (p.comp.type == "OpAmp") b = {-3, -1.8, 3, 1.8};
+    else if (p.comp.type == "OpAmp" || p.comp.type == "Gate") b = {-3, -1.8, 3, 1.8};
+    else if (p.comp.type == "DFF" || p.comp.type == "JKFF") b = {-3, -3, 3, 3};
     else if (p.comp.type == "NPN" || p.comp.type == "PNP") b = {-2, -2, 1.85, 2};
     else if (p.comp.type == "NMOS" || p.comp.type == "PMOS" || p.comp.type == "NJFET" || p.comp.type == "PJFET") b = {-2, -2, 1.3, 2};
     else if (p.comp.type == "NMOS4" || p.comp.type == "PMOS4") b = {-2, -2, 2, 2};

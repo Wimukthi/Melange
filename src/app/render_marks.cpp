@@ -111,7 +111,7 @@ void drawCurrentDots(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, co
     ID2D1SolidColorBrush* dotInk = sc.brush(rt, theme::kCurrentDot);
     for (const Part& q : sch.parts) {
         if (q.type != Part::Type::Component) continue;
-        const bool twoTerminal = q.comp.nodes.size() == 2;
+        const bool twoTerminal = q.comp.nodes.size() == 2 && q.comp.type != "Inverter";
         if (!twoTerminal) continue;
         const double cur = g.current(q.comp.id);
         if (std::abs(cur) < 1e-9) continue;  // no dots below 1 nA

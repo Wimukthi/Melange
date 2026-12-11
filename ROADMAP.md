@@ -104,5 +104,9 @@ a message panel with click-to-locate.  In order, each step tested and committed 
 14. *(done 2026-12-11)* **Updates and installer:** looks for GitHub releases, downloads, checks and installs; an Inno Setup installer.
 15. *(done 2026-12-11)* **Part library in files:** some 700 common parts in `lib/`, none compiled in; the examples likewise.
 
-## Phase 5: Mixed-signal (optional)
-Event-driven digital gates and flip-flops with analog/digital bridges; a simple MCU/PWM block.
+## Phase 5: Mixed-signal and other programs
+1. *(done 2026-12-11)* **Digital engine:** gates (AND NAND OR NOR XOR XNOR), inverter/buffer with hysteresis, D and JK
+   flip-flops; events with inertial delay, analog/digital bridges that end analog steps where they change.
+2. **KiCad schematic import** (`.kicad_sch`): the parts Melange knows, with their values and wires; what it does not know is listed.
+3. A clock/PWM and simple MCU block.
+4. Counters, registers, multiplexers, ADC/DAC as library parts.

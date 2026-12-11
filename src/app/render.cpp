@@ -91,6 +91,7 @@ std::wstring mainValue(const Component& c) {
         return num(w.amplitude, unit) + L" " + num(w.freq, "Hz");
     }
     if (c.type == "Switch") return c.get("closed") != 0 ? L"closed" : L"open";
+    if (c.type == "Gate") return wide(findType("Gate")->params[0].choices[static_cast<size_t>(c.get("kind"))]);
     if (c.type == "X") return wide(c.subckt);   // the name of its definition
     if (!c.model.empty()) return wide(c.model);   // a diode or transistor from the library
     if (c.type == "B") {   // the expression, shortened

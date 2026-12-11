@@ -83,6 +83,7 @@ StepControl::StepControl(const Stepper& st, double hmax)
             if (w.type != Wave::Type::DC && (w.type != Wave::Type::Sine || w.td > 0)) waves_.push_back(w);
         }
     for (auto& v : hist_.x) v.assign(static_cast<size_t>(st.sys.dim()), 0.0);
+    if (st.sys.digital) quiet_ = st.sys.digital->quiet;
     hist_.restart(st.x, st.time);
     brk_ = nextBreak(st.time);
 }
@@ -110,6 +111,7 @@ double StepControl::errorRatio(const std::vector<double>& x, double t, int order
     const double step = t - h.t[0];
     double worst = 0.0;
     for (size_t k = 0; k < h.x[0].size(); ++k) {
+        if (!quiet_.empty() && quiet_[k] != 0) continue;
         // Divided differences over (t, x), (t0, x0), (t1, x1) [, (t2, x2)].
         const double d01 = (x[k] - h.x[0][k]) / (t - h.t[0]);
         const double d12 = (h.x[0][k] - h.x[1][k]) / (h.t[0] - h.t[1]);
@@ -130,18 +132,25 @@ double StepControl::errorRatio(const std::vector<double>& x, double t, int order
 }
 
 void StepControl::advance(Stepper& st, double target) {
-    int taken = 0, failed = 0;
+    int taken = 0, failed = 0, cuts = 0;
+    double cut = Digital::kNever;   // where a step has to end because of a gate that it makes change
     while (st.time < target - 1e-9 * hmin_) {
         // Past the cap the rest is taken in whole steps, whatever their error (see setStepCap).
         const bool forced = cap_ > 0 && ++taken > cap_;
         // The step: never past the output point or the next corner, and no sliver left before either.
-        double end = std::min(target, brk_);
+        double end = std::min(target, brk_), logic = Digital::kNever;
+        if (st.sys.digital && !forced) {
+            logic = std::min({ cut, st.sys.digital->nextDrive(std::min(end, st.time + 2.5 * h_)), st.sys.digital->nextCorner(st.time) });
+            logic = std::max(logic, st.time + hmin_);
+            end = std::min(end, logic);
+        }
         double step = std::min(h_, end - st.time);
         if (forced || end - (st.time + step) < 0.1 * step) step = end - st.time;
         else if (end - (st.time + step) < step) step = 0.5 * (end - st.time);
         const bool landsOnBreak = std::isfinite(brk_) && std::fabs(st.time + step - brk_) <= 1e-9 * hmin_ + 1e-12 * brk_;
         const bool landsOnTarget = std::fabs(st.time + step - target) <= 1e-9 * hmin_ + 1e-12 * target;
 
+        const bool landsOnLogic = !landsOnBreak && st.time + step >= logic - 1e-9 * hmin_;
         const bool be = st.beNext;
         const double t0 = st.time;
         st.save();
@@ -149,7 +158,15 @@ void StepControl::advance(Stepper& st, double target) {
         // A step that ends on a corner sees the source just before it: the source changes at the corner, and the
         // trapezoidal rule would otherwise spread the new value over half of this step.
         const double runH = landsOnBreak ? step * (1 - 1e-9) : step;
-        bool ok = st.runStep(runH, be);
+        const bool force = forced || cuts >= 20 || step <= 2 * hmin_;
+        bool ok = st.runStep(runH, be, false, force);
+        if (!ok && st.cutAt != Digital::kNever) {   // the same step again, to where the gate begins to change
+            cut = st.cutAt;
+            ++cuts;
+            st.restore();
+            st.beNext = be;
+            continue;
+        }
         if (!ok && st.opAmps) {   // an op-amp at a rail may have to jump to the other one (sim_settle.h)
             st.restore();
             ok = st.runStep(runH, true, true);
@@ -186,9 +203,11 @@ void StepControl::advance(Stepper& st, double target) {
             h_ = std::max(hmin_, step * std::max(0.1, 0.9 * std::pow(ratio, -1.0 / (order + 1))));
             continue;
         }
+        cut = Digital::kNever;
+        cuts = 0;
         st.time = tEnd;   // exactly the output point or the corner, no sum of small numbers
         lastH_ = step;
-        if (ratio > 1.0 || landsOnBreak) {   // an accepted jump, or a corner: the history starts again
+        if (ratio > 1.0 || landsOnBreak || landsOnLogic) {   // an accepted jump, or a corner: the history starts again
             hist_.restart(st.x, st.time);
             st.beNext = true;
             h_ = hmax_ * kRestart;

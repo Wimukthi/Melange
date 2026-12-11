@@ -1,4 +1,5 @@
 // src/core/sim_dc.cpp - the operating point: plain Newton, then gmin stepping, then source stepping.
+#include "sim_digital.h"
 #include "sim_snap.h"
 #include "sim_system.h"
 
@@ -9,7 +10,9 @@
 
 namespace ohm::sim {
 
-void operatingPoint(System& s, std::vector<double>& x) {
+namespace {
+
+void analogPoint(System& s, std::vector<double>& x) {
     Pass p;
     p.mode = Pass::Mode::DC;
     p.t = 0;
@@ -80,6 +83,20 @@ void operatingPoint(System& s, std::vector<double>& x) {
                            ? "The circuit cannot be solved: voltage sources, inductors or op-amp outputs "
                              "may form a loop without resistance"
                            : "The operating point could not be found");
+}
+
+}  // namespace
+
+void operatingPoint(System& s, std::vector<double>& x) {
+    if (!s.digital) return analogPoint(s, x);
+    s.digital->reset();
+    // Solve, read the levels, solve again until they agree.  A circuit that cannot rest (an oscillator around a gate)
+    // is left at the last solution: its transient starts from there.
+    for (int round = 0; round < 40; ++round) {
+        analogPoint(s, x);
+        if (!s.digital->settle(x)) return;
+    }
+    analogPoint(s, x);
 }
 
 }  // namespace ohm::sim

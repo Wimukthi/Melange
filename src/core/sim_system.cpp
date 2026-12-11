@@ -2,6 +2,7 @@
 #include "sim_system.h"
 
 #include "sim_devices.h"
+#include "sim_digital.h"
 
 #include <algorithm>
 #include <cmath>
@@ -86,6 +87,8 @@ System::System(const Circuit& circuit) {
     for (int k = 0; k < nodes_; ++k) diag_[static_cast<size_t>(k)] = pattern_->slot(k, k);
 
     for (std::unique_ptr<Device>& d : devices) d->link(*this);
+    for (const std::unique_ptr<Device>& d : devices)
+        if (d->logic() != nullptr && !digital) digital = std::make_shared<Digital>(*this);
     int stateCount = 0;
     Setup setup(*pattern_, stateCount);
     for (std::unique_ptr<Device>& d : devices) {
@@ -97,6 +100,7 @@ System::System(const Circuit& circuit) {
     lu_ = std::make_unique<SparseLU<double>>(*pattern_);
     now.assign(static_cast<size_t>(stateCount), 0.0);
     prev.assign(static_cast<size_t>(stateCount), 0.0);
+    if (digital) digital->ready(static_cast<size_t>(dim_));
 }
 
 void System::load(const Pass& p, const std::vector<double>& x, bool& limited) {

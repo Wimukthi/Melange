@@ -83,7 +83,7 @@ std::vector<Param> paramsOf(const Circuit& c) {
     for (size_t k = 0; k < c.components.size(); ++k) {
         const Component& comp = c.components[k];
         const TypeInfo* t = findType(comp.type);
-        if (t == nullptr) continue;
+        if (t == nullptr || !t->digital.empty()) continue;   // a level does not move with a millionth of a threshold
         for (const ParamDef& pd : t->params) {
             if (pd.rule == ParamDef::Rule::Choice || pd.rule == ParamDef::Rule::Flag) continue;
             const double v = comp.get(pd.name);

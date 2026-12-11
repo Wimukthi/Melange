@@ -21,7 +21,8 @@ struct Simulator::Impl {
     sim::Stepper st;
     double dt;
     sim::StepControl ctl;
-    std::vector<double> keepX, keepNow, keepPrev;   ///< the point step() started from, for a step that fails for good
+    std::vector<double> keepX, keepNow, keepPrev;
+    sim::LogicState keepLogic;   ///< the point step() started from, for a step that fails for good
 };
 
 Simulator::Simulator(const Circuit& c, double dt) : p(std::make_unique<Impl>(c, dt)) {}
@@ -35,6 +36,7 @@ void Simulator::step() {
     p->keepX = st.x;
     p->keepNow = st.sys.now;
     p->keepPrev = st.sys.prev;
+    if (st.sys.digital) p->keepLogic = st.sys.digital->state;
     const double t0 = st.time;
     try {
         p->ctl.advance(st, static_cast<double>(st.stepCount + 1) * p->dt);   // no sum of small numbers
@@ -42,6 +44,7 @@ void Simulator::step() {
         st.x = p->keepX;   // a step that fails for good leaves no half-finished state behind
         st.sys.now = p->keepNow;
         st.sys.prev = p->keepPrev;
+        if (st.sys.digital) st.sys.digital->state = p->keepLogic;
         st.time = t0;
         p->ctl.restart(st);
         throw;
@@ -92,6 +95,7 @@ void Simulator::update(const Component& changed) {
         throw CircuitError(changed.id + ": an update cannot add or remove the series resistance (0 to more or back)");
     }
     d.read();
+    if (st.sys.digital) st.sys.digital->reread(st.time);
     p->ctl.restart(st);   // the history starts again with a short backward Euler step
 }
 

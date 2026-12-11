@@ -29,7 +29,7 @@ const std::vector<PaletteEntry>& palette() {
     static const std::map<std::string, const char*> kNames = {
         {"R", "Resistor"},   {"C", "Capacitor"},  {"L", "Inductor"},  {"V", "Volt source"},
         {"I", "Curr source"}, {"D", "Diode"},      {"NPN", "NPN"},     {"PNP", "PNP"},
-        {"NMOS", "NMOS"},    {"PMOS", "PMOS"},     {"NJFET", "N-JFET"}, {"PJFET", "P-JFET"}, {"E", "VCVS (E)"}, {"G", "VCCS (G)"}, {"F", "CCCS (F)"}, {"H", "CCVS (H)"}, {"K", "Coupling (K)"}, {"B", "Behavioural (B)"}, {"OpAmp", "Op-amp"},  {"Switch", "Switch"}, {"X", "Subcircuit"}};
+        {"NMOS", "NMOS"},    {"PMOS", "PMOS"},     {"NJFET", "N-JFET"}, {"PJFET", "P-JFET"}, {"E", "VCVS (E)"}, {"G", "VCCS (G)"}, {"F", "CCCS (F)"}, {"H", "CCVS (H)"}, {"K", "Coupling (K)"}, {"B", "Behavioural (B)"}, {"OpAmp", "Op-amp"},  {"Switch", "Switch"}, {"Gate", "Logic gate"}, {"DFF", "D flip-flop"}, {"JKFF", "JK flip-flop"}, {"X", "Subcircuit"}};
     static const std::map<std::string, const char*> kKeys = {
         {"R", "R"}, {"C", "C"}, {"L", "L"}, {"V", "V"}, {"I", "I"}, {"D", "D"},
         {"NPN", "N"}, {"PNP", "P"}, {"NMOS", "M"}, {"PMOS", "K"}, {"NJFET", "J"}, {"E", "E"}, {"H", "H"}, {"K", "X"}, {"B", "B"}, {"OpAmp", "O"}, {"Switch", "S"}, {"X", "U"}};
@@ -234,7 +234,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
     // The palette: two columns, each entry with symbol, name and key.
     {
         const std::vector<PaletteEntry>& kPalette = palette();
-        const float cellW = theme::kPaletteW / 2, cellH = std::clamp(l.palette.h() / static_cast<float>((kPalette.size() + 1) / 2), 46.0f, 54.0f);
+        const float cellW = theme::kPaletteW / 2, cellH = std::clamp(l.palette.h() / static_cast<float>((kPalette.size() + 1) / 2), 40.0f, 54.0f);
         for (size_t i = 0; i < kPalette.size(); ++i) {
             const PaletteEntry& pe = kPalette[i];
             const int col = static_cast<int>(i) % 2, row = static_cast<int>(i) / 2;

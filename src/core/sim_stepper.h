@@ -2,6 +2,7 @@
 // analysis: one System, the solution and state copies for the retries, and runStep/runSubsteps.
 // Internal to the simulator core.
 #pragma once
+#include "sim_digital.h"
 #include "sim_settle.h"
 #include "sim_snap.h"
 #include "sim_system.h"
@@ -33,6 +34,7 @@ struct Stepper {
         settleBuffers.anchor.resize(x.size());
         settleBuffers.anchorNow.resize(sys.now.size());
         sys.startTransient(x, false);  // the simulation starts from the ic values, no operating point
+        if (sys.digital) sys.digital->start(false);
         for (const std::unique_ptr<Device>& d : sys.devices)
             if (d->snaps()) opAmps = true;
     }
@@ -41,6 +43,7 @@ struct Stepper {
     void startFromOperatingPoint() {
         operatingPoint(sys, x);
         sys.startTransient(x, true);
+        if (sys.digital) sys.digital->start(true);
     }
 
     /// The present point is saved, so that a failed step can be retried from it.
@@ -49,6 +52,7 @@ struct Stepper {
         saveNow = sys.now;
         savePrev = sys.prev;
         savePrev2 = sys.prev2;
+        if (sys.digital) saveLogic = sys.digital->state;
         savedTime = time;
         savedLastH = lastH;
     }
@@ -59,13 +63,16 @@ struct Stepper {
         sys.now = saveNow;
         sys.prev = savePrev;
         sys.prev2 = savePrev2;
+        if (sys.digital) sys.digital->state = saveLogic;
         time = savedTime;
         lastH = savedLastH;
     }
 
     /// One step of size h; backwardEuler picks the stiff integration.  True when it converged.
-    /// `mayFlip` also looks for a state far from the present one, see sim_settle.h.
-    bool runStep(double h, bool backwardEuler, bool mayFlip = false) {
+    /// `mayFlip` also looks for a state far from the present one, see sim_settle.h.  False with cutAt set: a gate's
+    /// output begins to change at cutAt, within the step; not when `force`.
+    bool runStep(double h, bool backwardEuler, bool mayFlip = false, bool force = true) {
+        cutAt = Digital::kNever;
         Pass p;
         p.mode = Pass::Mode::Transient;
         p.t = time + h;  // sources are evaluated at the end of the step
@@ -90,6 +97,10 @@ struct Stepper {
             ok = settle(sys, p, x, settleBuffers);
         }
         if (!ok) return false;
+        if (sys.digital) {
+            cutAt = sys.digital->commit(time, time + h, stepX, x, force);
+            if (cutAt != Digital::kNever) return false;
+        }
         sys.accept();  // the state of every C and L moves to the end of the step
         time += h;
         lastH = h;
@@ -105,6 +116,7 @@ struct Stepper {
     void watchRinging(bool backwardEuler) {
         bool ringing = false;
         for (size_t k = 0; k < lastDelta.size(); ++k) {
+            if (sys.digital && sys.digital->quiet[k] != 0) continue;   // a digital net's levels do not ring
             const double d = x[k] - stepX[k], before = lastDelta[k];
             const bool flip = !backwardEuler && d * before < 0.0 && std::fabs(d) > 1e-3 + 1e-3 * std::fabs(x[k]) &&
                               std::fabs(d) < 3.0 * std::fabs(before) && std::fabs(before) < 3.0 * std::fabs(d);
@@ -131,6 +143,8 @@ struct Stepper {
     bool gear = false;                   ///< Gear-2 instead of trapezoidal (SPICE method=gear)
     double lastH = 0, savedLastH = 0;    ///< the last accepted step, for Gear-2
     long long stepCount = 0;
+    LogicState saveLogic;
+    double cutAt = Digital::kNever;      ///< see runStep
     SettleBuffers settleBuffers;
     bool opAmps = false;
     std::vector<double> lastDelta;       ///< every node's change in the last step, for watchRinging()

@@ -35,6 +35,7 @@ char letterOf(const Component& c) {
     if (t == "NMOS" || t == "PMOS" || t == "NMOS4" || t == "PMOS4") return 'M';
     if (t == "NJFET" || t == "PJFET") return 'J';
     if (t == "OpAmp") return 'B';   // its exact function as a behavioural source
+    if (t == "Gate" || t == "Inverter") return 'B';   // its levels without its delay
     if (t == "Switch") return 'R';  // its resistance: 10 milliohm closed, 1 gigaohm open
     return t[0];
 }
@@ -159,7 +160,7 @@ std::string writeSpice(const Circuit& c, const std::vector<Analysis>& analyses, 
         const std::string& id = parts[comp.id];
         std::string line = id;
         auto node = [&](size_t k) { return k < comp.nodes.size() ? nodes[comp.nodes[k]] : std::string("0"); };
-        for (size_t k = 0; k < comp.nodes.size() && comp.type != "OpAmp"; ++k) line += " " + node(k);
+        for (size_t k = 0; k < comp.nodes.size() && comp.type != "OpAmp" && findType(comp.type)->digital.empty(); ++k) line += " " + node(k);
         const std::string& t = comp.type;
         if (t == "R" || t == "C" || t == "L") {
             line += " " + spiceFmt(comp.get("value"));
@@ -174,6 +175,19 @@ std::string writeSpice(const Circuit& c, const std::vector<Analysis>& analyses, 
         } else if (t == "OpAmp") {   // out = gain (in+ - in-) within vmin..vmax
             line += " " + node(0) + " 0 V={max(min(" + spiceFmt(comp.get("gain")) + "*v(" + node(1) + "," + node(2) + ")," +
                     spiceFmt(comp.get("vmax")) + ")," + spiceFmt(comp.get("vmin")) + ")}";
+        } else if (t == "Gate" || t == "Inverter") {   // through its output resistance, a smooth edge at its threshold
+            const double high = comp.get("high");
+            const std::string middle = spiceFmt(high * comp.get("threshold"));
+            auto level = [&](size_t k) { return "u(v(" + node(k) + ")-" + middle + ")"; };
+            const int kind = static_cast<int>(comp.get("kind"));
+            std::string on = level(1);
+            if (t == "Gate" && kind / 2 == 0) on = "(" + level(1) + "*" + level(2) + ")";
+            if (t == "Gate" && kind / 2 == 1) on = "u(" + level(1) + "+" + level(2) + "-0.5)";
+            if (t == "Gate" && kind / 2 == 2) on = "abs(" + level(1) + "-" + level(2) + ")";
+            if (t == "Gate" ? kind % 2 != 0 : kind == 0) on = "(1-" + on + ")";
+            line += " " + node(0) + " 0 I={(v(" + node(0) + ")-" + spiceFmt(high) + "*" + on + ")/" + spiceFmt(comp.get("rout")) + "}";
+        } else if (!findType(t)->digital.empty()) {
+            throw CircuitError(comp.id + ": SPICE has no flip-flop; a circuit with one cannot be written as a SPICE deck");
         } else if (t == "E" || t == "G") {
             line += " " + spiceFmt(comp.get(t == "E" ? "gain" : "gm"));
         } else if (t == "F" || t == "H") {

@@ -62,9 +62,10 @@ struct TypeInfo {
     bool palette = true;            ///< false: not in the palette (NMOS4, PMOS4 until the part search of Phase 4)
     std::vector<std::string> refs;  ///< what each of Component::refs is, for people: F {"Controlling source"}, K {"Inductor 1", "Inductor 2"}
     bool expression = false;        ///< B: the part has an expression (Component::expr)
+    std::string digital;            ///< a gate or flip-flop: the group it is in; "" for an analog part
 };
 
-/// Every part type, in palette order: R C L V I D NPN PNP NMOS PMOS NJFET PJFET E G F H K B OpAmp Switch, then NMOS4 PMOS4 (not in the palette), X (the palette's Subcircuit).
+/// Every part type, in palette order: R C L V I D NPN PNP NMOS PMOS NJFET PJFET E G F H K B OpAmp Switch Gate Inverter DFF JKFF, then NMOS4 PMOS4 (not in the palette), X (the palette's Subcircuit).
 const std::vector<TypeInfo>& partTypes();
 /// The type with this name, or nullptr.
 const TypeInfo* findType(const std::string& name);
@@ -101,6 +102,8 @@ std::string formatPwl(const std::vector<std::pair<double, double>>& points);
 ///   NMOS: vth 2, kp 0.1 (level 1: saturation Id = kp/2 * (Vgs-vth)^2; works with drain and source swapped).
 ///   OpAmp: gain 1e5, vmax 15, vmin -15 (out = gain*(in+ - in-) limited to vmin..vmax, no input current, no output resistance).
 ///   Switch: closed 0 (closed = 10 milliohm, open = 1 gigaohm).
+///   Gate {out, in1, in2}, Inverter {out, in}, DFF {q, qn, d, clk, set, reset}, JKFF {q, qn, j, clk, k, set, reset}:
+///   digital, outputs first (sim_digital.h); a pin connected to nothing reads low.
 struct Component {
     std::string id;
     std::string type = "R";
@@ -148,7 +151,7 @@ struct Circuit {
 
 /// Operating point: capacitors open, inductors shorted, sources at t = 0.
 /// currents[id]: from nodes[0] to nodes[1] THROUGH the component (a battery feeding a load is therefore negative).
-///               NPN / PNP / NMOS: the current INTO the collector / drain.  OpAmp: the current out of its output into the circuit.
+///               NPN / PNP / NMOS: the current INTO the collector / drain.  OpAmp and the digital parts: the current out of the (first) output into the circuit.
 struct Solution { std::map<std::string, double> voltages, currents; };
 Solution solveDC(const Circuit& c);
 

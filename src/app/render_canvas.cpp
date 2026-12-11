@@ -138,6 +138,8 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             d.type = q.comp.type;
             if (q.comp.type == "V" || q.comp.type == "I") d.wave = static_cast<Wave::Type>(static_cast<int>(q.comp.get("wave")));   // the type alone: PWL text that does not read must not stop the drawing
             if (q.comp.type == "Switch") d.closed = q.comp.get("closed") != 0;
+            if (q.comp.type == "Gate" || q.comp.type == "Inverter") d.variant = static_cast<int>(q.comp.get("kind"));
+            if (q.comp.type == "DFF" || q.comp.type == "JKFF") d.variant = static_cast<int>(q.comp.get("trigger"));
             if (q.comp.type == "B") d.current = q.comp.get("output") != 0;
             if (q.comp.type == "X") d.pins = static_cast<int>(q.comp.nodes.size());
             d.ink = sc.brush(rt, selected ? theme::kAccent : theme::kPart);

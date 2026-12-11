@@ -12,6 +12,14 @@ namespace ohm {
 
 namespace {
 
+/// A flip-flop's outputs, set and reset may be left open.
+bool mayFloat(const std::string& type, int pin) {
+    const TypeInfo* ti = findType(type);
+    if (ti == nullptr || pin < 0 || pin >= static_cast<int>(ti->pins.size())) return false;
+    const std::string& name = ti->pins[static_cast<size_t>(pin)];
+    return name == "q" || name == "qn" || name == "set" || name == "reset";
+}
+
 /// True when the point lies on the wire, ends included.  A diagonal wire (which the editor never
 /// produces) connects only at its two ends.
 bool onWire(Pt p, const Wire& w) {
@@ -252,7 +260,7 @@ Netlist buildNetlist(const Schematic& drawn) {
             for (; pin < pins.size() && pins[pin].scope == static_cast<int>(sc) && pins[pin].part == i; ++pin) {
                 nodes.push_back(pins[pin].bus ? std::string() : names.at(uf.find(pins[pin].el)));
                 // A pin whose net holds nothing else here and touches no wire is unconnected: a warning, not an error.
-                if (!onSomeWire[pin] && pinsPerNet[{ static_cast<int>(sc), uf.find(pins[pin].el) }] == 1) n.warnings.push_back(id + " has an unconnected pin");
+                if (!onSomeWire[pin] && !(p.type == Part::Type::Component && p.comp.type.ends_with("FF") && mayFloat(p.comp.type, static_cast<int>(pins[pin].k))) && pinsPerNet[{ static_cast<int>(sc), uf.find(pins[pin].el) }] == 1) n.warnings.push_back(id + " has an unconnected pin");
             }
             if (p.type == Part::Type::Component && !isBlock(p)) {
                 if (findType(p.comp.type) == nullptr) throw CircuitError(id + ": there is no part type " + p.comp.type);

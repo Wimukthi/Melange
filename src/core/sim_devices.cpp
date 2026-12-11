@@ -1,5 +1,6 @@
 // src/core/sim_devices.cpp - makeDevice: the one place that maps a type name to a device class.
 #include "sim_devices.h"
+#include "sim_digital.h"
 
 #include <memory>
 #include <string>
@@ -23,6 +24,7 @@ std::unique_ptr<Device> makeDevice(const Component& c) {
     if (t == "B") return std::make_unique<BSourceDevice>(c);
     if (t == "OpAmp") return std::make_unique<OpAmpDevice>(c);
     if (t == "Switch") return std::make_unique<SwitchDevice>(c);
+    if (t == "Gate" || t == "Inverter" || t == "DFF" || t == "JKFF") return std::make_unique<LogicDevice>(c);
     throw CircuitError(c.id + ": there is no part type " + t);  // checkComponent has run before
 }
 

@@ -37,6 +37,14 @@ std::vector<Pt> pinPositions(const Part& p) {
         pins = {};
     else if (p.comp.type == "OpAmp")
         pins = {turned({3, 0}), turned({-3, 1}), turned({-3, -1})};
+    else if (p.comp.type == "Gate")
+        pins = {turned({3, 0}), turned({-3, -1}), turned({-3, 1})};
+    else if (p.comp.type == "Inverter")
+        pins = {turned({2, 0}), turned({-2, 0})};
+    else if (p.comp.type == "DFF")
+        pins = {turned({3, -1}), turned({3, 1}), turned({-3, -1}), turned({-3, 1}), turned({0, -3}), turned({0, 3})};
+    else if (p.comp.type == "JKFF")
+        pins = {turned({3, -1}), turned({3, 1}), turned({-3, -1}), turned({-3, 0}), turned({-3, 1}), turned({0, -3}), turned({0, 3})};
     else if (p.comp.type == "X") {
         const int n = static_cast<int>(p.comp.nodes.size()), left = p.left >= 0 ? std::min(p.left, n) : (n + 1) / 2, x = isBlock(p) ? 5 : 3;
         for (int k = 0; k < n; ++k) {

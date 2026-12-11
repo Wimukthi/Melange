@@ -75,7 +75,7 @@ Dataset sim::runDC(const Circuit& c, const Analysis& a, const std::vector<SavedS
         sim::System sys(cc);
         std::vector<double> x(static_cast<size_t>(sys.dim()), 0.0);
         bool ok = false;
-        if (previous.size() == static_cast<size_t>(sys.dim())) {  // the same unknowns: start from the last solution
+        if (previous.size() == static_cast<size_t>(sys.dim()) && !sys.digital) {  // the same unknowns: start from the last solution
             x = previous;
             ok = sys.newton(p, x, 100, false);
         }

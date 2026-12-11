@@ -8,6 +8,8 @@
 //     step the next one is h * 0.9 * (tolerance / error)^(1 / (order + 1)), at most twice as long and at most hmax.
 //   - Every corner is a breakpoint: a step ends on it, and after it, as at the start, the history starts again with
 //     a short backward Euler step (kRestart of the largest step).
+//   - A step ends where the output of a gate begins to change and where its ramp ends (sim_digital.h), and the history
+//     starts again.
 //   - A step that does not converge is taken again 8 times shorter.  Below the smallest step (kMinStep of the largest)
 //     a step is accepted whatever its error, and the history starts again: an ideal switch (an op-amp that snaps to a
 //     rail) has no finite step that meets the tolerance.
@@ -15,6 +17,7 @@
 #include "sim_stepper.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
 namespace ohm::sim {
@@ -48,6 +51,7 @@ private:
     History hist_;
     bool gear_ = false;   ///< the stepper integrates with Gear-2: its error constant
     size_t nodes_ = 0;
+    std::vector<std::uint8_t> quiet_;   ///< per unknown: 1 for a digital net, which has levels and no truncation error; empty: none
     int cap_ = 0;
     double hmax_, hmin_, h_, lastH_, brk_;
 };

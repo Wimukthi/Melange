@@ -96,7 +96,7 @@ static bool crossesBody(const Part& p, const Wire& w) {
         return bx > lx && ax < hx && by > ly && ay < hy;
     }
     if (p.type == Part::Type::Ground) { x0 = -1; y0 = 0; x1 = 1; y1 = 1; }
-    else if (p.comp.type == "OpAmp") { x0 = -3; y0 = -2; x1 = 3; y1 = 2; }
+    else if (p.comp.type == "OpAmp" || p.comp.type == "Gate" || p.comp.type == "DFF" || p.comp.type == "JKFF") { x0 = -3; y0 = -2; x1 = 3; y1 = 2; }
     else if (p.comp.type == "NPN" || p.comp.type == "PNP" || p.comp.type == "NMOS") { x0 = -2; y0 = -2; x1 = 1.5; y1 = 2; }
     else { x0 = -2; y0 = -1; x1 = 2; y1 = 1; }
     for (int r = 0; r < p.rot; ++r) { const double a = -y1, b = -y0, c = x0, d = x1; x0 = a; x1 = b; y0 = c; y1 = d; }

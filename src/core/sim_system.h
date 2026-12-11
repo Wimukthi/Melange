@@ -102,6 +102,8 @@ struct Load {
 /// What a device sees in the small-signal (AC) analysis.  The real part of the matrix is already there: it is the
 /// Jacobian of a DC load() at the operating point.  loadAC adds only the j*omega terms.
 class Device;
+class LogicDevice;
+class Digital;
 
 struct AcLoad {
     double omega = 0;
@@ -173,6 +175,11 @@ public:
     /// resistances, shot 2qI and flicker KF I^AF / f of its junctions and channels, as ngspice (sim_noise.cpp).
     virtual void noise(const double* x, double f, std::vector<NoiseSource>& out) const { (void) x; (void) f; (void) out; }
 
+    /// B: the unknowns its expression reads, beside its pins (after link()).
+    virtual const std::vector<int>* reads() const { return nullptr; }
+    /// A gate or flip-flop: itself.  See sim_digital.h.
+    virtual LogicDevice* logic() { return nullptr; }
+
     /// Op-amps: true.  See sim_snap.h.
     virtual bool snaps() const { return false; }
     /// Op-amps: whether the solution x is a true solution of the unsnapped circuit (an output at vmax needs
@@ -219,6 +226,7 @@ public:
     std::map<std::string, int> nodeIndex;           ///< "0" -> -1
     std::map<std::string, int> deviceIndex;
     std::vector<std::string> unknownNames;          ///< for messages: "node out", "the current of V1"
+    std::shared_ptr<Digital> digital;               ///< the events of the gates and flip-flops; null without any
     std::vector<double> now, prev, prev2;           ///< the device state, see Load
 private:
     int nodes_ = 0, outer_ = 0, dim_ = 0;
@@ -228,7 +236,8 @@ private:
     std::vector<int> diag_;                         ///< the slot of (k, k) for every node, for gmin and the anchor
 };
 
-/// Solves the operating point into x: plain Newton, then gmin stepping, then source stepping.  Throws CircuitError.
+/// Solves the operating point into x: plain Newton, then gmin stepping, then source stepping; with digital parts, until
+/// their levels agree with it.  Throws CircuitError.
 void operatingPoint(System& s, std::vector<double>& x);
 
 }  // namespace ohm::sim

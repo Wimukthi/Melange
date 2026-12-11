@@ -287,6 +287,7 @@ public:
     explicit BSourceDevice(Component c) : Device(std::move(c)), expr_(comp.expr) {}
     int branchCount() const override { return comp.get("output") == 0 ? 1 : 0; }
     void link(System& s) override;
+    const std::vector<int>* reads() const override { return &unk_; }
     void read() override { expr_.setTemper(temp - kCtoK); }
     void setup(Setup& s) override;
     void load(Load& l) override;

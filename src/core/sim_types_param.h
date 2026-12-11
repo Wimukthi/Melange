@@ -38,6 +38,13 @@ inline ParamDef onlyWhen(ParamDef p, const char* other, std::initializer_list<in
     return p;
 }
 
+/// One entry of the table.
+TypeInfo type(const char* name, const char* title, const char* prefix, std::initializer_list<const char*> pins, const char* mainParam,
+              std::vector<ParamDef> params);
+
+/// The gates and flip-flops (sim_types_logic.cpp).
+std::vector<TypeInfo> logicTypes();
+
 /// The parameters of a V or an I (sim_types_source.cpp), with `unit` for its values.
 std::vector<ParamDef> sourceParams(const char* unit);
 

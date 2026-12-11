@@ -103,6 +103,10 @@ std::string checkComponent(const Component& c) {
                 break;
         }
     }
+    if (!t->digital.empty()) {
+        const double middle = c.get("threshold"), half = c.get("hyst") / 2;
+        if (!(middle - half > 0) || !(middle + half < 1)) return c.id + ": the input thresholds must lie between 0 and the high voltage";
+    }
     // A diode's grading and forward-bias capacitance coefficients divide by 1 - m and 1 - fc.
     if (c.type == "D") {
         if (c.get("m") >= 0.95) return c.id + ": the grading coefficient must be below 0.95";
