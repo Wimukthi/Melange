@@ -132,6 +132,13 @@ void drawCurrentDots(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, co
 /// The properties panel's title, or the help when nothing is selected (render_props.cpp).
 void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e);
 
+/// One row of the properties panel (render.cpp), the part search and the waveform editor (render_finder.cpp), the icon of
+/// a toolbar button in the 16 x 16 box at x, y (render_icons.cpp).
+void drawFieldRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, const Editor& e, const UiState& s, bool hover);
+void drawFinder(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
+void drawSource(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Editor& e);
+void drawIcon(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, float x, float y, uint32_t color);
+
 /// The open context menu, over everything (render_menu.cpp).
 void drawMenu(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 

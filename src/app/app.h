@@ -55,8 +55,9 @@ public:
     void mouseLeave();
     void captureLost();                         ///< a drag in progress is cancelled
     /// A key went down.  Letters 'A'..'Z', digits, and the names below.  True when it was used.
-    enum : int { kEscape = 27, kEnter = 13, kSpace = 32, kDelete = 127, kLeft = 256, kRight, kUp, kDown, kPlus, kMinus, kF5, kMenu };   ///< kMenu: the menu key or Shift+F10
+    enum : int { kEscape = 27, kEnter = 13, kSpace = 32, kDelete = 127, kLeft = 256, kRight, kUp, kDown, kPlus, kMinus, kF5, kMenu, kBackspace };   ///< kMenu: the menu key or Shift+F10
     bool key(int k, Mods m, bool repeat);
+    void character(unsigned c);                 ///< typed text (a UTF-16 unit): goes to the part search; '/' opens it
     void keyUp(int k);                          ///< the space bar pauses on release, only when no space-drag happened in between
     void editDone(const std::string& text);     ///< Enter in the edit box, or it lost the focus.  Bad text: a red message, the old value stays
     void editCancelled();
@@ -145,6 +146,20 @@ private:
     void runMenu(int item);                     ///< closes the menu, then does the item
     void sheetMenu(float x, float y);
     void plotMenu(float x, float y, int pane);
+    // The part search and the waveform editor (app_finder.cpp).
+    bool dialogOpen() const;
+    void closeDialogs();
+    void openFinder(int part);                  ///< -1: the part search; a part: the picker of its model
+    int finderPart() const;
+    void findAgain();
+    void showHot();
+    void finderTake(int row);                   ///< places it, or gives the part that model
+    void openSource();                          ///< the waveform editor of the selected source
+    bool dialogKey(int k, Mods m);
+    void dialogDown(MouseButton b, float x, float y);
+    void dialogWheel(float x, float y, double notches);
+    bool editPartAt(float x, float y);          ///< a double click: the dialog of the part there; false when it has none
+    bool swallowDouble_ = false;
     bool menuPress_ = false;                    ///< a button went down inside the open menu
     long long nextRunId_ = 0;
     struct RunJob {

@@ -129,14 +129,22 @@ bool isPaletteAct(Act a) {
 
 /// A plain button: the toolbar and the scope controls.  No shortcut text: the status bar shows
 /// the tip and the shortcut of the button under the mouse instead.
-void drawPlainButton(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover) {
+void drawPlainButton(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover, bool icon) {
     const uint32_t fill = b.on ? theme::mix(theme::kPanel, theme::kAccent, 0.22)
                                : theme::mix(theme::kPanel, theme::kText, hover ? 0.14f : 0.07f);
     rt.FillRectangle(D2D1::RectF(b.r.x0, b.r.y0, b.r.x1, b.r.y1), sc.brush(rt, fill));
     rt.DrawRectangle(D2D1::RectF(b.r.x0 + 0.5f, b.r.y0 + 0.5f, b.r.x1 - 0.5f, b.r.y1 - 0.5f),
                      sc.brush(rt, b.on ? theme::kAccent : theme::kLine), 1.0f);
     const uint32_t color = !b.enabled ? theme::kDim : theme::mix(theme::kPanel, theme::kText, 0.85);
-    drawCentered(rt, sc, wide(b.label), b.r, color, theme::kFont);
+    if (!icon) {
+        drawCentered(rt, sc, wide(b.label), b.r, color, theme::kFont);
+        return;
+    }
+    float w = 0, h = 0;   // the icon and the text, centred together
+    textSize(sc, wide(b.label), theme::kFont, DWRITE_FONT_WEIGHT_NORMAL, w, h);
+    const float x = b.r.x0 + (b.r.w() - w - 22) / 2;
+    drawIcon(rt, sc, b, x, b.r.y0 + (b.r.h() - 16) / 2, color);
+    drawText(rt, sc, wide(b.label), x + 22, b.r.y0 + (b.r.h() - h) / 2, color, theme::kFont, b.r.w() - 24);
 }
 
 /// One palette cell: symbol, name and key.
@@ -183,6 +191,8 @@ void drawPaletteCell(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, boo
     drawText(rt, sc, key, b.r.x1 - kw - 4, b.r.y0 + 2, theme::kDim, theme::kFontTiny, b.r.w() - 6);
 }
 
+}  // namespace
+
 /// One row of the properties panel: the label on the left, the value on the right, both
 /// vertically centred in the row.
 void drawFieldRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, const Editor& e, const UiState& s,
@@ -212,8 +222,6 @@ void drawFieldRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, const 
              b.r.w() * 0.5f);
 }
 
-}  // namespace
-
 struct Renderer::Impl {
     StyleCache sc;
 };
@@ -227,7 +235,7 @@ void Renderer::forget() { p->sc.forget(); }
 void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, Surface surface) {
     for (const Button& b : l.buttons) {
         if (surfaceAt(s, b.r.x0, b.r.y0) != surface) continue;
-        const bool hover = !s.menu.open && s.mouseX >= 0 && s.mouseY >= 0 && b.r.has(s.mouseX, s.mouseY);
+        const bool hover = !s.menu.open && !s.finder.open && sourcePart(s, e) < 0 && s.mouseX >= 0 && s.mouseY >= 0 && b.r.has(s.mouseX, s.mouseY);
         if (b.act == Act::Splitter) {
             const float cy = b.r.y0 + b.r.h() / 2;
             const float cx = (b.r.x0 + b.r.x1) / 2;
@@ -243,7 +251,7 @@ void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
         } else if (b.act == Act::Field) {
             drawFieldRow(rt, sc, b, e, s, hover);
         } else {
-            drawPlainButton(rt, sc, b, hover);
+            drawPlainButton(rt, sc, b, hover, l.toolbar.has(b.r.x0, b.r.y0));
         }
     }
 
@@ -334,6 +342,8 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
         drawText(rt, sc, status, l.status.x0 + 10, l.status.y0 + 4, statusColor, theme::kFontSmall,
                  l.status.w() - 20 - rightW - 12);
 
+    drawSource(rt, sc, s, e);
+    if (s.finder.open) drawFinder(rt, sc, s);
     if (s.menu.open && surfaceAt(s, s.menu.x, s.menu.y) == Surface::Main) drawMenu(rt, sc, s);
     const HRESULT end = rt.EndDraw();
     if (FAILED(end)) forget();

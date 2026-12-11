@@ -45,6 +45,11 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
     }
     ui.mouseX = x;
     ui.mouseY = y;
+    swallowDouble_ = false;
+    if (dialogOpen()) {
+        dialogDown(b, x, y);
+        return;
+    }
     if (ui.menu.open && menuDown(b, x, y)) return;
     // While the edit box is open, a click inside it belongs to the edit control; a click
     // anywhere else closes the box and goes on as a normal click.
@@ -116,7 +121,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
         }
         case Mode::Place: {
             // Each click places one part; the mode stays and the new part is selected.
-            ed.place(ui.placeType, ui.placeKind, snapPt(g), ui.placeRot);
+            ed.place(ui.placeType, ui.placeKind, snapPt(g), ui.placeRot, ui.placeModel);
             sync();
             dirtyPicture_ = true;
             break;
@@ -153,6 +158,8 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
 void App::mouseMove(float x, float y, Mods m) {
     ui.mouseX = x;
     ui.mouseY = y;
+    if (ui.finder.open)
+        if (const int at = finderRowAt(ui, x, y); at >= 0) ui.finder.hot = at;
     if (ui.menu.open) {
         ui.menu.hot = menuItemAt(ui, x, y);
         dirtyPicture_ = true;
@@ -293,7 +300,15 @@ void App::mouseUp(MouseButton b, float x, float y, Mods m) {
 void App::doubleClick(float x, float y, Mods m) {
     ui.mouseX = x;
     ui.mouseY = y;
-    // A double click on a switch toggles it, also while running.  Everywhere else it is simply the second of
+    if (swallowDouble_) {   // the first click of it chose a row of the part search
+        swallowDouble_ = false;
+        return;
+    }
+    if (dialogOpen()) {
+        mouseDown(MouseButton::Left, x, y, m);
+        return;
+    }
+    // A double click on a switch toggles it, also while running; on a source or a part with a model it opens its dialog.  Everywhere else it is simply the second of
     // two quick clicks: the time base buttons, placing parts, drawing wires.
     const UiLayout l = layoutUi(ui, ed, eng);
     bool button = false;
@@ -310,6 +325,7 @@ void App::doubleClick(float x, float y, Mods m) {
             drag_ = DragKind::None;  // the mouseUp that follows does nothing
             return;
         }
+        if (editPartAt(x, y)) return;   // a source's waveform editor, a transistor's models
     }
     mouseDown(MouseButton::Left, x, y, m);
 }
@@ -317,6 +333,10 @@ void App::doubleClick(float x, float y, Mods m) {
 void App::wheel(float x, float y, double notches, Mods m) {
     ui.mouseX = x;
     ui.mouseY = y;
+    if (dialogOpen()) {
+        dialogWheel(x, y, notches);
+        return;
+    }
     if (ui.menu.open) {   // the wheel closes the menu and does nothing else
         ui.menu.open = false;
         dirtyPicture_ = true;

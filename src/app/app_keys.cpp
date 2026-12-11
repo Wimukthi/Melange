@@ -45,6 +45,7 @@ bool App::key(int k, Mods m, bool repeat) {
         }
         return false;
     }
+    if (dialogOpen()) return dialogKey(k, m);
     // Letters do nothing while a drag is in progress; Escape cancels the drag.
     if (drag_ != DragKind::None && drag_ != DragKind::Maybe) {
         if (k == kEscape) {
@@ -157,6 +158,9 @@ bool App::key(int k, Mods m, bool repeat) {
     }
     if (m.ctrl) {
         switch (k) {
+            case 'F':
+                openFinder(-1);
+                return true;
             case 'A':
                 ed.selectAll();
                 dirtyPicture_ = true;

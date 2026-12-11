@@ -34,7 +34,8 @@ void App::startEdit(int part, const std::string& key) {
             have = true;
         }
     if (!have) return;
-    for (const Button& b : layoutUi(ui, ed, eng).buttons)
+    const std::vector<Button> rows = sourcePart(ui, ed) >= 0 ? sourceGeom(ui, ed).buttons : layoutUi(ui, ed, eng).buttons;
+    for (const Button& b : rows)
         if (b.act == Act::Field && b.key == key) {
             ui.editPart = part;
             ui.editKey = key;
@@ -79,6 +80,10 @@ void App::editCancelled() {
 
 void App::pressField(const std::string& key) {
     const PanelTarget t = panelTarget(ui, ed);
+    if (t.part >= 0 && key == "model") {
+        openFinder(t.part);
+        return;
+    }
     for (const Field& f : panelFields(ui, ed)) {
         if (f.key != key) continue;
         if (!f.choice) {

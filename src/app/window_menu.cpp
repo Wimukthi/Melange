@@ -20,6 +20,7 @@ namespace {
 /// The keys the Help box lists.
 const wchar_t* kKeysText =
     L"Place:  R C L V I D N P M O S      G ground      T probe      A net label      Q text      W wire\n"
+    L"Ctrl+F or / find a part or a model      Double-click a source or a transistor: its dialog\n"
     L"F fit the view      Space pause the scope      Esc select or cancel\n"
     L"Arrow keys move the selection      Del delete      Ctrl+R rotate\n"
     L"Ctrl+Z undo      Ctrl+Y redo      Ctrl+C copy      Ctrl+V paste      Ctrl+D duplicate\n"
@@ -207,6 +208,7 @@ void Window::buildMenu() {
     AppendMenuW(edit, MF_STRING, kCmdRotate, L"Rotate\tCtrl+R");
     AppendMenuW(edit, MF_STRING, kCmdDelete, L"Delete\tDel");
     AppendMenuW(edit, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(edit, MF_STRING, kCmdFind, L"Find a part...\tCtrl+F");
     AppendMenuW(edit, MF_STRING, kCmdRenumber, L"Renumber parts");
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(edit), L"&Edit");
 
@@ -288,6 +290,9 @@ void Window::menuCommand(int id) {
             break;
         case kCmdDelete:
             app_.key(App::kDelete, {}, false);
+            break;
+        case kCmdFind:
+            app_.command(Act::FindPart);
             break;
         case kCmdFit:
             app_.command(Act::Fit);

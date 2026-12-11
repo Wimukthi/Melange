@@ -89,7 +89,7 @@ a message panel with click-to-locate.  In order, each step tested and committed 
    and renumbering of part ids.
 6. *(done 2026-12-11)* **Message panel:** the errors and warnings of runs, the reader and the checks in one list; a message that names a
    part selects it and brings it into view.
-7. **Part search and part dialogs:** a search over the part types and the library's models that places what is
+7. *(done 2026-12-11)* **Part search and part dialogs:** a search over the part types and the library's models that places what is
    chosen; a source editor with a preview of its waveform; a model picker for semiconductors.
 8. **Hierarchical sheets and buses:** a sheet as a block with pins that is itself a schematic; buses of named nets.
 9. **Export and printing:** the schematic and the plots as SVG and PDF, and printing through the Windows dialog.

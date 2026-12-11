@@ -208,7 +208,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         const float by = theme::kToolbarH / 2 - 15, bh = 30;
         auto tb = [&](const char* label, Act act, const char* shortcut, const char* tip, bool enabled = true,
                       bool on = false) {
-            const float bw = 22 + charWidth(theme::kFont) * static_cast<float>(std::string(label).size());
+            const float bw = 42 + charWidth(theme::kFont) * static_cast<float>(std::string(label).size());
             l.buttons.push_back(textButton(Rc{bx, by, bx + bw, by + bh}, act, label, shortcut, enabled, on));
             l.buttons.back().tip = tip;
             bx += bw + 6;
@@ -225,6 +225,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         tb("Restart", Act::Restart, "", "Restart the simulation");
         bx += 8;
         tb("Fit", Act::Fit, "F", "Fit the view");
+        tb("Find part", Act::FindPart, "Ctrl+F", "Search the parts and the library's models");
     }
 
     // The palette: two columns, each entry with symbol, name and key.
@@ -263,7 +264,15 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
             b.key = f.key;
             b.label = f.label;
             l.buttons.push_back(b);
+            if (f.key == "model") l.buttons.back().tip = "Choose a model from the library";
             y += theme::kFieldRowH;
+        }
+        if (const PanelTarget t = panelTarget(s, e); t.part >= 0) {
+            const Part& q = e.doc().parts[static_cast<size_t>(t.part)];
+            if (q.type == Part::Type::Component && (q.comp.type == "V" || q.comp.type == "I")) {
+                l.buttons.push_back(textButton({l.props.x0 + 8, y + 4, l.props.x1 - 8, y + 34}, Act::EditSource, "Edit waveform", ""));
+                l.buttons.back().tip = "Edit the waveform with a preview of it (or double-click the source)";
+            }
         }
         Button d = textButton({l.props.x1 - (s.propsFloat ? 58 : 72), l.props.y1 - 30, l.props.x1 - 8, l.props.y1 - 8}, Act::DetachProps,
                               s.propsFloat ? "Dock" : "Undock", "");

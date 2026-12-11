@@ -22,7 +22,7 @@ enum class Tab { Scope, Bode, Results, Messages };
 enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, Wire, PlaceKind, PlaceGround, PlaceProbe, Field, TabScope, TabBode, Slower, Faster, Pause, Splitter,
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
-                 DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages };   ///< PickMessage: key is the row's index in messageList   ///< Detach*: the panel into its own window, or back
+                 DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog };   ///< PickMessage: key is the row's index in messageList   ///< Detach*: the panel into its own window, or back
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
 inline constexpr int kAnalysisEdit = 1 << 20;
@@ -103,6 +103,22 @@ struct LogEntry {
     std::string source, text;
     bool operator==(const LogEntry&) const = default;
 };
+
+/// One thing the part search can find: a part type, a marker, or a library model or subcircuit (`model` then names it).
+struct FinderRow {
+    Part::Type what = Part::Type::Component;
+    std::string type;                           ///< a TypeInfo name
+    std::string model;
+    int pins = 2;                               ///< a subcircuit's
+    std::string label, detail, words;           ///< words: searched, not shown
+};
+/// The part search (Ctrl+F), and with `part` (an id) the picker of that part's model.  The App keeps it.
+struct Finder {
+    bool open = false;
+    std::string part, text;
+    std::vector<FinderRow> rows;                ///< what the text finds
+    int hot = -1, top = 0;                      ///< the highlighted row; the first one shown
+};
 struct UiState {
     float w = 1600, h = 1000;
     float scopeShare = 0.35f;                   ///< of the height below the toolbar, 0.15 to 0.7
@@ -112,6 +128,10 @@ struct UiState {
     Part::Type placeType = Part::Type::Component;
     std::string placeKind = "R";                ///< a TypeInfo name
     int placeRot = 0;
+    std::string placeModel;                     ///< the library model or subcircuit the placed part takes ("" for none)
+    int placePins = 5;                          ///< the pins of that subcircuit, for the ghost
+    Finder finder;
+    bool sourceOpen = false;                    ///< the waveform editor of the selected source (sourcePart) is open
     Tab tab = Tab::Scope;
     std::vector<LogEntry> checks;               ///< what is wrong with the circuit now (the engine's error, the netlist's warnings)
     std::vector<LogEntry> log;                  ///< what happened, oldest first, at most 500
@@ -225,6 +245,24 @@ int menuItemAt(const UiState& s, float x, float y);   ///< the enabled item unde
 std::vector<MenuItem> sheetMenuItems(const Editor& e, Vec at, bool canPlot);
 /// The next enabled item after `from` going `step` (+1 down, -1 up), wrapping; -1 when none is enabled.
 int menuStep(const ContextMenu& m, int from, int step);
+
+/// What the part search finds for a text: rows whose name or words hold every word of it, the best matches first.  With
+/// `picker`, only the models (or subcircuits) that component can take.
+std::vector<FinderRow> finderRows(const Library& lib, const Component* picker, const std::string& text);
+struct FinderGeom { Rc box, input, foot; std::vector<Rc> rows; int top = 0, capacity = 0; };   ///< rows: the ones shown, from row `top`
+FinderGeom finderGeom(const UiState& s);
+int finderRowAt(const UiState& s, float x, float y);   ///< -1 for none
+
+/// The preview of a waveform: from t = 0 over the delay and two periods, or all of a pulse or of PWL points.
+struct WavePreview {
+    double t1 = 1e-3;
+    std::vector<std::pair<double, double>> points;
+    double min = 0, max = 0, mean = 0, rms = 0;   ///< over the time shown
+};
+WavePreview wavePreview(const Wave& w);
+int sourcePart(const UiState& s, const Editor& e);   ///< the V or I the open waveform editor shows, -1 when it is not open
+struct SourceGeom { int part = -1; Rc box, plot; std::vector<Button> buttons; };   ///< PickWave (key: the choice), Field, CloseDialog
+SourceGeom sourceGeom(const UiState& s, const Editor& e);
 
 /// What the status bar says about the thing under the mouse ("R1  4.7kOhm   2.13 mA   10.0 V"), "" when nothing is there.
 std::string describeHover(const UiState& s, const Editor& e, const Engine& g);

@@ -44,6 +44,8 @@ std::string listOf(const std::vector<std::string>& names) {
 
 }  // namespace
 
+std::string modelKind(const Component& c) { return c.type == "X" ? c.type : modelType(c.type); }
+
 bool hasModel(const Component& c) { return c.type == "X" || !modelType(c.type).empty(); }
 
 std::string modelText(const Component& c) {

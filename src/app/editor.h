@@ -52,7 +52,8 @@ public:
     /// `type` is a TypeInfo name (ignored for Ground and Probe).  Writes every parameter of the type into params, with
     /// sensible values for placing (a V or I is a 1 V sine); the next free id from TypeInfo::idPrefix (GND, P for the
     /// markers); returns the index and selects it.
-    int place(Part::Type what, const std::string& type, Pt at, int rot);
+    /// `model`: the library model (or the X's subcircuit) it takes; "" or one the library does not have: none (the first).
+    int place(Part::Type what, const std::string& type, Pt at, int rot, const std::string& model = std::string());
     void addWire(Pt a, Pt b, bool horizontalFirst);             ///< straight, or two wires with one corner; a == b: nothing
     void deleteSelection();
     void rotateSelection();                                     ///< one part: about its own centre; several: the group about its centre (rounded to the grid), wires included

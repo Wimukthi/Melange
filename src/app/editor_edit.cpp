@@ -72,7 +72,7 @@ std::vector<Pt> routeCorners(Pt a, Pt b, const std::vector<Wire>& context, const
 
 }  // namespace
 
-int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot) {
+int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot, const std::string& model) {
     Impl& I = *p;
     I.preEdit = I.doc;
     Part part;
@@ -91,7 +91,8 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot) 
             if (typeName == "B") part.comp.expr = "1";
             if (typeName == "X") {   // the library's first definition (an op-amp); another one is picked in its Model field
                 if (I.lib.subckts.empty()) return -1;
-                const Subcircuit& s = I.lib.subckts.front();
+                const Subcircuit* named = model.empty() ? nullptr : I.lib.subckt(model);
+                const Subcircuit& s = named != nullptr ? *named : I.lib.subckts.front();
                 ed::bringSubckt(I.doc, s);
                 part.comp.subckt = subcktTitle(s);
                 part.comp.nodes = s.pins;
@@ -102,6 +103,9 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot) 
             }
         }
     }
+    if (const LibraryModel* m = type != Part::Type::Component || model.empty() || typeName == "X" ? nullptr : I.lib.model(model);
+        m != nullptr && m->type == ed::modelKind(part.comp))
+        applyModel(part.comp, *m);
     if (type == Part::Type::Label) part.comp.expr = ed::freeNetName(I.doc);
     if (type == Part::Type::Note) part.comp.expr = "Text";
     if (type == Part::Type::Note) part.rot = 0;   // never turned

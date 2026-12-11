@@ -33,6 +33,7 @@ int appKeyOf(int vk) {
         case VK_RETURN: return App::kEnter;
         case VK_SPACE: return App::kSpace;
         case VK_DELETE: return App::kDelete;
+        case VK_BACK: return App::kBackspace;
         case VK_LEFT: return App::kLeft;
         case VK_RIGHT: return App::kRight;
         case VK_UP: return App::kUp;
@@ -124,6 +125,9 @@ bool Window::inputMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, float ox, L
         case WM_SYSKEYDOWN:   // Shift+F10 is the menu key; Alt and F10 alone stay with Windows
             if (wp != VK_F10 || (GetKeyState(VK_SHIFT) & 0x8000) == 0) return false;
             app_.key(App::kMenu, mods(), false);
+            return true;
+        case WM_CHAR:
+            app_.character(static_cast<unsigned>(wp));
             return true;
         case WM_KEYUP:
             if (wp == VK_SPACE) app_.keyUp(App::kSpace);

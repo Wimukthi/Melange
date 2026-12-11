@@ -36,6 +36,8 @@ inline void enterPlace(App& a, Part::Type type, const std::string& typeName) {
     a.ui.mode = Mode::Place;
     a.ui.placeType = type;
     if (type == Part::Type::Component) a.ui.placeKind = typeName;
+    a.ui.placeModel.clear();
+    a.ui.placePins = 5;   // X: the library's first definition, an op-amp
 }
 
 /// A std::filesystem path from a UTF-8 string.

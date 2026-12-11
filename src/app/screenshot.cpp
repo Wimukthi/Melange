@@ -67,8 +67,8 @@ bool parseSize(const std::wstring& s, int& w, int& h) {
 
 int runScreenshot(const std::vector<std::wstring>& args) {
     // The options of SPEC.md, parsed strictly.
-    std::wstring outPath, exampleKey, filePath, tab = L"scope", selectId, simulate;
-    bool haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false;
+    std::wstring outPath, find, exampleKey, filePath, tab = L"scope", selectId, simulate;
+    bool haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false, finder = false, source = false;
     double runSeconds = -1, scale = 1.0;
     int sizeW = 1600, sizeH = 1000;
     std::wstring err;
@@ -115,6 +115,11 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             if (err.empty()) tab = L"results";
         } else if (a == L"--cursors") {   // the Results tab's viewer with its two cursors on
             cursors = true;
+        } else if (a == L"--find") {   // the part search, with this text
+            need(find);
+            finder = true;
+        } else if (a == L"--source") {   // the waveform editor of the source chosen with --select
+            source = true;
         } else if (a == L"--menu") {   // the context menu of the part chosen with --select (else of the empty sheet), open beside it
             menu = true;
         } else if (a == L"--select") {
@@ -251,6 +256,14 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             ui.menu.x = ui.sx(at.x) + 8;
             ui.menu.y = ui.sy(at.y) + 4;
             ui.menu.hot = 1;
+        }
+
+        ui.sourceOpen = source;
+        if (finder) {
+            ui.finder.open = true;
+            for (const wchar_t c : find) ui.finder.text += static_cast<char>(c);
+            ui.finder.rows = finderRows(ed.library(), nullptr, ui.finder.text);
+            ui.finder.hot = ui.finder.rows.empty() ? -1 : 0;
         }
 
         // The WIC bitmap at the physical size, and the software render target at the scaled DPI.

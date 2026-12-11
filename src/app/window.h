@@ -47,6 +47,7 @@ enum MenuCmd {
     kCmdRenumber,
     kCmdUndockScope,
     kCmdUndockProps,
+    kCmdFind,
     kCmdKeys = 100,
     kCmdExample0 = 200,
     kCmdSim0 = 300,       ///< + Analysis::Type: the Simulate menu's analyses

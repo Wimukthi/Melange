@@ -326,7 +326,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             else {
                 d.type = s.placeKind;
                 d.closed = false;
-                d.pins = 5;   // X: the library's first definition, an op-amp
+                d.pins = s.placePins;   // X
             }
             drawSymbol(rt, d);
         }

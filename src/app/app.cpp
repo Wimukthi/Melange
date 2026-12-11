@@ -271,11 +271,7 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     ui.mode = Mode::Select;
     ui.wireStarted = false;
     ui.wireHorizontalFirst = true;
-    if (ui.editPart >= 0) {
-        ui.editPart = -1;
-        ui.editKey.clear();
-        host_.hideEdit();
-    }
+    closeDialogs();
     ui.message.clear();
     ui.messageIsError = false;
     messageAge = 0;
@@ -489,6 +485,12 @@ void App::command(Act a) {
         case Act::DetachProps:
             detach(a == Act::DetachScope ? Surface::Scope : Surface::Props);
             break;
+        case Act::FindPart:
+            openFinder(-1);
+            break;
+        case Act::EditSource:
+            openSource();
+            break;
         case Act::Renumber: {
             const int n = ed.renumber();
             sync();
@@ -541,6 +543,8 @@ void App::command(Act a) {
         case Act::Field:
         case Act::PickAnalysis:
         case Act::PickMessage:
+        case Act::PickWave:
+        case Act::CloseDialog:
         case Act::Splitter:
         case Act::None:
             break;
