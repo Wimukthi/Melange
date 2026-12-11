@@ -83,6 +83,7 @@ struct Stepper {
         p.h1 = lastH;
         p.gmin = kGmin;
         p.sourceScale = 1;
+        p.search = search;
         stepX = x;
         stepNow = sys.now;
         stepPrev = sys.prev;  // the starting state, for the retries below
@@ -147,6 +148,7 @@ struct Stepper {
     double cutAt = Digital::kNever;      ///< see runStep
     SettleBuffers settleBuffers;
     bool opAmps = false;
+    bool search = false;                 ///< see Pass::search; only for a step that fails in every other way
     std::vector<double> lastDelta;       ///< every node's change in the last step, for watchRinging()
     std::vector<unsigned char> flipped;  ///< 1: the node's change reversed in the last step
     bool beNext = true;  // the first step, the step after update() and the step after ringing are backward Euler

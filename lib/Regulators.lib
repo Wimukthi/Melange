@@ -2,296 +2,296 @@
 * A line of this kind before a .model or .subckt is its description in Find part.
 * Voltage regulator, +5 V 1 A
 .subckt LM7805 vin com vout
-Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-1.8)-20*max(i(Vs)-1.5,0),0)}
+Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-1.8),0)-20*max(i(Vs)-1.5,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+5m*min(max(v(vin,com),0),1)}
 .ends LM7805
 * Voltage regulator, +6 V 1 A
 .subckt LM7806 vin com vout
-Bo x com V={max(min(6+0.0005*(v(vin,com)-6-5),v(vin,com)-1.8)-20*max(i(Vs)-1.5,0),0)}
+Bo x com V={max(min(6+0.0005*(v(vin,com)-6-5),v(vin,com)-1.8),0)-20*max(i(Vs)-1.5,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+5m*min(max(v(vin,com),0),1)}
 .ends LM7806
 * Voltage regulator, +8 V 1 A
 .subckt LM7808 vin com vout
-Bo x com V={max(min(8+0.0005*(v(vin,com)-8-5),v(vin,com)-1.8)-20*max(i(Vs)-1.5,0),0)}
+Bo x com V={max(min(8+0.0005*(v(vin,com)-8-5),v(vin,com)-1.8),0)-20*max(i(Vs)-1.5,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+5m*min(max(v(vin,com),0),1)}
 .ends LM7808
 * Voltage regulator, +9 V 1 A
 .subckt LM7809 vin com vout
-Bo x com V={max(min(9+0.0005*(v(vin,com)-9-5),v(vin,com)-1.8)-20*max(i(Vs)-1.5,0),0)}
+Bo x com V={max(min(9+0.0005*(v(vin,com)-9-5),v(vin,com)-1.8),0)-20*max(i(Vs)-1.5,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+5m*min(max(v(vin,com),0),1)}
 .ends LM7809
 * Voltage regulator, +12 V 1 A
 .subckt LM7812 vin com vout
-Bo x com V={max(min(12+0.0005*(v(vin,com)-12-5),v(vin,com)-1.8)-20*max(i(Vs)-1.5,0),0)}
+Bo x com V={max(min(12+0.0005*(v(vin,com)-12-5),v(vin,com)-1.8),0)-20*max(i(Vs)-1.5,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+5m*min(max(v(vin,com),0),1)}
 .ends LM7812
 * Voltage regulator, +15 V 1 A
 .subckt LM7815 vin com vout
-Bo x com V={max(min(15+0.0005*(v(vin,com)-15-5),v(vin,com)-1.8)-20*max(i(Vs)-1.5,0),0)}
+Bo x com V={max(min(15+0.0005*(v(vin,com)-15-5),v(vin,com)-1.8),0)-20*max(i(Vs)-1.5,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+5m*min(max(v(vin,com),0),1)}
 .ends LM7815
 * Voltage regulator, +18 V 1 A
 .subckt LM7818 vin com vout
-Bo x com V={max(min(18+0.0005*(v(vin,com)-18-5),v(vin,com)-1.8)-20*max(i(Vs)-1.5,0),0)}
+Bo x com V={max(min(18+0.0005*(v(vin,com)-18-5),v(vin,com)-1.8),0)-20*max(i(Vs)-1.5,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+5m*min(max(v(vin,com),0),1)}
 .ends LM7818
 * Voltage regulator, +24 V 1 A
 .subckt LM7824 vin com vout
-Bo x com V={max(min(24+0.0005*(v(vin,com)-24-5),v(vin,com)-1.8)-20*max(i(Vs)-1.5,0),0)}
+Bo x com V={max(min(24+0.0005*(v(vin,com)-24-5),v(vin,com)-1.8),0)-20*max(i(Vs)-1.5,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+5m*min(max(v(vin,com),0),1)}
 .ends LM7824
 * Voltage regulator, +5 V 0.1 A
 .subckt 78L05 vin com vout
-Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-1.7)-20*max(i(Vs)-0.15,0),0)}
+Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-1.7),0)-20*max(i(Vs)-0.15,0)}
 Vs x y 0
 Ro y vout 0.2
 Bi vin com I={max(i(Vs),0)+3m*min(max(v(vin,com),0),1)}
 .ends 78L05
 * Voltage regulator, +9 V 0.1 A
 .subckt 78L09 vin com vout
-Bo x com V={max(min(9+0.0005*(v(vin,com)-9-5),v(vin,com)-1.7)-20*max(i(Vs)-0.15,0),0)}
+Bo x com V={max(min(9+0.0005*(v(vin,com)-9-5),v(vin,com)-1.7),0)-20*max(i(Vs)-0.15,0)}
 Vs x y 0
 Ro y vout 0.2
 Bi vin com I={max(i(Vs),0)+3m*min(max(v(vin,com),0),1)}
 .ends 78L09
 * Voltage regulator, +12 V 0.1 A
 .subckt 78L12 vin com vout
-Bo x com V={max(min(12+0.0005*(v(vin,com)-12-5),v(vin,com)-1.7)-20*max(i(Vs)-0.15,0),0)}
+Bo x com V={max(min(12+0.0005*(v(vin,com)-12-5),v(vin,com)-1.7),0)-20*max(i(Vs)-0.15,0)}
 Vs x y 0
 Ro y vout 0.2
 Bi vin com I={max(i(Vs),0)+3m*min(max(v(vin,com),0),1)}
 .ends 78L12
 * Voltage regulator, +15 V 0.1 A
 .subckt 78L15 vin com vout
-Bo x com V={max(min(15+0.0005*(v(vin,com)-15-5),v(vin,com)-1.7)-20*max(i(Vs)-0.15,0),0)}
+Bo x com V={max(min(15+0.0005*(v(vin,com)-15-5),v(vin,com)-1.7),0)-20*max(i(Vs)-0.15,0)}
 Vs x y 0
 Ro y vout 0.2
 Bi vin com I={max(i(Vs),0)+3m*min(max(v(vin,com),0),1)}
 .ends 78L15
 * Voltage regulator, low dropout, +5 V 1 A
 .subckt LM2940-5 vin com vout
-Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-0.5)-20*max(i(Vs)-1.5,0),0)}
+Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-0.5),0)-20*max(i(Vs)-1.5,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+10m*min(max(v(vin,com),0),1)}
 .ends LM2940-5
 * Voltage regulator, low dropout, +12 V 1 A
 .subckt LM2940-12 vin com vout
-Bo x com V={max(min(12+0.0005*(v(vin,com)-12-5),v(vin,com)-0.5)-20*max(i(Vs)-1.5,0),0)}
+Bo x com V={max(min(12+0.0005*(v(vin,com)-12-5),v(vin,com)-0.5),0)-20*max(i(Vs)-1.5,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+10m*min(max(v(vin,com),0),1)}
 .ends LM2940-12
 * Voltage regulator, low dropout, +3.3 V 0.8 A
 .subckt LM1117-3.3 vin com vout
-Bo x com V={max(min(3.3+0.0005*(v(vin,com)-3.3-5),v(vin,com)-1.1)-20*max(i(Vs)-1.2,0),0)}
+Bo x com V={max(min(3.3+0.0005*(v(vin,com)-3.3-5),v(vin,com)-1.1),0)-20*max(i(Vs)-1.2,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+5m*min(max(v(vin,com),0),1)}
 .ends LM1117-3.3
 * Voltage regulator, low dropout, +5 V 0.8 A
 .subckt LM1117-5 vin com vout
-Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-1.1)-20*max(i(Vs)-1.2,0),0)}
+Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-1.1),0)-20*max(i(Vs)-1.2,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+5m*min(max(v(vin,com),0),1)}
 .ends LM1117-5
 * Voltage regulator, low dropout, +3.3 V 1 A
 .subckt AMS1117-3.3 vin com vout
-Bo x com V={max(min(3.3+0.0005*(v(vin,com)-3.3-5),v(vin,com)-1.1)-20*max(i(Vs)-1.2,0),0)}
+Bo x com V={max(min(3.3+0.0005*(v(vin,com)-3.3-5),v(vin,com)-1.1),0)-20*max(i(Vs)-1.2,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+5m*min(max(v(vin,com),0),1)}
 .ends AMS1117-3.3
 * Voltage regulator, low dropout, +1.8 V 1 A
 .subckt AMS1117-1.8 vin com vout
-Bo x com V={max(min(1.8+0.0005*(v(vin,com)-1.8-5),v(vin,com)-1.1)-20*max(i(Vs)-1.2,0),0)}
+Bo x com V={max(min(1.8+0.0005*(v(vin,com)-1.8-5),v(vin,com)-1.1),0)-20*max(i(Vs)-1.2,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+5m*min(max(v(vin,com),0),1)}
 .ends AMS1117-1.8
 * Voltage regulator, low dropout, +5 V 0.1 A, micropower
 .subckt LP2950-5 vin com vout
-Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-0.38)-20*max(i(Vs)-0.16,0),0)}
+Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-0.38),0)-20*max(i(Vs)-0.16,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+75u*min(max(v(vin,com),0),1)}
 .ends LP2950-5
 * Voltage regulator, low dropout, +3.3 V 0.1 A, micropower
 .subckt LP2950-3.3 vin com vout
-Bo x com V={max(min(3.3+0.0005*(v(vin,com)-3.3-5),v(vin,com)-0.38)-20*max(i(Vs)-0.16,0),0)}
+Bo x com V={max(min(3.3+0.0005*(v(vin,com)-3.3-5),v(vin,com)-0.38),0)-20*max(i(Vs)-0.16,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+75u*min(max(v(vin,com),0),1)}
 .ends LP2950-3.3
 * Voltage regulator, low dropout, +3.3 V 0.25 A, 1.6 uA
 .subckt MCP1700-3.3 vin com vout
-Bo x com V={max(min(3.3+0.0005*(v(vin,com)-3.3-5),v(vin,com)-0.18)-20*max(i(Vs)-0.4,0),0)}
+Bo x com V={max(min(3.3+0.0005*(v(vin,com)-3.3-5),v(vin,com)-0.18),0)-20*max(i(Vs)-0.4,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+1.6u*min(max(v(vin,com),0),1)}
 .ends MCP1700-3.3
 * Voltage regulator, low dropout, +3.3 V 0.25 A, 4 uA
 .subckt HT7333 vin com vout
-Bo x com V={max(min(3.3+0.0005*(v(vin,com)-3.3-5),v(vin,com)-0.17)-20*max(i(Vs)-0.4,0),0)}
+Bo x com V={max(min(3.3+0.0005*(v(vin,com)-3.3-5),v(vin,com)-0.17),0)-20*max(i(Vs)-0.4,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+4u*min(max(v(vin,com),0),1)}
 .ends HT7333
 * Voltage regulator, low dropout, +3.3 V 0.2 A, 1 uA
 .subckt XC6206-3.3 vin com vout
-Bo x com V={max(min(3.3+0.0005*(v(vin,com)-3.3-5),v(vin,com)-0.25)-20*max(i(Vs)-0.3,0),0)}
+Bo x com V={max(min(3.3+0.0005*(v(vin,com)-3.3-5),v(vin,com)-0.25),0)-20*max(i(Vs)-0.3,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+1u*min(max(v(vin,com),0),1)}
 .ends XC6206-3.3
 * Voltage regulator, very low noise, +5 V 1 A
 .subckt TPS7A4700-5 vin com vout
-Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-0.3)-20*max(i(Vs)-1.5,0),0)}
+Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-0.3),0)-20*max(i(Vs)-1.5,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+0.6m*min(max(v(vin,com),0),1)}
 .ends TPS7A4700-5
 * Voltage regulator, low noise, +5 V 0.2 A
 .subckt ADP7118-5 vin com vout
-Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-0.2)-20*max(i(Vs)-0.36,0),0)}
+Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-0.2),0)-20*max(i(Vs)-0.36,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+50u*min(max(v(vin,com),0),1)}
 .ends ADP7118-5
 * Voltage reference, 5 V
 .subckt REF02 vin com vout
-Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-2)-20*max(i(Vs)-0.02,0),0)}
+Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-2),0)-20*max(i(Vs)-0.02,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+1m*min(max(v(vin,com),0),1)}
 .ends REF02
 * Voltage reference, 2.5 V, precision
 .subckt REF5025 vin com vout
-Bo x com V={max(min(2.5+0.0005*(v(vin,com)-2.5-5),v(vin,com)-0.2)-20*max(i(Vs)-0.02,0),0)}
+Bo x com V={max(min(2.5+0.0005*(v(vin,com)-2.5-5),v(vin,com)-0.2),0)-20*max(i(Vs)-0.02,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+0.8m*min(max(v(vin,com),0),1)}
 .ends REF5025
 * Voltage reference, 5 V, precision
 .subckt REF5050 vin com vout
-Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-0.2)-20*max(i(Vs)-0.02,0),0)}
+Bo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-0.2),0)-20*max(i(Vs)-0.02,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+0.8m*min(max(v(vin,com),0),1)}
 .ends REF5050
 * Voltage reference, 2.5 V, precision
 .subckt ADR4525 vin com vout
-Bo x com V={max(min(2.5+0.0005*(v(vin,com)-2.5-5),v(vin,com)-0.5)-20*max(i(Vs)-0.02,0),0)}
+Bo x com V={max(min(2.5+0.0005*(v(vin,com)-2.5-5),v(vin,com)-0.5),0)-20*max(i(Vs)-0.02,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+0.7m*min(max(v(vin,com),0),1)}
 .ends ADR4525
 * Voltage reference, 4.096 V
 .subckt LM4132-4.1 vin com vout
-Bo x com V={max(min(4.096+0.0005*(v(vin,com)-4.096-5),v(vin,com)-0.23)-20*max(i(Vs)-0.04,0),0)}
+Bo x com V={max(min(4.096+0.0005*(v(vin,com)-4.096-5),v(vin,com)-0.23),0)-20*max(i(Vs)-0.04,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+60u*min(max(v(vin,com),0),1)}
 .ends LM4132-4.1
 * Voltage reference, 3 V
 .subckt REF3030 vin com vout
-Bo x com V={max(min(3+0.0005*(v(vin,com)-3-5),v(vin,com)-0.05)-20*max(i(Vs)-0.04,0),0)}
+Bo x com V={max(min(3+0.0005*(v(vin,com)-3-5),v(vin,com)-0.05),0)-20*max(i(Vs)-0.04,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+42u*min(max(v(vin,com),0),1)}
 .ends REF3030
 * Voltage reference, 7.2 V, heated, highest stability
 .subckt LTZ1000 vin com vout
-Bo x com V={max(min(7.2+0.0005*(v(vin,com)-7.2-5),v(vin,com)-3)-20*max(i(Vs)-0.02,0),0)}
+Bo x com V={max(min(7.2+0.0005*(v(vin,com)-7.2-5),v(vin,com)-3),0)-20*max(i(Vs)-0.02,0)}
 Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+5m*min(max(v(vin,com),0),1)}
 .ends LTZ1000
 * Voltage regulator, -5 V 1 A
 .subckt LM7905 com vin vout
-Bo com x V={max(min(5,v(com,vin)-1.5)-20*max(i(Vs)-1.5,0),0)}
+Bo com x V={max(min(5,v(com,vin)-1.5),0)-20*max(i(Vs)-1.5,0)}
 Vs y x 0
 Ro y vout 0.02
 Bi com vin I={max(i(Vs),0)+3m*min(max(v(com,vin),0),1)}
 .ends LM7905
 * Voltage regulator, -12 V 1 A
 .subckt LM7912 com vin vout
-Bo com x V={max(min(12,v(com,vin)-1.5)-20*max(i(Vs)-1.5,0),0)}
+Bo com x V={max(min(12,v(com,vin)-1.5),0)-20*max(i(Vs)-1.5,0)}
 Vs y x 0
 Ro y vout 0.02
 Bi com vin I={max(i(Vs),0)+3m*min(max(v(com,vin),0),1)}
 .ends LM7912
 * Voltage regulator, -15 V 1 A
 .subckt LM7915 com vin vout
-Bo com x V={max(min(15,v(com,vin)-1.5)-20*max(i(Vs)-1.5,0),0)}
+Bo com x V={max(min(15,v(com,vin)-1.5),0)-20*max(i(Vs)-1.5,0)}
 Vs y x 0
 Ro y vout 0.02
 Bi com vin I={max(i(Vs),0)+3m*min(max(v(com,vin),0),1)}
 .ends LM7915
 * Voltage regulator, adjustable, 1.25 to 37 V 1.5 A
 .subckt LM317 vin adj vout
-Bo x 0 V={max(min(v(adj)+1.25,v(vin)-1.8)-10*max(i(Vs)-2.2,0),v(adj))}
+Bo x 0 V={max(min(v(adj)+1.25,v(vin)-1.8),v(adj))-10*max(i(Vs)-2.2,0)}
 Vs x y 0
 Ro y vout 0.01
 Bi vin 0 I={max(i(Vs),0)}
-Iadj vin adj 50u
+Badj vin adj I={50u*tanh(v(vin,adj))}
 .ends LM317
 * Voltage regulator, adjustable, 1.25 to 37 V 0.1 A
 .subckt LM317L vin adj vout
-Bo x 0 V={max(min(v(adj)+1.25,v(vin)-1.8)-10*max(i(Vs)-0.2,0),v(adj))}
+Bo x 0 V={max(min(v(adj)+1.25,v(vin)-1.8),v(adj))-10*max(i(Vs)-0.2,0)}
 Vs x y 0
 Ro y vout 0.01
 Bi vin 0 I={max(i(Vs),0)}
-Iadj vin adj 50u
+Badj vin adj I={50u*tanh(v(vin,adj))}
 .ends LM317L
 * Voltage regulator, adjustable, 1.25 to 33 V 3 A
 .subckt LM350 vin adj vout
-Bo x 0 V={max(min(v(adj)+1.25,v(vin)-2.2)-10*max(i(Vs)-4.5,0),v(adj))}
+Bo x 0 V={max(min(v(adj)+1.25,v(vin)-2.2),v(adj))-10*max(i(Vs)-4.5,0)}
 Vs x y 0
 Ro y vout 0.01
 Bi vin 0 I={max(i(Vs),0)}
-Iadj vin adj 50u
+Badj vin adj I={50u*tanh(v(vin,adj))}
 .ends LM350
 * Voltage regulator, adjustable, 1.25 to 32 V 5 A
 .subckt LM338 vin adj vout
-Bo x 0 V={max(min(v(adj)+1.25,v(vin)-2.2)-10*max(i(Vs)-7,0),v(adj))}
+Bo x 0 V={max(min(v(adj)+1.25,v(vin)-2.2),v(adj))-10*max(i(Vs)-7,0)}
 Vs x y 0
 Ro y vout 0.01
 Bi vin 0 I={max(i(Vs),0)}
-Iadj vin adj 50u
+Badj vin adj I={50u*tanh(v(vin,adj))}
 .ends LM338
 * Voltage regulator, low dropout, adjustable, 1.5 A
 .subckt LM1086-ADJ vin adj vout
-Bo x 0 V={max(min(v(adj)+1.25,v(vin)-1.1)-10*max(i(Vs)-2,0),v(adj))}
+Bo x 0 V={max(min(v(adj)+1.25,v(vin)-1.1),v(adj))-10*max(i(Vs)-2,0)}
 Vs x y 0
 Ro y vout 0.01
 Bi vin 0 I={max(i(Vs),0)}
-Iadj vin adj 50u
+Badj vin adj I={50u*tanh(v(vin,adj))}
 .ends LM1086-ADJ
 * Voltage regulator, low dropout, adjustable, 1 A
 .subckt AMS1117-ADJ vin adj vout
-Bo x 0 V={max(min(v(adj)+1.25,v(vin)-1.1)-10*max(i(Vs)-1.2,0),v(adj))}
+Bo x 0 V={max(min(v(adj)+1.25,v(vin)-1.1),v(adj))-10*max(i(Vs)-1.2,0)}
 Vs x y 0
 Ro y vout 0.01
 Bi vin 0 I={max(i(Vs),0)}
-Iadj vin adj 50u
+Badj vin adj I={50u*tanh(v(vin,adj))}
 .ends AMS1117-ADJ
 * Voltage regulator, adjustable, -1.25 to -37 V 1.5 A
 .subckt LM337 vin adj vout
@@ -299,7 +299,7 @@ Bo 0 x V={max(min(1.25-v(adj),-v(vin)-1.8)-10*max(i(Vs)-2.2,0),-v(adj))}
 Vs y x 0
 Ro y vout 0.01
 Bi 0 vin I={max(i(Vs),0)}
-Iadj adj vin 50u
+Badj adj vin I={50u*tanh(v(adj,vin))}
 .ends LM337
 * Shunt regulator, adjustable, 2.495 V reference
 .subckt TL431 ref anode cathode

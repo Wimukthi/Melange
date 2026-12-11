@@ -181,6 +181,11 @@ void StepControl::advance(Stepper& st, double target) {
                 const double span = end - st.time;
                 bool done = st.runSubsteps(span, 8, true);
                 if (!done) { st.restore(); done = st.runSubsteps(span, 64, true); }
+                // At last with the search of Newton (Pass::search), which a source with sharp corners needs.
+                st.search = true;
+                for (int count : { 8, 64 })
+                    if (!done) { st.restore(); done = st.runSubsteps(span, count, false); }
+                st.search = false;
                 if (!done) { st.restore(); throw CircuitError("The simulation step did not converge; try a smaller time step"); }
                 st.time = end;
                 lastH_ = span / 8;

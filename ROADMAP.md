@@ -113,3 +113,4 @@ a message panel with click-to-locate.  In order, each step tested and committed 
 5. *(done 2026-12-11)* **Easy to use:** visible text boxes with examples and explanations, tips on every button, hints for the tools,
    a first-circuit guide on an empty sheet.
 6. *(done 2026-12-11)* **Power MOSFETs:** SPICE's VDMOS model, checked against ngspice; the library's MOSFETs are such models.
+7. *(done 2026-12-11)* **Convergence of real boards:** regulators and unpowered parts start from 0 V; a bisecting Newton as the last resort.

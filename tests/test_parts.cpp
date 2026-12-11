@@ -6,6 +6,7 @@
 #include <tuple>
 #include "../src/core/analysis.h"
 #include "../src/core/library.h"
+#include "../src/core/spice.h"
 #include "check.h"
 using namespace ohm;
 namespace {
@@ -100,6 +101,35 @@ TEST(parts_regulators) {
     { Rig g; g.v("V1", "i", -15); g.r("R1", "o", "a", 240); g.r("R2", "a", "0", 1.2e3); g.x("LM337", { "i", "a", "o" }); NEAR(g.dc("o"), -7.56, 0.05); }
     { Rig g; g.v("V1", "i", 12); g.r("R0", "i", "k", 470); g.r("R1", "k", "r", 10e3); g.r("R2", "r", "0", 10e3); g.x("TL431", { "r", "0", "k" }); NEAR(g.dc("k"), 5, 0.1); }
 }
+TEST(parts_regulators_start) {   // from no voltage at all into an empty capacitor, and into a short: the current limit holds
+    for (const auto& [n, v, limit] : { std::tuple{ "LM7805", 5.0, 1.5 }, { "LM317L", 1.25, 0.2 }, { "78L05", 5.0, 0.15 } }) {
+        const std::string name = n;
+        const std::vector<std::string> pins = name == "LM317L" ? std::vector<std::string>{ "i", "a", "o" } : std::vector<std::string>{ "i", "0", "o" };
+        Rig g; g.v("V1", "i", 15); g.x(name, pins); g.cap("C1", "o", "0", 22e-6); g.r("RL", "o", "0", 1e3);
+        if (name == "LM317L") g.r("Ra", "a", "0", 1);
+        const auto w = g.tran("o", 5e-3, 1e-6);
+        CHECK_MSG(!w.empty() && w.back().second > 0.97 * v, name);
+        for (const auto& [t, o] : w) if (t > 2e-6 && t < 11e-6) CHECK_MSG(o < 2.5 * limit * t / 22e-6 + 0.02, name + " starts with too much current");
+        Rig s; s.v("V1", "i", 15); s.x(name, pins); s.r("RL", "o", "0", 1e-3);
+        if (name == "LM317L") s.r("Ra", "a", "0", 1);
+        const double i = -solveDC(s.c).currents.at("V1");
+        CHECK_MSG(i > limit && i < 1.4 * limit + 0.2, name + " shorted: " + std::to_string(i));
+    }
+}
+
+TEST(parts_corners) {   // a source with sharp corners: Newton's full steps jump between 0 and 250 A for ever
+    const Circuit c = readSpice("t\nV1 i 0 15\nBo x 0 V={max(min(5+0.0005*(v(i)-10),v(i)-1.8)-20*max(i(Vs)-1.5,0),0)}\nVs x y 0\nRo y o 0.02\nC1 o 0 22u\nRL o 0 1k\n.end\n").circuit;
+    Simulator s(c, 1e-6);
+    for (int k = 0; k < 500; ++k) s.step();
+    NEAR(s.voltage("o"), 5.0, 0.02);
+}
+
+TEST(parts_unpowered) {   // a supply pin that nothing feeds stays near 0: the part's own current does not drag it away
+    Rig g; g.v("V1", "i", 1); g.x("NE5532", { "i", "o", "vcc", "vee", "o" }); g.r("R1", "vcc", "0", 1e9); g.r("R2", "vee", "0", 1e9); g.r("RL", "o", "0", 1e4);
+    CHECK(std::fabs(g.dc("vcc")) < 20);
+    CHECK(std::fabs(g.dc("vee")) < 20);
+}
+
 TEST(parts_logic) {
     for (const auto& [n, truth] : { std::pair{ "74HC00", 0b0111 }, { "74HC02", 0b0001 }, { "74HC08", 0b1000 }, { "74HC32", 0b1110 }, { "74HC86", 0b0110 }, { "CD4093", 0b0111 }, { "CD4077", 0b1001 } })
         for (int k = 0; k < 4; ++k) { Rig g; g.v("V1", "vdd", 5); g.v("VA", "a", k & 1 ? 5 : 0); g.v("VB", "b", k & 2 ? 5 : 0); g.x(n, { "a", "b", "q", "vdd", "0" }); g.r("R1", "q", "0", 1e5); NEAR(g.dc("q"), (truth >> k) & 1 ? 5 : 0, 0.1); }

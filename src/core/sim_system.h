@@ -41,6 +41,7 @@ struct Pass {
     double gmin = kGmin;            ///< from every node to ground
     double sourceScale = 1;         ///< for source stepping: every independent source is multiplied by this
     bool snapOpAmps = false;        ///< op-amps only choose between vmin and vmax (sign of in+ - in-), never the linear region
+    bool search = false;            ///< newton(): bisect between steps that turn back on each other; the last resort
     double anchorG = 0;             ///< conductance from every node to its voltage in *anchorX; used by settle()
     const std::vector<double>* anchorX = nullptr;
 };
@@ -207,7 +208,8 @@ public:
     /// Newton from the guess in x.  True when converged: every unknown moved less than 1e-6 + 1e-6*|value|
     /// (branch currents 1e-9 + 1e-6*|value|) and nothing was limited.  A singular matrix throws CircuitError, naming
     /// the unknown that has no pivot ("node out", "the current of V1"), only when `throwSingular`; otherwise it
-    /// returns false.  Allocates nothing.
+    /// returns false.  With p.search the steps that turn back on each other are bisected: it solves more, but in a
+    /// circuit with several states it may find one that a shorter time step would not go to.  Allocates nothing.
     bool newton(const Pass& p, std::vector<double>& x, int maxIterations, bool throwSingular);
     /// The current of a device by the sign rules of ohm::Solution, from a solved x and the state in `now`.
     double current(const Device& d, const std::vector<double>& x, const Pass& p) const;
@@ -232,7 +234,7 @@ private:
     int nodes_ = 0, outer_ = 0, dim_ = 0;
     std::unique_ptr<Pattern> pattern_;
     std::unique_ptr<SparseLU<double>> lu_;
-    std::vector<double> rhs_;
+    std::vector<double> rhs_, lastMove_, scale_;    ///< the last two: for the search of newton()
     std::vector<int> diag_;                         ///< the slot of (k, k) for every node, for gmin and the anchor
 };
 

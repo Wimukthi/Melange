@@ -14,7 +14,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends TL072
 * Op-amp, low-noise audio, 10 MHz 9 V/us
 .subckt NE5532 inp inn vcc vee out params: aol=100k gbw=10meg sr=9meg rout=30 vdroph=1 vdropl=1 iq=4m
@@ -28,7 +28,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends NE5532
 * Op-amp, single supply, 1 MHz
 .subckt LM358 inp inn vcc vee out params: aol=100k gbw=1meg sr=0.3meg rout=50 vdroph=1.5 vdropl=5m iq=0.35m
@@ -42,7 +42,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LM358
 * Op-amp, the classic, 1 MHz 0.5 V/us
 .subckt LM741 inp inn vcc vee out params: aol=200k gbw=1meg sr=0.5meg rout=75 vdroph=1.5 vdropl=1.5 iq=1.7m
@@ -56,7 +56,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LM741
 * Op-amp, single supply, quad, 1 MHz
 .subckt LM324 inp inn vcc vee out params: aol=100k gbw=1meg sr=0.3meg rout=50 vdroph=1.5 vdropl=5m iq=0.2m
@@ -70,7 +70,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LM324
 * Op-amp, general purpose
 .subckt LM301A inp inn vcc vee out params: aol=160k gbw=1meg sr=0.5meg rout=75 vdroph=1.5 vdropl=1.5 iq=1.8m
@@ -84,7 +84,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LM301A
 * Op-amp, audio, dual, 3 MHz 1.7 V/us
 .subckt RC4558 inp inn vcc vee out params: aol=200k gbw=3meg sr=1.7meg rout=75 vdroph=1.5 vdropl=1.5 iq=1.2m
@@ -98,7 +98,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends RC4558
 * Op-amp, audio, dual, 15 MHz 5 V/us
 .subckt NJM4580 inp inn vcc vee out params: aol=300k gbw=15meg sr=5meg rout=50 vdroph=1.5 vdropl=1.5 iq=3m
@@ -112,7 +112,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends NJM4580
 * Op-amp, low-noise audio, 27 MHz 6 V/us
 .subckt NJM2068 inp inn vcc vee out params: aol=1meg gbw=27meg sr=6meg rout=50 vdroph=1.5 vdropl=1.5 iq=2.5m
@@ -126,7 +126,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends NJM2068
 * JFET op-amp, audio, single, 3 MHz 13 V/us
 .subckt TL071 inp inn vcc vee out params: aol=200k gbw=3meg sr=13meg rout=100 vdroph=1.5 vdropl=1.5 iq=1.4m
@@ -140,7 +140,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends TL071
 * JFET op-amp, audio, quad, 3 MHz 13 V/us
 .subckt TL074 inp inn vcc vee out params: aol=200k gbw=3meg sr=13meg rout=100 vdroph=1.5 vdropl=1.5 iq=1.4m
@@ -154,7 +154,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends TL074
 * JFET op-amp, dual, 3 MHz 13 V/us
 .subckt TL082 inp inn vcc vee out params: aol=200k gbw=3meg sr=13meg rout=100 vdroph=1.5 vdropl=1.5 iq=1.4m
@@ -168,7 +168,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends TL082
 * JFET op-amp, quad, 3 MHz 13 V/us
 .subckt TL084 inp inn vcc vee out params: aol=200k gbw=3meg sr=13meg rout=100 vdroph=1.5 vdropl=1.5 iq=1.4m
@@ -182,7 +182,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends TL084
 * JFET op-amp, low power, 1 MHz 3.5 V/us
 .subckt TL062 inp inn vcc vee out params: aol=6k gbw=1meg sr=3.5meg rout=200 vdroph=1.5 vdropl=1.5 iq=0.2m
@@ -196,7 +196,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends TL062
 * JFET op-amp, 5 MHz 12 V/us
 .subckt LF356 inp inn vcc vee out params: aol=200k gbw=5meg sr=12meg rout=50 vdroph=2 vdropl=2 iq=5m
@@ -210,7 +210,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LF356
 * JFET op-amp, dual, 4 MHz 13 V/us
 .subckt LF353 inp inn vcc vee out params: aol=100k gbw=4meg sr=13meg rout=100 vdroph=1.5 vdropl=1.5 iq=1.8m
@@ -224,7 +224,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LF353
 * JFET op-amp, low offset, 4 MHz 15 V/us
 .subckt LF411 inp inn vcc vee out params: aol=200k gbw=4meg sr=15meg rout=100 vdroph=1.5 vdropl=1.5 iq=1.8m
@@ -238,7 +238,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LF411
 * MOSFET-input op-amp, 4.5 MHz 9 V/us
 .subckt CA3140 inp inn vcc vee out params: aol=100k gbw=4.5meg sr=9meg rout=60 vdroph=2 vdropl=0.2 iq=4m
@@ -252,7 +252,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends CA3140
 * Op-amp, low-noise audio, single, 10 MHz 13 V/us
 .subckt NE5534 inp inn vcc vee out params: aol=100k gbw=10meg sr=13meg rout=30 vdroph=1 vdropl=1 iq=4m
@@ -266,7 +266,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends NE5534
 * Op-amp, audio, dual, 15 MHz 7 V/us
 .subckt LM833 inp inn vcc vee out params: aol=300k gbw=15meg sr=7meg rout=40 vdroph=1 vdropl=1 iq=2.5m
@@ -280,7 +280,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LM833
 * Op-amp, ultra-low distortion audio, 55 MHz 20 V/us
 .subckt LME49720 inp inn vcc vee out params: aol=10meg gbw=55meg sr=20meg rout=15 vdroph=1 vdropl=1 iq=5m
@@ -294,7 +294,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LME49720
 * Op-amp, ultra-low distortion audio, 55 MHz 20 V/us
 .subckt LM4562 inp inn vcc vee out params: aol=10meg gbw=55meg sr=20meg rout=15 vdroph=1 vdropl=1 iq=5m
@@ -308,7 +308,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LM4562
 * JFET op-amp, audio, 8 MHz 20 V/us
 .subckt OPA2134 inp inn vcc vee out params: aol=1meg gbw=8meg sr=20meg rout=20 vdroph=1.2 vdropl=1.2 iq=4m
@@ -322,7 +322,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA2134
 * Op-amp, ultra-low noise audio, 40 MHz 27 V/us
 .subckt OPA1612 inp inn vcc vee out params: aol=3meg gbw=40meg sr=27meg rout=10 vdroph=0.6 vdropl=0.6 iq=3.6m
@@ -336,7 +336,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA1612
 * JFET op-amp, audio, 11 MHz 20 V/us
 .subckt OPA1642 inp inn vcc vee out params: aol=5meg gbw=11meg sr=20meg rout=30 vdroph=0.4 vdropl=0.3 iq=1.8m
@@ -350,7 +350,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA1642
 * CMOS op-amp, audio, 53 MHz 24 V/us
 .subckt OPA1656 inp inn vcc vee out params: aol=30meg gbw=53meg sr=24meg rout=10 vdroph=0.4 vdropl=0.4 iq=3.9m
@@ -364,7 +364,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA1656
 * JFET op-amp, precision, 16 MHz 55 V/us
 .subckt OPA627 inp inn vcc vee out params: aol=1meg gbw=16meg sr=55meg rout=30 vdroph=2 vdropl=2 iq=7m
@@ -378,7 +378,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA627
 * JFET op-amp, audio, 20 MHz 25 V/us
 .subckt OPA604 inp inn vcc vee out params: aol=100k gbw=20meg sr=25meg rout=25 vdroph=2 vdropl=2 iq=5m
@@ -392,7 +392,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA604
 * JFET op-amp, precision, 22 MHz 28 V/us
 .subckt OPA827 inp inn vcc vee out params: aol=3meg gbw=22meg sr=28meg rout=20 vdroph=1.5 vdropl=1.5 iq=4.8m
@@ -406,7 +406,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA827
 * Op-amp, ultra-low noise, 80 MHz 20 V/us
 .subckt AD797 inp inn vcc vee out params: aol=20meg gbw=80meg sr=20meg rout=10 vdroph=1.5 vdropl=1.5 iq=8m
@@ -420,7 +420,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends AD797
 * Op-amp, ultra-low noise, 75 MHz 15 V/us
 .subckt LT1028 inp inn vcc vee out params: aol=30meg gbw=75meg sr=15meg rout=20 vdroph=1.5 vdropl=1.5 iq=7.5m
@@ -434,7 +434,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LT1028
 * JFET op-amp, 4 MHz 20 V/us
 .subckt AD711 inp inn vcc vee out params: aol=400k gbw=4meg sr=20meg rout=60 vdroph=1.5 vdropl=1.5 iq=2.5m
@@ -448,7 +448,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends AD711
 * JFET op-amp, rail to rail, 16 MHz 22 V/us
 .subckt AD823 inp inn vcc vee out params: aol=100k gbw=16meg sr=22meg rout=30 vdroph=0.03 vdropl=0.03 iq=2.6m
@@ -462,7 +462,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends AD823
 * JFET op-amp, fast, 145 MHz 180 V/us
 .subckt AD8066 inp inn vcc vee out params: aol=500k gbw=145meg sr=180meg rout=10 vdroph=0.2 vdropl=0.2 iq=6.6m
@@ -476,7 +476,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends AD8066
 * Op-amp, precision, 0.6 MHz 0.3 V/us
 .subckt OP07 inp inn vcc vee out params: aol=500k gbw=0.6meg sr=0.3meg rout=60 vdroph=2 vdropl=2 iq=2.5m
@@ -490,7 +490,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OP07
 * Op-amp, low-noise precision, 8 MHz 2.8 V/us
 .subckt OP27 inp inn vcc vee out params: aol=1.8meg gbw=8meg sr=2.8meg rout=70 vdroph=1.5 vdropl=1.5 iq=3m
@@ -504,7 +504,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OP27
 * Op-amp, low-noise precision, 63 MHz 17 V/us, gain 5 or more
 .subckt OP37 inp inn vcc vee out params: aol=1.8meg gbw=63meg sr=17meg rout=70 vdroph=1.5 vdropl=1.5 iq=3m
@@ -518,7 +518,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OP37
 * Op-amp, high precision, 0.6 MHz
 .subckt OP177 inp inn vcc vee out params: aol=12meg gbw=0.6meg sr=0.3meg rout=60 vdroph=1.5 vdropl=1.5 iq=1.6m
@@ -532,7 +532,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OP177
 * Op-amp, high precision, 0.6 MHz
 .subckt OPA177 inp inn vcc vee out params: aol=12meg gbw=0.6meg sr=0.3meg rout=60 vdroph=1.5 vdropl=1.5 iq=1.3m
@@ -546,7 +546,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA177
 * Op-amp, rail to rail, 3.25 MHz 2.4 V/us
 .subckt OP284 inp inn vcc vee out params: aol=240k gbw=3.25meg sr=2.4meg rout=80 vdroph=0.15 vdropl=0.08 iq=1.2m
@@ -560,7 +560,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OP284
 * Op-amp, precision, 0.8 MHz
 .subckt LT1001 inp inn vcc vee out params: aol=800k gbw=0.8meg sr=0.25meg rout=60 vdroph=1.5 vdropl=1.5 iq=1.6m
@@ -574,7 +574,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LT1001
 * Op-amp, precision, single supply, 1 MHz
 .subckt LT1013 inp inn vcc vee out params: aol=2meg gbw=1meg sr=0.4meg rout=60 vdroph=1 vdropl=15m iq=0.35m
@@ -588,7 +588,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LT1013
 * Op-amp, high precision, 1 MHz 0.8 V/us
 .subckt OPA277 inp inn vcc vee out params: aol=4meg gbw=1meg sr=0.8meg rout=100 vdroph=1.2 vdropl=0.5 iq=0.8m
@@ -602,7 +602,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA277
 * Zero-drift op-amp, 14 MHz 20 V/us
 .subckt OPA189 inp inn vcc vee out params: aol=20meg gbw=14meg sr=20meg rout=30 vdroph=0.06 vdropl=0.06 iq=1.3m
@@ -616,7 +616,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA189
 * Zero-drift op-amp, 2 MHz 0.8 V/us
 .subckt OPA2188 inp inn vcc vee out params: aol=3meg gbw=2meg sr=0.8meg rout=120 vdroph=0.2 vdropl=0.2 iq=0.4m
@@ -630,7 +630,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA2188
 * Chopper op-amp, 2 MHz 2.5 V/us
 .subckt ICL7650 inp inn vcc vee out params: aol=30meg gbw=2meg sr=2.5meg rout=500 vdroph=0.1 vdropl=0.1 iq=2m
@@ -644,7 +644,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends ICL7650
 * Zero-drift op-amp, 5 MHz 3.8 V/us
 .subckt MAX44246 inp inn vcc vee out params: aol=10meg gbw=5meg sr=3.8meg rout=50 vdroph=0.1 vdropl=0.1 iq=0.42m
@@ -658,7 +658,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends MAX44246
 * CMOS op-amp, single supply, 2 MHz 3.6 V/us
 .subckt TLC272 inp inn vcc vee out params: aol=23k gbw=2meg sr=3.6meg rout=150 vdroph=1.2 vdropl=5m iq=0.7m
@@ -672,7 +672,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends TLC272
 * CMOS op-amp, rail to rail, 3 MHz 2.4 V/us
 .subckt TLV2372 inp inn vcc vee out params: aol=300k gbw=3meg sr=2.4meg rout=100 vdroph=0.1 vdropl=0.1 iq=0.55m
@@ -686,7 +686,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends TLV2372
 * CMOS op-amp, rail to rail, 1.5 MHz 1.3 V/us
 .subckt LMC6482 inp inn vcc vee out params: aol=500k gbw=1.5meg sr=1.3meg rout=150 vdroph=0.02 vdropl=0.02 iq=0.5m
@@ -700,7 +700,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LMC6482
 * CMOS op-amp, rail to rail, 5 V, 1 MHz 0.6 V/us
 .subckt MCP6002 inp inn vcc vee out params: aol=400k gbw=1meg sr=0.6meg rout=150 vdroph=0.025 vdropl=0.025 iq=0.1m
@@ -714,7 +714,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends MCP6002
 * CMOS op-amp, 5 V, 2.8 MHz 2.3 V/us
 .subckt MCP602 inp inn vcc vee out params: aol=500k gbw=2.8meg sr=2.3meg rout=100 vdroph=0.04 vdropl=0.04 iq=0.23m
@@ -728,7 +728,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends MCP602
 * Op-amp, rail to rail, 5 V, 1 MHz 1 V/us
 .subckt LMV358 inp inn vcc vee out params: aol=100k gbw=1meg sr=1meg rout=100 vdroph=0.06 vdropl=0.06 iq=0.1m
@@ -742,7 +742,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LMV358
 * CMOS op-amp, rail to rail, 5 V, 5.5 MHz 6 V/us
 .subckt OPA340 inp inn vcc vee out params: aol=1meg gbw=5.5meg sr=6meg rout=60 vdroph=0.005 vdropl=0.005 iq=0.75m
@@ -756,7 +756,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA340
 * CMOS op-amp, rail to rail, 5 V, 38 MHz 22 V/us
 .subckt OPA350 inp inn vcc vee out params: aol=1meg gbw=38meg sr=22meg rout=30 vdroph=0.02 vdropl=0.02 iq=5.2m
@@ -770,7 +770,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA350
 * CMOS op-amp, rail to rail, 5 V, 50 MHz 25 V/us
 .subckt OPA365 inp inn vcc vee out params: aol=1meg gbw=50meg sr=25meg rout=30 vdroph=0.01 vdropl=0.01 iq=4.6m
@@ -784,7 +784,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA365
 * CMOS op-amp, rail to rail, 5 V, 10 MHz 5 V/us
 .subckt AD8605 inp inn vcc vee out params: aol=1meg gbw=10meg sr=5meg rout=40 vdroph=0.02 vdropl=0.02 iq=1m
@@ -798,7 +798,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends AD8605
 * CMOS op-amp, rail to rail, 5 V, 1 MHz 2 V/us
 .subckt TLV9002 inp inn vcc vee out params: aol=600k gbw=1meg sr=2meg rout=200 vdroph=0.02 vdropl=0.02 iq=60u
@@ -812,7 +812,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends TLV9002
 * Op-amp, fast, 15 MHz 70 V/us
 .subckt LM318 inp inn vcc vee out params: aol=200k gbw=15meg sr=70meg rout=75 vdroph=1.5 vdropl=1.5 iq=5m
@@ -826,7 +826,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LM318
 * Op-amp, fast, 50 MHz 350 V/us
 .subckt AD817 inp inn vcc vee out params: aol=6k gbw=50meg sr=350meg rout=10 vdroph=1.5 vdropl=1.5 iq=7m
@@ -840,7 +840,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends AD817
 * Op-amp, fast, 100 MHz 3600 V/us
 .subckt LM6171 inp inn vcc vee out params: aol=30k gbw=100meg sr=3600meg rout=14 vdroph=1.5 vdropl=1.5 iq=2.5m
@@ -854,7 +854,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LM6171
 * Op-amp, fast, 70 MHz 1000 V/us
 .subckt LT1363 inp inn vcc vee out params: aol=9k gbw=70meg sr=1000meg rout=10 vdroph=1 vdropl=1 iq=6.3m
@@ -868,7 +868,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LT1363
 * Op-amp, fast low-noise, 100 MHz 100 V/us
 .subckt THS4031 inp inn vcc vee out params: aol=90k gbw=100meg sr=100meg rout=13 vdroph=1.5 vdropl=1.5 iq=8.5m
@@ -882,7 +882,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends THS4031
 * Power op-amp, audio 68 W, 8 MHz 19 V/us, gain 10 or more
 .subckt LM3886 inp inn vcc vee out params: aol=500k gbw=8meg sr=19meg rout=0.1 vdroph=1.8 vdropl=2.5 iq=50m
@@ -896,7 +896,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LM3886
 * Power op-amp, audio 25 W, 5.5 MHz 8 V/us, gain 10 or more
 .subckt LM1875 inp inn vcc vee out params: aol=30k gbw=5.5meg sr=8meg rout=0.1 vdroph=3 vdropl=3 iq=70m
@@ -910,7 +910,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends LM1875
 * Power op-amp, audio 18 W, gain 24 dB or more
 .subckt TDA2030A inp inn vcc vee out params: aol=30k gbw=3meg sr=8meg rout=0.15 vdroph=1.5 vdropl=1.5 iq=50m
@@ -924,7 +924,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends TDA2030A
 * Power op-amp, audio 32 W, gain 24 dB or more
 .subckt TDA2050 inp inn vcc vee out params: aol=10k gbw=3meg sr=8meg rout=0.15 vdroph=1.5 vdropl=1.5 iq=30m
@@ -938,7 +938,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends TDA2050
 * Power op-amp, 10 A, 1.6 MHz 10 V/us
 .subckt OPA541 inp inn vcc vee out params: aol=30k gbw=1.6meg sr=10meg rout=0.1 vdroph=3.5 vdropl=3.5 iq=20m
@@ -952,7 +952,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA541
 * Power op-amp, 3 A, 1 MHz 10 V/us
 .subckt OPA548 inp inn vcc vee out params: aol=30k gbw=1meg sr=10meg rout=0.1 vdroph=2.5 vdropl=2.5 iq=17m
@@ -966,7 +966,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA548
 * Power op-amp, 60 V 0.2 A, 3 MHz 15 V/us
 .subckt OPA551 inp inn vcc vee out params: aol=400k gbw=3meg sr=15meg rout=2 vdroph=2 vdropl=2 iq=7m
@@ -980,7 +980,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends OPA551
 * Power op-amp, 1 A, 0.35 MHz 1 V/us
 .subckt L272 inp inn vcc vee out params: aol=3k gbw=0.35meg sr=1meg rout=0.5 vdroph=1 vdropl=1 iq=8m
@@ -994,7 +994,7 @@ C1 n1 mid {cc}
 Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
 Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
-Iq vcc vee {iq}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends L272
 
 * --- Comparators: in+ in- V+ V- out; the open-collector ones need a resistor from out to a supply
@@ -1005,7 +1005,7 @@ Bd d 0 V={0.5+0.5*tanh(5k*v(inn,inp))}
 Rd d q 1k
 Cd q 0 1.82e-09
 Bo out vee I={20m*v(q)*tanh(v(out,vee)/0.1)}
-Iq vcc vee 0.4m
+Biq vcc vee I={0.4m*tanh(v(vcc,vee))}
 .ends LM393
 * Comparator, quad, open collector, 1.3 us
 .subckt LM339 inp inn vcc vee out
@@ -1014,7 +1014,7 @@ Bd d 0 V={0.5+0.5*tanh(5k*v(inn,inp))}
 Rd d q 1k
 Cd q 0 1.82e-09
 Bo out vee I={20m*v(q)*tanh(v(out,vee)/0.1)}
-Iq vcc vee 0.2m
+Biq vcc vee I={0.2m*tanh(v(vcc,vee))}
 .ends LM339
 * Comparator, open collector, 200 ns
 .subckt LM311 inp inn vcc vee out
@@ -1023,7 +1023,7 @@ Bd d 0 V={0.5+0.5*tanh(5k*v(inn,inp))}
 Rd d q 1k
 Cd q 0 2.8e-10
 Bo out vee I={50m*v(q)*tanh(v(out,vee)/0.1)}
-Iq vcc vee 5m
+Biq vcc vee I={5m*tanh(v(vcc,vee))}
 .ends LM311
 * Comparator, dual, open collector, 80 ns
 .subckt LM319 inp inn vcc vee out
@@ -1032,7 +1032,7 @@ Bd d 0 V={0.5+0.5*tanh(5k*v(inn,inp))}
 Rd d q 1k
 Cd q 0 1.12e-10
 Bo out vee I={25m*v(q)*tanh(v(out,vee)/0.1)}
-Iq vcc vee 4m
+Biq vcc vee I={4m*tanh(v(vcc,vee))}
 .ends LM319
 * Comparator, dual, open collector, 1.3 us
 .subckt LM2903 inp inn vcc vee out
@@ -1041,7 +1041,7 @@ Bd d 0 V={0.5+0.5*tanh(5k*v(inn,inp))}
 Rd d q 1k
 Cd q 0 1.82e-09
 Bo out vee I={20m*v(q)*tanh(v(out,vee)/0.1)}
-Iq vcc vee 0.4m
+Biq vcc vee I={0.4m*tanh(v(vcc,vee))}
 .ends LM2903
 * CMOS comparator, dual, open drain, 2.5 us
 .subckt TLC393 inp inn vcc vee out
@@ -1050,7 +1050,7 @@ Bd d 0 V={0.5+0.5*tanh(5k*v(inn,inp))}
 Rd d q 1k
 Cd q 0 3.5e-09
 Bo out vee I={20m*v(q)*tanh(v(out,vee)/0.1)}
-Iq vcc vee 11u
+Biq vcc vee I={11u*tanh(v(vcc,vee))}
 .ends TLC393
 * CMOS comparator, fast, rail to rail, 5 ns
 .subckt TLV3501 inp inn vcc vee out
@@ -1060,7 +1060,7 @@ Rd d q 1k
 Cd q 0 7e-12
 Bo o2 vee V={max(v(vcc,vee),0)*(1-v(q))}
 Ro o2 out 30
-Iq vcc vee 3.2m
+Biq vcc vee I={3.2m*tanh(v(vcc,vee))}
 .ends TLV3501
 * Comparator, 80 ns, push-pull
 .subckt MAX941 inp inn vcc vee out
@@ -1070,7 +1070,7 @@ Rd d q 1k
 Cd q 0 1.12e-10
 Bo o2 vee V={max(v(vcc,vee),0)*(1-v(q))}
 Ro o2 out 50
-Iq vcc vee 0.4m
+Biq vcc vee I={0.4m*tanh(v(vcc,vee))}
 .ends MAX941
 * CMOS comparator, push-pull, 2.5 us
 .subckt TLC3702 inp inn vcc vee out
@@ -1080,7 +1080,7 @@ Rd d q 1k
 Cd q 0 3.5e-09
 Bo o2 vee V={max(v(vcc,vee),0)*(1-v(q))}
 Ro o2 out 100
-Iq vcc vee 10u
+Biq vcc vee I={10u*tanh(v(vcc,vee))}
 .ends TLC3702
 * Comparator, 7 ns, push-pull
 .subckt LMV7219 inp inn vcc vee out
@@ -1090,7 +1090,7 @@ Rd d q 1k
 Cd q 0 9.8e-12
 Bo o2 vee V={max(v(vcc,vee),0)*(1-v(q))}
 Ro o2 out 40
-Iq vcc vee 1.1m
+Biq vcc vee I={1.1m*tanh(v(vcc,vee))}
 .ends LMV7219
 
 * --- Other amplifiers
@@ -1105,7 +1105,7 @@ Rx x y 1k
 Cx y 0 7.958e-10
 Bo o2 0 V={max(min(v(y)+v(ref),v(vcc)-1.2),v(vee)+1.2)}
 Ro o2 out 1
-Iq vcc vee 0.7m
+Biq vcc vee I={0.7m*tanh(v(vcc,vee))}
 .ends INA128
 * Instrumentation amplifier, gain 1 + 49.4k/RG
 .subckt AD620 inp inn rg1 rg2 vcc vee ref out
@@ -1118,7 +1118,7 @@ Rx x y 1k
 Cx y 0 1.326e-09
 Bo o2 0 V={max(min(v(y)+v(ref),v(vcc)-1.2),v(vee)+1.2)}
 Ro o2 out 1
-Iq vcc vee 0.9m
+Biq vcc vee I={0.9m*tanh(v(vcc,vee))}
 .ends AD620
 * Instrumentation amplifier, low noise, gain 1 + 9.9k/RG
 .subckt AD8421 inp inn rg1 rg2 vcc vee ref out
@@ -1131,7 +1131,7 @@ Rx x y 1k
 Cx y 0 7.958e-11
 Bo o2 0 V={max(min(v(y)+v(ref),v(vcc)-1.2),v(vee)+1.2)}
 Ro o2 out 1
-Iq vcc vee 2m
+Biq vcc vee I={2m*tanh(v(vcc,vee))}
 .ends AD8421
 * Instrumentation amplifier, single supply, gain 1 + 49.4k/RG
 .subckt INA826 inp inn rg1 rg2 vcc vee ref out
@@ -1144,7 +1144,7 @@ Rx x y 1k
 Cx y 0 2.653e-09
 Bo o2 0 V={max(min(v(y)+v(ref),v(vcc)-0.1),v(vee)+0.1)}
 Ro o2 out 1
-Iq vcc vee 0.2m
+Biq vcc vee I={0.2m*tanh(v(vcc,vee))}
 .ends INA826
 * Difference amplifier, gain 1, 10 MHz audio line receiver
 .subckt INA134 inn inp ref out sense vcc vee
@@ -1157,7 +1157,7 @@ Rx x y 1k
 Cx y 0 79n
 Bo o 0 V={v(y)}
 Ro o out 1
-Iq vcc vee 2.4m
+Biq vcc vee I={2.4m*tanh(v(vcc,vee))}
 .ends INA134
 * Analog multiplier, (X1-X2)(Y1-Y2)/10 + Z, 1 MHz
 .subckt AD633 x1 x2 y1 y2 vn z w vp
@@ -1169,7 +1169,7 @@ Rp x y 1k
 Cp y 0 159p
 Bo o 0 V={max(min(v(y),v(vp)-3),v(vn)+3)}
 Ro o w 1
-Iq vp vn 4m
+Biq vp vn I={4m*tanh(v(vp,vn))}
 .ends AD633
 * Transconductance amplifier (OTA), gm set by the current into iabc
 .subckt LM13700 iabc inp inn out vcc vee
@@ -1178,7 +1178,7 @@ D2 m s dx
 Vs s vee 0
 Rin inp inn 26k
 Bo 0 out I={max(min(max(i(Vs),0)*tanh(v(inp,inn)/0.0517), 1m*max(v(vcc)-v(out),0)), -1m*max(v(out)-v(vee),0))}
-Iq vcc vee 1.3m
+Biq vcc vee I={1.3m*tanh(v(vcc,vee))}
 .model dx D(IS=1e-15 N=1)
 .ends LM13700
 * Audio power amplifier, 0.5 W, gain 20
@@ -1190,7 +1190,7 @@ Rx x y 1k
 Cx y gnd1 530p
 Bo o gnd1 V={max(min(v(y,gnd1),v(vs,gnd1)-1),0.3)}
 Ro o out 0.3
-Iq vs gnd1 4m
+Biq vs gnd1 I={4m*tanh(v(vs,gnd1))}
 .ends LM386
 * Current-sense amplifier, gain 20 on a shunt
 .subckt INA180A1 inp inn gnd1 vs out
@@ -1200,5 +1200,5 @@ Rx x y 1k
 Cx y gnd1 455p
 Bo o gnd1 V={max(min(v(y,gnd1),v(vs,gnd1)-0.02),0.005)}
 Ro o out 1
-Iq vs gnd1 0.2m
+Biq vs gnd1 I={0.2m*tanh(v(vs,gnd1))}
 .ends INA180A1

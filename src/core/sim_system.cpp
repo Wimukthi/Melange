@@ -83,6 +83,8 @@ System::System(const Circuit& circuit) {
 
     pattern_ = std::make_unique<Pattern>(dim_);
     rhs_.assign(static_cast<size_t>(dim_), 0.0);
+    lastMove_.assign(static_cast<size_t>(dim_), 0.0);
+    scale_.assign(static_cast<size_t>(dim_), 0.0);
     diag_.resize(static_cast<size_t>(nodes_));
     for (int k = 0; k < nodes_; ++k) diag_[static_cast<size_t>(k)] = pattern_->slot(k, k);
 
@@ -128,7 +130,16 @@ void System::load(const Pass& p, const std::vector<double>& x, bool& limited) {
 }
 
 bool System::newton(const Pass& p, std::vector<double>& x, int maxIterations, bool throwSingular) {
-    for (int it = 0; it < maxIterations; ++it) {
+    // Behavioural sources have corners (min, max), and the two sides of one can send Newton to each other for ever.
+    // With p.search, a run that has not settled after kWait iterations is watched.  When a step turns back on the one before, the
+    // solution is sought between their ends by bisection: every next step may go half as far as the one before, in
+    // the direction Newton gives.  After kHalvings the search has ended and the steps are whole again until the next
+    // turn.  A run that turned back once gets more iterations.
+    constexpr int kWait = 12, kHalvings = 24;
+    double reach = 0;           // the length allowed, in the units of scale_
+    int halvings = kHalvings;   // of the present search; kHalvings: there is none
+    bool turned = false;
+    for (int it = 0; it < (turned ? 4 * maxIterations : maxIterations); ++it) {
         bool limited = false;
         load(p, x, limited);
         if (!matrix().factor()) {
@@ -150,7 +161,36 @@ bool System::newton(const Pass& p, std::vector<double>& x, int maxIterations, bo
         }
         for (int k = 0; k < dim_; ++k)   // an overflow (an expression's exp, a division by 0) ends this Newton run
             if (!std::isfinite(rhs_[static_cast<size_t>(k)])) return false;
-        x = rhs_;
+        if (p.search && !converged && it >= kWait - 1) {
+            const bool searching = halvings < kHalvings;
+            double dot = 0, now2 = 0, last2 = 0;
+            for (size_t u = 0; u < x.size(); ++u) {
+                // Relative changes, so that the branch currents count as the voltages do; one scale for a whole search.
+                if (!searching) scale_[u] = 1.0 / (1e-3 + std::fabs(x[u]) + std::fabs(rhs_[u]));
+                const double d = (rhs_[u] - x[u]) * scale_[u], before = lastMove_[u] * scale_[u];
+                dot += d * before;
+                now2 += d * d;
+                last2 += before * before;
+            }
+            const double length = std::sqrt(now2);
+            if (!searching && it >= kWait && dot < -0.2 * length * std::sqrt(last2)) {
+                halvings = 0;
+                reach = std::sqrt(last2);
+                turned = true;
+            }
+            double part = 1.0;
+            if (halvings < kHalvings) {
+                ++halvings;
+                reach *= 0.5;
+                if (length > reach) part = reach / length;
+            }
+            for (size_t u = 0; u < x.size(); ++u) {
+                lastMove_[u] = part * (rhs_[u] - x[u]);
+                x[u] += lastMove_[u];
+            }
+        } else {
+            x = rhs_;
+        }
         if (converged) {
             // The device state (charges, fluxes and their derivatives, junction voltages) was written by the load
             // at the guess, not at the solution just accepted.  One more load at the solution makes them agree;

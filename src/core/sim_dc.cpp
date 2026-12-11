@@ -43,7 +43,7 @@ void analogPoint(System& s, std::vector<double>& x) {
             // result only when it is a true solution.
             if (!ok && opAmps) ok = snapRetry(s, p, x, backupX, backupNow, 100, true);
         } catch (const CircuitError&) {
-            sawSingular = true;
+            if (!p.search) sawSingular = true;   // the search tries solutions far off
         }
         if (!ok) restore();
         return ok;
@@ -79,6 +79,15 @@ void analogPoint(System& s, std::vector<double>& x) {
         }
     }
     if (scale >= 1.0) return;
+
+    // With the search of Newton (Pass::search), which sources with sharp corners need: plain, then gmin stepping.
+    p.search = true;
+    std::fill(x.begin(), x.end(), 0.0);
+    s.resetGuess();
+    if (attempt(kGmin, 1)) return;
+    stepped = true;
+    for (double gmin = 1e-2; stepped && gmin > kGmin * 5; gmin *= 0.1) stepped = attempt(gmin, 1);
+    if (stepped && attempt(kGmin, 1)) return;
     throw CircuitError(sawSingular
                            ? "The circuit cannot be solved: voltage sources, inductors or op-amp outputs "
                              "may form a loop without resistance"

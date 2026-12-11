@@ -120,7 +120,7 @@ Bx x 0 V={0.5+0.5*tanh(4k*(i(Vs)-3m))}
 Rx x y 1k
 Cx y 0 40p
 Bo out com I={20m*v(y)*tanh(v(out,com)/0.2)*min(max(v(vcc,com),0),1)}
-Iq vcc com 7m
+Biq vcc com I={7m*tanh(v(vcc,com))}
 .model dl D(IS=1e-15 N=1.9 RS=3 CJO=60p BV=5 IBV=10u)
 .ends 6N137
 

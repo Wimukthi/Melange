@@ -403,7 +403,7 @@ Cq q 0 100p
 Bo o com V={max(v(q)*(v(vcc,com)-1.3),0.1*tanh(max(v(vcc,com),0)))}
 Ro o out 6
 Bd dis com I={0.2*pow(max(1-v(q),0),4)*tanh(v(dis,com)/0.1)}
-Iq vcc com 3m
+Biq vcc com I={3m*tanh(v(vcc,com))}
 .ends NE555
 * Timer, CMOS 555
 .subckt TLC555 com trig out reset ctrl thr dis vcc
@@ -421,7 +421,7 @@ Cq q 0 100p
 Bo o com V={max(v(q)*(v(vcc,com)-0.1),0.05*tanh(max(v(vcc,com),0)))}
 Ro o out 30
 Bd dis com I={0.1*pow(max(1-v(q),0),4)*tanh(v(dis,com)/0.1)}
-Iq vcc com 0.17m
+Biq vcc com I={0.17m*tanh(v(vcc,com))}
 .ends TLC555
 * Timer, CMOS 555, micropower
 .subckt LMC555 com trig out reset ctrl thr dis vcc
@@ -439,5 +439,5 @@ Cq q 0 100p
 Bo o com V={max(v(q)*(v(vcc,com)-0.1),0.05*tanh(max(v(vcc,com),0)))}
 Ro o out 30
 Bd dis com I={0.1*pow(max(1-v(q),0),4)*tanh(v(dis,com)/0.1)}
-Iq vcc com 0.1m
+Biq vcc com I={0.1m*tanh(v(vcc,com))}
 .ends LMC555
