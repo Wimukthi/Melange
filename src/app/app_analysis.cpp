@@ -104,7 +104,7 @@ void App::simulate(Analysis::Type t) {
     int found = -1;
     for (size_t k = 0; k < ed.doc().analyses.size() && found < 0; ++k)
         if (ed.doc().analyses[k].type == t) found = static_cast<int>(k);
-    if (found < 0) found = ed.addAnalysis(defaultAnalysis(t, ed.doc()));
+    if (found < 0) found = ed.addAnalysis(defaultAnalysis(t, ed.whole()));
     ui.analysis = found;
     ui.tab = Tab::Results;
     ed.clearSelection();   // the properties show the analysis
@@ -122,7 +122,7 @@ void App::runAnalysis(int i) {
     Host* host = &host_;
     RunJob j;
     j.start = std::chrono::steady_clock::now();
-    j.job = submit<Dataset>(jobs_, [doc = ed.doc(), a](const RunControl& rc) { return runSchematic(doc, a, rc); }, [host] { host->wake(); });
+    j.job = submit<Dataset>(jobs_, [doc = ed.whole(), a](const RunControl& rc) { return runSchematic(doc, a, rc); }, [host] { host->wake(); });
     // The oldest finished runs make room.
     for (size_t k = 0; runs.size() >= kMaxRuns && k < runs.size();)
         if (!runs[k].running) {

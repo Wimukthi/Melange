@@ -18,7 +18,7 @@ bool App::exportNetlist() {
         a.tstep = ed.doc().dt;
         a.tstop = 10 * eng.secondsPerDiv();
         a.uic = true;
-        text = writeSpice(buildNetlist(ed.doc()).circuit, { a }, ed.doc().title.empty() ? base : ed.doc().title);
+        text = writeSpice(buildNetlist(ed.whole()).circuit, { a }, ed.doc().title.empty() ? base : ed.doc().title);
     } catch (const CircuitError& e) {
         ui.message = std::string("Cannot export: ") + e.what();
         ui.messageIsError = true;

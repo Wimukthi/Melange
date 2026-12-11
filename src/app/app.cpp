@@ -34,63 +34,9 @@ bool reportEngineError(App& a) {
     return false;
 }
 
-/// The name to suggest for a save dialog.
-std::string suggestName(const std::string& name) {
-    if (name.empty()) return "circuit.ohm";
-    if (name.size() > 4 && name.compare(name.size() - 4, 4, ".ohm") == 0) return name;
-    return name + ".ohm";
-}
-
 /// True when the two components agree in everything the simulation uses (not the id, not the nodes).
 bool sameComponent(const Component& a, const Component& b) {
     return a.type == b.type && a.params == b.params && a.refs == b.refs && a.expr == b.expr;
-}
-
-/// Read a whole file in binary.  False when it cannot be opened or read.
-bool readFile(const std::string& path, std::string& out) {
-    std::ifstream in(fromUtf8(path), std::ios::binary);
-    if (!in) return false;
-    std::ostringstream ss;
-    ss << in.rdbuf();
-    if (in.bad()) return false;
-    out = ss.str();
-    return true;
-}
-
-/// Write the document with the chosen time base: a temporary file beside the target, the stream
-/// checked, then a rename over the target.  The temporary file goes away when the save failed.
-/// True when it worked; the error message is set otherwise.
-bool writeCircuit(App& a, const std::string& target) {
-    namespace fs = std::filesystem;
-    Schematic s = a.ed.doc();
-    s.secondsPerDiv = a.eng.secondsPerDiv();  // the document keeps the chosen time base
-    const std::string text = saveSchematic(s);
-    const std::string tmpPath = target + ".tmp";
-    const fs::path tmp = fromUtf8(tmpPath);
-    bool ok = false;
-    {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        if (out) {
-            out.write(text.data(), static_cast<std::streamsize>(text.size()));
-            out.close();
-            ok = out.good();
-        }
-    }
-    if (ok) {
-        std::error_code ec;
-        fs::rename(tmp, fromUtf8(target), ec);
-        ok = !ec;
-    }
-    if (!ok) {
-        std::error_code ec;
-        fs::remove(tmp, ec);
-        a.ui.message = "Cannot save " + target;
-        a.ui.messageIsError = true;
-        messageAge = 0;
-        return false;
-    }
-    a.ed.markSaved();
-    return true;
 }
 
 }  // namespace
@@ -153,12 +99,32 @@ void App::resize(float w, float h) {
 /// From t = 0, with the chosen time base, running unless the user stopped it.
 void App::restartEngine() {
     const double spd = eng.secondsPerDiv();
-    eng.restart(ed.doc());
+    eng.restart(ed.whole());
     eng.setSecondsPerDiv(spd);
     eng.setRunning(wantRun_);
 }
 
+/// The editor shows another sheet: the engine speaks of its parts, the view fits it.
+void App::sheetShown() {
+    seenPrefix_ = ed.prefix();
+    eng.showSheet(seenPrefix_);
+    known_.clear();
+    ui.mode = Mode::Select;
+    ui.wireStarted = false;
+    ui.menu.open = false;
+    closeDialogs();
+    captureLost();
+    fitView(ui, ed, eng);
+    dirtyPicture_ = true;
+}
+
+void App::goSheet(const std::vector<std::string>& ids) {
+    ed.show(ids);
+    sync();
+}
+
 void App::sync() {
+    if (ed.prefix() != seenPrefix_) sheetShown();
     const int sr = ed.structureRevision();
     const int vr = ed.valueRevision();
     if (sr != seenStructure_ || (!eng.error().empty() && vr != seenValue_)) {
@@ -172,7 +138,12 @@ void App::sync() {
         for (const Part& part : ed.doc().parts) {
             if (part.type != Part::Type::Component) continue;
             const auto it = known_.find(part.comp.id);
-            if (it == known_.end() || !sameComponent(part.comp, it->second)) eng.update(part.comp);
+            if (it != known_.end() && sameComponent(part.comp, it->second)) continue;
+            for (const std::string& prefix : ed.instances()) {   // a sheet may stand in several blocks
+                Component c = part.comp;
+                c.id = prefix + c.id;
+                eng.update(c);
+            }
         }
     }
     known_.clear();
@@ -187,7 +158,7 @@ void App::sync() {
 void App::startBode() {
     bode.computing = true;
     Host* host = &host_;
-    bodeJob_.start(jobs_, [doc = ed.doc()](const RunControl& rc) { return computeBode(doc, rc); }, [host] { host->wake(); });
+    bodeJob_.start(jobs_, [doc = ed.whole()](const RunControl& rc) { return computeBode(doc, rc); }, [host] { host->wake(); });
 }
 
 bool App::takeJobs() {
@@ -288,81 +259,6 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     dirtyPicture_ = true;
 }
 
-void App::newFile() {
-    if (!askFirst()) return;
-    setDocument(Schematic{}, "", "");
-}
-
-void App::openFile() {
-    if (!askFirst()) return;
-    const std::string path = host_.askOpen();
-    if (!path.empty()) load(path);
-}
-
-void App::openExample(const std::string& key) {
-    for (const Example& e : examples())
-        if (e.key == key) {
-            if (!askFirst()) return;
-            setDocument(e.schematic, "", e.name);
-            return;
-        }
-    note(LogEntry::Kind::Error, "File", "There is no example named " + key);
-}
-
-bool App::load(const std::string& path) {
-    std::string text;
-    if (!readFile(path, text)) {
-        note(LogEntry::Kind::Error, "File", "Cannot read " + path);
-        return false;
-    }
-    Schematic s;
-    try {
-        s = loadSchematic(text);
-    } catch (const CircuitError& e) {
-        note(LogEntry::Kind::Error, "File", baseNameOf(path) + ": " + e.what());
-        return false;
-    }
-    setDocument(s, path, baseNameOf(path));
-    return true;
-}
-
-bool App::save() {
-    std::string target = path_;
-    if (target.empty()) {
-        target = host_.askSaveAs(suggestName(name_));
-        if (target.empty()) return false;  // cancelled
-    }
-    const std::string oldPath = path_;
-    const std::string oldName = name_;
-    path_ = target;
-    name_ = baseNameOf(target);
-    if (!writeCircuit(*this, target)) {
-        path_ = oldPath;
-        name_ = oldName;
-        dirtyPicture_ = true;
-        return false;
-    }
-    dirtyPicture_ = true;
-    return true;
-}
-
-bool App::saveAs() {
-    const std::string target = host_.askSaveAs(suggestName(name_));
-    if (target.empty()) return false;
-    const std::string oldPath = path_;
-    const std::string oldName = name_;
-    path_ = target;
-    name_ = baseNameOf(target);
-    if (!save()) {  // save() writes to path_ and keeps it; on failure both are restored
-        path_ = oldPath;
-        name_ = oldName;
-        return false;
-    }
-    return true;
-}
-
-bool App::mayClose() { return askFirst(); }
-
 std::string App::title() const {
     std::string t;
     if (ed.dirty()) t += "\xE2\x97\x8F ";  // an open circle: the document changed
@@ -400,6 +296,12 @@ void App::press(const Button& b, float, float) {
             enterPlace(*this, Part::Type::Probe, b.kind);
             dirtyPicture_ = true;
             break;
+        case Act::GoSheet: {
+            std::vector<std::string> ids = ed.path();
+            ids.resize(std::min(ids.size(), static_cast<size_t>(std::atoi(b.key.c_str()))));
+            goSheet(ids);
+            break;
+        }
         case Act::PlaceLabel:
         case Act::PlaceNote:
             command(b.act);
@@ -459,7 +361,9 @@ void App::command(Act a) {
             dirtyPicture_ = true;
             break;
         case Act::Wire:
+        case Act::WireBus:
             ui.mode = Mode::Wire;
+            ui.wireBus = a == Act::WireBus;
             ui.wireStarted = false;
             ui.boxing = false;
             dirtyPicture_ = true;
@@ -481,6 +385,26 @@ void App::command(Act a) {
             enterPlace(*this, a == Act::PlaceLabel ? Part::Type::Label : Part::Type::Note, ui.placeKind);
             dirtyPicture_ = true;
             break;
+        case Act::PlacePort:
+            enterPlace(*this, Part::Type::Label, ui.placeKind);
+            ui.placeModel = "port";
+            dirtyPicture_ = true;
+            break;
+        case Act::PlaceSheet:
+            enterPlace(*this, Part::Type::Component, "X");
+            ui.placeModel = "sheet:";
+            dirtyPicture_ = true;
+            break;
+        case Act::MakeSheet: {
+            std::string error;
+            if (ed.makeSheet(error)) {
+                sync();
+                say("Made " + ed.doc().parts.back().comp.subckt + ": double-click its block to open it", false);
+            } else {
+                say(error, true);
+            }
+            break;
+        }
         case Act::DetachScope:
         case Act::DetachProps:
             detach(a == Act::DetachScope ? Surface::Scope : Surface::Props);
@@ -544,6 +468,7 @@ void App::command(Act a) {
         case Act::PickAnalysis:
         case Act::PickMessage:
         case Act::PickWave:
+        case Act::GoSheet:
         case Act::CloseDialog:
         case Act::Splitter:
         case Act::None:

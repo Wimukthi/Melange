@@ -337,13 +337,12 @@ Dataset runSchematic(const Schematic& s, const Analysis& a, const RunControl& co
     node(b.outputRef);
     Dataset d = run(n.circuit, b, control);
     bool renamed = false;
-    for (const Part& p : s.parts) {   // in part order: the first probe of a node names it
-        if (p.type != Part::Type::Probe) continue;
-        const auto it = n.probes.find(p.comp.id);
+    for (const std::string& id : n.probeIds) {   // in part order: the first probe of a node names it
+        const auto it = n.probes.find(id);
         if (it == n.probes.end()) continue;
         for (Signal& sg : d.signals)
             if (sg.name == "V(" + it->second + ")") {
-                sg.name = "V(" + p.comp.id + ")";
+                sg.name = "V(" + id + ")";
                 renamed = true;
             }
     }

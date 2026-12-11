@@ -16,6 +16,8 @@ const Library& Editor::library() const { return p->lib; }
 void Editor::load(Schematic s) {
     Impl& I = *p;
     I.doc = std::move(s);
+    I.path.clear();
+    refreshBlocks(I.doc);
     I.savedText = saveSchematic(I.doc);
     I.undoStack.clear();
     I.redoStack.clear();
@@ -29,9 +31,9 @@ void Editor::load(Schematic s) {
 
 /// Dirty means the document text differs from the last load() or markSaved(); comparing the text
 /// makes undo back to the saved state clean, and redo correct, without any bookkeeping per edit.
-bool Editor::dirty() const { return saveSchematic(p->doc) != p->savedText; }
+bool Editor::dirty() const { return saveSchematic(whole()) != p->savedText; }
 
-void Editor::markSaved() { p->savedText = saveSchematic(p->doc); }
+void Editor::markSaved() { p->savedText = saveSchematic(whole()); }
 
 int Editor::structureRevision() const { return p->structureRev; }
 int Editor::valueRevision() const { return p->valueRev; }
@@ -137,49 +139,55 @@ bool Editor::canRedo() const { return !p->redoStack.empty(); }
 
 /// Do two documents differ only in values?  Then the running simulation can carry on.
 static bool sameStructure(const Schematic& a, const Schematic& b) {
-    if (a.parts.size() != b.parts.size() || a.wires.size() != b.wires.size()) return false;
+    if (a.parts.size() != b.parts.size() || a.wires.size() != b.wires.size() || a.sheets.size() != b.sheets.size()) return false;
+    for (size_t i = 0; i < a.sheets.size(); ++i)
+        if (a.sheets[i].name != b.sheets[i].name) return false;
     for (size_t i = 0; i < a.parts.size(); ++i) {
         const Part &p = a.parts[i], &q = b.parts[i];
-        if (p.type != q.type || p.comp.id != q.comp.id || p.comp.type != q.comp.type || p.pos != q.pos || p.rot != q.rot)
+        if (p.type != q.type || p.comp.id != q.comp.id || p.comp.type != q.comp.type || p.comp.subckt != q.comp.subckt || p.pos != q.pos || p.rot != q.rot)
             return false;
     }
     for (size_t i = 0; i < a.wires.size(); ++i)
-        if (a.wires[i].a != b.wires[i].a || a.wires[i].b != b.wires[i].b) return false;
+        if (a.wires[i].a != b.wires[i].a || a.wires[i].b != b.wires[i].b || a.wires[i].bus != b.wires[i].bus) return false;
     return true;
+}
+
+/// The document of an undo step, shown on the sheet it was made on (already shown, as goTo did).
+void Editor::Impl::restore(const Snapshot& to) {
+    const bool values = sameStructure(doc, to.doc);
+    doc = to.doc;
+    path = to.path;
+    if (values) {
+        ++valueRev;  // the selection stays
+        return;
+    }
+    ++structureRev;
+    selParts.clear();
+    selWires.clear();
 }
 
 void Editor::undo() {
     Impl& I = *p;
     if (I.undoStack.empty()) return;
-    I.redoStack.push_back(I.doc);
-    if (I.redoStack.size() > 200) I.redoStack.erase(I.redoStack.begin());
-    I.doc = std::move(I.undoStack.back());
+    const Impl::Snapshot to = std::move(I.undoStack.back());
     I.undoStack.pop_back();
     I.inMove = false;
-    if (sameStructure(I.doc, I.redoStack.back())) {
-        ++I.valueRev;  // the selection stays
-        return;
-    }
-    ++I.structureRev;
-    I.selParts.clear();
-    I.selWires.clear();
+    I.goTo(to.path);
+    I.redoStack.push_back({ I.doc, I.path });
+    if (I.redoStack.size() > 200) I.redoStack.erase(I.redoStack.begin());
+    I.restore(to);
 }
 
 void Editor::redo() {
     Impl& I = *p;
     if (I.redoStack.empty()) return;
-    I.undoStack.push_back(I.doc);
-    if (I.undoStack.size() > 200) I.undoStack.erase(I.undoStack.begin());
-    I.doc = std::move(I.redoStack.back());
+    const Impl::Snapshot to = std::move(I.redoStack.back());
     I.redoStack.pop_back();
     I.inMove = false;
-    if (sameStructure(I.doc, I.undoStack.back())) {
-        ++I.valueRev;  // the selection stays
-        return;
-    }
-    ++I.structureRev;
-    I.selParts.clear();
-    I.selWires.clear();
+    I.goTo(to.path);
+    I.undoStack.push_back({ I.doc, I.path });
+    if (I.undoStack.size() > 200) I.undoStack.erase(I.undoStack.begin());
+    I.restore(to);
 }
 
 /// Bounding box of a part's symbol including its pins, rotation applied.
@@ -209,8 +217,9 @@ Box partBox(const Part& p) {
     else if (p.comp.type == "F" || p.comp.type == "H" || p.comp.type == "B") b = {-2, -1.1, 2, 1.1};
     else if (p.comp.type == "K") b = {-0.6, -1.2, 0.6, 1.2};
     else if (p.comp.type == "X") {   // the box grows with the pins of its longer side
-        const double h = static_cast<double>((p.comp.nodes.size() + 1) / 2);
-        b = {-3, -h, 3, h};
+        const size_t n = p.comp.nodes.size(), left = p.left >= 0 ? std::min(static_cast<size_t>(p.left), n) : (n + 1) / 2;
+        const double h = static_cast<double>(std::max<size_t>(1, std::max(left, n - left))), x = isBlock(p) ? 5 : 3;
+        b = {-x, -h, x, h};
     }
     for (int r = ((p.rot % 4) + 4) % 4; r > 0; --r) b = {-b.y1, b.x0, -b.y0, b.x1};
     return {b.x0 + p.pos.x, b.y0 + p.pos.y, b.x1 + p.pos.x, b.y1 + p.pos.y};

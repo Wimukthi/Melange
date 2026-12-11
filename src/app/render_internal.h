@@ -132,6 +132,12 @@ void drawCurrentDots(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, co
 /// The properties panel's title, or the help when nothing is selected (render_props.cpp).
 void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e);
 
+/// A port's tag, and the block of a sheet with its pins' names (render_marks.cpp).
+void drawPort(ID2D1RenderTarget& rt, StyleCache& sc, const std::string& text, float x, float y, int rot, double zoom, uint32_t color);
+void drawBlock(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Part& block, uint32_t color, float width);
+/// The wires, the buses and the dots where they join (render_wires.cpp).
+void drawWires(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Editor& e, const Engine& g);
+
 /// One row of the properties panel (render.cpp), the part search and the waveform editor (render_finder.cpp), the icon of
 /// a toolbar button in the 16 x 16 box at x, y (render_icons.cpp).
 void drawFieldRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, const Editor& e, const UiState& s, bool hover);

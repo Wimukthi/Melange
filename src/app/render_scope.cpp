@@ -34,13 +34,9 @@ void fillTriangle(ID2D1RenderTarget& rt, const D2D1_POINT_2F& a, const D2D1_POIN
 
 /// The trace colour of a probe, in the document order of the probes.
 uint32_t probeColor(const Editor& e, const std::string& id) {
-    int k = 0;
-    for (const Part& p : e.doc().parts) {
-        if (p.type != Part::Type::Probe) continue;
-        if (p.comp.id == id) return theme::traceColor(k);
-        ++k;
-    }
-    return theme::traceColor(0);
+    const std::vector<std::string> ids = e.probeIds();
+    const auto it = std::find(ids.begin(), ids.end(), id);
+    return theme::traceColor(it == ids.end() ? 0 : static_cast<int>(it - ids.begin()));
 }
 
 /// The voltage a curve shows at a position in divisions, interpolated.  NaN when there is none.

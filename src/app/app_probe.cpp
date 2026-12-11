@@ -27,7 +27,7 @@ Probed probedAt(const Editor& ed, const Netlist& net, Vec g) {
         else if (p.type == Part::Type::Probe && net.probes.count(p.comp.id) != 0) out.node = net.probes.at(p.comp.id);
         else if (h.type == Hit::Type::Pin && it != net.pinNodes.end() && h.pin >= 0 && h.pin < static_cast<int>(it->second.size()))
             out.node = it->second[static_cast<size_t>(h.pin)];
-        else out.part = p.comp.id;
+        else out.part = ed.prefix() + p.comp.id;
     } else if (h.type == Hit::Type::Wire && h.index >= 0) {
         const std::vector<std::string> nodes = wireNodesOf(s, net);
         if (h.index < static_cast<int>(nodes.size())) out.node = nodes[static_cast<size_t>(h.index)];
@@ -53,8 +53,8 @@ bool App::probeDown(float x, float y) {
     }
     probeFrom_.clear();
     try {
-        const Netlist net = buildNetlist(ed.doc());
-        const Probed p = probedAt(ed, net, ui.toGrid(x, y));
+        const Netlist net = buildNetlist(ed.whole());
+        const Probed p = probedAt(ed, sheetView(net, ed.prefix()), ui.toGrid(x, y));
         if (!p.node.empty() && p.node != "0") probeFrom_ = voltageSignal(run->data, net, p.node);
     } catch (const CircuitError& e) {
         say(e.what(), true);
@@ -72,8 +72,8 @@ void App::probeUp(float x, float y) {
     Probed p;
     Netlist net;
     try {
-        net = buildNetlist(ed.doc());
-        p = probedAt(ed, net, ui.toGrid(x, y));
+        net = buildNetlist(ed.whole());
+        p = probedAt(ed, sheetView(net, ed.prefix()), ui.toGrid(x, y));
     } catch (const CircuitError& e) {
         say(e.what(), true);
         return;
@@ -123,8 +123,8 @@ void App::plotAt(Vec g) {
     if (!viewerShown(ui.view) || run == nullptr) return;
     dirtyPicture_ = true;
     try {
-        const Netlist net = buildNetlist(ed.doc());
-        const Probed p = probedAt(ed, net, g);
+        const Netlist net = buildNetlist(ed.whole());
+        const Probed p = probedAt(ed, sheetView(net, ed.prefix()), g);
         addProbed(p.node, p.part, net, run->data);
     } catch (const CircuitError& e) {
         say(e.what(), true);

@@ -23,7 +23,7 @@ void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
     const std::vector<int>& sel = e.selectedParts();
     if (sel.size() == 1 && sel[0] >= 0 && sel[0] < static_cast<int>(e.doc().parts.size())) {
         const Part& q = e.doc().parts[static_cast<size_t>(sel[0])];
-        std::wstring title = partName(q.type, q.comp.type);
+        std::wstring title = isPort(q) ? L"Port" : isBlock(q) ? L"Sheet block" : partName(q.type, q.comp.type);
         title += L" ";
         title += wide(q.comp.id);
         drawText(rt, sc, title, l.props.x0 + 10, l.props.y0 + 9, theme::kText, theme::kFont, l.props.w() - 20);

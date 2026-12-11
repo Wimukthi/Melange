@@ -48,6 +48,9 @@ const std::vector<PaletteEntry>& palette() {
         out.push_back({Act::PlaceProbe, "", "Probe", "T"});
         out.push_back({Act::PlaceLabel, "", "Net label", "A"});
         out.push_back({Act::PlaceNote, "", "Text", "Q"});
+        out.push_back({Act::WireBus, "", "Bus", "Y"});
+        out.push_back({Act::PlaceSheet, "X", "Sheet", ""});
+        out.push_back({Act::PlacePort, "", "Port", "Z"});
         return out;
     }();
     return entries;
@@ -230,8 +233,8 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
 
     // The palette: two columns, each entry with symbol, name and key.
     {
-        const float cellW = theme::kPaletteW / 2, cellH = 54;
         const std::vector<PaletteEntry>& kPalette = palette();
+        const float cellW = theme::kPaletteW / 2, cellH = std::clamp(l.palette.h() / static_cast<float>((kPalette.size() + 1) / 2), 46.0f, 54.0f);
         for (size_t i = 0; i < kPalette.size(); ++i) {
             const PaletteEntry& pe = kPalette[i];
             const int col = static_cast<int>(i) % 2, row = static_cast<int>(i) / 2;
@@ -242,14 +245,31 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
             b.kind = pe.kind;
             b.label = pe.name;
             b.key = pe.key;
+            const bool sheet = s.placeModel.rfind("sheet:", 0) == 0;
             b.on = (pe.act == Act::Select && s.mode == Mode::Select) ||
-                   (pe.act == Act::Wire && s.mode == Mode::Wire) ||
-                   (pe.act == Act::PlaceKind && s.mode == Mode::Place && s.placeKind == pe.kind) ||
+                   (pe.act == Act::Wire && s.mode == Mode::Wire && !s.wireBus) || (pe.act == Act::WireBus && s.mode == Mode::Wire && s.wireBus) ||
+                   (pe.act == Act::PlaceKind && s.mode == Mode::Place && s.placeType == Part::Type::Component && s.placeKind == pe.kind && !sheet) ||
+                   (pe.act == Act::PlaceSheet && s.mode == Mode::Place && s.placeType == Part::Type::Component && sheet) ||
+                   (pe.act == Act::PlacePort && s.mode == Mode::Place && s.placeType == Part::Type::Label && s.placeModel == "port") ||
                    (pe.act == Act::PlaceGround && s.mode == Mode::Place && s.placeType == Part::Type::Ground) ||
                    (pe.act == Act::PlaceProbe && s.mode == Mode::Place && s.placeType == Part::Type::Probe) ||
-                   (pe.act == Act::PlaceLabel && s.mode == Mode::Place && s.placeType == Part::Type::Label) ||
+                   (pe.act == Act::PlaceLabel && s.mode == Mode::Place && s.placeType == Part::Type::Label && s.placeModel != "port") ||
                    (pe.act == Act::PlaceNote && s.mode == Mode::Place && s.placeType == Part::Type::Note);
             l.buttons.push_back(b);
+        }
+    }
+
+    // In a sheet: the way to it, from the main drawing, over the canvas's corner.
+    if (const std::vector<std::string> ids = e.path(), names = e.pathSheets(); !ids.empty()) {
+        float bx = l.canvas.x0 + 10;
+        for (size_t k = 0; k <= ids.size(); ++k) {
+            const std::string label = k == 0 ? std::string("Main drawing") : ids[k - 1] + "  " + names[k - 1];
+            const float bw = 22 + charWidth(theme::kFont) * static_cast<float>(label.size());
+            Button b = textButton({bx, l.canvas.y0 + 10, bx + bw, l.canvas.y0 + 36}, Act::GoSheet, label.c_str(), "", true, k == ids.size());
+            b.key = std::to_string(k);
+            b.tip = k == ids.size() ? "The sheet shown here (Backspace leaves it)" : "Go up to this drawing";
+            l.buttons.push_back(b);
+            bx += bw + 6;
         }
     }
 
@@ -300,44 +320,6 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
                   sh.x1 - theme::kBodeMarginR, sh.y1 - theme::kBodeMarginB};
     }
     return l;
-}
-
-void fitView(UiState& s, const Editor& e, const Engine& g) {
-    const UiLayout l = layoutUi(s, e, g);
-    const Rc& c = l.canvas;
-    double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    bool any = false;
-    const auto expand = [&](double px, double py) {
-        x0 = std::min(x0, px);
-        y0 = std::min(y0, py);
-        x1 = std::max(x1, px);
-        y1 = std::max(y1, py);
-        any = true;
-    };
-    for (const Part& p : e.doc().parts) {
-        const Box b = partBox(p);
-        expand(b.x0, b.y0);
-        expand(b.x1, b.y1);
-    }
-    for (const Wire& w : e.doc().wires) {
-        expand(w.a.x, w.a.y);
-        expand(w.b.x, w.b.y);
-    }
-    if (!any) {
-        s.zoom = 18;
-        s.originX = c.x0 + c.w() / 2;
-        s.originY = c.y0 + c.h() / 2;
-        return;
-    }
-    x0 -= 2;
-    y0 -= 2;
-    x1 += 2;
-    y1 += 2;  // a margin of two grid units
-    const double bw = std::max(x1 - x0, 8.0), bh = std::max(y1 - y0, 8.0);
-    const double z = std::min(static_cast<double>(c.w()) / bw, static_cast<double>(c.h()) / bh);
-    s.zoom = std::clamp(z, 4.0, 80.0);
-    s.originX = static_cast<float>(c.x0 + c.w() / 2 - (x0 + x1) / 2 * s.zoom);
-    s.originY = static_cast<float>(c.y0 + c.h() / 2 - (y0 + y1) / 2 * s.zoom);
 }
 
 }  // namespace ohm

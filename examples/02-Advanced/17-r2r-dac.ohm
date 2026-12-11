@@ -1,0 +1,69 @@
+Melange 2
+title 4-bit R-2R DAC (sheet and bus)
+description A counter of four sources on a bus drives a D/A converter that is a sheet of its own: double-click the block X1 to look inside, press Backspace to come back.  P1 is the staircase, P2 the same after a low-pass filter.
+dt 4e-06
+div 0.002
+part V1 V 2 0 1 per=0.001 pw=0.0005 td=0.0005 tf=1e-06 tr=1e-06 v1=0 v2=5 wave=4
+part V2 V 11 0 1 per=0.002 pw=0.001 td=0.001 tf=1e-06 tr=1e-06 v1=0 v2=5 wave=4
+part V3 V 20 0 1 per=0.004 pw=0.002 td=0.002 tf=1e-06 tr=1e-06 v1=0 v2=5 wave=4
+part V4 V 29 0 1 per=0.008 pw=0.004 td=0.004 tf=1e-06 tr=1e-06 v1=0 v2=5 wave=4
+ground GND1 2 2 0
+ground GND2 11 2 0
+ground GND3 20 2 0
+ground GND4 29 2 0
+label LBL1 2 -4 0 D0
+label LBL2 11 -4 0 D1
+label LBL3 20 -4 0 D2
+label LBL4 29 -4 0 D3
+label LBL5 0 -6 2 D[0..3]
+part X1 X 42 -6 0 subckt=dac4 model=sheet
+part R1 R 55 -6 0 value=1000
+part C1 C 59 -2 1 value=4.7e-07
+ground GND5 59 0 0
+probe P1 50 -6 0
+probe P2 59 -6 0
+note NOTE1 2 -11 R-2R\sDAC:\sdouble-click\sthe\sblock\sto\sopen\sits\ssheet
+bus 0 -6 37 -6
+wire 2 -2 2 -6
+wire 11 -2 11 -6
+wire 20 -2 20 -6
+wire 29 -2 29 -6
+wire 47 -6 53 -6
+wire 57 -6 59 -6
+wire 59 -6 59 -4
+sheet dac4
+port LBL1 2 10 2 D[0..3]
+label LBL2 8 7 0 D0
+label LBL3 16 7 0 D1
+label LBL4 24 7 0 D2
+label LBL5 32 7 0 D3
+ground GND1 2 2 0
+part R1 R 4 0 0 value=20000
+part R2 R 8 3 1 value=20000
+part R3 R 16 3 1 value=20000
+part R4 R 24 3 1 value=20000
+part R5 R 32 3 1 value=20000
+part R6 R 12 0 0 value=10000
+part R7 R 20 0 0 value=10000
+part R8 R 28 0 0 value=10000
+part U1 OpAmp 39 -1 0 gain=100000 vmax=15 vmin=-15
+port LBL6 46 -1 0 OUT
+bus 2 10 32 10
+wire 2 0 2 2
+wire 6 0 10 0
+wire 14 0 18 0
+wire 22 0 26 0
+wire 30 0 36 0
+wire 8 0 8 1
+wire 16 0 16 1
+wire 24 0 24 1
+wire 32 0 32 1
+wire 8 5 8 10
+wire 16 5 16 10
+wire 24 5 24 10
+wire 32 5 32 10
+wire 36 -2 36 -4
+wire 36 -4 42 -4
+wire 42 -4 42 -1
+wire 42 -1 46 -1
+end

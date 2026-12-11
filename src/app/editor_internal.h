@@ -98,17 +98,37 @@ bool setAnnotationField(Part& p, const std::string& key, const std::string& text
 /// The way a new label at `at` points: away from the part whose pin is there, else `rot`.
 int labelDirection(const Schematic& s, Pt at, int rot);
 /// A new label's name: NET1, NET2 ... the first no label of the document has.
-std::string freeNetName(const Schematic& s);
+std::string freeNetName(const Schematic& s, const char* prefix = "NET");
+/// The document `d` showing sheet `from` made to show `to` ("" the main drawing).
+void swapSheet(Schematic& d, const std::string& from, const std::string& to);
+std::string freeSheetName(const Schematic& s);
 }  // namespace ed
+
+/// A sheet shown: the block it was entered through and its name.
+struct SheetStep {
+    std::string id, sheet;
+};
 
 struct Editor::Impl {
     Impl() { savedText = saveSchematic(doc); }  // a new editor starts clean
 
-    Schematic doc;
+    Schematic doc;                            ///< as Editor::doc: while a sheet is shown, its own entry of doc.sheets is empty and the main drawing is the entry ""
+    std::vector<SheetStep> path;              ///< how the sheet shown was reached; empty: the main drawing
     Library lib = builtinLibrary();           ///< the models and subcircuits a part can take
     std::string savedText;                    ///< saveSchematic of the last load() or markSaved()
-    std::vector<Schematic> undoStack;         ///< whole-schematic snapshots, at most 200
-    std::vector<Schematic> redoStack;
+    struct Snapshot {
+        Schematic doc;
+        std::vector<SheetStep> path;
+    };
+    std::vector<Snapshot> undoStack;          ///< whole-schematic snapshots, at most 200
+    std::vector<Snapshot> redoStack;
+
+    // editor_sheets.cpp
+    std::string cur() const { return path.empty() ? std::string() : path.back().sheet; }
+    const std::vector<Part>& partsOf(const std::string& sheet) const;   ///< of any sheet, shown or not
+    void goTo(const std::vector<SheetStep>& to);   ///< shows that sheet
+    void restore(const Snapshot& to);         ///< editor.cpp
+    std::vector<SheetStep> steps(const std::vector<std::string>& ids) const;   ///< as many of them as are there
     int structureRev = 0, valueRev = 0;
     std::vector<int> selParts, selWires;      ///< sorted
 
@@ -124,7 +144,7 @@ struct Editor::Impl {
     Schematic preEdit;
 
     void pushUndo() {
-        undoStack.push_back(std::move(preEdit));
+        undoStack.push_back({ std::move(preEdit), path });
         if (undoStack.size() > 200) undoStack.erase(undoStack.begin());
         redoStack.clear();
         preEdit = Schematic{};

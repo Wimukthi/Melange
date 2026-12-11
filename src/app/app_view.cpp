@@ -30,7 +30,8 @@ void App::syncView() {
                 } catch (const CircuitError&) {
                     // that signal is gone: the viewer starts again
                 }
-    syncViewer(ui.view, shownRun(ui, runs), ed.doc());
+    if (ed.prefix().empty()) syncViewer(ui.view, shownRun(ui, runs), ed.doc());
+    else syncViewer(ui.view, shownRun(ui, runs), ed.whole());
 }
 
 bool App::viewDown(MouseButton b, float x, float y, Mods m) {

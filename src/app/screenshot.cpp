@@ -67,7 +67,7 @@ bool parseSize(const std::wstring& s, int& w, int& h) {
 
 int runScreenshot(const std::vector<std::wstring>& args) {
     // The options of SPEC.md, parsed strictly.
-    std::wstring outPath, find, exampleKey, filePath, tab = L"scope", selectId, simulate;
+    std::wstring outPath, find, sheet, exampleKey, filePath, tab = L"scope", selectId, simulate;
     bool haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false, finder = false, source = false;
     double runSeconds = -1, scale = 1.0;
     int sizeW = 1600, sizeH = 1000;
@@ -118,6 +118,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         } else if (a == L"--find") {   // the part search, with this text
             need(find);
             finder = true;
+        } else if (a == L"--sheet") {   // into the sheet of this block (X1, or X1.X2)
+            need(sheet);
         } else if (a == L"--source") {   // the waveform editor of the source chosen with --select
             source = true;
         } else if (a == L"--menu") {   // the context menu of the part chosen with --select (else of the empty sheet), open beside it
@@ -244,6 +246,15 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         BodeData bode;
         if (ui.tab == Tab::Bode) bode = computeBode(sch);
 
+        if (!sheet.empty()) {
+            std::vector<std::string> ids(1);
+            for (const wchar_t c : sheet) {
+                if (c == L'.') ids.emplace_back();
+                else ids.back() += static_cast<char>(c);
+            }
+            if (!ed.show(ids)) return report(L"no block named " + sheet);
+            g.showSheet(ed.prefix());
+        }
         fitView(ui, ed, g);
         const UiLayout l = layoutUi(ui, ed, g);
         if (menu) {

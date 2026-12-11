@@ -45,7 +45,7 @@ double annotationWidth(const Part& p) {
 namespace ed {
 
 std::vector<Field> annotationFields(const Part& p) {
-    if (p.type == Part::Type::Label) return { field("net", "Net", p.comp.expr) };
+    if (p.type == Part::Type::Label) return { field("net", isPort(p) ? "Pin" : "Net", p.comp.expr) };
     if (p.type == Part::Type::Note) return { field("text", "Text", p.comp.expr) };
     return {};
 }
@@ -86,9 +86,9 @@ int labelDirection(const Schematic& s, Pt at, int rot) {
     return rot;
 }
 
-std::string freeNetName(const Schematic& s) {
+std::string freeNetName(const Schematic& s, const char* prefix) {
     for (int n = 1;; ++n) {
-        const std::string name = "NET" + std::to_string(n);
+        const std::string name = prefix + std::to_string(n);
         bool used = false;
         for (const Part& p : s.parts) used = used || (p.type == Part::Type::Label && p.comp.expr == name);
         if (!used) return name;
@@ -140,7 +140,8 @@ int Editor::renumber() {
         follow(q.comp.id);
         for (std::string& r : q.comp.refs) follow(r);
     }
-    for (Analysis& a : d.analyses) {
+    for (Analysis& a : d.analyses) {   // they name parts of the main drawing
+        if (!I.path.empty()) break;
         follow(a.part);
         follow(a.source);
         follow(a.output);

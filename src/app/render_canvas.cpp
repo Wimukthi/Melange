@@ -88,64 +88,20 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
 
     const Schematic& sch = e.doc();
     const bool running = g.running();
-    const std::vector<std::string> nodes = running ? wireNodes(e, g) : std::vector<std::string>{};
-    const double vmax = running ? circuitMaxVoltage(e, g) : 0.0;
-    const std::vector<int> selParts = e.selectedParts(), selWires = e.selectedWires();
-
-    // The wires, coloured by their voltage while the simulation runs.
-    for (size_t i = 0; i < sch.wires.size(); ++i) {
-        const Wire& w = sch.wires[i];
-        const bool selected = std::binary_search(selWires.begin(), selWires.end(), static_cast<int>(i));
-        uint32_t col = theme::kWireIdle;
-        if (!selected && running && i < nodes.size() && !nodes[i].empty())
-            col = theme::wireColor(g.nodeVoltage(nodes[i]), vmax);
-        if (selected) col = theme::kAccent;
-        rt.DrawLine({s.sx(w.a.x), s.sy(w.a.y)}, {s.sx(w.b.x), s.sy(w.b.y)}, sc.brush(rt, col),
-                     selected ? 3.0f : 2.0f);
-    }
-
-    // The joints: three or more wire ends or pins at one point, or an end or a pin touching the
-    // middle of a wire.  Never at a plain crossing.
-    {
-        std::map<Pt, int> count;
-        for (const Wire& w : sch.wires) {
-            ++count[w.a];
-            ++count[w.b];
-        }
-        for (const Part& p : sch.parts)
-            for (const Pt pin : pinPositions(p)) ++count[pin];
-        std::set<Pt> dots;
-        for (const auto& c : count)
-            if (c.second >= 3) dots.insert(c.first);
-        for (size_t v = 0; v < sch.wires.size(); ++v) {
-            for (size_t u = 0; u < sch.wires.size(); ++u) {
-                if (u == v) continue;
-                for (Pt end : {sch.wires[u].a, sch.wires[u].b})
-                    if (ed::onWire(end, sch.wires[v]) && end != sch.wires[v].a && end != sch.wires[v].b)
-                        dots.insert(end);
-            }
-            for (const Part& p : sch.parts)
-                for (Pt pin : pinPositions(p))
-                    if (ed::onWire(pin, sch.wires[v]) && pin != sch.wires[v].a && pin != sch.wires[v].b)
-                        dots.insert(pin);
-        }
-        ID2D1SolidColorBrush* ink = sc.brush(rt, running ? theme::mix(theme::kWireZero, theme::kText, 0.35)
-                                                         : theme::kWireIdle);
-        for (const Pt d : dots) {
-            const float x = s.sx(d.x), y = s.sy(d.y);
-            rt.FillEllipse(D2D1::Ellipse({x, y}, 3.0f, 3.0f), ink);
-        }
-    }
+    const std::vector<int> selParts = e.selectedParts();
+    drawWires(rt, sc, s, e, g);
 
     // The parts; their labels come in the loop below the dots.
     const float width = symbolStrokeWidth(s.zoom);
     std::vector<uint32_t> labelColor(sch.parts.size(), theme::kText);
-    int probeIndex = 0;
+    const std::vector<std::string> probes = e.probeIds();   // their trace colours
+    const std::string prefix = e.prefix();
     for (size_t i = 0; i < sch.parts.size(); ++i) {
         const Part& q = sch.parts[i];
         const bool selected = std::binary_search(selParts.begin(), selParts.end(), static_cast<int>(i));
         if (q.type == Part::Type::Label || q.type == Part::Type::Note) {
-            drawAnnotation(rt, sc, q.type, q.comp.expr, s.sx(q.pos.x), s.sy(q.pos.y), q.rot, s.zoom,
+            if (isPort(q)) drawPort(rt, sc, q.comp.expr, s.sx(q.pos.x), s.sy(q.pos.y), q.rot, s.zoom, selected ? theme::kAccent : theme::kPort);
+            else drawAnnotation(rt, sc, q.type, q.comp.expr, s.sx(q.pos.x), s.sy(q.pos.y), q.rot, s.zoom,
                            selected ? theme::kAccent : q.type == Part::Type::Label ? theme::mix(theme::kText, theme::kAccent, 0.45) : theme::kDim);
             if (selected) {
                 const Box b = partBox(q);
@@ -164,9 +120,8 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             d.ink = sc.brush(rt, selected ? theme::kAccent : theme::kText);
         } else if (q.type == Part::Type::Probe) {
             d.probe = true;
-            labelColor[i] = theme::traceColor(probeIndex);
+            labelColor[i] = theme::traceColor(static_cast<int>(std::find(probes.begin(), probes.end(), prefix + q.comp.id) - probes.begin()));
             d.ink = sc.brush(rt, labelColor[i]);
-            ++probeIndex;
         } else {
             d.type = q.comp.type;
             if (q.comp.type == "V" || q.comp.type == "I") d.wave = static_cast<Wave::Type>(static_cast<int>(q.comp.get("wave")));   // the type alone: PWL text that does not read must not stop the drawing
@@ -175,7 +130,8 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             if (q.comp.type == "X") d.pins = static_cast<int>(q.comp.nodes.size());
             d.ink = sc.brush(rt, selected ? theme::kAccent : theme::kText);
         }
-        drawSymbol(rt, d);
+        if (isBlock(q)) drawBlock(rt, sc, s, q, selected ? theme::kAccent : theme::kText, width);
+        else drawSymbol(rt, d);
 
         // The selection highlight around the part.
         if (selected) {
@@ -300,10 +256,11 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
         const Vec at = s.toGrid(s.mouseX, s.mouseY);
         const Pt cur{static_cast<int>(std::lround(at.x)), static_cast<int>(std::lround(at.y))};
         ID2D1SolidColorBrush* ink = sc.brush(rt, theme::kAccent);
+        const float thick = s.wireBus ? 5.0f : 2.0f;
         const Pt a = s.wireStart;
         const Pt corner = s.wireHorizontalFirst ? Pt{cur.x, a.y} : Pt{a.x, cur.y};
-        rt.DrawLine({s.sx(a.x), s.sy(a.y)}, {s.sx(corner.x), s.sy(corner.y)}, ink, 2.0f);
-        if (corner != cur) rt.DrawLine({s.sx(corner.x), s.sy(corner.y)}, {s.sx(cur.x), s.sy(cur.y)}, ink, 2.0f);
+        rt.DrawLine({s.sx(a.x), s.sy(a.y)}, {s.sx(corner.x), s.sy(corner.y)}, ink, thick);
+        if (corner != cur) rt.DrawLine({s.sx(corner.x), s.sy(corner.y)}, {s.sx(cur.x), s.sy(cur.y)}, ink, thick);
         rt.FillEllipse(D2D1::Ellipse({s.sx(a.x), s.sy(a.y)}, 3.5f, 3.5f), ink);
     }
 
@@ -318,7 +275,14 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
         d.rot = s.placeRot;
         d.width = width;
         d.ink = sc.brush(rt, theme::mix(theme::kBg, theme::kAccent, 0.75));
-        if (s.placeType == Part::Type::Label || s.placeType == Part::Type::Note) {
+        if (s.placeType == Part::Type::Label && s.placeModel == "port") {
+            drawPort(rt, sc, "IO", d.cx, d.cy, s.placeRot, s.zoom, theme::mix(theme::kBg, theme::kAccent, 0.75));
+        } else if (s.placeType == Part::Type::Component && s.placeModel.rfind("sheet:", 0) == 0) {
+            Part ghost = e.blockGhost(s.placeModel.substr(6));
+            ghost.pos = q;
+            ghost.rot = s.placeRot;
+            drawBlock(rt, sc, s, ghost, theme::mix(theme::kBg, theme::kAccent, 0.75), width);
+        } else if (s.placeType == Part::Type::Label || s.placeType == Part::Type::Note) {
             drawAnnotation(rt, sc, s.placeType, s.placeType == Part::Type::Label ? "NET" : "Text", d.cx, d.cy, s.placeRot, s.zoom, theme::mix(theme::kBg, theme::kAccent, 0.75));
         } else {
             if (s.placeType == Part::Type::Ground) d.ground = true;

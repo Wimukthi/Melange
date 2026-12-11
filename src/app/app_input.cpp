@@ -29,7 +29,7 @@ void App::wireTo(Vec g) {
     } else {
         const Hit h = ed.hit(g);  // before the wire is added, whose own end sits at this point
         const bool end = h.type == Hit::Type::Pin || h.type == Hit::Type::Wire || p == ui.wireStart;
-        ed.addWire(ui.wireStart, p, ui.wireHorizontalFirst);
+        ed.addWire(ui.wireStart, p, ui.wireHorizontalFirst, ui.wireBus);
         ui.wireStart = p;
         sync();
         if (end) ui.wireStarted = false;
@@ -121,7 +121,9 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
         }
         case Mode::Place: {
             // Each click places one part; the mode stays and the new part is selected.
-            ed.place(ui.placeType, ui.placeKind, snapPt(g), ui.placeRot, ui.placeModel);
+            if (ed.place(ui.placeType, ui.placeKind, snapPt(g), ui.placeRot, ui.placeModel) < 0)
+                say(ui.placeModel.empty() ? "The library has no subcircuit" : "A sheet cannot hold itself", true);
+            if (ui.placeModel == "sheet:") ui.mode = Mode::Select;   // one new sheet at a time
             sync();
             dirtyPicture_ = true;
             break;

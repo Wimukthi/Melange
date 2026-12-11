@@ -54,7 +54,12 @@ std::vector<LogEntry> circuitChecks(const Schematic& doc, const Engine& g) {
 }
 
 void App::refreshChecks() {
-    std::vector<LogEntry> now = circuitChecks(ed.doc(), eng);
+    static const Schematic somewhere = [] {   // an empty sheet of a circuit is not an empty circuit
+        Schematic s;
+        s.parts.resize(1);
+        return s;
+    }();
+    std::vector<LogEntry> now = circuitChecks(ed.prefix().empty() ? ed.doc() : somewhere, eng);
     if (now != ui.checks) {
         ui.checks = std::move(now);
         dirtyPicture_ = true;
@@ -64,7 +69,21 @@ void App::refreshChecks() {
 void App::showMessage(int row) {
     const std::vector<LogEntry> rows = messageList(ui);
     if (row < 0 || row >= static_cast<int>(rows.size())) return;
-    const std::string id = partNamed(rows[static_cast<size_t>(row)].text, ed.doc());
+    const std::string& text = rows[static_cast<size_t>(row)].text;
+    std::string id;
+    // "X1.R1": part R1 of the sheet of block X1; a plain id is the main drawing's.
+    for (size_t i = 0; i < text.size() && id.empty();) {
+        std::vector<std::string> ids(1);
+        for (; i < text.size() && (std::isalnum(static_cast<unsigned char>(text[i])) || text[i] == '_' || text[i] == '.'); ++i) {
+            if (text[i] == '.') ids.emplace_back();
+            else ids.back() += text[i];
+        }
+        ++i;
+        if (!ed.locate(ids)) continue;
+        id = ids.back();
+        ids.pop_back();
+        goSheet(ids);
+    }
     if (id.empty()) return;
     const auto& parts = ed.doc().parts;
     for (size_t k = 0; k < parts.size(); ++k) {

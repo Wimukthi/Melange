@@ -120,7 +120,20 @@ bool App::key(int k, Mods m, bool repeat) {
         spacePanned_ = false;
         return true;
     }
-    if (k == kEnter) return false;
+    if (k == kEnter) {   // into the selected block
+        if (ed.selectedParts().size() != 1 || !isBlock(ed.doc().parts[static_cast<size_t>(ed.selectedParts()[0])])) return false;
+        std::vector<std::string> ids = ed.path();
+        ids.push_back(ed.doc().parts[static_cast<size_t>(ed.selectedParts()[0])].comp.id);
+        goSheet(ids);
+        return true;
+    }
+    if (k == kBackspace) {   // and out of it
+        std::vector<std::string> ids = ed.path();
+        if (ids.empty()) return false;
+        ids.pop_back();
+        goSheet(ids);
+        return true;
+    }
     // The arrow keys move the selection by one grid unit, one undo step each.
     if (k == kLeft || k == kRight || k == kUp || k == kDown) {
         if (ed.selectedParts().empty() && ed.selectedWires().empty()) return false;
@@ -265,7 +278,11 @@ bool App::key(int k, Mods m, bool repeat) {
             command(k == 'A' ? Act::PlaceLabel : Act::PlaceNote);
             return true;
         case 'W':
-            command(Act::Wire);
+        case 'Y':
+            command(k == 'W' ? Act::Wire : Act::WireBus);
+            return true;
+        case 'Z':
+            command(Act::PlacePort);
             return true;
         case 'F':
             command(Act::Fit);

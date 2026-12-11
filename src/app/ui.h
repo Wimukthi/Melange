@@ -22,7 +22,7 @@ enum class Tab { Scope, Bode, Results, Messages };
 enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, Wire, PlaceKind, PlaceGround, PlaceProbe, Field, TabScope, TabBode, Slower, Faster, Pause, Splitter,
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
-                 DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog };   ///< PickMessage: key is the row's index in messageList   ///< Detach*: the panel into its own window, or back
+                 DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, MakeSheet, GoSheet };   ///< PickMessage: key is the row's index in messageList   ///< Detach*: the panel into its own window, or back
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
 inline constexpr int kAnalysisEdit = 1 << 20;
@@ -139,7 +139,7 @@ struct UiState {
     bool scopePaused = false;
     std::vector<Curve> frozen;                  ///< what the paused scope shows
     float mouseX = -1, mouseY = -1;             ///< -1: not over the window
-    bool wireStarted = false, wireHorizontalFirst = true;
+    bool wireStarted = false, wireHorizontalFirst = true, wireBus = false;   ///< wireBus: the wire tool draws buses
     Pt wireStart;
     bool boxing = false;                        ///< box selection in progress
     Vec boxA, boxB;
@@ -248,7 +248,7 @@ int menuStep(const ContextMenu& m, int from, int step);
 
 /// What the part search finds for a text: rows whose name or words hold every word of it, the best matches first.  With
 /// `picker`, only the models (or subcircuits) that component can take.
-std::vector<FinderRow> finderRows(const Library& lib, const Component* picker, const std::string& text);
+std::vector<FinderRow> finderRows(const Library& lib, const Component* picker, const std::string& text, const std::vector<std::string>& sheets = {});
 struct FinderGeom { Rc box, input, foot; std::vector<Rc> rows; int top = 0, capacity = 0; };   ///< rows: the ones shown, from row `top`
 FinderGeom finderGeom(const UiState& s);
 int finderRowAt(const UiState& s, float x, float y);   ///< -1 for none

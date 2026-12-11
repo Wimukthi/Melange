@@ -92,7 +92,8 @@ void drawResultsPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, c
         return;
     }
     Viewer v = s.view;   // normally in step already; a copy that is, in case it is not
-    syncViewer(v, run, e.doc());
+    if (e.prefix().empty()) syncViewer(v, run, e.doc());
+    else syncViewer(v, run, e.whole());
     drawViewer(rt, sc, v, r, run->data);
     if (l.signals.h() > 0) drawText(rt, sc, L"Signals (click: show in the chosen pane)", l.signals.x0 + 2, l.signals.y0 - 17, theme::kDim, theme::kFontTiny, l.signals.w());
 }

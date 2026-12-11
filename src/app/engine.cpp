@@ -16,6 +16,7 @@ void Engine::restart(const Schematic& s) {
     I.warns.clear();
     I.sim.reset();
     I.net = {};
+    I.view = {};
     I.probes.clear();
     I.components.clear();
     I.compIndex.clear();
@@ -24,6 +25,7 @@ void Engine::restart(const Schematic& s) {
     try {
         I.net = buildNetlist(s);
         I.warns = I.net.warnings;
+        I.view = sheetView(I.net, I.prefix);
         I.sim = std::make_unique<Simulator>(I.net.circuit, s.dt);
         I.dt = s.dt;
         I.spDiv = s.secondsPerDiv > 0 ? s.secondsPerDiv : 1e-3;
@@ -31,10 +33,9 @@ void Engine::restart(const Schematic& s) {
         I.components = I.net.circuit.components;
         for (size_t i = 0; i < I.components.size(); ++i) I.compIndex[I.components[i].id] = static_cast<int>(i);
         // The probes in document order; their node strings live in I.net.probes and stay put.
-        for (const Part& part : s.parts) {
-            if (part.type != Part::Type::Probe) continue;
+        for (const std::string& id : I.net.probeIds) {
             Impl::Probe pr;
-            pr.id = part.comp.id;
+            pr.id = id;
             if (auto it = I.net.probes.find(pr.id); it != I.net.probes.end()) {
                 pr.node = &it->second;
                 pr.ground = it->second == "0";
@@ -55,7 +56,10 @@ void Engine::update(const Component& changed) {
     const auto it = I.compIndex.find(changed.id);
     if (it == I.compIndex.end()) return;
     Component updated = changed;
-    updated.nodes = I.components[static_cast<size_t>(it->second)].nodes;  // the nodes never change here
+    const Component& old = I.components[static_cast<size_t>(it->second)];
+    updated.nodes = old.nodes;  // the nodes never change here
+    updated.refs = old.refs;    // nor the parts it names, which a sheet's parts call otherwise
+    if (updated.type == "B") updated.expr = old.expr;
     try {
         I.sim->update(updated);
         I.components[static_cast<size_t>(it->second)] = updated;
@@ -100,7 +104,12 @@ double Engine::time() const { return p->sim ? p->sim->time() : 0.0; }
 
 const std::string& Engine::error() const { return p->err; }
 const std::vector<std::string>& Engine::warnings() const { return p->warns; }
-const Netlist& Engine::netlist() const { return p->net; }
+const Netlist& Engine::netlist() const { return p->view; }
+
+void Engine::showSheet(const std::string& prefix) {
+    p->prefix = prefix;
+    p->view = sheetView(p->net, prefix);
+}
 
 double Engine::nodeVoltage(const std::string& node) const {
     const Impl& I = *p;
@@ -115,8 +124,8 @@ double Engine::nodeVoltage(const std::string& node) const {
 double Engine::pinVoltage(const std::string& part, int pin) const {
     const Impl& I = *p;
     if (!I.sim) return 0;
-    const auto it = I.net.pinNodes.find(part);
-    if (it == I.net.pinNodes.end() || pin < 0 || pin >= static_cast<int>(it->second.size())) return 0;
+    const auto it = I.view.pinNodes.find(part);
+    if (it == I.view.pinNodes.end() || pin < 0 || pin >= static_cast<int>(it->second.size())) return 0;
     return nodeVoltage(it->second[static_cast<size_t>(pin)]);
 }
 
@@ -124,7 +133,7 @@ double Engine::current(const std::string& part) const {
     const Impl& I = *p;
     if (!I.sim) return 0;
     try {
-        return I.sim->current(part);
+        return I.sim->current(I.prefix + part);
     } catch (const CircuitError&) {
         return 0;
     }

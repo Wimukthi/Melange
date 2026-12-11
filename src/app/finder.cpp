@@ -65,7 +65,7 @@ int matchOf(const FinderRow& r, const std::string& word) {
 
 }  // namespace
 
-std::vector<FinderRow> finderRows(const Library& lib, const Component* picker, const std::string& text) {
+std::vector<FinderRow> finderRows(const Library& lib, const Component* picker, const std::string& text, const std::vector<std::string>& sheets) {
     std::vector<FinderRow> all;
     const std::string want = picker == nullptr ? std::string() : ed::modelKind(*picker);
     if (picker == nullptr) {
@@ -74,6 +74,14 @@ std::vector<FinderRow> finderRows(const Library& lib, const Component* picker, c
         all.push_back(row(Part::Type::Probe, "", "Probe", "Marker", "scope trace measure"));
         all.push_back(row(Part::Type::Label, "", "Net label", "Marker", "name port flag wire"));
         all.push_back(row(Part::Type::Note, "", "Text note", "Marker", "comment annotation"));
+        all.push_back(row(Part::Type::Label, "", "Port", "Marker: a pin of the sheet's block", "sheet hierarchical pin"));
+        all.back().model = "port";
+        all.push_back(row(Part::Type::Component, "X", "New sheet", "A block that holds its own drawing", "hierarchical block subcircuit"));
+        all.back().model = "sheet:";
+        for (const std::string& name : sheets) {
+            all.push_back(row(Part::Type::Component, "X", name, "Another block of this sheet", "sheet hierarchical block"));
+            all.back().model = "sheet:" + name;
+        }
     } else if (want != "X") {
         all.push_back(row(Part::Type::Component, picker->type, "No model", "Keep the part's values as they are", "none generic ideal"));
     }

@@ -21,8 +21,23 @@ struct Part {
     Component comp;                 ///< comp.id is the part's unique id for all three types ("R1", "GND1", "P1")
     Pt pos;
     int rot = 0;                    ///< quarter turns clockwise on screen, 0..3: an offset (dx, dy) becomes (-dy, dx) per turn
+    int left = -1;                  ///< a block's pins on its left side (refreshBlocks); -1: the first half
 };
-struct Wire { Pt a, b; };           ///< horizontal or vertical
+/// Horizontal or vertical.  A bus carries several nets: it connects only buses, bus labels and bus pins of blocks; a
+/// plain wire that ends on it is only drawn so, its label says which of the nets it is.
+struct Wire { Pt a, b; bool bus = false; };
+
+/// A sheet: a drawing that stands in another one as a block.  The block is an X part with model "sheet" and the sheet's
+/// name in subckt; the sheet's ports - Labels with comp.type "port" - are its pins, by name.  A sheet's parts have ids
+/// and its nets label names of their own: the simulator sees part R1 of block X1 as "X1.R1".  Ground is one everywhere.
+struct Sheet {
+    std::string name;
+    std::vector<Part> parts;
+    std::vector<Wire> wires;
+};
+inline bool isBlock(const Component& c) { return c.type == "X" && c.model == "sheet"; }
+inline bool isBlock(const Part& p) { return p.type == Part::Type::Component && isBlock(p.comp); }
+inline bool isPort(const Part& p) { return p.type == Part::Type::Label && p.comp.type == "port"; }
 
 struct Schematic {
     std::string title;
@@ -32,28 +47,44 @@ struct Schematic {
     double dt = 1e-6;               ///< simulation step
     double secondsPerDiv = 1e-3;    ///< scope time base
     std::vector<Subcircuit> subckts;  ///< the definitions its X parts name, carried in the file so that it stands alone
+    std::vector<Sheet> sheets;        ///< what its blocks hold ("sheet" lines: the parts and wires after one are that sheet's)
     std::vector<Analysis> analyses;   ///< the analyses the Simulate menu runs (sch_analysis.h), "analysis" lines in the file
 };
 
 /// Pin positions in the order of Component::nodes.  Offsets at rot 0:
 ///   two-terminal types: (-2,0) (2,0)      NPN / PNP / NMOS: (1,-2) (-2,0) (1,2)      OpAmp {out, in+, in-}: (3,0) (-3,1) (-3,-1)
 ///   X with n pins: the first (n+1)/2 down the left at x -3, the rest down the right at x 3, 2 apart, centred on y 0
+///   a block likewise, at x -5 and 5, with Part::left of them on the left
 ///   Ground, Probe, Label: (0,0)      Note: none
 std::vector<Pt> pinPositions(const Part& p);
 
-/// "" when the text can name a net (1 to 40 letters, digits, _ + -), else a sentence saying why not.
+/// The nets of a bus name, "D[0..3]": D0 D1 D2 D3; empty for a plain name.  At most 64, numbers up to 999.
+std::vector<std::string> busNets(const std::string& name);
+
+/// Gives every block, in the main drawing and in the sheets, the pins its sheet's ports make (comp.nodes, left): the
+/// ports whose tag points left down its left side, the others down its right, each from top to bottom.
+void refreshBlocks(Schematic& s);
+/// The sheet of that name, null for none.
+const Sheet* findSheet(const Schematic& s, const std::string& name);
+/// True when `outer` is the sheet `inner` or holds it, at any depth.
+bool sheetHolds(const Schematic& s, const std::string& outer, const std::string& inner);
+
+/// "" when the text can name a net (1 to 40 letters, digits, _ + -; a bus ends in [0..7]), else a sentence saying why not.
 std::string checkLabelName(const std::string& name);
 
 struct Netlist {
     Circuit circuit;
     std::map<std::string, std::vector<std::string>> pinNodes;   ///< part id -> node of each pin (Ground and Probe included)
     std::map<std::string, std::string> probes;                  ///< probe id -> node
+    std::vector<std::string> probeIds;                          ///< in part order, the main drawing's first; their colours follow it
     std::vector<std::string> warnings;                          ///< e.g. "R3 has an unconnected pin"; not fatal
 };
 /// Connection rules: pins at the same point connect; a pin anywhere on a wire connects; a wire end touching another wire anywhere connects;
 /// two wires that merely cross do NOT connect; nets with labels of the same name connect.  Every Ground is node "0",
 /// a labelled net is called by its label (the first label of it in part order).  A label "0" counts as a ground.  Throws CircuitError without a Ground or with duplicate ids.
 Netlist buildNetlist(const Schematic& s);
+/// The netlist as one sheet sees it: pinNodes and probes of the parts whose ids start with the prefix ("X1."), without it.
+Netlist sheetView(const Netlist& n, const std::string& prefix);
 
 /// Text file format, human-readable, first line "Melange 2"; each part line carries its type and every entry of comp.params by
 /// name, so that load(save(s)) gives back every field exactly (the params maps compare equal).  Unknown types, unknown

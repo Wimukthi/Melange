@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace ohm {
 
@@ -54,6 +55,56 @@ void drawAnnotation(ID2D1RenderTarget& rt, StyleCache& sc, Part::Type type, cons
     tw = std::min(tw, room);
     drawText(rt, sc, wide(text), (body.left + body.right - tw) / 2, (body.top + body.bottom - th) / 2, color, font, std::max(room, 8.0f));
     rt.FillEllipse(D2D1::Ellipse({ x, y }, std::max(1.5f, 0.1f * z), std::max(1.5f, 0.1f * z)), ink);
+}
+
+void drawPort(ID2D1RenderTarget& rt, StyleCache& sc, const std::string& text, float x, float y, int rot, double zoom, uint32_t color) {
+    drawAnnotation(rt, sc, Part::Type::Label, text, x, y, rot, zoom, color);
+    // A second, filled point beyond the tag: this net leaves the sheet.
+    Part p;
+    p.type = Part::Type::Label;
+    p.comp.expr = text;
+    const float z = static_cast<float>(zoom), w = static_cast<float>(annotationWidth(p)) * z;
+    const bool across = (rot & 1) == 0;
+    const float s = (rot & 3) == 2 || (rot & 3) == 3 ? -1.0f : 1.0f, d = across ? w : 1.6f * z;
+    const auto pt = [&](float along, float off) { return across ? D2D1::Point2F(x + s * along, y + off) : D2D1::Point2F(x + off, y + s * along); };
+    ID2D1SolidColorBrush* ink = sc.brush(rt, color);
+    for (int k = 0; k <= 8; ++k) {   // the triangle in strokes
+        const float u = static_cast<float>(k) / 8;
+        rt.DrawLine(pt(d + 0.1f * z + 0.5f * z * u, -0.5f * z * (1 - u)), pt(d + 0.1f * z + 0.5f * z * u, 0.5f * z * (1 - u)), ink, 0.08f * z);
+    }
+}
+
+void drawBlock(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Part& block, uint32_t color, float width) {
+    Part q = block;
+    q.rot = 0;
+    const Box flat = partBox(q);
+    const double h = (flat.y1 - flat.y0) / 2;
+    const auto at = [&](double x, double y) {   // an offset at rot 0, on the screen
+        for (int r = block.rot & 3; r > 0; --r) std::swap(x, y), x = -x;
+        return D2D1::Point2F(s.sx(block.pos.x + x), s.sy(block.pos.y + y));
+    };
+    const D2D1_POINT_2F a = at(-4, -h), b = at(4, h);
+    const D2D1_RECT_F r = D2D1::RectF(std::min(a.x, b.x), std::min(a.y, b.y), std::max(a.x, b.x), std::max(a.y, b.y));
+    ID2D1SolidColorBrush* ink = sc.brush(rt, color);
+    rt.FillRectangle(r, sc.brush(rt, theme::mix(theme::kBg, theme::kAccent, 0.10)));
+    rt.DrawRectangle(r, ink, width);
+    const std::vector<Pt> pins = pinPositions(q);
+    const float z = static_cast<float>(s.zoom), font = std::max(5.0f, 0.6f * z);
+    for (size_t k = 0; k < pins.size(); ++k) {
+        const double side = static_cast<int>(k) < block.left ? -1 : 1, y = pins[k].y - q.pos.y;
+        const bool bus = !busNets(block.comp.nodes[k]).empty();
+        rt.DrawLine(at(5 * side, y), at(4 * side, y), bus ? sc.brush(rt, theme::kBus) : ink, bus ? 2.2f * width : width);
+        // The name, upright, against the pin's edge.
+        const std::wstring name = wide(block.comp.nodes[k]);
+        float tw = 0, th = 0;
+        textSize(sc, name, font, DWRITE_FONT_WEIGHT_NORMAL, tw, th);
+        const D2D1_POINT_2F in = at(3.8 * side, y), out = at(4 * side, y);
+        const float room = 3.6f * z, t = std::min(tw, room);
+        float x = in.x - t / 2, ty = in.y - th / 2;
+        if (std::abs(in.y - out.y) < 0.5f) x = in.x > out.x ? in.x : in.x - t;
+        else ty = in.y > out.y ? in.y : in.y - th;
+        drawText(rt, sc, name, x, ty, theme::mix(theme::kDim, theme::kText, 0.5), font, room);
+    }
 }
 
 void drawCurrentDots(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Schematic& sch, const Engine& g) {

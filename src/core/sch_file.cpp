@@ -23,26 +23,6 @@ constexpr int kMaxCoord = 1000000;
     throw CircuitError("line " + std::to_string(line + 1) + ": " + what);
 }
 
-/// Escapes the characters that would otherwise end or split a line.  Ids also escape blanks as
-/// "\s", because a line is split at blanks before the escapes are read; titles run to the end of
-/// their line and keep their blanks.
-std::string escape(const std::string& t, bool spaces) {
-    std::string o;
-    o.reserve(t.size());
-    for (char c : t) {
-        switch (c) {
-            case '\\': o += "\\\\"; break;
-            case '\n': o += "\\n"; break;
-            case '\r': o += "\\r"; break;
-            case '\t': o += "\\t"; break;
-            default:
-                if (spaces && c == ' ') o += "\\s";
-                else o += c;
-        }
-    }
-    return o;
-}
-
 std::string unescape(const std::string& t, bool spaces, size_t line) {
     std::string o;
     o.reserve(t.size());
@@ -66,12 +46,6 @@ std::string unescape(const std::string& t, bool spaces, size_t line) {
         }
     }
     return o;
-}
-
-std::string fmtDouble(double v) {
-    char buf[64];
-    const std::to_chars_result r = std::to_chars(buf, buf + sizeof(buf), v);
-    return std::string(buf, r.ptr);
 }
 
 double parseDouble(const std::string& tok, size_t line, const char* what) {
@@ -128,21 +102,6 @@ const ParamDef* paramOf(const TypeInfo& t, const std::string& name) {
     return nullptr;
 }
 
-/// "part ID TYPE X Y ROT name=value name=value ..." with every entry of comp.params, in the
-/// map's order and the shortest numbers that read back exactly, so that load(save(s)) gives
-/// back every field of every part.
-void savePart(std::string& out, const Part& p) {
-    const Component& c = p.comp;
-    out += "part " + escape(c.id, true) + " " + c.type + " " + std::to_string(p.pos.x) + " " +
-           std::to_string(p.pos.y) + " " + std::to_string(p.rot);
-    for (const auto& [name, value] : c.params) out += " " + name + "=" + fmtDouble(value);
-    for (const std::string& r : c.refs) out += " ref=" + escape(r, true);   // F H K: the parts it names, in order
-    if (!c.expr.empty()) out += " expr=" + escape(c.expr, true);            // B
-    if (!c.subckt.empty()) out += " subckt=" + escape(c.subckt, true);      // X; its pins come from the definition
-    if (!c.model.empty()) out += " model=" + escape(c.model, true);         // the library model its parameters came from
-    out += "\n";
-}
-
 /// The name=value entries of a "Melange 2" part line: every name must be a parameter of the type.
 void newPartParams(const std::vector<std::string>& t, const TypeInfo& ti, Component& c, size_t line) {
     for (size_t k = 6; k < t.size(); ++k) {
@@ -184,34 +143,6 @@ void oldPartParams(const std::vector<std::string>& t, const TypeInfo& ti, Compon
 
 }  // namespace
 
-std::string saveSchematic(const Schematic& s) {
-    std::string out = kHeader;
-    out += "\ntitle " + escape(s.title, false) + "\n";
-    if (!s.description.empty()) out += "description " + escape(s.description, false) + "\n";
-    out += "dt " + fmtDouble(s.dt) + "\n";
-    out += "div " + fmtDouble(s.secondsPerDiv) + "\n";
-    for (const Subcircuit& sub : s.subckts) out += "subckt " + escape(sub.text, false) + "\n";   // the SPICE text, one line
-    for (const Analysis& a : s.analyses) out += "analysis " + formatAnalysis(a) + "\n";
-    for (const Part& p : s.parts) {
-        if (p.type == Part::Type::Ground)
-            out += "ground " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + std::to_string(p.rot) + "\n";
-        else if (p.type == Part::Type::Probe)
-            out += "probe " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + std::to_string(p.rot) + "\n";
-        else if (p.type == Part::Type::Label)
-            out += "label " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + std::to_string(p.rot) + " " +
-                   escape(p.comp.expr, true) + "\n";
-        else if (p.type == Part::Type::Note)
-            out += "note " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + escape(p.comp.expr, true) + "\n";
-        else
-            savePart(out, p);
-    }
-    for (const Wire& w : s.wires)
-        out += "wire " + std::to_string(w.a.x) + " " + std::to_string(w.a.y) + " " + std::to_string(w.b.x) +
-               " " + std::to_string(w.b.y) + "\n";
-    out += "end\n";
-    return out;
-}
-
 Schematic loadSchematic(const std::string& text) {
     std::vector<std::string> lines;
     size_t start = 0;
@@ -227,7 +158,10 @@ Schematic loadSchematic(const std::string& text) {
     Schematic s;
     bool oldFormat = false;
     bool haveTitle = false, haveDt = false, haveDiv = false, ended = false;
-    std::vector<std::pair<size_t, size_t>> xLines;   // X parts: part index, line
+    struct XLine { size_t sheet, part, line; };
+    std::vector<XLine> xLines;         // X parts: 1 + the sheet (0: the main drawing), part index, line
+    const auto parts = [&]() -> std::vector<Part>& { return s.sheets.empty() ? s.parts : s.sheets.back().parts; };
+    const auto wires = [&]() -> std::vector<Wire>& { return s.sheets.empty() ? s.wires : s.sheets.back().wires; };
     size_t ln = 0;
     for (; ln < lines.size(); ++ln) {
         const std::string& line = lines[ln];
@@ -267,7 +201,7 @@ Schematic loadSchematic(const std::string& text) {
             if (dst <= 0) fail(ln, key + " must be greater than 0");
             have = true;
         } else if (key == "ground" || key == "probe") {
-            if (static_cast<int>(s.parts.size()) >= kMaxParts) fail(ln, "too many parts");
+            if (static_cast<int>(parts().size()) >= kMaxParts) fail(ln, "too many parts");
             if (t.size() != 5) fail(ln, key + " takes an id, x, y and rot");
             Part p;
             p.type = key == "ground" ? Part::Type::Ground : Part::Type::Probe;
@@ -275,11 +209,19 @@ Schematic loadSchematic(const std::string& text) {
             p.pos = {parseInt(t[2], ln, "x"), parseInt(t[3], ln, "y")};
             p.rot = parseInt(t[4], ln, "rot");
             if (p.rot < 0 || p.rot > 3) fail(ln, "rot must be 0 to 3");
-            s.parts.push_back(std::move(p));
-        } else if (key == "label" || key == "note") {
-            if (static_cast<int>(s.parts.size()) >= kMaxParts) fail(ln, "too many parts");
-            const bool label = key == "label";
-            if (t.size() != (label ? 6u : 5u)) fail(ln, label ? std::string("label takes an id, x, y, rot and the net's name") : std::string("note takes an id, x, y and its text"));
+            parts().push_back(std::move(p));
+        } else if (key == "sheet") {
+            if (t.size() != 2) fail(ln, "sheet takes a name");
+            Sheet sh;
+            sh.name = unescape(t[1], true, ln);
+            if (!checkLabelName(sh.name).empty()) fail(ln, "a sheet's name has only letters, digits, _ + and -: " + sh.name);
+            if (findSheet(s, sh.name) != nullptr) fail(ln, "two sheets named " + sh.name);
+            if (s.sheets.size() >= 200) fail(ln, "too many sheets");
+            s.sheets.push_back(std::move(sh));
+        } else if (key == "label" || key == "port" || key == "note") {
+            if (static_cast<int>(parts().size()) >= kMaxParts) fail(ln, "too many parts");
+            const bool label = key != "note";
+            if (t.size() != (label ? 6u : 5u)) fail(ln, label ? key + std::string(" takes an id, x, y, rot and the net's name") : std::string("note takes an id, x, y and its text"));
             Part p;
             p.type = label ? Part::Type::Label : Part::Type::Note;
             p.comp.id = unescape(t[1], true, ln);
@@ -288,10 +230,11 @@ Schematic loadSchematic(const std::string& text) {
                 p.rot = parseInt(t[4], ln, "rot");
                 if (p.rot < 0 || p.rot > 3) fail(ln, "rot must be 0 to 3");
             }
+            if (key == "port") p.comp.type = "port";
             p.comp.expr = unescape(t[label ? 5 : 4], true, ln);
-            if (key == "label" && !checkLabelName(p.comp.expr).empty()) fail(ln, checkLabelName(p.comp.expr));
+            if (label && !checkLabelName(p.comp.expr).empty()) fail(ln, checkLabelName(p.comp.expr));
             if (key == "note" && p.comp.expr.size() > 500) fail(ln, "a note has at most 500 characters");
-            s.parts.push_back(std::move(p));
+            parts().push_back(std::move(p));
         } else if (key == "analysis") {
             if (s.analyses.size() >= 100) fail(ln, "too many analyses");
             try {
@@ -299,13 +242,13 @@ Schematic loadSchematic(const std::string& text) {
             } catch (const CircuitError& e) {
                 fail(ln, e.what());
             }
-        } else if (key == "wire") {
-            if (static_cast<int>(s.wires.size()) >= kMaxWires) fail(ln, "too many wires");
-            if (t.size() != 5) fail(ln, "wire takes x1 y1 x2 y2");
-            s.wires.push_back({{parseInt(t[1], ln, "x1"), parseInt(t[2], ln, "y1")},
-                               {parseInt(t[3], ln, "x2"), parseInt(t[4], ln, "y2")}});
+        } else if (key == "wire" || key == "bus") {
+            if (static_cast<int>(wires().size()) >= kMaxWires) fail(ln, "too many wires");
+            if (t.size() != 5) fail(ln, key + " takes x1 y1 x2 y2");
+            wires().push_back({{parseInt(t[1], ln, "x1"), parseInt(t[2], ln, "y1")},
+                               {parseInt(t[3], ln, "x2"), parseInt(t[4], ln, "y2")}, key == "bus"});
         } else if (key == "part") {
-            if (static_cast<int>(s.parts.size()) >= kMaxParts) fail(ln, "too many parts");
+            if (static_cast<int>(parts().size()) >= kMaxParts) fail(ln, "too many parts");
             if (oldFormat) {
                 if (t.size() != 24) fail(ln, "an old part line needs the 24 fields of the old format");
             } else if (t.size() < 6) {
@@ -327,12 +270,12 @@ Schematic loadSchematic(const std::string& text) {
             p.comp.nodes = ti->pins;
             if (ti->name == "X") {
                 if (p.comp.subckt.empty()) fail(ln, "a subcircuit part needs subckt=NAME");
-                xLines.push_back({ s.parts.size(), ln });
+                xLines.push_back({ s.sheets.size(), parts().size(), ln });
             } else {
                 const std::string error = checkComponent(p.comp);
                 if (!error.empty()) fail(ln, error);
             }
-            s.parts.push_back(std::move(p));
+            parts().push_back(std::move(p));
         } else if (key == "subckt") {
             const size_t sp = line.find(' ');
             try {
@@ -347,8 +290,13 @@ Schematic loadSchematic(const std::string& text) {
         }
     }
     if (!ended) fail(lines.empty() ? 0 : lines.size() - 1, "the file ends before \"end\"");
-    for (const auto& [index, xl] : xLines) {   // every X part names a definition here, with its parameters
-        Component& c = s.parts[index].comp;
+    for (const auto& [sheet, index, xl] : xLines) {   // every X part names a definition here, with its parameters
+        Component& c = (sheet == 0 ? s.parts : s.sheets[sheet - 1].parts)[index].comp;
+        if (isBlock(c)) {
+            if (findSheet(s, c.subckt) == nullptr) fail(xl, c.id + ": the file has no sheet " + c.subckt);
+            if (!c.params.empty()) fail(xl, c.id + ": a block has no parameters");
+            continue;
+        }
         std::string want = c.subckt;   // SPICE names: any case
         for (char& ch : want) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
         const Subcircuit* def = nullptr;
@@ -364,6 +312,7 @@ Schematic loadSchematic(const std::string& text) {
     if (!haveTitle) fail(0, "the file has no title line");
     if (!haveDt) fail(0, "the file has no dt line");
     if (!haveDiv) fail(0, "the file has no div line");
+    refreshBlocks(s);
     return s;
 }
 

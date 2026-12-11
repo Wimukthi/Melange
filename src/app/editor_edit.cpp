@@ -89,7 +89,20 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot, 
             if (typeName == "F" || typeName == "H") part.comp.refs = {"V1"};   // to be named by the person; a start that loads
             if (typeName == "K") part.comp.refs = {"L1", "L2"};
             if (typeName == "B") part.comp.expr = "1";
-            if (typeName == "X") {   // the library's first definition (an op-amp); another one is picked in its Model field
+            if (typeName == "X" && model.rfind("sheet:", 0) == 0) {
+                std::string name = model.substr(6);
+                if (name.empty()) {
+                    name = ed::freeSheetName(I.doc);
+                    I.doc.sheets.push_back({ name, {}, {} });
+                } else if (!I.cur().empty() && sheetHolds(whole(), name, I.cur())) {
+                    return -1;   // it would hold itself
+                }
+                const Part ghost = blockGhost(name);
+                part.comp.subckt = name;
+                part.comp.model = "sheet";
+                part.comp.nodes = ghost.comp.nodes;
+                part.left = ghost.left;
+            } else if (typeName == "X") {   // the library's first definition (an op-amp); another one is picked in its Model field
                 if (I.lib.subckts.empty()) return -1;
                 const Subcircuit* named = model.empty() ? nullptr : I.lib.subckt(model);
                 const Subcircuit& s = named != nullptr ? *named : I.lib.subckts.front();
@@ -106,7 +119,9 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot, 
     if (const LibraryModel* m = type != Part::Type::Component || model.empty() || typeName == "X" ? nullptr : I.lib.model(model);
         m != nullptr && m->type == ed::modelKind(part.comp))
         applyModel(part.comp, *m);
-    if (type == Part::Type::Label) part.comp.expr = ed::freeNetName(I.doc);
+    const bool port = type == Part::Type::Label && model == "port";
+    if (port) part.comp.type = "port";
+    if (type == Part::Type::Label) part.comp.expr = ed::freeNetName(I.doc, port ? "IO" : "NET");
     if (type == Part::Type::Note) part.comp.expr = "Text";
     if (type == Part::Type::Note) part.rot = 0;   // never turned
     if (type == Part::Type::Label) part.rot = ed::labelDirection(I.doc, at, part.rot);
@@ -119,16 +134,16 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot, 
     return static_cast<int>(I.doc.parts.size()) - 1;
 }
 
-void Editor::addWire(Pt a, Pt b, bool horizontalFirst) {
+void Editor::addWire(Pt a, Pt b, bool horizontalFirst, bool bus) {
     if (a == b) return;  // nothing happened: no undo step
     Impl& I = *p;
     I.preEdit = I.doc;
     if (straightWire(a, b)) {
-        I.doc.wires.push_back({a, b});
+        I.doc.wires.push_back({a, b, bus});
     } else {
         const Pt corner = horizontalFirst ? Pt{b.x, a.y} : Pt{a.x, b.y};
-        I.doc.wires.push_back({a, corner});
-        I.doc.wires.push_back({corner, b});
+        I.doc.wires.push_back({a, corner, bus});
+        I.doc.wires.push_back({corner, b, bus});
     }
     ++I.structureRev;
     I.pushUndo();
@@ -177,7 +192,7 @@ void Editor::rotateSelection() {
             const Part::Type t = I.doc.parts[i].type;
             if (t != Part::Type::Note) I.doc.parts[i].rot = (I.doc.parts[i].rot + 1) & 3;
         }
-        for (const int i : I.selWires) I.doc.wires[i] = {turned(I.doc.wires[i].a), turned(I.doc.wires[i].b)};
+        for (const int i : I.selWires) I.doc.wires[i] = {turned(I.doc.wires[i].a), turned(I.doc.wires[i].b), I.doc.wires[i].bus};
     }
     ++I.structureRev;
     I.pushUndo();
@@ -232,7 +247,7 @@ void Editor::moveBy(int dx, int dy) {
 
     std::vector<Wire> wires;
     std::vector<int> newSelection;
-    std::vector<std::pair<Pt, Pt>> diagonals;
+    std::vector<Wire> diagonals;
     std::vector<Wire> extras;
     std::vector<Pt> joints;  // every place where something can be joined to the middle of a wire
     for (const Wire& w : I.moveBase.wires) joints.insert(joints.end(), {w.a, w.b});
@@ -251,14 +266,15 @@ void Editor::moveBy(int dx, int dy) {
             const bool holdsOthers = std::any_of(joints.begin(), joints.end(), [&](Pt q) { return strictlyInside(q, I.moveBase.wires[w].a, I.moveBase.wires[w].b); });
             for (Pt* end : {&a, &b})
                 if (auto it = pinMove.find(*end); it != pinMove.end()) {
-                    if (holdsOthers) extras.push_back({*end, it->second});
+                    if (holdsOthers) extras.push_back({*end, it->second, I.moveBase.wires[w].bus});
                     else *end = it->second;
                 }
         }
         if (a == b) continue;  // zero-length wires are removed
         if (I.isSelectedWire(static_cast<int>(w))) newSelection.push_back(static_cast<int>(wires.size()));
-        if (straightWire(a, b)) wires.push_back({a, b});
-        else diagonals.emplace_back(a, b);
+        const bool bus = I.moveBase.wires[w].bus;
+        if (straightWire(a, b)) wires.push_back({a, b, bus});
+        else diagonals.push_back({a, b, bus});
     }
 
     // A moved pin that was joined through the middle of a wire or pin to pin: keep the connection
@@ -266,16 +282,16 @@ void Editor::moveBy(int dx, int dy) {
     // already; a wire crossing the pin's old place has not, so the new wire is needed even when
     // the pin also had wire ends.
     for (const auto& [oldP, newP] : movedPins) {
-        bool onBody = false;
+        bool onBody = false, bus = false;
         for (const Wire& w : I.moveBase.wires)
-            if (w.a != oldP && w.b != oldP && onWire(oldP, w)) onBody = true;
+            if (w.a != oldP && w.b != oldP && onWire(oldP, w)) onBody = true, bus = w.bus;
         bool pinOnPin = false;
         for (size_t i = 0; i < I.doc.parts.size(); ++i) {
             if (moved[i]) continue;
             for (const Pt q : pinPositions(I.doc.parts[i]))
                 if (q == oldP) pinOnPin = true;
         }
-        if (onBody || pinOnPin) extras.push_back({oldP, newP});
+        if (onBody || pinOnPin) extras.push_back({oldP, newP, bus});
     }
 
     // A selected wire that moves away from something unselected it was connected to: same.
@@ -292,7 +308,7 @@ void Editor::moveBy(int dx, int dy) {
                 if (static_cast<int>(v) == w || I.isSelectedWire(static_cast<int>(v))) continue;
                 if (onWire(oldE, I.moveBase.wires[v])) touched = true;
             }
-            if (touched) extras.push_back({oldE, addPt(oldE, off)});
+            if (touched) extras.push_back({oldE, addPt(oldE, off), I.moveBase.wires[w].bus});
         }
     }
 
@@ -307,7 +323,7 @@ void Editor::moveBy(int dx, int dy) {
             for (const Pt q : pinPositions(I.doc.parts[i])) staying.push_back(q);
     for (const Pt q : staying)
         for (const int w : I.selWires)
-            if (w >= 0 && w < static_cast<int>(I.moveBase.wires.size()) && onWire(q, I.moveBase.wires[w])) extras.push_back({q, addPt(q, off)});
+            if (w >= 0 && w < static_cast<int>(I.moveBase.wires.size()) && onWire(q, I.moveBase.wires[w])) extras.push_back({q, addPt(q, off), I.moveBase.wires[w].bus});
     // One connecting wire per place is enough.
     const auto key = [](const Wire& w) { return std::pair(w.a, w.b); };
     std::sort(extras.begin(), extras.end(), [&](const Wire& l, const Wire& r) { return key(l) < key(r); });
@@ -320,13 +336,13 @@ void Editor::moveBy(int dx, int dy) {
         const std::vector<Pt> q = pinPositions(part);
         pins.insert(pins.end(), q.begin(), q.end());
     }
-    for (const auto& [a, b] : diagonals) {
+    for (const auto& [a, b, bus] : diagonals) {
         Pt prev = a;
         for (const Pt c : routeCorners(a, b, wires, pins)) {
-            if (c != prev) wires.push_back({prev, c});
+            if (c != prev) wires.push_back({prev, c, bus});
             prev = c;
         }
-        if (b != prev) wires.push_back({prev, b});
+        if (b != prev) wires.push_back({prev, b, bus});
     }
     for (Wire w : extras) {
         if (straightWire(w.a, w.b)) {
@@ -335,10 +351,10 @@ void Editor::moveBy(int dx, int dy) {
         }
         Pt prev = w.a;
         for (const Pt c : routeCorners(w.a, w.b, wires, pins)) {
-            if (c != prev) wires.push_back({prev, c});
+            if (c != prev) wires.push_back({prev, c, w.bus});
             prev = c;
         }
-        if (w.b != prev) wires.push_back({prev, w.b});
+        if (w.b != prev) wires.push_back({prev, w.b, w.bus});
     }
     I.doc.wires = std::move(wires);
     I.selWires = std::move(newSelection);
@@ -362,37 +378,6 @@ void Editor::cancelMove() {
     I.doc = I.moveBase;
     I.selWires = I.moveWires;
     I.moveOffset = {0, 0};
-}
-
-void Editor::copy() {
-    Impl& I = *p;
-    if (I.selParts.empty() && I.selWires.empty()) return;
-    I.clip.parts.clear();
-    I.clip.wires.clear();
-    for (const int i : I.selParts) I.clip.parts.push_back(I.doc.parts[i]);
-    for (const int i : I.selWires) I.clip.wires.push_back(I.doc.wires[i]);
-    I.haveClip = true;
-}
-
-void Editor::paste(Pt offset) {
-    Impl& I = *p;
-    if (!I.haveClip || (I.clip.parts.empty() && I.clip.wires.empty())) return;
-    I.preEdit = I.doc;
-    const size_t first = I.doc.parts.size();
-    for (const Part& src : I.clip.parts) {
-        Part np = src;
-        np.pos = addPt(np.pos, offset);
-        np.comp.id = ed::nextFreeId(I.doc, np.type, np.comp.type);
-        I.doc.parts.push_back(std::move(np));
-    }
-    for (const Wire& w : I.clip.wires) I.doc.wires.push_back({addPt(w.a, offset), addPt(w.b, offset)});
-    I.selParts.clear();
-    for (size_t i = first; i < I.doc.parts.size(); ++i) I.selParts.push_back(static_cast<int>(i));
-    I.selWires.clear();
-    for (size_t i = I.doc.wires.size() - I.clip.wires.size(); i < I.doc.wires.size(); ++i)
-        I.selWires.push_back(static_cast<int>(i));
-    ++I.structureRev;
-    I.pushUndo();
 }
 
 }  // namespace ohm

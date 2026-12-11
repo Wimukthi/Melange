@@ -28,7 +28,7 @@ public:
 
     /// New circuit from t = 0.  Problems go to error(), never an exception.
     void restart(const Schematic& s);
-    void update(const Component& changed);                      ///< a value changed; the run carries on
+    void update(const Component& changed);                      ///< a value changed; the run carries on.  Its id is the simulator's ("X1.R1")
     void setSecondsPerDiv(double s);                            ///< keeps running; history is kept as far as it fits
     double secondsPerDiv() const;
     void setRunning(bool on);
@@ -41,7 +41,9 @@ public:
     double time() const;
     const std::string& error() const;                           ///< "" when all is well
     const std::vector<std::string>& warnings() const;
-    const Netlist& netlist() const;
+    const Netlist& netlist() const;                             ///< as the sheet shown sees it (sheetView)
+    /// Everything below and netlist() speak of this sheet's parts by their own names: its prefix (Editor::prefix).
+    void showSheet(const std::string& prefix);
 
     double nodeVoltage(const std::string& node) const;          ///< 0 when unknown
     double pinVoltage(const std::string& part, int pin) const;  ///< 0 when unknown

@@ -30,7 +30,26 @@ public:
     Editor();
     ~Editor();
 
+    /// The drawing shown: the document, with the parts and wires of the sheet shown in place of the main drawing's.
     const Schematic& doc() const;
+    /// The document itself, for the file and the simulator: the main drawing in parts and wires, every sheet in sheets.
+    Schematic whole() const;
+
+    // Sheets (editor_sheets.cpp).  Every edit acts on the sheet shown; undo and redo show the sheet they change.
+    const std::string& sheet() const;                           ///< the name of the sheet shown, "" for the main drawing
+    std::vector<std::string> path() const;                      ///< the ids of the blocks it was entered through
+    std::vector<std::string> pathSheets() const;                ///< and their sheets
+    std::string prefix() const;                                 ///< what the ids of its parts have before them in the simulator: "X1.X2."
+    std::vector<std::string> instances() const;                 ///< the prefixes of every block that holds the sheet shown
+    std::vector<std::string> probeIds() const;                  ///< every probe of the document, as Netlist::probeIds
+    bool show(const std::vector<std::string>& ids);             ///< goes down these blocks from the main drawing; false: stops where one is missing
+    bool locate(const std::vector<std::string>& ids) const;     ///< these blocks and then a part
+    std::vector<std::string> sheetNames() const;
+    /// The selected parts, and the wires only they use, become a sheet; its block takes their place.  What they were
+    /// connected to becomes ports, joined by net labels.  One undo step; false with a reason.
+    bool makeSheet(std::string& error);
+    bool renameSheet(const std::string& from, const std::string& to, std::string& error);   ///< every block of it follows
+    Part blockGhost(const std::string& sheet) const;            ///< a block of that sheet, at 0, 0
     void load(Schematic s);                                     ///< new document: clears selection, undo history and the dirty flag
     bool dirty() const;                                         ///< differs from the last load() or markSaved(), also correct after undo and redo
     void markSaved();
@@ -53,8 +72,10 @@ public:
     /// sensible values for placing (a V or I is a 1 V sine); the next free id from TypeInfo::idPrefix (GND, P for the
     /// markers); returns the index and selects it.
     /// `model`: the library model (or the X's subcircuit) it takes; "" or one the library does not have: none (the first).
+    /// An X with model "sheet:" is the block of a new sheet, with "sheet:NAME" of that one (-1 when it would hold
+    /// itself).  A Label with model "port" is a port.
     int place(Part::Type what, const std::string& type, Pt at, int rot, const std::string& model = std::string());
-    void addWire(Pt a, Pt b, bool horizontalFirst);             ///< straight, or two wires with one corner; a == b: nothing
+    void addWire(Pt a, Pt b, bool horizontalFirst, bool bus = false);             ///< straight, or two wires with one corner; a == b: nothing
     void deleteSelection();
     void rotateSelection();                                     ///< one part: about its own centre; several: the group about its centre (rounded to the grid), wires included
     /// Moving: beginMove, any number of moveBy with the TOTAL offset since beginMove, then endMove.  All of it is one undo step; cancelMove restores the start.

@@ -21,6 +21,8 @@ struct EngineSlice {
 
 struct Engine::Impl {
     Netlist net;
+    Netlist view;                           // net as the sheet shown sees it
+    std::string prefix;
     std::unique_ptr<Simulator> sim;
     std::vector<Component> components;       // the running components, for update()
     std::map<std::string, int> compIndex;    // id -> index in components

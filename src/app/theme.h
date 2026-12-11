@@ -24,6 +24,8 @@ inline constexpr uint32_t kWireZero = 0xFF7A828Eu;
 inline constexpr uint32_t kWirePos = 0xFF4ADE80u;
 inline constexpr uint32_t kWireNeg = 0xFFF87171u;
 inline constexpr uint32_t kWireIdle = 0xFF707A88u;   ///< a wire while the simulation is stopped
+inline constexpr uint32_t kBus = 0xFF6C9BD2u;       ///< a bus
+inline constexpr uint32_t kPort = 0xFFE0B36Bu;      ///< a port of a sheet
 inline constexpr uint32_t kCurrentDot = 0xFFFDE68Au; ///< the moving dots that show the current
 
 /// The trace colour of probe number i; the colours repeat after six.

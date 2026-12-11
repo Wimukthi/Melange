@@ -105,6 +105,9 @@ private:
     Pt clipCentre_;                             ///< the middle of what was copied
     std::map<std::string, Component> known_;    ///< the values the engine has
     void restartEngine();
+    std::string seenPrefix_;                    ///< the sheet the engine speaks of
+    void sheetShown();
+    void goSheet(const std::vector<std::string>& ids);   ///< shows that sheet (Editor::show)
     void wireTo(Vec at);                        ///< a click of the wire tool
     int seenStructure_ = -1, seenValue_ = -1;   ///< the revisions the engine knows
     std::string path_, name_;                   ///< the file ("" for none) and the name to show

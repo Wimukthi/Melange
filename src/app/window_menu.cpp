@@ -21,6 +21,7 @@ namespace {
 const wchar_t* kKeysText =
     L"Place:  R C L V I D N P M O S      G ground      T probe      A net label      Q text      W wire\n"
     L"Ctrl+F or / find a part or a model      Double-click a source or a transistor: its dialog\n"
+    L"Y bus      Z port of a sheet      Enter into the selected sheet      Backspace out of it\n"
     L"F fit the view      Space pause the scope      Esc select or cancel\n"
     L"Arrow keys move the selection      Del delete      Ctrl+R rotate\n"
     L"Ctrl+Z undo      Ctrl+Y redo      Ctrl+C copy      Ctrl+V paste      Ctrl+D duplicate\n"
@@ -209,6 +210,8 @@ void Window::buildMenu() {
     AppendMenuW(edit, MF_STRING, kCmdDelete, L"Delete\tDel");
     AppendMenuW(edit, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(edit, MF_STRING, kCmdFind, L"Find a part...\tCtrl+F");
+    AppendMenuW(edit, MF_STRING, kCmdNewSheet, L"New sheet");
+    AppendMenuW(edit, MF_STRING, kCmdMakeSheet, L"Make a sheet of the selection");
     AppendMenuW(edit, MF_STRING, kCmdRenumber, L"Renumber parts");
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(edit), L"&Edit");
 
@@ -293,6 +296,10 @@ void Window::menuCommand(int id) {
             break;
         case kCmdFind:
             app_.command(Act::FindPart);
+            break;
+        case kCmdNewSheet:
+        case kCmdMakeSheet:
+            app_.command(id == kCmdNewSheet ? Act::PlaceSheet : Act::MakeSheet);
             break;
         case kCmdFit:
             app_.command(Act::Fit);

@@ -156,6 +156,10 @@ std::vector<Field> Editor::fields(int part) const {
     }
     if (q.type != Part::Type::Component) return out;
     const Component& c = q.comp;
+    if (isBlock(c)) {
+        out.push_back(makeField("sheet", "Sheet", "", c.subckt, false));
+        return out;
+    }
     if (ed::hasModel(c)) out.push_back(makeField("model", "Model", "", ed::modelText(c), false));
     const TypeInfo* ti = findType(c.type);
     if (ti == nullptr) return out;
@@ -227,6 +231,7 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
         return false;
     }
     Component& c = q.comp;
+    if (key == "sheet" && isBlock(c)) return renameSheet(std::string(c.subckt), text, error);
     if (key == "model" && ed::hasModel(c)) {
         Schematic before = I.doc;
         ed::Change change = ed::Change::None;

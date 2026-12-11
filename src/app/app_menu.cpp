@@ -79,13 +79,16 @@ std::vector<MenuItem> sheetMenuItems(const Editor& ed, Vec at, bool canPlot) {
             if (p.type == Part::Type::Component && p.comp.type == "Switch") m.push_back(item("Toggle switch", "toggle"));
             const std::string main = mainField(ed, parts[0]);
             if (p.type == Part::Type::Component && (p.comp.type == "V" || p.comp.type == "I")) m.push_back(item("Edit waveform\xE2\x80\xA6", "source"));
-            if (main == "model") m.push_back(item("Choose a model\xE2\x80\xA6", "model"));
+            if (isBlock(p)) m.push_back(item("Open the sheet", "opensheet", "Enter"));
+            if (main == "sheet") m.push_back(item("Rename the sheet", "edit"));
+            else if (main == "model") m.push_back(item("Choose a model\xE2\x80\xA6", "model"));
             else if (!main.empty() && p.type != Part::Type::Ground)
                 m.push_back(item(p.type == Part::Type::Note ? "Edit text" : p.type == Part::Type::Label ? "Rename net" : "Edit value", "edit"));
         }
         bool turns = !wires.empty();
         for (const int i : parts) turns = turns || ed.doc().parts[static_cast<size_t>(i)].type != Part::Type::Note;
         m.push_back(item("Rotate", "rotate", "Ctrl+R", turns));
+        if (parts.size() > 1) m.push_back(item("Make a sheet of these", "makesheet"));
         m.push_back(separator());
         m.push_back(item("Copy", "copy", "Ctrl+C"));
         m.push_back(item("Duplicate", "duplicate", "Ctrl+D"));
@@ -98,6 +101,7 @@ std::vector<MenuItem> sheetMenuItems(const Editor& ed, Vec at, bool canPlot) {
         m = { item("Paste", "paste", "Ctrl+V", ed.canPaste()), item("Select all", "selectall", "Ctrl+A", !ed.doc().parts.empty() || !ed.doc().wires.empty()),
               separator(), item("Undo", "undo", "Ctrl+Z", ed.canUndo()), item("Redo", "redo", "Ctrl+Y", ed.canRedo()), separator(),
               item("Find a part\xE2\x80\xA6", "find", "Ctrl+F"), item("Draw wire", "wire", "W"), item("Ground", "ground", "G"), item("Net label", "netlabel", "A"), item("Text note", "note", "Q"),
+              separator(), item("New sheet", "newsheet"), item("Port", "port", "Z"), item("Bus", "bus", "Y"), item("Leave the sheet", "leave", "Backspace", !ed.prefix().empty()),
               separator(), item("Fit to window", "fit", "F"), item("Renumber parts", "renumber") };
     }
     return m;
@@ -178,6 +182,12 @@ void App::runMenu(int index) {
         if (ed.selectedParts().size() == 1) openFinder(ed.selectedParts()[0]);
     } else if (c == "source") {
         openSource();
+    } else if (c == "opensheet") {
+        key(kEnter, {}, false);
+    } else if (c == "leave") {
+        key(kBackspace, {}, false);
+    } else if (c == "makesheet" || c == "newsheet" || c == "port" || c == "bus") {
+        command(c == "makesheet" ? Act::MakeSheet : c == "newsheet" ? Act::PlaceSheet : c == "port" ? Act::PlacePort : Act::WireBus);
     } else if (c == "find") {
         openFinder(-1);
     } else if (c == "rotate") {

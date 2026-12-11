@@ -124,7 +124,7 @@ void panel(ID2D1RenderTarget& rt, StyleCache& sc, Rc r, int edge) {
 
 bool isPaletteAct(Act a) {
     return a == Act::Select || a == Act::Wire || a == Act::PlaceKind || a == Act::PlaceGround ||
-           a == Act::PlaceProbe || a == Act::PlaceLabel || a == Act::PlaceNote;
+           a == Act::PlaceProbe || a == Act::PlaceLabel || a == Act::PlaceNote || a == Act::WireBus || a == Act::PlacePort || a == Act::PlaceSheet;
 }
 
 /// A plain button: the toolbar and the scope controls.  No shortcut text: the status bar shows
@@ -167,6 +167,10 @@ void drawPaletteCell(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, boo
         rt.DrawLine({cx - 14, cy}, {cx + 14, cy}, sc.brush(rt, inkColor), 2.0f);
         rt.FillEllipse(D2D1::Ellipse({cx - 14, cy}, 2.2f, 2.2f), sc.brush(rt, inkColor));
         rt.FillEllipse(D2D1::Ellipse({cx + 14, cy}, 2.2f, 2.2f), sc.brush(rt, inkColor));
+    } else if (b.act == Act::WireBus) {
+        rt.DrawLine({cx - 14, cy}, {cx + 14, cy}, sc.brush(rt, b.on ? theme::kAccent : theme::kBus), 4.5f);
+    } else if (b.act == Act::PlacePort) {
+        drawPort(rt, sc, "in", cx - 12, cy, 0, 15, inkColor);
     } else if (b.act == Act::PlaceLabel || b.act == Act::PlaceNote) {
         drawAnnotation(rt, sc, b.act == Act::PlaceLabel ? Part::Type::Label : Part::Type::Note, b.act == Act::PlaceLabel ? "net" : "Abc", cx - 12, cy, 0, 15,
                        inkColor);

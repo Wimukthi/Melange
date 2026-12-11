@@ -44,7 +44,7 @@ int App::finderPart() const {
 void App::findAgain() {
     const int part = finderPart();
     const Component* c = part >= 0 ? &ed.doc().parts[static_cast<size_t>(part)].comp : nullptr;
-    ui.finder.rows = finderRows(ed.library(), c, ui.finder.text);
+    ui.finder.rows = finderRows(ed.library(), c, ui.finder.text, ed.sheetNames());
     ui.finder.hot = ui.finder.rows.empty() ? -1 : 0;
     ui.finder.top = 0;
     if (c != nullptr && ui.finder.text.empty())   // the model it has now
@@ -191,6 +191,12 @@ bool App::editPartAt(float x, float y) {
     if (h.type != Hit::Type::Part && h.type != Hit::Type::Pin) return false;
     const Part& p = ed.doc().parts[static_cast<size_t>(h.index)];
     if (p.type != Part::Type::Component) return false;
+    if (isBlock(p)) {
+        std::vector<std::string> ids = ed.path();
+        ids.push_back(p.comp.id);
+        goSheet(ids);
+        return true;
+    }
     if (p.comp.type == "V" || p.comp.type == "I") {
         ed.selectPart(h.index);
         openSource();
