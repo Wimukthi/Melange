@@ -50,6 +50,13 @@ TEST(ed_rotate_copy_paste) {
     e.load(ex("half-wave")); const size_t n = e.doc().parts.size(), w = e.doc().wires.size(); e.selectAll(); e.copy(); e.paste({0, 60}); CHECK(e.doc().parts.size() == 2 * n && e.doc().wires.size() == 2 * w && e.selectedParts().size() == n); buildNetlist(e.doc());   // throws on duplicate ids
     e.undo(); CHECK(e.doc().parts.size() == n && !e.dirty());
 }
+TEST(ed_mirror) {
+    Editor e; e.place(Part::Type::Component, "NPN", {5, 5}, 1); const auto p0 = pinPositions(e.doc().parts[0]); e.mirrorSelection(); const auto p1 = pinPositions(e.doc().parts[0]);
+    for (size_t k = 0; k < 3; ++k) CHECK(p1[k] == (Pt{10 - p0[k].x, p0[k].y}));
+    const Schematic back = loadSchematic(saveSchematic(e.whole())); CHECK(back.parts[0].rot == e.doc().parts[0].rot && back.parts[0].rot >= 4);
+    e.rotateSelection(); CHECK(e.doc().parts[0].rot >= 4); e.undo(); e.selectAll(); e.mirrorSelection(); CHECK(pinPositions(e.doc().parts[0]) == p0); CHECK(e.doc().parts[0].rot == 1);
+    for (const char* k : { "bridge", "half-wave" }) { e.load(ex(k)); const auto before = nets(e.doc()); e.selectAll(); e.mirrorSelection(); CHECK(straight(e.doc())); CHECK(nets(e.doc()) == before); e.mirrorSelection(); CHECK(nets(e.doc()) == before); }
+}
 TEST(ed_refs) {   // F and K start with references; renaming a part renames the references to it; a reference is a field
     Editor e; const int v = e.place(Part::Type::Component, "V", {0, 0}, 0); const int f = e.place(Part::Type::Component, "F", {10, 0}, 0);
     const int k = e.place(Part::Type::Component, "K", {20, 0}, 0); std::string err;

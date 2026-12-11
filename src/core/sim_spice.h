@@ -11,6 +11,9 @@
 namespace ohm {
 
 std::string spiceLower(const std::string& s);
+/// A .model line without the parameters that the reader does not know, whose names go to `ignored`: a vendor's library
+/// is better read in part than not at all.
+std::string spiceTidyModel(const std::string& line, std::vector<std::string>& ignored);
 std::string spiceTrim(const std::string& s);
 bool spiceStartsWith(const std::string& s, const std::string& p);
 

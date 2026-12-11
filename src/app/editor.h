@@ -78,6 +78,7 @@ public:
     void addWire(Pt a, Pt b, bool horizontalFirst, bool bus = false);             ///< straight, or two wires with one corner; a == b: nothing
     void deleteSelection();
     void rotateSelection();                                     ///< one part: about its own centre; several: the group about its centre (rounded to the grid), wires included
+    void mirrorSelection();                                     ///< left to right: one part about its own centre, several about the group's
     /// Moving: beginMove, any number of moveBy with the TOTAL offset since beginMove, then endMove.  All of it is one undo step; cancelMove restores the start.
     /// Wire ends that touch a pin of a moved part follow it.  A wire that would become diagonal is split into two with a corner; nothing is ever diagonal.
     void beginMove();

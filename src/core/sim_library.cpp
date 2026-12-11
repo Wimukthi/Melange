@@ -139,6 +139,15 @@ Library readLibrary(const std::string& text, const std::string& dir) {
         lib.warnings.push_back(e.what());
     }
 
+    for (SpiceLogical& l : lines) {
+        if (!spiceStartsWith(spiceLower(l.text), ".model")) continue;
+        std::vector<std::string> ignored;
+        l.text = spiceTidyModel(l.text, ignored);
+        std::string names;
+        for (const std::string& n : ignored) names += (names.empty() ? "" : ", ") + n;
+        if (!names.empty()) lib.warnings.push_back("line " + std::to_string(l.number) + ": " + spiceTokens(l.text)[1] + " is read without " + names);
+    }
+
     // The top-level .model lines (a definition may use them) and the .subckt blocks.
     std::map<std::string, std::string> topModels;   // lower-case name -> line
     std::vector<std::vector<SpiceLogical>> blocks;

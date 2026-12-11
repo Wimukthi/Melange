@@ -80,6 +80,7 @@ void drawBlock(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Pa
     const Box flat = partBox(q);
     const double h = (flat.y1 - flat.y0) / 2;
     const auto at = [&](double x, double y) {   // an offset at rot 0, on the screen
+        if (block.rot & 4) x = -x;
         for (int r = block.rot & 3; r > 0; --r) std::swap(x, y), x = -x;
         return D2D1::Point2F(s.sx(block.pos.x + x), s.sy(block.pos.y + y));
     };

@@ -229,9 +229,18 @@ bool App::key(int k, Mods m, bool repeat) {
             case 'P':
                 if (!repeat) printPicture(false);
                 return true;
+            case 'M':   // mirror
+                if (ui.mode == Mode::Place) {
+                    if (ui.placeType == Part::Type::Component) ui.placeRot = ((ui.placeRot & 4) ^ 4) | ((4 - (ui.placeRot & 3)) & 3);
+                    dirtyPicture_ = true;
+                } else if (ui.mode == Mode::Select) {
+                    ed.mirrorSelection();
+                    sync();
+                }
+                return true;
             case 'R':
                 if (ui.mode == Mode::Place) {
-                    ui.placeRot = (ui.placeRot + 1) & 3;  // turn the ghost
+                    ui.placeRot = (ui.placeRot & 4) | ((ui.placeRot + 1) & 3);  // turn the ghost
                     dirtyPicture_ = true;
                 } else if (ui.mode == Mode::Wire) {
                     ui.wireHorizontalFirst = !ui.wireHorizontalFirst;  // the other corner

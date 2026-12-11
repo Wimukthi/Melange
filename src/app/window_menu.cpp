@@ -23,7 +23,7 @@ const wchar_t* kKeysText =
     L"Ctrl+F or / find a part or a model      Double-click a source or a transistor: its dialog\n"
     L"Y bus      Z port of a sheet      Enter into the selected sheet      Backspace out of it\n"
     L"F fit the view      Space pause the scope      Esc select or cancel\n"
-    L"Arrow keys move the selection      Del delete      Ctrl+R rotate\n"
+    L"Arrow keys move the selection      Del delete      Ctrl+R rotate      Ctrl+M mirror\n"
     L"Ctrl+Z undo      Ctrl+Y redo      Ctrl+C copy      Ctrl+V paste      Ctrl+D duplicate\n"
     L"Ctrl+A select all      Ctrl+P print      F5 restart      + and - zoom      Mouse wheel: zoom, fields, time base\n"
     L"Right click or the menu key (Shift+F10): a menu of what can be done there";
@@ -33,8 +33,10 @@ const wchar_t* kKeysText =
 std::string Window::askOpen() {
     Microsoft::WRL::ComPtr<IFileOpenDialog> dlg;
     if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return {};
-    const COMDLG_FILTERSPEC filters[] = {{L"Melange circuit (*.ohm)", L"*.ohm"}};
-    dlg->SetFileTypes(1, filters);
+    const COMDLG_FILTERSPEC filters[] = {{L"Circuits (*.ohm, *.kicad_sch)", L"*.ohm;*.kicad_sch"},
+                                         {L"Melange circuit (*.ohm)", L"*.ohm"},
+                                         {L"KiCad schematic (*.kicad_sch)", L"*.kicad_sch"}};
+    dlg->SetFileTypes(3, filters);
     dlg->SetDefaultExtension(L"ohm");
     dlg->SetTitle(L"Open a circuit");
     if (FAILED(dlg->Show(hwnd_))) return {};

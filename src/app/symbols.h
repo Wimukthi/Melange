@@ -13,7 +13,7 @@ namespace ohm {
 struct SymbolSpec {
     float cx = 0, cy = 0;
     double scale = 18;
-    int rot = 0;                        ///< quarter turns clockwise, 0..3
+    int rot = 0;                        ///< as Part::rot
     std::string type = "R";             ///< a TypeInfo name; the drawing is chosen by it
     bool probe = false;                 ///< draw the probe flag instead of a component
     bool ground = false;                ///< draw the ground symbol

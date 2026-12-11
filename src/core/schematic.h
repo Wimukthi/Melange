@@ -20,7 +20,7 @@ struct Part {
     enum class Type { Component, Ground, Probe, Label, Note } type = Type::Component;
     Component comp;                 ///< comp.id is the part's unique id for all three types ("R1", "GND1", "P1")
     Pt pos;
-    int rot = 0;                    ///< quarter turns clockwise on screen, 0..3: an offset (dx, dy) becomes (-dy, dx) per turn
+    int rot = 0;                    ///< quarter turns clockwise on screen, 0..3: an offset (dx, dy) becomes (-dy, dx) per turn; a Component: + 4 when mirrored left to right before the turns
     int left = -1;                  ///< a block's pins on its left side (refreshBlocks); -1: the first half
 };
 /// Horizontal or vertical.  A bus carries several nets: it connects only buses, bus labels and bus pins of blocks; a

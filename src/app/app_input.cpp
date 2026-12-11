@@ -106,7 +106,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
             ui.wireHorizontalFirst = !ui.wireHorizontalFirst;
             dirtyPicture_ = true;
         } else if (ui.mode == Mode::Place) {
-            ui.placeRot = (ui.placeRot + 1) & 3;
+            ui.placeRot = (ui.placeRot & 4) | ((ui.placeRot + 1) & 3);
             dirtyPicture_ = true;
         }
         drag_ = DragKind::None;

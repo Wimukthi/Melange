@@ -78,7 +78,7 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot, 
     Part part;
     part.type = type;
     part.pos = at;
-    part.rot = ((rot % 4) + 4) % 4;
+    part.rot = type == Part::Type::Component ? rot & 7 : rot & 3;
     if (type == Part::Type::Component) {
         part.comp.type = typeName;
         // Every parameter of the type, with its default; a V or an I becomes a 1 V sine.  The
@@ -178,7 +178,7 @@ void Editor::rotateSelection() {
         // One part turns about its own centre; its attached wires stay where they are.
         Part& q = I.doc.parts[I.selParts[0]];
         if (q.type == Part::Type::Note) return;   // never turned: nothing to do
-        q.rot = (q.rot + 1) & 3;
+        q.rot = (q.rot & 4) | ((q.rot + 1) & 3);
     } else {
         // The selection turns about the centre of its extent, rounded to the grid.
         int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
@@ -190,7 +190,7 @@ void Editor::rotateSelection() {
         for (const int i : I.selParts) {
             I.doc.parts[i].pos = turned(I.doc.parts[i].pos);
             const Part::Type t = I.doc.parts[i].type;
-            if (t != Part::Type::Note) I.doc.parts[i].rot = (I.doc.parts[i].rot + 1) & 3;
+            if (t != Part::Type::Note) I.doc.parts[i].rot = (I.doc.parts[i].rot & 4) | ((I.doc.parts[i].rot + 1) & 3);
         }
         for (const int i : I.selWires) I.doc.wires[i] = {turned(I.doc.wires[i].a), turned(I.doc.wires[i].b), I.doc.wires[i].bus};
     }

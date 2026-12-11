@@ -96,7 +96,7 @@ TEST(library_from_a_file) {   // models a part cannot take and definitions that 
                                     ".model qx npn(bf=50)\n.subckt good a b\nR1 a b 1k\nQ1 a b 0 qx\n.ends\n"
                                     ".subckt bad a b\nZ1 a b 1k\n.ends\n.subckt open a b\nR1 a b 1k\n");
     CHECK(lib.model("mydiode") != nullptr && lib.model("mydiode")->params.at("n") == 2 && lib.model("qx") != nullptr);
-    CHECK(lib.model("sw1") == nullptr && lib.model("odd") == nullptr);
+    CHECK(lib.model("sw1") == nullptr && lib.model("odd") != nullptr);   // odd: read without "weird"
     CHECK(lib.subckt("good") != nullptr && lib.subckt("bad") == nullptr && lib.subckt("open") == nullptr);
     CHECK(lib.subckt("good")->text.find(".model qx") != std::string::npos);   // the model it uses comes along
     CHECK(lib.warnings.size() == 4);

@@ -107,6 +107,6 @@ a message panel with click-to-locate.  In order, each step tested and committed 
 ## Phase 5: Mixed-signal and other programs
 1. *(done 2026-12-11)* **Digital engine:** gates (AND NAND OR NOR XOR XNOR), inverter/buffer with hysteresis, D and JK
    flip-flops; events with inertial delay, analog/digital bridges that end analog steps where they change.
-2. **KiCad schematic import** (`.kicad_sch`): the parts Melange knows, with their values and wires; what it does not know is listed.
+2. *(done 2026-12-11)* **KiCad schematic import** (`.kicad_sch`): the parts Melange knows, with their values and wires; what it does not know is listed.
 3. A clock/PWM and simple MCU block.
 4. Counters, registers, multiplexers, ADC/DAC as library parts.

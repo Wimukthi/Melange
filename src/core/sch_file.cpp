@@ -262,7 +262,7 @@ Schematic loadSchematic(const std::string& text) {
             if (ti == nullptr) fail(ln, "an unknown part type: " + t[2]);
             p.pos = {parseInt(t[3], ln, "x"), parseInt(t[4], ln, "y")};
             p.rot = parseInt(t[5], ln, "rot");
-            if (p.rot < 0 || p.rot > 3) fail(ln, "rot must be 0 to 3");
+            if (p.rot < 0 || p.rot > 7) fail(ln, "rot must be 0 to 7");
             if (oldFormat) oldPartParams(t, *ti, p.comp, ln);
             else newPartParams(t, *ti, p.comp, ln);
             // The pin count is checked here; the netlist computes the node names later.  An X part's pins are its

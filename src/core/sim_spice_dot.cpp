@@ -10,6 +10,33 @@
 
 namespace ohm {
 
+namespace {
+
+/// What the reader does with a .model parameter.
+enum class ModelKey { Unknown, Known, NoEffect };
+
+ModelKey modelKey(const std::string& type, const std::string& key) {
+    static const char* const kDiode[] = { "is", "n", "rs", "cjo", "cj0", "vj", "m", "fc", "tt", "bv", "ibv", "tnom", "eg", "xti", "kf", "af" };
+    static const char* const kBjt[] = { "is", "bf", "br", "nf", "nr", "vaf", "va", "var", "vb", "ikf", "ik", "ikr",
+                                       "ise", "ne", "isc", "nc", "rb", "rbm", "irb", "re", "rc", "cje", "vje", "pe",
+                                       "mje", "me", "cjc", "vjc", "pc", "mjc", "mc", "fc", "tf", "xtf", "vtf", "itf", "tr",
+                                       "tnom", "eg", "xti", "xtb", "kf", "af" };
+    static const char* const kMos[] = { "level", "vto", "kp", "lambda", "gamma", "phi", "rd", "rs", "is", "cbd", "cbs", "pb", "cj",
+                                        "mj", "cjsw", "mjsw", "fc", "cgso", "cgdo", "cgbo", "tox", "u0", "ld", "tnom", "kf", "af" };
+    static const char* const kJfet[] = { "vto", "beta", "lambda", "b", "rd", "rs", "cgs", "cgd", "pb", "is", "n", "fc", "tnom",
+                                         "vtotc", "betatce", "kf", "af" };
+    // The temperature keys a model type does not use are ignored, as in SPICE.
+    static const char* const kNoEffect[] = { "xti", "eg", "xtb", "vtotc", "betatce" };
+    const bool known = (type == "d" && std::find(std::begin(kDiode), std::end(kDiode), key) != std::end(kDiode)) ||
+                       ((type == "npn" || type == "pnp") && std::find(std::begin(kBjt), std::end(kBjt), key) != std::end(kBjt)) ||
+                       ((type == "nmos" || type == "pmos") && std::find(std::begin(kMos), std::end(kMos), key) != std::end(kMos)) ||
+                       ((type == "njf" || type == "pjf") && std::find(std::begin(kJfet), std::end(kJfet), key) != std::end(kJfet));
+    if (known) return ModelKey::Known;
+    return std::find(std::begin(kNoEffect), std::end(kNoEffect), key) != std::end(kNoEffect) ? ModelKey::NoEffect : ModelKey::Unknown;
+}
+
+}  // namespace
+
 bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line) {
     const std::string& head = tokens[0];
     if (head == ".end") return true;
@@ -82,7 +109,7 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
         }
         for (size_t t = 3; t < tokens.size(); ++t) paramsText += " " + tokens[t];
         for (char& ch : paramsText)
-            if (ch == ')') ch = ' ';
+            if (ch == '(' || ch == ')' || ch == ',') ch = ' ';
         if (type != "d" && type != "npn" && type != "pnp" && type != "nmos" && type != "pmos" && type != "njf" && type != "pjf")
             b.fail(line, ".model " + tokens[1] + ": " + type + " is not a model type");
         SpiceDeckBuilder::ModelDef md;
@@ -99,26 +126,12 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             if (eq == std::string::npos)
                 b.fail(line, ".model " + tokens[1] + ": " + word + " is not a parameter");
             const std::string key = word.substr(0, eq);
-            static const char* const kDiode[] = { "is", "n", "rs", "cjo", "cj0", "vj", "m", "fc", "tt", "bv", "ibv", "tnom", "eg", "xti", "kf", "af" };
-static const char* const kBjt[] = { "is", "bf", "br", "nf", "nr", "vaf", "va", "var", "vb", "ikf", "ik", "ikr",
-                                               "ise", "ne", "isc", "nc", "rb", "rbm", "irb", "re", "rc", "cje", "vje", "pe",
-                                               "mje", "me", "cjc", "vjc", "pc", "mjc", "mc", "fc", "tf", "xtf", "vtf", "itf", "tr",
-                                               "tnom", "eg", "xti", "xtb", "kf", "af" };
-            static const char* const kMos[] = { "level", "vto", "kp", "lambda", "gamma", "phi", "rd", "rs", "is", "cbd", "cbs", "pb", "cj",
-                                                "mj", "cjsw", "mjsw", "fc", "cgso", "cgdo", "cgbo", "tox", "u0", "ld", "tnom", "kf", "af" };
-            static const char* const kJfet[] = { "vto", "beta", "lambda", "b", "rd", "rs", "cgs", "cgd", "pb", "is", "n", "fc", "tnom",
-                                                 "vtotc", "betatce", "kf", "af" };
-            // The temperature keys a model type does not use are ignored, as in SPICE.
-            static const char* const kNoEffect[] = { "xti", "eg", "xtb", "vtotc", "betatce" };
-            const bool known = (type == "d" && std::find(std::begin(kDiode), std::end(kDiode), key) != std::end(kDiode)) ||
-                               ((type == "npn" || type == "pnp") && std::find(std::begin(kBjt), std::end(kBjt), key) != std::end(kBjt)) ||
-                               ((type == "nmos" || type == "pmos") && std::find(std::begin(kMos), std::end(kMos), key) != std::end(kMos)) ||
-                               ((type == "njf" || type == "pjf") && std::find(std::begin(kJfet), std::end(kJfet), key) != std::end(kJfet));
-            if (!known && std::find(std::begin(kNoEffect), std::end(kNoEffect), key) != std::end(kNoEffect)) {
+            const ModelKey known = modelKey(type, key);
+            if (known == ModelKey::NoEffect) {
                 (void) b.number(word.substr(eq + 1), line, ".model " + tokens[1]);
                 continue;
             }
-            if (!known) b.fail(line, ".model " + tokens[1] + ": " + key + " is not supported yet");
+            if (known == ModelKey::Unknown) b.fail(line, ".model " + tokens[1] + ": " + key + " is not supported yet");
             md.params[key] = b.number(word.substr(eq + 1), line, ".model " + tokens[1]);
         }
         if (b.models.count(tokens[1]) != 0) b.fail(line, ".model " + tokens[1] + " is defined twice");
@@ -234,6 +247,30 @@ void spiceStepLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, 
         }
     }
     spiceAddStep(b, ax, line);
+}
+
+std::string spiceTidyModel(const std::string& line, std::vector<std::string>& ignored) {
+    std::string flat;
+    int braces = 0;
+    for (char c : line) {
+        braces += c == '{' ? 1 : c == '}' ? -1 : 0;
+        flat += braces == 0 && (c == '(' || c == ')' || c == ',') ? ' ' : c;
+    }
+    const std::vector<std::string> t = spiceTokens(spiceTightEquals(flat));
+    if (t.size() < 3) return line;
+    const std::string type = spiceLower(t[2]);
+    static const char* const kTypes[] = { "d", "npn", "pnp", "nmos", "pmos", "njf", "pjf" };
+    if (std::find(std::begin(kTypes), std::end(kTypes), type) == std::end(kTypes)) return line;
+    std::string out = t[0] + " " + t[1] + " " + t[2];
+    for (size_t k = 3; k < t.size(); ++k) {
+        const size_t eq = t[k].find('=');
+        const std::string key = spiceLower(t[k].substr(0, eq));
+        double v = 0;
+        const std::string value = eq == std::string::npos ? std::string() : t[k].substr(eq + 1);
+        if (modelKey(type, key) == ModelKey::Unknown || value.empty() || (value[0] != '{' && value[0] != '\'' && !spiceNumber(value, v))) ignored.push_back(key);
+        else out += " " + t[k];
+    }
+    return out;
 }
 
 }  // namespace ohm

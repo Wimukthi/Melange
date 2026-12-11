@@ -42,6 +42,7 @@ void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
             {L"F", L"fit the view"},
             {L"Space", L"pause the scope"},
             {L"Ctrl+R", L"rotate"},
+            {L"Ctrl+M", L"mirror"},
             {L"Del", L"delete"},
             {L"Ctrl+Z", L"undo"},
             {L"Ctrl+Y", L"redo"},

@@ -79,9 +79,9 @@ TEST(ui_menu_mouse_and_keys) {
     p.a.mouseMove(p.a.ui.sx(r1.x), p.a.ui.sy(r1.y), {});
     p.a.key(App::kMenu, {}, false);
     CHECK(p.a.ui.menu.open && p.a.ui.menu.hot == 0 && p.a.ui.menu.items[0].label == "Edit value");
-    p.a.key(App::kDown, {}, false); p.a.key(App::kDown, {}, false);
+    p.a.key(App::kDown, {}, false); p.a.key(App::kDown, {}, false); p.a.key(App::kDown, {}, false);   // Rotate, Mirror, Copy
     CHECK(p.a.ui.menu.items[static_cast<size_t>(p.a.ui.menu.hot)].label == "Copy");
-    p.a.key(App::kUp, {}, false); p.a.key(App::kEnter, {}, false);
+    p.a.key(App::kUp, {}, false); p.a.key(App::kUp, {}, false); p.a.key(App::kEnter, {}, false);
     CHECK(!p.a.ui.menu.open && p.part("R1")->rot == 1);
     p.a.key(App::kMenu, {}, false); p.a.key(App::kEscape, {}, false);
     CHECK(!p.a.ui.menu.open && p.a.ed.selectedParts().size() == 1);   // Escape closed only the menu

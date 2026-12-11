@@ -21,7 +21,7 @@ std::vector<Pt> pinPositions(const Part& p) {
     int rot = p.rot & 3;
     Pt o;
     auto turned = [&](Pt offset) {
-        o = offset;
+        o = p.rot & 4 ? Pt{-offset.x, offset.y} : offset;
         for (int i = 0; i < rot; ++i) o = turn(o);
         return add(p.pos, o);
     };

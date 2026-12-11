@@ -88,6 +88,7 @@ std::vector<MenuItem> sheetMenuItems(const Editor& ed, Vec at, bool canPlot) {
         bool turns = !wires.empty();
         for (const int i : parts) turns = turns || ed.doc().parts[static_cast<size_t>(i)].type != Part::Type::Note;
         m.push_back(item("Rotate", "rotate", "Ctrl+R", turns));
+        m.push_back(item("Mirror", "mirror", "Ctrl+M", turns));
         if (parts.size() > 1) m.push_back(item("Make a sheet of these", "makesheet"));
         m.push_back(separator());
         m.push_back(item("Copy", "copy", "Ctrl+C"));
@@ -194,6 +195,8 @@ void App::runMenu(int index) {
         openFinder(-1);
     } else if (c == "rotate") {
         key('R', ctrl, false);
+    } else if (c == "mirror") {
+        key('M', ctrl, false);
     } else if (c == "copy") {
         key('C', ctrl, false);
     } else if (c == "duplicate") {

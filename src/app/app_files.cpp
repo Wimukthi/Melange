@@ -1,6 +1,8 @@
 // src/app/app_files.cpp - new, open, save and save as.
 #include "app_internal.h"
 
+#include "../core/sch_kicad.h"
+
 #include <fstream>
 #include <sstream>
 #include <utility>
@@ -93,7 +95,32 @@ void App::openExample(const std::string& key) {
     note(LogEntry::Kind::Error, "File", "There is no example named " + key);
 }
 
+bool isKicad(const std::string& path) {
+    static const std::string kEnd = ".kicad_sch";
+    if (path.size() < kEnd.size()) return false;
+    std::string end = path.substr(path.size() - kEnd.size());
+    for (char& c : end) c = static_cast<char>(c >= 'A' && c <= 'Z' ? c + 32 : c);
+    return end == kEnd;
+}
+
 bool App::load(const std::string& path) {
+    if (isKicad(path)) {   // a new document of its own: saving it never touches KiCad's file
+        KicadImport k;
+        try {
+            k = importKicad(path, ed.library());
+        } catch (const CircuitError& e) {
+            note(LogEntry::Kind::Error, "KiCad", baseNameOf(path) + ": " + e.what());
+            return false;
+        }
+        const std::string base = baseNameOf(path);
+        setDocument(std::move(k.schematic), "", base.substr(0, base.size() - 10));
+        for (const std::string& n : k.notes) note(LogEntry::Kind::Warning, "KiCad", n);
+        std::string said = "Imported " + std::to_string(k.parts) + (k.parts == 1 ? " part" : " parts") + " from KiCad";
+        if (k.left > 0) said += "; " + std::to_string(k.left) + " left out";
+        if (!k.notes.empty()) said += ", see the messages";
+        say(said, false);
+        return true;
+    }
     std::string text;
     if (!readFile(path, text)) {
         note(LogEntry::Kind::Error, "File", "Cannot read " + path);

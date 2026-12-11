@@ -38,8 +38,8 @@ struct Ctx {
 
     /// A grid offset (relative to the part's centre) as a screen point, rotation applied.
     D2D1_POINT_2F pt(double gx, double gy) const {
-        double x = gx, y = gy;
-        const int k = ((d.rot % 4) + 4) % 4;
+        double x = d.rot & 4 ? -gx : gx, y = gy;
+        const int k = d.rot & 3;
         for (int i = 0; i < k; ++i) {
             const double t = -y;
             y = x;

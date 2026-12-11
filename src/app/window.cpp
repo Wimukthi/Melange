@@ -22,9 +22,9 @@ namespace {
 int coordX(LPARAM lp) { return static_cast<int>(static_cast<short>(LOWORD(lp))); }
 int coordY(LPARAM lp) { return static_cast<int>(static_cast<short>(HIWORD(lp))); }
 
-/// True when the path ends in .ohm, of any case.
+/// True when the path is of a file that Open reads, whatever its case.
 bool endsOhm(const std::string& path) {
-    return path.size() >= 4 && _stricmp(path.c_str() + path.size() - 4, ".ohm") == 0;
+    return isKicad(path) || (path.size() >= 4 && _stricmp(path.c_str() + path.size() - 4, ".ohm") == 0);
 }
 
 }  // namespace
