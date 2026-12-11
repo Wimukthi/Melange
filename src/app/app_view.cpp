@@ -234,9 +234,7 @@ bool App::exportCsv() {
         say("Nothing to save: run an analysis that gives a plot first", true);
         return false;
     }
-    std::string base = name_.empty() ? std::string("circuit") : name_;
-    if (base.size() > 4 && base.compare(base.size() - 4, 4, ".ohm") == 0) base.resize(base.size() - 4);
-    const std::string target = host_.askCsv(base + "-" + analysisKeyword(run->type) + ".csv");
+    const std::string target = host_.askCsv(baseName() + "-" + analysisKeyword(run->type) + ".csv");
     if (target.empty()) return false;
     const std::string text = viewerCsv(ui.view, run->data);
     std::ofstream out(fromUtf8(target), std::ios::binary | std::ios::trunc);

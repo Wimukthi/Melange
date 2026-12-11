@@ -13,9 +13,7 @@
 
 namespace ohm {
 
-namespace {
-
-void drawTable(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r, const Dataset& d) {
+void drawResultTable(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r, const Dataset& d) {
     struct Row {
         std::string name;
         std::wstring value;
@@ -43,8 +41,6 @@ void drawTable(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r, const Dataset
     }
     if (rows.empty()) drawText(rt, sc, L"The analysis gave no values.", r.x0, r.y0, theme::kDim, theme::kFontSmall, r.w());
 }
-
-}  // namespace
 
 void drawAnalysisRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover) {
     const uint32_t bg = b.on ? theme::mix(theme::kPanel, theme::kAccent, 0.22) : theme::mix(theme::kPanel, theme::kText, hover ? 0.10f : 0.04f);
@@ -88,7 +84,7 @@ void drawResultsPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, c
     std::snprintf(took, sizeof took, "   %zu points, %.3g s", run->data.x.size(), run->seconds);
     drawText(rt, sc, wide(run->title + took), l.list.x1 + 8, l.scope.y0 + 3, theme::kDim, theme::kFontSmall, l.scope.x1 - l.list.x1 - 300);
     if (!plotsRun(run)) {
-        drawTable(rt, sc, r, run->data);
+        drawResultTable(rt, sc, r, run->data);
         return;
     }
     Viewer v = s.view;   // normally in step already; a copy that is, in case it is not

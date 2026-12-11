@@ -44,6 +44,7 @@ const std::vector<SettingDef>& settingDefs() {
         { "dotSpeed", "Drawing", "Speed of the dots", "1 is the usual speed", K::Number, {}, 0.1, 5, 0.1, "", &Settings::dotSpeed },
         { "showNames", "Drawing", "Names of parts", "R1, C2, ... beside the parts", K::Toggle, {}, 0, 1, 1, "", &Settings::showNames },
         { "showValues", "Drawing", "Values of parts", "10 kOhm, 100 nF, ... beside the parts", K::Toggle, {}, 0, 1, 1, "", &Settings::showValues },
+        { "exportColours", "Drawing", "Exports and prints", "The colours of exported and printed pictures", K::Choice, { "For paper", "As on the screen" }, 0, 1, 1, "", &Settings::exportColours },
         { "startWith", "Editing", "At the start", "What the program opens with", K::Choice, { "An example", "The last circuit", "An empty sheet" }, 0, 2, 1, "", &Settings::startWith },
         { "placeOnce", "Editing", "One part at a time", "Back to Select after a part is placed; off, the same part can be placed again and again", K::Toggle, {}, 0, 1, 1, "", &Settings::placeOnce },
         { "wheelZoom", "Editing", "Zoom per wheel notch", "How much one notch of the mouse wheel magnifies", K::Number, {}, 1.02, 2, 0.01, "", &Settings::wheelZoom },

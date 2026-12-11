@@ -15,6 +15,7 @@ struct Settings {
     double grid = 0;                            ///< 0 dots, 1 lines, 2 crosses, 3 none
     double wireWidth = 2, traceWidth = 1.5;
     double glow = 0, dots = 1, dotSpeed = 1, voltageColours = 1, showNames = 1, showValues = 1;
+    double exportColours = 0;                   ///< of exported and printed pictures: 0 for paper, 1 as on the screen
     // Editing
     double wheelZoom = 1.15, placeOnce = 0, startWith = 0, backup = 0;   ///< startWith: 0 the example, 1 the last circuit, 2 an empty sheet
     std::string libraries;                      ///< folders of .lib files, with ; between them

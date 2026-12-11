@@ -110,6 +110,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
 /// Draws the Results tab (render_results.cpp), and one row of its list of analyses.
 void drawResultsPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
                       const std::vector<SimRun>& runs);
+void drawResultTable(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r, const Dataset& d);   ///< one without a sweep
 void drawAnalysisRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
 /// Draws the waveform viewer inside the plot area (render_viewer.cpp), and one row of its list of signals.
 void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc& plot, const Dataset& d, float width);

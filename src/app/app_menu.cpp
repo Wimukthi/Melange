@@ -144,6 +144,8 @@ void App::plotMenu(float x, float, int pane) {
     m.items.push_back(item("Probe the schematic", "probe", "", true, v.probing));
     m.items.push_back(item("Add a math trace\xE2\x80\xA6", "math"));
     m.items.push_back(item("Export CSV\xE2\x80\xA6", "csv"));
+    m.items.push_back(item("Export as a picture\xE2\x80\xA6", "picture"));
+    m.items.push_back(item("Print\xE2\x80\xA6", "print"));
     m.open = true;
 }
 
@@ -224,6 +226,10 @@ void App::runMenu(int index) {
         command(Act::Renumber);
     } else if (c == "fit" && m.pane < 0) {
         command(Act::Fit);
+    } else if (c == "picture") {
+        exportPicture(true);
+    } else if (c == "print") {
+        printPicture(true);
     // The viewer.
     } else if (c.rfind("trace:", 0) == 0) {
         viewCommand(Act::ToggleTrace, c.substr(6));

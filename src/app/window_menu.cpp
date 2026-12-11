@@ -25,7 +25,7 @@ const wchar_t* kKeysText =
     L"F fit the view      Space pause the scope      Esc select or cancel\n"
     L"Arrow keys move the selection      Del delete      Ctrl+R rotate\n"
     L"Ctrl+Z undo      Ctrl+Y redo      Ctrl+C copy      Ctrl+V paste      Ctrl+D duplicate\n"
-    L"Ctrl+A select all      F5 restart      + and - zoom      Mouse wheel: zoom, fields, time base\n"
+    L"Ctrl+A select all      Ctrl+P print      F5 restart      + and - zoom      Mouse wheel: zoom, fields, time base\n"
     L"Right click or the menu key (Shift+F10): a menu of what can be done there";
 
 }  // namespace
@@ -59,12 +59,16 @@ std::string Window::askCsv(const std::string& suggested) {
     return askSave(suggested, L"CSV (*.csv)", L"*.csv", L"csv", L"Save what the plot shows as CSV");
 }
 
+std::string Window::askPicture(const std::string& suggested) {
+    return askSave(suggested, L"PDF document (*.pdf)", L"*.pdf", L"pdf", L"Export as a picture", L"SVG picture (*.svg)", L"*.svg");
+}
+
 std::string Window::askSave(const std::string& suggested, const wchar_t* kind, const wchar_t* pattern, const wchar_t* ext,
-                            const wchar_t* title) {
+                            const wchar_t* title, const wchar_t* kind2, const wchar_t* pattern2) {
     Microsoft::WRL::ComPtr<IFileSaveDialog> dlg;
     if (FAILED(CoCreateInstance(CLSID_FileSaveDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return {};
-    const COMDLG_FILTERSPEC filters[] = {{kind, pattern}};
-    dlg->SetFileTypes(1, filters);
+    const COMDLG_FILTERSPEC filters[] = {{kind, pattern}, {kind2, pattern2}};
+    dlg->SetFileTypes(kind2 != nullptr ? 2 : 1, filters);
     dlg->SetDefaultExtension(ext);
     dlg->SetTitle(title);
     const std::wstring sug = wide(suggested);
@@ -193,6 +197,11 @@ void Window::buildMenu() {
     AppendMenuW(file, MF_STRING, kCmdSave, L"Save\tCtrl+S");
     AppendMenuW(file, MF_STRING, kCmdSaveAs, L"Save as\tCtrl+Shift+S");
     AppendMenuW(file, MF_STRING, kCmdExport, L"Export SPICE netlist...");
+    AppendMenuW(file, MF_STRING, kCmdExportCircuit, L"Export circuit as a picture...");
+    AppendMenuW(file, MF_STRING, kCmdExportPlot, L"Export plot as a picture...");
+    AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(file, MF_STRING, kCmdPrintCircuit, L"Print circuit...\tCtrl+P");
+    AppendMenuW(file, MF_STRING, kCmdPrintPlot, L"Print plot...");
     AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(file, MF_STRING, kCmdExit, L"Exit");
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(file), L"&File");
@@ -270,6 +279,14 @@ void Window::menuCommand(int id) {
             break;
         case kCmdExport:
             app_.exportNetlist();
+            break;
+        case kCmdExportCircuit:
+        case kCmdExportPlot:
+            app_.exportPicture(id == kCmdExportPlot);
+            break;
+        case kCmdPrintCircuit:
+        case kCmdPrintPlot:
+            app_.printPicture(id == kCmdPrintPlot);
             break;
         case kCmdExit:
             PostMessageW(hwnd_, WM_CLOSE, 0, 0);

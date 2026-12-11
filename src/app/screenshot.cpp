@@ -1,6 +1,7 @@
 // src/app/screenshot.cpp - the --screenshot mode of SPEC.md: parse the options strictly, render one
 // frame offscreen into a WIC bitmap with a software render target, write the PNG, never show a window.
 #include "beside.h"
+#include "picture.h"
 #include "render_internal.h"
 #include "viewer.h"
 #include "../core/sch_analysis.h"
@@ -69,7 +70,8 @@ bool parseSize(const std::wstring& s, int& w, int& h) {
 
 int runScreenshot(const std::vector<std::wstring>& args) {
     // The options of SPEC.md, parsed strictly.
-    std::wstring outPath, find, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate;
+    std::wstring outPath, find, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate, printer;
+    bool plot = false;   // --tab or --simulate given: a vector picture is of the plot
     bool haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false, finder = false, source = false, about = false;
     double runSeconds = -1, scale = 1.0;
     int sizeW = 1600, sizeH = 1000;
@@ -108,13 +110,17 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         } else if (a == L"--tab") {
             std::wstring v;
             need(v);
+            plot = true;
             if (err.empty()) {
                 if (v != L"scope" && v != L"bode" && v != L"results" && v != L"messages") err = L"--tab must be scope, bode, results or messages";
                 else tab = v;
             }
         } else if (a == L"--simulate") {   // the Results tab with this analysis (op tran ac dc noise tf sens), run
             need(simulate);
+            plot = true;
             if (err.empty()) tab = L"results";
+        } else if (a == L"--printer") {   // prints on it, into the output path when the printer makes files
+            need(printer);
         } else if (a == L"--cursors") {   // the Results tab's viewer with its two cursors on
             cursors = true;
         } else if (a == L"--find") {   // the part search, with this text
@@ -298,6 +304,24 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             for (const wchar_t c : find) ui.finder.text += static_cast<char>(c);
             ui.finder.rows = finderRows(ed.library(), nullptr, ui.finder.text);
             ui.finder.hot = ui.finder.rows.empty() ? -1 : 0;
+        }
+
+        // Vectors, not a picture of the window: an .svg or .pdf, or a printer.
+        const bool vectors = outPath.size() > 4 && (outPath.substr(outPath.size() - 4) == L".svg" || outPath.substr(outPath.size() - 4) == L".pdf");
+        if (vectors || !printer.empty()) {
+            const Picture pic = plot ? plotPicture(ui, ed, g, bode, runs) : circuitPicture(ui, ed, g);
+            if (pic.shapes.empty()) return report(L"there is nothing to draw");
+            const std::u8string u8 = std::filesystem::path(outPath).u8string();
+            const std::string out8(u8.begin(), u8.end());
+            if (printer.empty()) {
+                const std::string wrong = writePicture(pic, out8);
+                return wrong.empty() ? 0 : report(wide(wrong));
+            }
+            const HDC dc = CreateDCW(L"WINSPOOL", printer.c_str(), nullptr, nullptr);
+            if (dc == nullptr) return report(L"no printer named " + printer);
+            const bool printed = printPicture(dc, pic, out8);
+            DeleteDC(dc);
+            return printed ? 0 : report(L"it could not be printed");
         }
 
         // The WIC bitmap at the physical size, and the software render target at the scaled DPI.

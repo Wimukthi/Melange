@@ -226,6 +226,9 @@ bool App::key(int k, Mods m, bool repeat) {
             case 'N':
                 newFile();
                 return true;
+            case 'P':
+                if (!repeat) printPicture(false);
+                return true;
             case 'R':
                 if (ui.mode == Mode::Place) {
                     ui.placeRot = (ui.placeRot + 1) & 3;  // turn the ghost

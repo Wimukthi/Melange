@@ -13,15 +13,20 @@ enum class MouseButton { Left, Right, Middle };
 struct Mods { bool ctrl = false, shift = false, space = false; };   ///< space: the space bar is held down
 enum class Cursor { Arrow, Cross, Hand, Move, SizeNS, SizeWE };
 
+struct Picture;   // picture.h
+
 /// What App needs from the window.  Paths are UTF-8.
 class Host {
 public:
     enum class Answer { Save, Discard, Cancel };
+    enum class Printed { Done, Cancelled, Failed };
     virtual ~Host() = default;
     virtual std::string askOpen() = 0;                                  ///< the open dialog; "" = cancelled
     virtual std::string askSaveAs(const std::string& suggested) = 0;    ///< the save dialog; "" = cancelled
     virtual std::string askExport(const std::string&) { return {}; }    ///< the save dialog for a SPICE netlist (.cir); "" = cancelled
     virtual std::string askCsv(const std::string&) { return {}; }       ///< the save dialog for CSV (.csv); "" = cancelled
+    virtual std::string askPicture(const std::string&) { return {}; }   ///< the save dialog for a picture (.pdf or .svg); "" = cancelled
+    virtual Printed print(const Picture&) { return Printed::Cancelled; }   ///< the print dialog, then one page
     virtual Answer askUnsaved(const std::string& name) = 0;             ///< "Save the changes to ...?"
     virtual void showEdit(const Rc& r, const std::string& text) = 0;    ///< an edit box over a property value, all text selected, with the focus
     virtual void hideEdit() = 0;
@@ -79,6 +84,10 @@ public:
     /// The circuit as a SPICE netlist (spice.h writeSpice) with a .tran of the live simulation: its step, ten scope
     /// divisions, from the initial values.  False when cancelled or it failed (the status bar says why).
     bool exportNetlist();
+    /// The sheet shown, or (plot) what the panel below it shows, as a PDF or SVG file; or on paper.  False when cancelled
+    /// or it failed.
+    bool exportPicture(bool plot);
+    bool printPicture(bool plot);
     /// The Results tab's CSV button: what the waveform viewer shows (viewer.h viewerCsv).  False when cancelled or it failed.
     bool exportCsv();
     bool mayClose();
@@ -121,6 +130,8 @@ private:
     int seenStructure_ = -1, seenValue_ = -1;   ///< the revisions the engine knows
     std::string path_, name_;                   ///< the file ("" for none) and the name to show
     void sync();                                ///< after every change: restart the engine, or update() the changed components; new Bode data; keeps ui.message right
+    Picture pictureOf(bool plot);               ///< no shapes, and a message, when there is nothing (app_export.cpp)
+    std::string baseName() const;               ///< the document's name without ".ohm"
     bool askFirst();                            ///< unsaved changes: true when it is fine to go on
     void setDocument(Schematic s, const std::string& path, const std::string& name);
     void startEdit(int part, const std::string& key);

@@ -52,6 +52,10 @@ enum MenuCmd {
     kCmdNewSheet,
     kCmdSettings,
     kCmdAbout,
+    kCmdExportCircuit,
+    kCmdExportPlot,
+    kCmdPrintCircuit,
+    kCmdPrintPlot,
     kCmdKeys = 100,
     kCmdExample0 = 200,
     kCmdSim0 = 300,       ///< + Analysis::Type: the Simulate menu's analyses
@@ -78,8 +82,11 @@ public:
     std::string askSaveAs(const std::string& suggested) override;
     std::string askExport(const std::string& suggested) override;
     std::string askCsv(const std::string& suggested) override;
+    std::string askPicture(const std::string& suggested) override;
+    Host::Printed print(const Picture& picture) override;   ///< window_print.cpp
     void wake() override { PostMessageW(hwnd_, WM_NULL, 0, 0); }   ///< from a worker thread: the loop runs tick
-    std::string askSave(const std::string& suggested, const wchar_t* kind, const wchar_t* pattern, const wchar_t* ext, const wchar_t* title);
+    std::string askSave(const std::string& suggested, const wchar_t* kind, const wchar_t* pattern, const wchar_t* ext, const wchar_t* title,
+                        const wchar_t* kind2 = nullptr, const wchar_t* pattern2 = nullptr);
     Host::Answer askUnsaved(const std::string& name) override;
     void showEdit(const Rc& r, const std::string& text) override;
     void hideEdit() override;
