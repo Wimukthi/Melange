@@ -123,7 +123,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
             // Each click places one part; the mode stays and the new part is selected.
             if (ed.place(ui.placeType, ui.placeKind, snapPt(g), ui.placeRot, ui.placeModel) < 0)
                 say(ui.placeModel.empty() ? "The library has no subcircuit" : "A sheet cannot hold itself", true);
-            if (ui.placeModel == "sheet:") ui.mode = Mode::Select;   // one new sheet at a time
+            if (ui.placeModel == "sheet:" || ui.prefs.placeOnce != 0) ui.mode = Mode::Select;   // one new sheet at a time
             sync();
             dirtyPicture_ = true;
             break;
@@ -160,6 +160,10 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
 void App::mouseMove(float x, float y, Mods m) {
     ui.mouseX = x;
     ui.mouseY = y;
+    if (ui.settings.drag != 0) {
+        dragColour(x, y);
+        return;
+    }
     if (ui.finder.open)
         if (const int at = finderRowAt(ui, x, y); at >= 0) ui.finder.hot = at;
     if (ui.menu.open) {
@@ -229,6 +233,7 @@ void App::mouseMove(float x, float y, Mods m) {
 void App::mouseUp(MouseButton b, float x, float y, Mods m) {
     ui.mouseX = x;
     ui.mouseY = y;
+    if (colourDragged()) return;
     if (menuPress_) {   // released inside the menu: the item under the mouse
         menuPress_ = false;
         if (ui.menu.open) runMenu(menuItemAt(ui, x, y));
@@ -348,7 +353,7 @@ void App::wheel(float x, float y, double notches, Mods m) {
     if (l.canvas.has(x, y)) {
         // Zoom at the cursor: the grid point under it stays where it is.  1.15 per notch.
         const Vec g = ui.toGrid(x, y);
-        const double z = std::clamp(ui.zoom * std::pow(1.15, notches), 4.0, 80.0);
+        const double z = std::clamp(ui.zoom * std::pow(ui.prefs.wheelZoom, notches), 4.0, 80.0);
         if (z != ui.zoom) {
             ui.originX = static_cast<float>(x - g.x * z);
             ui.originY = static_cast<float>(y - g.y * z);

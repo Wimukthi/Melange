@@ -239,9 +239,12 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
     for (size_t i = 1; i < args.size(); ++i) {
         if (args[i] == L"--window-shot" && i + 1 < args.size()) out = args[++i];
         else if (args[i] == L"--undock") undock = true;
+        else if (args[i] == L"--scheme" && i + 1 < args.size()) app_.ui.prefs.scheme = toUtf8(args[++i]);
     }
     if (out.empty()) return report(L"--window-shot needs an output path");
     const size_t dot = out.find_last_of(L'.');
+    applyTheme(app_.ui.prefs);
+    settingsChanged();
     auto named = [&](const wchar_t* tag) { return dot == std::wstring::npos ? out + tag : out.substr(0, dot) + tag + out.substr(dot); };
     if (hwnd_ == nullptr) return report(L"the window could not be created");
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);

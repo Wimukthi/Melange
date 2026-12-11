@@ -348,6 +348,8 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
 
     drawSource(rt, sc, s, e);
     if (s.finder.open) drawFinder(rt, sc, s);
+    if (s.settings.open) drawSettings(rt, sc, s);
+    if (s.aboutOpen) drawAbout(rt, sc, s);
     if (s.menu.open && surfaceAt(s, s.menu.x, s.menu.y) == Surface::Main) drawMenu(rt, sc, s);
     const HRESULT end = rt.EndDraw();
     if (FAILED(end)) forget();

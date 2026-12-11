@@ -6,10 +6,6 @@
 
 namespace ohm {
 
-namespace {
-constexpr uint32_t kWarning = 0xFFFFC857u;
-}
-
 void drawMessagesPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l) {
     int errors = 0, warnings = 0;
     const std::vector<LogEntry> rows = messageList(s);
@@ -34,7 +30,7 @@ void drawMessageRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool
     const bool clickable = b.tip.rfind("Click", 0) == 0;
     const uint32_t bg = theme::mix(theme::kPanel, theme::kText, hover && clickable ? 0.10f : 0.04f);
     rt.FillRectangle(D2D1::RectF(b.r.x0, b.r.y0, b.r.x1, b.r.y1), sc.brush(rt, bg));
-    const uint32_t mark = b.kind == "error" ? theme::kError : b.kind == "warning" ? kWarning : theme::kDim;
+    const uint32_t mark = b.kind == "error" ? theme::kError : b.kind == "warning" ? theme::kWarning : theme::kDim;
     rt.FillRectangle(D2D1::RectF(b.r.x0, b.r.y0, b.r.x0 + 3, b.r.y1), sc.brush(rt, mark));
     const wchar_t* kind = b.kind == "error" ? L"Error" : b.kind == "warning" ? L"Warning" : L"Note";
     drawText(rt, sc, kind, b.r.x0 + 10, b.r.y0 + 3, mark, theme::kFontSmall, 60);

@@ -29,7 +29,7 @@ void drawMenu(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
         if (hot)
             rt.FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(r.x0, r.y0 + 1, r.x1, r.y1 - 1), 4, 4),
                                     sc.brush(rt, theme::mix(theme::kPanel, theme::kAccent, 0.32)));
-        const uint32_t ink = !it.enabled ? theme::mix(theme::kPanel, theme::kDim, 0.6) : hot ? 0xFFFFFFFFu : theme::kText;
+        const uint32_t ink = !it.enabled ? theme::mix(theme::kPanel, theme::kDim, 0.6) : hot ? theme::bright() : theme::kText;
         if (it.checked) {   // a tick in the first column
             ID2D1SolidColorBrush* tick = sc.brush(rt, it.enabled ? theme::kAccent : ink);
             const float cx = r.x0 + 12, cy = (r.y0 + r.y1) / 2;
@@ -42,7 +42,7 @@ void drawMenu(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
         drawText(rt, sc, wide(it.label), r.x0 + 26, textY, ink, theme::kFont, r.w() - 34 - (sw > 0 ? sw + 20 : 0));
         if (sw > 0)
             drawText(rt, sc, wide(it.shortcut), r.x1 - 10 - sw, (r.y0 + r.y1) / 2 - sh / 2,
-                     it.enabled ? (hot ? theme::mix(theme::kText, 0xFFFFFFFFu, 0.5) : theme::kDim) : ink, theme::kFontSmall, sw + 2);
+                     it.enabled ? (hot ? theme::mix(theme::kText, theme::bright(), 0.5) : theme::kDim) : ink, theme::kFontSmall, sw + 2);
     }
 }
 

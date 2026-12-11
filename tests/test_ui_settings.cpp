@@ -1,0 +1,122 @@
+// tests/test_ui_settings.cpp - the settings, their file, the colour schemes and the dialogs.
+#include "../src/app/app.h"
+#include "../src/app/theme.h"
+#include "check.h"
+#include <cmath>
+using namespace ohm;
+namespace {
+struct Fake : Host {
+    int told = 0, looked = 0; std::string typed, scheme, schemeFile, link; Rc at;
+    std::string askOpen() override { return {}; }
+    std::string askSaveAs(const std::string&) override { return {}; }
+    Answer askUnsaved(const std::string&) override { return Answer::Discard; }
+    void showEdit(const Rc& r, const std::string& t) override { at = r; typed = t; }
+    void hideEdit() override {}
+    void settingsChanged() override { ++told; }
+    bool saveScheme(const std::string& n, const std::string& t) override { scheme = n; schemeFile = t; return true; }
+    void checkUpdates() override { ++looked; }
+    void openLink(const std::string& l) override { link = l; }
+};
+struct Person {
+    Fake h; App a{h};
+    Person() { a.resize(1600, 1000); }
+    ~Person() { applyTheme(Settings{}); }
+    void down(float x, float y) { a.mouseMove(x, y, {}); a.mouseDown(MouseButton::Left, x, y, {}); }
+    void click(float x, float y) { down(x, y); a.mouseUp(MouseButton::Left, x, y, {}); }
+    bool press(const std::string& kind, const std::string& key) {
+        for (const Button& b : (a.ui.aboutOpen ? aboutGeom(a.ui) : settingsGeom(a.ui)).buttons)
+            if (b.kind == kind && b.key == key) { click((b.r.x0 + b.r.x1) / 2, (b.r.y0 + b.r.y1) / 2); return true; }
+        return false;
+    }
+};
+}  // namespace
+
+TEST(settings_file) {
+    Settings s;
+    s.scheme = "Nord"; s.colours["canvas"] = 0xFF123456u; s.wireWidth = 3.5; s.startWith = 2; s.newStep = 2e-7; s.libraries = "C:\\a b;D:\\c"; s.glow = 1; s.lastFile = "C:\\x\\y.ohm"; s.updateLast = 1765432100;
+    Settings t;
+    readSettings(parseIni("\xEF\xBB\xBF; a remark\r\n" + formatIni(settingsIni(s))), t);
+    CHECK(s == t);
+    readSettings(parseIni("[drawing]\nwireWidth=99\ngrid=Rubbish\ntraceWidth=2\n[colours]\ncanvas=nonsense\ngrid=#abc\n[nothing]\nx=1\nno line"), t);
+    CHECK(t.wireWidth == 3.5 && t.grid == 0 && t.traceWidth == 2 && t.colours["canvas"] == 0xFF123456u && t.colours["grid"] == 0xFFAABBCCu);
+    std::string error;
+    CHECK(setSetting(t, "newStep", "5us", error) && std::abs(t.newStep - 5e-6) < 1e-12 && settingText(t, "newStep").find("5") == 0);
+    CHECK(!setSetting(t, "newStep", "5", error) && !error.empty() && !setSetting(t, "wireWidth", "abc", error) && !setSetting(t, "what", "1", error));
+    for (const SettingDef& d : settingDefs()) CHECK(setSetting(t, d.key, settingText(Settings{}, d.key), error) || d.hidden);
+}
+
+TEST(settings_colours) {
+    for (const uint32_t c : { 0xFF000000u, 0xFFFFFFFFu, 0xFF14171Cu, 0xFFFFD24Au, 0xFF4CB4FFu, 0xFF30D158u, 0xFFFF00FFu }) EQ(colourText(fromHsv(toHsv(c))), colourText(c));
+    uint32_t c = 0;
+    CHECK(parseColour("#FfD24a", c) && c == 0xFFFFD24Au && colourText(c) == "FFD24A" && !parseColour("12345", c) && !parseColour("GGGGGG", c));
+    std::vector<std::string> warnings;
+    readSchemes(std::string(MELANGE_SOURCE) + "/schemes", warnings);
+    CHECK(warnings.empty() && schemes().size() >= 17 && schemes()[0].name == "Midnight");
+    for (const Scheme& s : schemes()) {   // everything on it can be read
+        CHECK(s.colours.size() == colourDefs().size());
+        const auto apart = [&](const char* a, const char* b, double by) { if (std::abs(theme::lightness(s.colours.at(a)) - theme::lightness(s.colours.at(b))) < by) EQ(s.name + ": " + a + " on " + b, std::string()); };
+        apart("text", "panel", 0.45); apart("part", "canvas", 0.45); apart("label", "canvas", 0.45); apart("value", "canvas", 0.2); apart("wire", "canvas", 0.2);
+        apart("plot-text", "plot", 0.2); apart("cursor", "plot", 0.3); apart("dim", "panel", 0.2); apart("net", "canvas", 0.2); apart("port", "canvas", 0.2);
+    }
+}
+
+TEST(ui_settings_dialog) {
+    Person p;
+    p.a.command(Act::Settings);
+    CHECK(p.a.ui.settings.open);
+    for (size_t k = 0; k < settingPages().size(); ++k) {   // nothing lies outside the box, at any size
+        CHECK(p.press("page", std::to_string(k)));
+        for (const auto& [w, hh] : { std::pair{ 1600.0f, 1000.0f }, { 900.0f, 560.0f } }) {
+            p.a.resize(w, hh);
+            const SettingsGeom g = settingsGeom(p.a.ui);
+            for (const Button& b : g.buttons) CHECK(b.r.x0 >= g.box.x0 && b.r.x1 <= g.box.x1 && b.r.y0 >= g.box.y0 && b.r.y1 <= g.box.y1 && b.r.w() > 10);
+        }
+        p.a.resize(1600, 1000);
+    }
+    // A scheme colours everything; a colour dragged or typed is one's own; the scheme's comes back.
+    Scheme s; s.name = "Test"; s.colours["canvas"] = 0xFF102030u; addScheme(s);
+    p.press("page", "0");
+    CHECK(p.press("scheme", "Test") && theme::kCanvas == 0xFF102030u && p.h.told == 1);
+    p.press("page", "1");
+    CHECK(p.press("colour", "canvas"));
+    const SettingsGeom g = settingsGeom(p.a.ui);
+    p.down((g.square.x0 + g.square.x1) / 2, g.square.y0 + 1);
+    p.a.mouseMove(g.square.x1 + 500, g.square.y0 - 500, {});
+    CHECK(p.h.told == 1 && toHsv(theme::kCanvas).s > 0.99f && toHsv(theme::kCanvas).v > 0.99f);
+    p.a.mouseUp(MouseButton::Left, 0, 0, {});
+    CHECK(p.h.told == 2 && p.a.ui.prefs.colours.size() == 1);
+    p.click(g.hue.x0 + g.hue.w() / 3, g.hue.y0 + 5);
+    CHECK(((theme::kCanvas >> 8) & 255) > 250 && ((theme::kCanvas >> 16) & 255) < 10);
+    CHECK(p.press("set", "hex") && p.a.ui.editPart == kSettingEdit && p.h.typed.size() == 6);
+    p.a.editDone("#336699"); CHECK(theme::kCanvas == 0xFF336699u);
+    p.press("set", "hex"); p.a.editDone("blue"); CHECK(theme::kCanvas == 0xFF336699u && p.a.ui.messageIsError);
+    p.press("set", "savescheme"); p.a.editDone("My scheme");
+    CHECK(p.h.scheme == "My scheme" && p.h.schemeFile.find("canvas=336699") != std::string::npos && p.a.ui.prefs.scheme == "My scheme" && p.a.ui.prefs.colours.empty() && theme::kCanvas == 0xFF336699u);
+    p.press("set", "savescheme"); p.a.editDone("..\\bad"); CHECK(p.h.scheme == "My scheme");
+    p.press("set", "hex"); p.a.editDone("000000"); CHECK(p.press("act", "resetcolour") && theme::kCanvas == 0xFF336699u);
+    // Rows: a toggle flips, a choice goes round, a number is typed or turned with the wheel.
+    p.press("page", "2");
+    CHECK(p.press("set", "dots") && p.a.ui.prefs.dots == 0 && p.press("set", "grid") && p.a.ui.prefs.grid == 1);
+    CHECK(p.press("set", "wireWidth")); p.a.editDone("4"); CHECK(p.a.ui.prefs.wireWidth == 4);
+    p.press("set", "wireWidth"); p.a.editDone("400"); CHECK(p.a.ui.prefs.wireWidth == 4);
+    for (const Button& b : settingsGeom(p.a.ui).buttons) if (b.key == "wireWidth") p.a.wheel(b.r.x0 + 20, b.r.y0 + 10, -1, {});
+    CHECK(p.a.ui.prefs.wireWidth == 3.5);
+    p.press("page", "5"); CHECK(p.press("act", "check") && p.h.looked == 1);
+    // Keys stay in the dialog; Escape, Done and a click beside it close it.
+    const size_t parts = p.a.ed.doc().parts.size();
+    p.a.ed.selectAll(); p.a.key(App::kDelete, {}, false); p.a.key('Z', { true, false, false }, false); CHECK(p.a.ed.doc().parts.size() == parts);
+    p.a.key(App::kEscape, {}, false); CHECK(!p.a.ui.settings.open);
+    p.a.command(Act::Settings); CHECK(p.a.ui.settings.page == 5 && p.press("close", "") && !p.a.ui.settings.open);
+    p.a.command(Act::Settings); p.click(3, 3); CHECK(!p.a.ui.settings.open);
+    p.a.command(Act::About); CHECK(p.a.ui.aboutOpen && p.press("act", "github") && p.h.link == "https://github.com/Wimukthi/Melange");
+    CHECK(p.press("act", "updates") && p.a.ui.settings.open && !p.a.ui.aboutOpen);
+}
+
+TEST(ui_settings_work) {
+    Person p;
+    p.a.ui.prefs.placeOnce = 1; p.a.ui.prefs.runOnOpen = 0; p.a.ui.prefs.newStep = 2e-6; p.a.ui.prefs.newDiv = 5e-3;
+    p.a.newFile();
+    CHECK(!p.a.eng.running() && p.a.ed.doc().dt == 2e-6 && p.a.eng.secondsPerDiv() == 5e-3 && !p.a.ed.dirty());
+    p.a.key('R', {}, false); p.click(p.a.ui.sx(0), p.a.ui.sy(0));
+    CHECK(p.a.ed.doc().parts.size() == 1 && p.a.ui.mode == Mode::Select);
+}

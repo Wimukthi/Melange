@@ -235,7 +235,7 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     seenStructure_ = -1;
     seenValue_ = -1;  // the next sync() restarts the engine
     drag_ = DragKind::None;
-    wantRun_ = true;
+    wantRun_ = ui.prefs.runOnOpen != 0;
     ui.scopePaused = false;
     ui.frozen.clear();
     ui.boxing = false;
@@ -395,6 +395,12 @@ void App::command(Act a) {
             ui.placeModel = "sheet:";
             dirtyPicture_ = true;
             break;
+        case Act::Settings:
+            openSettings();
+            break;
+        case Act::About:
+            openAbout();
+            break;
         case Act::MakeSheet: {
             std::string error;
             if (ed.makeSheet(error)) {
@@ -469,6 +475,7 @@ void App::command(Act a) {
         case Act::PickMessage:
         case Act::PickWave:
         case Act::GoSheet:
+        case Act::Dialog:
         case Act::CloseDialog:
         case Act::Splitter:
         case Act::None:

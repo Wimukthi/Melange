@@ -21,12 +21,12 @@ void drawWires(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Ed
         const Wire& w = sch.wires[i];
         const bool selected = std::binary_search(selWires.begin(), selWires.end(), static_cast<int>(i));
         uint32_t col = theme::kWireIdle;
-        if (!selected && running && i < nodes.size() && !nodes[i].empty())
+        if (!selected && running && s.prefs.voltageColours != 0 && i < nodes.size() && !nodes[i].empty())
             col = theme::wireColor(g.nodeVoltage(nodes[i]), vmax);
         if (w.bus) col = theme::kBus;
         if (selected) col = theme::kAccent;
         rt.DrawLine({s.sx(w.a.x), s.sy(w.a.y)}, {s.sx(w.b.x), s.sy(w.b.y)}, sc.brush(rt, col),
-                     (selected ? 3.0f : 2.0f) * (w.bus ? 2.2f : 1.0f));
+                     static_cast<float>(s.prefs.wireWidth) * (selected ? 1.5f : 1.0f) * (w.bus ? 2.2f : 1.0f));
     }
 
     // The joints: three or more wire ends or pins at one point, or an end or a pin touching the
@@ -55,7 +55,7 @@ void drawWires(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Ed
                     if (!sch.wires[v].bus && ed::onWire(pin, sch.wires[v]) && pin != sch.wires[v].a && pin != sch.wires[v].b)
                         dots.insert(pin);
         }
-        ID2D1SolidColorBrush* ink = sc.brush(rt, running ? theme::mix(theme::kWireZero, theme::kText, 0.35)
+        ID2D1SolidColorBrush* ink = sc.brush(rt, running ? theme::mix(theme::kWireZero, theme::kPart, 0.35)
                                                          : theme::kWireIdle);
         for (const Pt d : dots) {
             const float x = s.sx(d.x), y = s.sy(d.y);

@@ -10,12 +10,15 @@
 
 namespace ohm {
 
-bool App::dialogOpen() const { return ui.finder.open || sourcePart(ui, ed) >= 0; }
+bool App::dialogOpen() const { return ui.finder.open || ui.settings.open || ui.aboutOpen || sourcePart(ui, ed) >= 0; }
 
 void App::closeDialogs() {
     if (ui.editPart >= 0) editCancelled();
     ui.finder = Finder{};
     ui.sourceOpen = false;
+    ui.settings.open = false;
+    ui.aboutOpen = false;
+    ui.settings.drag = 0;
     dirtyPicture_ = true;
 }
 
@@ -108,6 +111,7 @@ bool App::dialogKey(int k, Mods m) {
     }
     if (!f.open) {   // the waveform editor: Enter is Done, undo and redo work
         if (k == kEnter) closeDialogs();
+        else if (ui.settings.open || ui.aboutOpen) return true;
         else if (m.ctrl && (k == 'Z' || k == 'Y')) command(k == 'Z' ? Act::Undo : Act::Redo);
         return true;
     }
@@ -131,6 +135,11 @@ bool App::dialogKey(int k, Mods m) {
 
 void App::dialogDown(MouseButton b, float x, float y) {
     dirtyPicture_ = true;
+    if (ui.settings.open || ui.aboutOpen) {
+        settingsPress(b, x, y);
+        swallowDouble_ = !ui.settings.open && !ui.aboutOpen;   // Done twice must not reach what is under it
+        return;
+    }
     if (ui.finder.open) {
         if (!finderGeom(ui).box.has(x, y)) {
             closeDialogs();
@@ -170,6 +179,10 @@ void App::dialogWheel(float x, float y, double notches) {
     wheelRest_ -= steps;
     if (steps == 0) return;
     dirtyPicture_ = true;
+    if (ui.settings.open || ui.aboutOpen) {
+        settingsWheel(x, y, steps);
+        return;
+    }
     if (ui.finder.open) {
         const int n = static_cast<int>(ui.finder.rows.size()), cap = finderGeom(ui).capacity;
         ui.finder.top = std::clamp(ui.finder.top - steps, 0, std::max(0, n - cap));

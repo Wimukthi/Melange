@@ -50,7 +50,7 @@ float clampPx(float v) { return std::clamp(v, -1e5f, 1e5f); }
 
 /// One trace: every point when there are few, else per pixel column the lowest and highest point, joined.
 void drawTrace(ID2D1RenderTarget& rt, ID2D1SolidColorBrush* ink, const Dataset& d, const Signal& s, const Pane& p, const Axis& ax,
-               const Axis& ay) {
+               const Axis& ay, float width) {
     size_t k0 = 0, k1 = 0;
     visibleRange(d.x, std::min(ax.v0, ax.v1), std::max(ax.v0, ax.v1), k0, k1);
     k1 = std::min(k1, s.re.size() - 1);
@@ -70,7 +70,7 @@ void drawTrace(ID2D1RenderTarget& rt, ID2D1SolidColorBrush* ink, const Dataset& 
                 continue;
             }
             const D2D1_POINT_2F pt{ clampPx(ax.px(d.x[k])), clampPx(ay.px(y)) };
-            if (have) rt.DrawLine(last, pt, ink, 1.4f);
+            if (have) rt.DrawLine(last, pt, ink, width);
             last = pt;
             have = true;
         }
@@ -81,8 +81,8 @@ void drawTrace(ID2D1RenderTarget& rt, ID2D1SolidColorBrush* ink, const Dataset& 
     auto flush = [&]() {
         if (col == kNoColumn) return;
         const float x = static_cast<float>(col) + 0.5f;
-        if (have) rt.DrawLine(last, { x, first }, ink, 1.4f);
-        if (hi - lo > 0.5f) rt.DrawLine({ x, lo }, { x, hi }, ink, 1.4f);
+        if (have) rt.DrawLine(last, { x, first }, ink, width);
+        if (hi - lo > 0.5f) rt.DrawLine({ x, lo }, { x, hi }, ink, width);
         last = { x, end };
         have = true;
     };
@@ -143,15 +143,16 @@ void drawReadout(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const D
 
 }  // namespace
 
-void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc& plot, const Dataset& d) {
+void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc& plot, const Dataset& d, float width) {
     const ViewerGeom g = viewerGeom(v, plot);
-    ID2D1SolidColorBrush* grid = sc.brush(rt, theme::kLine);
+    ID2D1SolidColorBrush* grid = sc.brush(rt, theme::kPlotGrid);
     for (size_t i = 0; i < g.panes.size(); ++i) {
         const Rc& r = g.panes[i];
         const Pane& p = v.panes[i];
         if (r.w() < 40 || r.h() < 24) continue;
         const Axis ax = xAxis(v, d, r), ay = yAxis(v, d, i, r);
         const bool active = static_cast<int>(i) == v.active && g.panes.size() > 1;
+        rt.FillRectangle(D2D1::RectF(r.x0, r.y0, r.x1, r.y1), sc.brush(rt, theme::kPlot));
         rt.DrawRectangle(D2D1::RectF(r.x0, r.y0, r.x1, r.y1), active ? sc.brush(rt, theme::mix(theme::kLine, theme::kAccent, 0.6)) : grid, 1.0f);
         std::string yUnit;
         for (const std::string& n : p.signals)
@@ -169,9 +170,9 @@ void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc
         rt.PushAxisAlignedClip(D2D1::RectF(r.x0, r.y0, r.x1, r.y1), D2D1_ANTIALIAS_MODE_ALIASED);
         for (size_t k = 0; k < p.signals.size(); ++k)
             if (const Signal* s = d.find(p.signals[k]))
-                drawTrace(rt, sc.brush(rt, theme::traceColor(static_cast<int>(k))), d, *s, p, ax, ay);
+                drawTrace(rt, sc.brush(rt, theme::traceColor(static_cast<int>(k))), d, *s, p, ax, ay, width);
         if (v.cursors) {
-            rt.DrawLine({ ax.px(v.cursorA), r.y0 }, { ax.px(v.cursorA), r.y1 }, sc.brush(rt, theme::kText), 1.0f);
+            rt.DrawLine({ ax.px(v.cursorA), r.y0 }, { ax.px(v.cursorA), r.y1 }, sc.brush(rt, theme::kCursor), 1.0f);
             rt.DrawLine({ ax.px(v.cursorB), r.y0 }, { ax.px(v.cursorB), r.y1 }, sc.brush(rt, theme::kAccent), 1.0f);
         }
         if (v.boxing && static_cast<int>(i) == v.active) {
@@ -188,12 +189,12 @@ void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc
             textSize(sc, name, theme::kFontSmall, DWRITE_FONT_WEIGHT_NORMAL, w, h);
             w = std::min(w, 180.0f);
             if (lx + w + 16 > r.x1) break;
-            rt.FillRectangle(D2D1::RectF(lx - 2, r.y0 + 2, lx + w + 16, r.y0 + 18), sc.brush(rt, (theme::kBg & 0x00FFFFFFu) | 0xC0000000u));
+            rt.FillRectangle(D2D1::RectF(lx - 2, r.y0 + 2, lx + w + 16, r.y0 + 18), sc.brush(rt, (theme::kPlot & 0x00FFFFFFu) | 0xC0000000u));
             rt.FillRectangle(D2D1::RectF(lx, r.y0 + 8, lx + 10, r.y0 + 12), sc.brush(rt, theme::traceColor(static_cast<int>(k))));
-            drawText(rt, sc, name, lx + 14, r.y0 + 3, theme::kText, theme::kFontSmall, 180);
+            drawText(rt, sc, name, lx + 14, r.y0 + 3, theme::kPlotText, theme::kFontSmall, 180);
             lx += w + 24;
         }
-        if (p.signals.empty()) drawText(rt, sc, L"Empty pane: click signals on the left to show them here.", r.x0 + 8, r.y0 + 6, theme::kDim, theme::kFontSmall, r.w() - 16);
+        if (p.signals.empty()) drawText(rt, sc, L"Empty pane: click signals on the left to show them here.", r.x0 + 8, r.y0 + 6, theme::kPlotText, theme::kFontSmall, r.w() - 16);
         rt.PopAxisAlignedClip();
         if (v.cursors && i == 0) {
             drawText(rt, sc, L"A", ax.px(v.cursorA) - 4, r.y0 - 15, theme::kText, theme::kFontTiny, 12);

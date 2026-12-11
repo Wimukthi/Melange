@@ -46,6 +46,10 @@ bool writeCircuit(App& a, const std::string& target) {
             ok = out.good();
         }
     }
+    if (ok && a.ui.prefs.backup != 0) {
+        std::error_code ec;   // the first save has nothing to keep
+        fs::copy_file(fromUtf8(target), fromUtf8(target + ".bak"), fs::copy_options::overwrite_existing, ec);
+    }
     if (ok) {
         std::error_code ec;
         fs::rename(tmp, fromUtf8(target), ec);
@@ -67,7 +71,10 @@ bool writeCircuit(App& a, const std::string& target) {
 
 void App::newFile() {
     if (!askFirst()) return;
-    setDocument(Schematic{}, "", "");
+    Schematic s;
+    s.dt = ui.prefs.newStep;
+    s.secondsPerDiv = ui.prefs.newDiv;
+    setDocument(std::move(s), "", "");
 }
 
 void App::openFile() {

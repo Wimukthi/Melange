@@ -1,0 +1,146 @@
+// src/app/window_settings.cpp - Melange.ini beside the program: the settings, and how the window was left ([window]).
+// Where the program's folder cannot be written the file is in %LOCALAPPDATA%\Melange.  Also the window's own parts of
+// the colours: the title bar and the menus.
+#include "window.h"
+
+#include "render_internal.h"  // wide()
+
+#include <shlobj.h>
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
+namespace ohm {
+
+namespace {
+
+namespace fs = std::filesystem;
+
+std::string utf8(const fs::path& p) {
+    const std::u8string u = p.u8string();
+    return std::string(u.begin(), u.end());
+}
+
+fs::path exeFolder() {
+    wchar_t exe[2048] = {};
+    return GetModuleFileNameW(nullptr, exe, 2048) > 0 ? fs::path(exe).parent_path() : fs::path();
+}
+
+fs::path localFolder() {
+    PWSTR base = nullptr;
+    fs::path p;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &base))) p = fs::path(base) / L"Melange";
+    CoTaskMemFree(base);
+    return p;
+}
+
+std::string readAll(const fs::path& file) {
+    std::ifstream in(file, std::ios::binary);
+    std::ostringstream text;
+    if (in) text << in.rdbuf();
+    return text.str();
+}
+
+/// Through a temporary file, so that a crash never leaves half a file.
+bool writeAll(const fs::path& file, const std::string& text) {
+    fs::path tmp = file;
+    tmp += L".tmp";
+    {
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        out << text;
+        out.close();
+        if (!out) return false;
+    }
+    std::error_code ec;
+    fs::rename(tmp, file, ec);
+    return !ec;
+}
+
+}  // namespace
+
+void darkTitle(HWND w) {
+    if (w == nullptr) return;
+    const BOOL dark = theme::dark() ? TRUE : FALSE;   // attribute 19 is the same setting on older Windows
+    if (FAILED(DwmSetWindowAttribute(w, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark))))
+        DwmSetWindowAttribute(w, static_cast<DWMWINDOWATTRIBUTE>(19), &dark, sizeof(dark));
+}
+
+/// Before the main window exists.
+void Window::loadSettings() {
+    std::vector<std::string> warnings;
+    readSchemes(utf8(exeFolder() / L"schemes"), warnings);
+    readSchemes(utf8(localFolder() / L"schemes"), warnings);
+    if (keepLayout_) {
+        std::string text = readAll(exeFolder() / L"Melange.ini");
+        if (text.empty()) text = readAll(localFolder() / L"Melange.ini");
+        const Ini ini = parseIni(text);
+        readSettings(ini, app_.ui.prefs);
+        std::string layout = "Melange layout 1\n";
+        if (const auto it = ini.find("window"); it != ini.end())
+            for (const auto& [key, value] : it->second) layout += key + " " + value + "\n";
+        if (ini.empty()) layout = readAll(localFolder() / L"layout.txt");   // as it was kept before there was an .ini
+        takeLayout(layout);
+    }
+    applyTheme(app_.ui.prefs);
+    seenSettings_ = app_.ui.prefs;
+    for (const std::string& w : warnings) app_.note(LogEntry::Kind::Warning, "File", w);
+}
+
+void Window::saveSettings() {
+    if (!keepLayout_) return;
+    app_.ui.prefs.lastFile = app_.path();
+    Ini ini = settingsIni(app_.ui.prefs);
+    std::istringstream layout(formatLayout(layoutNow()));
+    std::string line;
+    std::getline(layout, line);   // its heading
+    while (std::getline(layout, line))
+        if (const size_t sp = line.find(' '); sp != std::string::npos) ini["window"][line.substr(0, sp)] = line.substr(sp + 1);
+    const std::string text = "; Melange's settings.  The program writes this file when it closes and whenever a setting changes.\n\n" + formatIni(ini);
+    if (writeAll(exeFolder() / L"Melange.ini", text)) return;
+    std::error_code ec;
+    fs::create_directories(localFolder(), ec);
+    writeAll(localFolder() / L"Melange.ini", text);
+}
+
+bool Window::saveScheme(const std::string& name, const std::string& text) {
+    const fs::path file = wide(name) + L".ini";
+    for (const fs::path& folder : { exeFolder(), localFolder() }) {
+        std::error_code ec;
+        fs::create_directories(folder / L"schemes", ec);
+        if (writeAll(folder / L"schemes" / file, text)) return true;
+    }
+    return false;
+}
+
+void Window::settingsChanged() {
+    const Settings& now = app_.ui.prefs;
+    const bool colours = now.scheme != seenSettings_.scheme || now.colours != seenSettings_.colours;
+    const bool libraries = now.libraries != seenSettings_.libraries;
+    seenSettings_ = now;
+    if (colours) themeChanged();
+    if (libraries) loadLibraries();
+    saveSettings();
+}
+
+/// The title bars and menus in the colours of now.
+void Window::themeChanged() {
+    if (editBrush_ != nullptr) DeleteObject(editBrush_);
+    editBrush_ = nullptr;
+    if (hwnd_ == nullptr) return;
+    const HMENU old = GetMenu(hwnd_);
+    const HBRUSH oldBrush = menuBrush_;
+    buildMenu();
+    menuBrush_ = nullptr;
+    darkenMenus();
+    if (old != nullptr) DestroyMenu(old);
+    if (oldBrush != nullptr) DeleteObject(oldBrush);
+    for (const HWND w : { hwnd_, floats_[0].hwnd, floats_[1].hwnd }) {
+        darkTitle(w);
+        if (w != nullptr) SetWindowPos(w, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    }
+    DrawMenuBar(hwnd_);
+}
+
+}  // namespace ohm

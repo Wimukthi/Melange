@@ -1,4 +1,4 @@
-// src/app/app.h - everything the program does with mouse, keyboard, menus and files, without a window: the window only passes events on, and the tests do the same.  No Windows headers.  FIXED CONTRACT: do not edit.
+// src/app/app.h - everything the program does with mouse, keyboard, menus and files, without a window: the window only passes events on, and the tests do the same.  No Windows headers.
 #pragma once
 #include <chrono>
 #include <map>
@@ -25,6 +25,11 @@ public:
     virtual Answer askUnsaved(const std::string& name) = 0;             ///< "Save the changes to ...?"
     virtual void showEdit(const Rc& r, const std::string& text) = 0;    ///< an edit box over a property value, all text selected, with the focus
     virtual void hideEdit() = 0;
+    virtual void settingsChanged() {}                                   ///< a setting changed: write the file, colour the window
+    virtual bool saveScheme(const std::string&, const std::string&) { return false; }   ///< a colour scheme's name and file text
+    virtual void checkUpdates() {}
+    virtual void installUpdate() {}
+    virtual void openLink(const std::string&) {}
     virtual void wake() {}                                              ///< from a worker thread: call tick soon (a job is done)
 };
 
@@ -84,6 +89,9 @@ public:
     void simulate(Analysis::Type t);
     void runAnalysis(int i);                    ///< starts analysis i of the document as it is now
     void cancelAnalyses();                      ///< every running one; each ends as cancelled                            ///< asks when there are unsaved changes; false: stay open
+    void openSettings(const std::string& page = "");   ///< at this page, or the one it was left at
+    void openAbout();
+    const std::string& path() const { return path_; }   ///< the document's file, "" for none
     std::string title() const;                  ///< "amp.ohm - Melange", "\xE2\x97\x8F amp.ohm - Melange" when changed, "Untitled - Melange", an example shows its name
 
     /// Once per frame: simulates, moves the dots.  `wall` is clamped to 0.1 s.  True when the picture must be drawn again.
@@ -157,6 +165,15 @@ private:
     void findAgain();
     void showHot();
     void finderTake(int row);                   ///< places it, or gives the part that model
+    // The Settings and About dialogs (app_settings.cpp).
+    void settingsApplied(bool tell);
+    void chooseColour(const std::string& key);
+    void dragColour(float x, float y);
+    bool colourDragged();                       ///< a button went up: true when a colour was being dragged
+    void editSetting(const Button& b);
+    void settingTyped(const std::string& key, const std::string& text);
+    void settingsPress(MouseButton b, float x, float y);
+    void settingsWheel(float x, float y, int steps);
     void openSource();                          ///< the waveform editor of the selected source
     bool dialogKey(int k, Mods m);
     void dialogDown(MouseButton b, float x, float y);

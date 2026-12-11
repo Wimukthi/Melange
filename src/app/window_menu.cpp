@@ -213,6 +213,8 @@ void Window::buildMenu() {
     AppendMenuW(edit, MF_STRING, kCmdNewSheet, L"New sheet");
     AppendMenuW(edit, MF_STRING, kCmdMakeSheet, L"Make a sheet of the selection");
     AppendMenuW(edit, MF_STRING, kCmdRenumber, L"Renumber parts");
+    AppendMenuW(edit, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(edit, MF_STRING, kCmdSettings, L"Settings...");
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(edit), L"&Edit");
 
     const HMENU view = CreatePopupMenu();
@@ -243,6 +245,8 @@ void Window::buildMenu() {
 
     const HMENU help = CreatePopupMenu();
     AppendMenuW(help, MF_STRING, kCmdKeys, L"Keys");
+    AppendMenuW(help, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(help, MF_STRING, kCmdAbout, L"About Melange");
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(help), L"&Help");
 
     SetMenu(hwnd_, bar);
@@ -300,6 +304,10 @@ void Window::menuCommand(int id) {
         case kCmdNewSheet:
         case kCmdMakeSheet:
             app_.command(id == kCmdNewSheet ? Act::PlaceSheet : Act::MakeSheet);
+            break;
+        case kCmdSettings:
+        case kCmdAbout:
+            app_.command(id == kCmdSettings ? Act::Settings : Act::About);
             break;
         case kCmdFit:
             app_.command(Act::Fit);

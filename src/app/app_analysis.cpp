@@ -14,7 +14,6 @@ namespace ohm {
 
 namespace {
 
-constexpr size_t kMaxRuns = 30;
 
 std::string seconds(double s) {
     char buf[32];
@@ -59,6 +58,10 @@ void App::editDone(const std::string& text) {
         while (!t.empty() && std::isspace(static_cast<unsigned char>(t.front()))) t.erase(t.begin());
         if (!t.empty()) addMathTrace({ t, "", "", t, ui.view.panes.empty() ? YPart::Value : ui.view.panes[static_cast<size_t>(std::clamp(ui.view.active, 0, static_cast<int>(ui.view.panes.size()) - 1))].part });
         dirtyPicture_ = true;
+        return;
+    }
+    if (part == kSettingEdit) {
+        settingTyped(key, text);
         return;
     }
     if (part == kAnalysisEdit) {
@@ -124,7 +127,7 @@ void App::runAnalysis(int i) {
     j.start = std::chrono::steady_clock::now();
     j.job = submit<Dataset>(jobs_, [doc = ed.whole(), a](const RunControl& rc) { return runSchematic(doc, a, rc); }, [host] { host->wake(); });
     // The oldest finished runs make room.
-    for (size_t k = 0; runs.size() >= kMaxRuns && k < runs.size();)
+    for (size_t k = 0; runs.size() >= static_cast<size_t>(ui.prefs.runsKept) && k < runs.size();)
         if (!runs[k].running) {
             runs.erase(runs.begin() + static_cast<long>(k));
             runJobs_.erase(runJobs_.begin() + static_cast<long>(k));

@@ -16,6 +16,7 @@
 #include <cwchar>
 #include <fstream>
 #include <sstream>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -67,8 +68,8 @@ bool parseSize(const std::wstring& s, int& w, int& h) {
 
 int runScreenshot(const std::vector<std::wstring>& args) {
     // The options of SPEC.md, parsed strictly.
-    std::wstring outPath, find, sheet, exampleKey, filePath, tab = L"scope", selectId, simulate;
-    bool haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false, finder = false, source = false;
+    std::wstring outPath, find, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate;
+    bool haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false, finder = false, source = false, about = false;
     double runSeconds = -1, scale = 1.0;
     int sizeW = 1600, sizeH = 1000;
     std::wstring err;
@@ -118,6 +119,12 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         } else if (a == L"--find") {   // the part search, with this text
             need(find);
             finder = true;
+        } else if (a == L"--settings") {   // the Settings dialog at this page
+            need(settings);
+        } else if (a == L"--about") {
+            about = true;
+        } else if (a == L"--scheme") {     // a colour scheme of the folder schemes
+            need(scheme);
         } else if (a == L"--sheet") {   // into the sheet of this block (X1, or X1.X2)
             need(sheet);
         } else if (a == L"--source") {   // the waveform editor of the source chosen with --select
@@ -270,6 +277,20 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         }
 
         ui.sourceOpen = source;
+        wchar_t exe[2048] = {};
+        GetModuleFileNameW(nullptr, exe, 2048);
+        const std::u8string folder = (std::filesystem::path(exe).parent_path() / L"schemes").u8string();
+        std::vector<std::string> ignored;
+        readSchemes(std::string(folder.begin(), folder.end()), ignored);
+        for (const Scheme& k : schemes())
+            if (wide(k.name) == scheme) ui.prefs.scheme = k.name;
+        if (!scheme.empty() && wide(ui.prefs.scheme) != scheme) return report(L"no scheme named " + scheme);
+        applyTheme(ui.prefs);
+        ui.aboutOpen = about;
+        for (size_t k = 0; k < settingPages().size(); ++k)
+            if (wide(settingPages()[k]) == settings) ui.settings.page = static_cast<int>(k);
+        ui.settings.open = !settings.empty();
+        if (settings == L"Colours") ui.settings.hue = toHsv(theme::kCanvas).h;
         if (finder) {
             ui.finder.open = true;
             for (const wchar_t c : find) ui.finder.text += static_cast<char>(c);

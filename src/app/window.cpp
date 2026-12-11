@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <sstream>
 #include <string>
 
 namespace ohm {
@@ -66,6 +67,9 @@ void Window::loadLibraries() {
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &docs)))
         folders.push_back(utf8(std::filesystem::path(docs) / L"Melange" / L"Libraries"));
     CoTaskMemFree(docs);
+    std::istringstream more(app_.ui.prefs.libraries);
+    for (std::string folder; std::getline(more, folder, ';');)
+        if (!folder.empty()) folders.push_back(folder);
     Library lib = builtinLibrary();
     const Library mine = readLibraryFolders(folders);
     lib.add(mine);
@@ -83,6 +87,8 @@ Window::Window(HINSTANCE instance, bool visible) : instance_(instance), app_(*th
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     comIn_ = SUCCEEDED(com) || com == RPC_E_CHANGED_MODE;
     renderer_ = std::make_unique<Renderer>();
+    keepLayout_ = visible;   // the shown window starts as it was left (the tests never read that)
+    loadSettings();
     loadLibraries();
     loadExamples();
     if (!registerClass(instance)) return;
@@ -100,11 +106,8 @@ Window::Window(HINSTANCE instance, bool visible) : instance_(instance), app_(*th
     winH = std::min(winH, availH);
     int x = work.left + (availW - winW) / 2;
     int y = work.top + (availH - winH) / 2;
-    // The shown window starts as it was left: its place, the splitter, the detached panels (the tests never read it).
-    keepLayout_ = visible;
     bool maximized = false;
     if (visible) {
-        loadLayout();
         RECT last = {};
         if (savedMain(last, maximized)) {
             x = last.left;
@@ -122,10 +125,7 @@ Window::Window(HINSTANCE instance, bool visible) : instance_(instance), app_(*th
     darkenMenus();
     setTitle();
 
-    // A dark title bar; attribute 19 is the same setting on older Windows.
-    const BOOL dark = TRUE;
-    if (FAILED(DwmSetWindowAttribute(hwnd_, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark))))
-        DwmSetWindowAttribute(hwnd_, static_cast<DWMWINDOWATTRIBUTE>(19), &dark, sizeof(dark));
+    darkTitle(hwnd_);
     if (visible) ShowWindow(hwnd_, maximized ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
 }
 
@@ -257,7 +257,7 @@ LRESULT Window::onMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_CLOSE:
             if (app_.mayClose()) {
-                if (keepLayout_) saveLayout();
+                saveSettings();
                 DestroyWindow(hwnd);
             }
             return 0;

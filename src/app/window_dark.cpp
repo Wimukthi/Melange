@@ -52,7 +52,7 @@ COLORREF cref(uint32_t argb) { return RGB((argb >> 16) & 0xFF, (argb >> 8) & 0xF
 /// The bar's colours: the toolbar's panel, a lighter hover, the accent when open.
 COLORREF barColour() { return cref(theme::kPanel); }
 /// The drop-down menus' background: the context menus' raised panel.
-const uint32_t kMenuBg = theme::mix(theme::kPanel, theme::kText, 0.05);
+uint32_t menuColour() { return theme::mix(theme::kPanel, theme::kText, 0.05); }
 
 /// The area of the bar in window coordinates (the bar messages draw on the window DC).
 RECT barRect(HWND hwnd) {
@@ -102,7 +102,7 @@ void paintMenuFrame(HWND menu, HDC dc) {
     OffsetRect(&client, -win.left, -win.top);
     OffsetRect(&win, -win.left, -win.top);
     ExcludeClipRect(dc, client.left, client.top, client.right, client.bottom);
-    const HBRUSH bg = CreateSolidBrush(cref(kMenuBg));
+    const HBRUSH bg = CreateSolidBrush(cref(menuColour()));
     FillRect(dc, &win, bg);
     DeleteObject(bg);
     const HBRUSH line = CreateSolidBrush(cref(theme::mix(theme::kLine, theme::kText, 0.08)));
@@ -154,7 +154,7 @@ BOOL CALLBACK darkFrameOf(HWND w, LPARAM) {
 void Window::darkenMenus() {
     const HMENU bar = GetMenu(hwnd_);
     if (bar == nullptr) return;
-    if (menuBrush_ == nullptr) menuBrush_ = CreateSolidBrush(cref(kMenuBg));
+    if (menuBrush_ == nullptr) menuBrush_ = CreateSolidBrush(cref(menuColour()));
     MENUINFO mi = { sizeof(mi) };
     mi.fMask = MIM_BACKGROUND | MIM_APPLYTOSUBMENUS;
     mi.hbrBack = menuBrush_;
@@ -226,7 +226,7 @@ bool Window::darkMenuMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT&
             if (menuTheme_ == nullptr) menuTheme_ = OpenThemeData(hwnd, L"Menu");
             DWORD flags = DT_CENTER | DT_SINGLELINE | DT_VCENTER;
             if ((state & ODS_NOACCEL) != 0) flags |= DT_HIDEPREFIX;   // the underlines show once Alt is pressed
-            const COLORREF ink = off ? cref(theme::kDim) : open || hot ? RGB(255, 255, 255) : cref(theme::kText);
+            const COLORREF ink = off ? cref(theme::kDim) : open || hot ? cref(theme::bright()) : cref(theme::kText);
             if (menuTheme_ != nullptr) {
                 DTTOPTS opts = { sizeof(opts) };
                 opts.dwFlags = DTT_TEXTCOLOR;
@@ -309,10 +309,10 @@ bool Window::darkMenuMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT&
             const UINT hide = (dis->itemState & ODS_NOACCEL) != 0 ? DT_HIDEPREFIX : 0;
             const size_t tab = t.find(L'\t');
             RECT tr = { r.left + static_cast<int>(28 * k), r.top, r.right - static_cast<int>(16 * k), r.bottom };
-            SetTextColor(dc, off ? cref(theme::mix(theme::kPanel, theme::kDim, 0.6)) : hot ? RGB(255, 255, 255) : cref(theme::kText));
+            SetTextColor(dc, off ? cref(theme::mix(theme::kPanel, theme::kDim, 0.6)) : hot ? cref(theme::bright()) : cref(theme::kText));
             DrawTextW(dc, t.c_str(), static_cast<int>(tab == std::wstring::npos ? t.size() : tab), &tr, DT_SINGLELINE | DT_VCENTER | DT_LEFT | hide);
             if (tab != std::wstring::npos) {
-                SetTextColor(dc, off ? cref(theme::mix(theme::kPanel, theme::kDim, 0.6)) : hot ? cref(theme::mix(theme::kText, 0xFFFFFFFFu, 0.5)) : cref(theme::kDim));
+                SetTextColor(dc, off ? cref(theme::mix(theme::kPanel, theme::kDim, 0.6)) : hot ? cref(theme::mix(theme::kText, theme::bright(), 0.5)) : cref(theme::kDim));
                 DrawTextW(dc, t.c_str() + tab + 1, -1, &tr, DT_SINGLELINE | DT_VCENTER | DT_RIGHT | DT_NOPREFIX);
             }
             SelectObject(dc, old);

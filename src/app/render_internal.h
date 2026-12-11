@@ -112,7 +112,7 @@ void drawResultsPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, c
                       const std::vector<SimRun>& runs);
 void drawAnalysisRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
 /// Draws the waveform viewer inside the plot area (render_viewer.cpp), and one row of its list of signals.
-void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc& plot, const Dataset& d);
+void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc& plot, const Dataset& d, float width);
 void drawSignalRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover, const Viewer& v);
 
 /// The Messages tab (layout_messages.cpp, render_messages.cpp): its rows as PickMessage buttons (kind: "error",
@@ -144,6 +144,12 @@ void drawFieldRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, const 
 void drawFinder(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 void drawSource(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Editor& e);
 void drawIcon(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, float x, float y, uint32_t color);
+
+/// The box of a dialog over the window, which darkens behind it by `shade` (render_finder.cpp); the Settings and About
+/// dialogs (render_settings.cpp).
+void dialogBox(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Rc& b, uint32_t shade);
+void drawSettings(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
+void drawAbout(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 
 /// The open context menu, over everything (render_menu.cpp).
 void drawMenu(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);

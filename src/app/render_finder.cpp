@@ -8,10 +8,8 @@
 
 namespace ohm {
 
-namespace {
-
-void dialogBox(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Rc& b) {
-    rt.FillRectangle(D2D1::RectF(0, 0, s.w, s.h), sc.brush(rt, 0x80000000u));
+void dialogBox(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Rc& b, uint32_t shade) {
+    rt.FillRectangle(D2D1::RectF(0, 0, s.w, s.h), sc.brush(rt, shade));
     for (int k = 4; k >= 1; --k) {
         const float o = static_cast<float>(k) * 3;
         rt.FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(b.x0 - o / 2, b.y0 + o / 2, b.x1 + o / 2, b.y1 + o), 10, 10), sc.brush(rt, 0x20000000u));
@@ -20,6 +18,8 @@ void dialogBox(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Rc
     rt.FillRoundedRectangle(r, sc.brush(rt, theme::kPanel));
     rt.DrawRoundedRectangle(r, sc.brush(rt, theme::mix(theme::kLine, theme::kText, 0.15)), 1.0f);
 }
+
+namespace {
 
 void rowSymbol(ID2D1RenderTarget& rt, StyleCache& sc, const FinderRow& r, const Rc& at, uint32_t ink) {
     const float cx = at.x0 + 26, cy = (at.y0 + at.y1) / 2;
@@ -57,7 +57,7 @@ void rightText(ID2D1RenderTarget& rt, StyleCache& sc, const std::wstring& t, flo
 void drawFinder(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     const Finder& f = s.finder;
     const FinderGeom g = finderGeom(s);
-    dialogBox(rt, sc, s, g.box);
+    dialogBox(rt, sc, s, g.box, 0x80000000u);
     drawText(rt, sc, f.part.empty() ? std::wstring(L"Find a part") : L"Choose a model for " + wide(f.part), g.box.x0 + 16, g.box.y0 + 10, theme::kText, 14,
              g.box.w() - 32, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     const D2D1_ROUNDED_RECT in = D2D1::RoundedRect(D2D1::RectF(g.input.x0, g.input.y0, g.input.x1, g.input.y1), 4, 4);
@@ -84,7 +84,7 @@ void drawFinder(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
         if (hot)
             rt.FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(at.x0, at.y0 + 1, at.x1, at.y1 - 1), 4, 4),
                                     sc.brush(rt, theme::mix(theme::kPanel, theme::kAccent, 0.3)));
-        const uint32_t ink = hot ? 0xFFFFFFFFu : theme::kText;
+        const uint32_t ink = hot ? theme::bright() : theme::kText;
         rowSymbol(rt, sc, r, at, ink);
         drawText(rt, sc, wide(r.label), at.x0 + 60, at.y0 + 7, ink, theme::kFont, 165);
         drawText(rt, sc, wide(r.detail), at.x0 + 232, at.y0 + 9, hot ? theme::mix(theme::kDim, theme::kText, 0.7) : theme::kDim, theme::kFontSmall,
@@ -109,7 +109,7 @@ void drawSource(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const E
     if (g.part < 0) return;
     const Component& c = e.doc().parts[static_cast<size_t>(g.part)].comp;
     const char* unit = c.type == "V" ? "V" : "A";
-    dialogBox(rt, sc, s, g.box);
+    dialogBox(rt, sc, s, g.box, 0x80000000u);
     drawText(rt, sc, (c.type == "V" ? L"Voltage source " : L"Current source ") + wide(c.id), g.box.x0 + 18, g.box.y0 + 14, theme::kText, 14, g.box.w() - 36,
              DWRITE_FONT_WEIGHT_SEMI_BOLD);
     for (const Button& b : g.buttons) {
@@ -125,7 +125,7 @@ void drawSource(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const E
     }
     // The preview: a grid, the zero line, the waveform, its scale.
     const Rc& r = g.plot;
-    rt.FillRectangle(D2D1::RectF(r.x0, r.y0, r.x1, r.y1), sc.brush(rt, theme::kBg));
+    rt.FillRectangle(D2D1::RectF(r.x0, r.y0, r.x1, r.y1), sc.brush(rt, theme::kPlot));
     WavePreview p;
     try {
         p = wavePreview(c.wave());
@@ -145,7 +145,7 @@ void drawSource(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const E
     const double pad = (hi - lo) * 0.1;
     const auto px = [&](double t) { return r.x0 + static_cast<float>(t / p.t1) * r.w(); };
     const auto py = [&](double v) { return r.y1 - static_cast<float>((v - lo + pad) / (hi - lo + 2 * pad)) * r.h(); };
-    ID2D1SolidColorBrush* line = sc.brush(rt, theme::kLine);
+    ID2D1SolidColorBrush* line = sc.brush(rt, theme::kPlotGrid);
     for (int k = 0; k <= 8; ++k) rt.DrawLine({ r.x0 + r.w() * k / 8, r.y0 }, { r.x0 + r.w() * k / 8, r.y1 }, line, 1.0f);
     for (int k = 0; k <= 6; ++k) rt.DrawLine({ r.x0, r.y0 + r.h() * k / 6 }, { r.x1, r.y0 + r.h() * k / 6 }, line, 1.0f);
     if (lo - pad < 0 && hi + pad > 0) rt.DrawLine({ r.x0, py(0) }, { r.x1, py(0) }, sc.brush(rt, theme::kDim), 1.0f);

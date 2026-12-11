@@ -50,6 +50,8 @@ enum MenuCmd {
     kCmdFind,
     kCmdMakeSheet,
     kCmdNewSheet,
+    kCmdSettings,
+    kCmdAbout,
     kCmdKeys = 100,
     kCmdExample0 = 200,
     kCmdSim0 = 300,       ///< + Analysis::Type: the Simulate menu's analyses
@@ -81,6 +83,8 @@ public:
     Host::Answer askUnsaved(const std::string& name) override;
     void showEdit(const Rc& r, const std::string& text) override;
     void hideEdit() override;
+    void settingsChanged() override;
+    bool saveScheme(const std::string& name, const std::string& text) override;
 
 private:
     static bool registerClass(HINSTANCE instance);
@@ -140,14 +144,20 @@ private:
     void paintFloat(int k);
     HWND surfaceWindow(Surface which) const;   ///< the window a surface is drawn in
     SavedLayout saved_;                ///< the layout read at the start, the places of the panels' windows
-    void loadLayout();                 ///< before the main window exists
+    void takeLayout(const std::string& text);   ///< before the main window exists
+    SavedLayout layoutNow() const;
+    void loadSettings();               ///< Melange.ini and the colour schemes (window_settings.cpp)
+    void saveSettings();
+    void themeChanged();
+    Settings seenSettings_;            ///< as settingsChanged last saw them
     bool savedMain(RECT& r, bool& maximized) const;   ///< the main window's last place, when it is still on a monitor
-    void saveLayout();                 ///< when the main window closes
     bool comIn_ = false;
-    bool keepLayout_ = false;          ///< the shown window reads and writes the layout file; --smoke and --window-shot do not
+    bool keepLayout_ = false;          ///< the shown window reads and writes Melange.ini; --smoke and --window-shot do not
     std::string lastTitle_;
 };
 
+/// The title bar dark or light, as the colours are.
+void darkTitle(HWND w);
 /// UTF-16 to UTF-8.
 std::string toUtf8(const std::wstring& s);
 

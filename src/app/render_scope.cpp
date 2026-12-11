@@ -71,10 +71,10 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
                  200.0f);
 
     // The plot background and the 10 x 8 grid.
-    rt.FillRectangle(D2D1::RectF(plot.x0, plot.y0, plot.x1, plot.y1), sc.brush(rt, theme::kBg));
+    rt.FillRectangle(D2D1::RectF(plot.x0, plot.y0, plot.x1, plot.y1), sc.brush(rt, theme::kPlot));
     const float divW = plot.w() / 10.0f, divH = plot.h() / 8.0f;
-    ID2D1SolidColorBrush* gridInk = sc.brush(rt, theme::kLine);
-    ID2D1SolidColorBrush* midInk = sc.brush(rt, theme::mix(theme::kLine, theme::kDim, 0.6f));
+    ID2D1SolidColorBrush* gridInk = sc.brush(rt, theme::kPlotGrid);
+    ID2D1SolidColorBrush* midInk = sc.brush(rt, theme::kPlotAxis);
     for (int i = 0; i <= 10; ++i) {
         const float x = plot.x0 + i * divW;
         rt.DrawLine({x, plot.y0}, {x, plot.y1}, i == 5 ? midInk : gridInk, 1.0f);
@@ -91,7 +91,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         if (!c.points.empty()) any = true;
     if (!any) {
         drawText(rt, sc, L"No signal yet.  Place a probe with T, then press Run.", plot.x0 + 12,
-                 plot.y0 + plot.h() / 2 - 8, theme::kDim, theme::kFontSmall, plot.w() - 24);
+                 plot.y0 + plot.h() / 2 - 8, theme::kPlotText, theme::kFontSmall, plot.w() - 24);
         return;
     }
 
@@ -129,7 +129,10 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
             sink->EndFigure(D2D1_FIGURE_END_CLOSED);
             sink->Close();
             rt.FillGeometry(geo.Get(), ink);
-            if (stroke) rt.DrawGeometry(geo.Get(), ink, 1.5f, stroke.Get());
+            const float width = static_cast<float>(s.prefs.traceWidth);
+            if (stroke && s.prefs.glow != 0)
+                for (const float spread : { 9.0f, 5.0f }) rt.DrawGeometry(geo.Get(), sc.brush(rt, (theme::traceColor(static_cast<int>(k)) & 0x00FFFFFFu) | 0x26000000u), width + spread, stroke.Get());
+            if (stroke) rt.DrawGeometry(geo.Get(), ink, width, stroke.Get());
             // The zero marker at the left edge, in the trace colour.
             const float zy = yFor(0.0);
             if (zy >= plot.y0 && zy <= plot.y1)
@@ -173,7 +176,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     // The values at the mouse.
     if (s.mouseX >= plot.x0 && s.mouseX < plot.x1 && s.mouseY >= plot.y0 && s.mouseY < plot.y1) {
         const float xd = s.mouseX;
-        rt.DrawLine({xd, plot.y0}, {xd, plot.y1}, sc.brush(rt, theme::mix(theme::kDim, theme::kBg, 0.4f)), 1.0f);
+        rt.DrawLine({xd, plot.y0}, {xd, plot.y1}, sc.brush(rt, theme::mix(theme::kPlotText, theme::kPlot, 0.4f)), 1.0f);
         const double div = (xd - plot.x0) / divW;
         std::wstring head = num(div, "") + L" div";
         std::vector<std::wstring> rows;
@@ -194,8 +197,8 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         if (tx + maxW + 12 > panel.x1) tx = xd - maxW - 16;
         if (ty + hh * static_cast<float>(rows.size() + 1) + 10 > panel.y1) ty = s.mouseY - hh * static_cast<float>(rows.size() + 1) - 10;
         rt.FillRectangle(D2D1::RectF(tx - 5, ty - 3, tx + maxW + 8, ty + hh * static_cast<float>(rows.size() + 1) + 6),
-                         sc.brush(rt, theme::mix(theme::kPanel, theme::kBg, 0.4f)));
-        drawText(rt, sc, head, tx, ty, theme::kDim, theme::kFontTiny, maxW + 10);
+                         sc.brush(rt, theme::mix(theme::kPlot, theme::kPlotText, 0.12)));
+        drawText(rt, sc, head, tx, ty, theme::kPlotText, theme::kFontTiny, maxW + 10);
         for (size_t k = 0; k < rows.size(); ++k)
             drawText(rt, sc, rows[k], tx, ty + hh * static_cast<float>(k + 1),
                      theme::traceColor(static_cast<int>(k)), theme::kFontTiny, maxW + 10);
@@ -206,7 +209,6 @@ void drawBodePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
                    const BodeData& b) {
     const Rc& panel = l.scope;
     const Rc& plot = l.plot;
-    (void)s;
     drawText(rt, sc, L"Bode plot", panel.x0 + 8, panel.y0 + 3, theme::kDim, theme::kFontSmall, 200.0f);
     if (!b.source.empty())
         drawText(rt, sc, L"sweep " + wide(b.source), panel.x0 + 84, panel.y0 + 3, theme::kText, theme::kFontSmall,
@@ -265,8 +267,8 @@ void drawBodePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
     };
 
     // The grid and the axis labels.
-    rt.FillRectangle(D2D1::RectF(plot.x0, plot.y0, plot.x1, plot.y1), sc.brush(rt, theme::kBg));
-    ID2D1SolidColorBrush* gridInk = sc.brush(rt, theme::kLine);
+    rt.FillRectangle(D2D1::RectF(plot.x0, plot.y0, plot.x1, plot.y1), sc.brush(rt, theme::kPlot));
+    ID2D1SolidColorBrush* gridInk = sc.brush(rt, theme::kPlotGrid);
     for (int dec = static_cast<int>(std::ceil(lLo)); dec <= static_cast<int>(std::floor(lHi)); ++dec) {
         const float x = xFor(std::pow(10.0, dec));
         rt.DrawLine({x, plot.y0}, {x, plot.y1}, gridInk, 1.0f);
@@ -311,7 +313,7 @@ void drawBodePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
         pts.reserve(db.size());
         for (size_t i = 0; i < db.size() && i < b.freqs.size(); ++i) pts.push_back({xFor(b.freqs[i]), yDb(db[i])});
         ID2D1SolidColorBrush* gainInk = sc.brush(rt, col);
-        for (size_t i = 0; i + 1 < pts.size(); ++i) rt.DrawLine(pts[i], pts[i + 1], gainInk, 2.0f);
+        for (size_t i = 0; i + 1 < pts.size(); ++i) rt.DrawLine(pts[i], pts[i + 1], gainInk, 0.5f + static_cast<float>(s.prefs.traceWidth));
 
         const auto it = b.phaseDeg.find(kv.first);
         if (it != b.phaseDeg.end() && it->second.size() >= 2 && dash) {
@@ -319,7 +321,7 @@ void drawBodePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
             ph.reserve(it->second.size());
             for (size_t i = 0; i < it->second.size() && i < b.freqs.size(); ++i)
                 ph.push_back({xFor(b.freqs[i]), yDeg(it->second[i])});
-            ID2D1SolidColorBrush* phInk = sc.brush(rt, theme::mix(col, theme::kBg, 0.45f));
+            ID2D1SolidColorBrush* phInk = sc.brush(rt, theme::mix(col, theme::kPlot, 0.45f));
             for (size_t i = 0; i + 1 < ph.size(); ++i) rt.DrawLine(ph[i], ph[i + 1], phInk, 1.6f, dash.Get());
         }
 

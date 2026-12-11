@@ -47,7 +47,7 @@ void drawAnnotation(ID2D1RenderTarget& rt, StyleCache& sc, Part::Type type, cons
             break;
         }
     }
-    rt.FillRectangle(body, sc.brush(rt, theme::mix(theme::kBg, color, 0.12)));
+    rt.FillRectangle(body, sc.brush(rt, theme::mix(theme::kCanvas, color, 0.12)));
     for (int k = 0; k < 5; ++k) rt.DrawLine(pts[k], pts[(k + 1) % 5], ink, std::max(1.0f, 0.06f * z));
     float tw = 0, th = 0;
     textSize(sc, wide(text), font, DWRITE_FONT_WEIGHT_NORMAL, tw, th);
@@ -86,7 +86,7 @@ void drawBlock(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Pa
     const D2D1_POINT_2F a = at(-4, -h), b = at(4, h);
     const D2D1_RECT_F r = D2D1::RectF(std::min(a.x, b.x), std::min(a.y, b.y), std::max(a.x, b.x), std::max(a.y, b.y));
     ID2D1SolidColorBrush* ink = sc.brush(rt, color);
-    rt.FillRectangle(r, sc.brush(rt, theme::mix(theme::kBg, theme::kAccent, 0.10)));
+    rt.FillRectangle(r, sc.brush(rt, theme::mix(theme::kCanvas, theme::kAccent, 0.10)));
     rt.DrawRectangle(r, ink, width);
     const std::vector<Pt> pins = pinPositions(q);
     const float z = static_cast<float>(s.zoom), font = std::max(5.0f, 0.6f * z);
@@ -103,7 +103,7 @@ void drawBlock(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Pa
         float x = in.x - t / 2, ty = in.y - th / 2;
         if (std::abs(in.y - out.y) < 0.5f) x = in.x > out.x ? in.x : in.x - t;
         else ty = in.y > out.y ? in.y : in.y - th;
-        drawText(rt, sc, name, x, ty, theme::mix(theme::kDim, theme::kText, 0.5), font, room);
+        drawText(rt, sc, name, x, ty, theme::mix(theme::kValue, theme::kLabel, 0.5), font, room);
     }
 }
 
@@ -129,7 +129,7 @@ void drawCurrentDots(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, co
                                     : q.comp.type == "D" ? 0.6 : 0.0;
         // The speed follows the logarithm of the current: 0.25 to 3 divisions per second.
         const double spd = std::clamp(0.4 + 0.4 * std::log10(std::max(std::abs(cur), 1e-9) * 1e6), 0.25, 3.0);
-        double phase = std::fmod(s.animation * spd, 0.9);
+        double phase = std::fmod(s.animation * s.prefs.dotSpeed * spd, 0.9);
         if (phase < 0) phase += 0.9;
         for (double u = phase; u < len; u += 0.9) {
             const double t = cur > 0 ? u / len : 1.0 - u / len;

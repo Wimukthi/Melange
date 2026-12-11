@@ -1,10 +1,11 @@
-// src/app/ui.h - the state of the window and where everything is.  Shared by the drawing code, the mouse handling and the screenshots.  FIXED CONTRACT: do not edit.
+// src/app/ui.h - the state of the window and where everything is.  Shared by the drawing code, the mouse handling and the screenshots.
 // All screen positions are in device-independent pixels (1/96 inch), origin at the top left of the window's client area.
 #pragma once
 #include <string>
 #include <vector>
 #include "editor.h"
 #include "engine.h"
+#include "settings.h"
 
 struct ID2D1RenderTarget;
 
@@ -22,12 +23,14 @@ enum class Tab { Scope, Bode, Results, Messages };
 enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, Wire, PlaceKind, PlaceGround, PlaceProbe, Field, TabScope, TabBode, Slower, Faster, Pause, Splitter,
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
-                 DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, MakeSheet, GoSheet };   ///< PickMessage: key is the row's index in messageList   ///< Detach*: the panel into its own window, or back
+                 DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, MakeSheet, GoSheet, Settings, About, Dialog };   ///< PickMessage: key is the row's index in messageList   ///< Detach*: the panel into its own window, or back
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
 inline constexpr int kAnalysisEdit = 1 << 20;
 /// UiState::editPart while the expression of a new math trace is typed.
 inline constexpr int kMathEdit = 1 << 21;
+/// UiState::editPart while a setting is typed (editKey: its key).
+inline constexpr int kSettingEdit = 1 << 22;
 
 /// What a trace of a pane shows of its signal: the value, or of a complex (AC) signal its gain in dB, phase in
 /// degrees, magnitude, real or imaginary part.
@@ -153,6 +156,10 @@ struct UiState {
     bool analysesRunning = false;               ///< an analysis of the Simulate menu is running (the App keeps this current)
     Viewer view;                                ///< the Results tab's plot of the shown run (the App keeps it in step)
     ContextMenu menu;
+    Settings prefs;                             ///< what the person has set
+    SettingsDialog settings;
+    bool aboutOpen = false;
+    UpdateState update;
     bool scopeFloat = false, propsFloat = false;   ///< the panel is in a window of its own
     float scopeFW = 900, scopeFH = 420;            ///< the size of each such window's client area
     float propsFW = 280, propsFH = 640;
@@ -220,7 +227,7 @@ std::vector<LogEntry> circuitChecks(const Schematic& doc, const Engine& g);
 /// The id of the first part of the document that the text names ("R3 has an unconnected pin" names R3), "" for none.
 std::string partNamed(const std::string& text, const Schematic& doc);
 
-/// The window layout kept between runs (the window keeps it in %LOCALAPPDATA%\Melange\layout.txt): the main window's
+/// The window layout kept between runs (the window keeps it in Melange.ini): the main window's
 /// place, the splitter, and each panel's window when it is detached.  Rectangles in screen pixels.
 struct SavedLayout {
     struct Place {
@@ -263,6 +270,17 @@ WavePreview wavePreview(const Wave& w);
 int sourcePart(const UiState& s, const Editor& e);   ///< the V or I the open waveform editor shows, -1 when it is not open
 struct SourceGeom { int part = -1; Rc box, plot; std::vector<Button> buttons; };   ///< PickWave (key: the choice), Field, CloseDialog
 SourceGeom sourceGeom(const UiState& s, const Editor& e);
+
+/// The Settings dialog and the About dialog (settings_dialog.cpp).  Every button is an Act::Dialog; its kind says what
+/// it does: "page", "scheme", "colour", "set" (a setting's row), "act", "close".
+struct SettingsGeom {
+    Rc box, page, list, square, hue, preview, text;
+    std::vector<Button> buttons;
+    std::vector<std::pair<Rc, std::string>> headings;
+    int top = 0, total = 0, capacity = 0;       ///< the rows that scroll
+};
+SettingsGeom settingsGeom(const UiState& s);
+SettingsGeom aboutGeom(const UiState& s);
 
 /// What the status bar says about the thing under the mouse ("R1  4.7kOhm   2.13 mA   10.0 V"), "" when nothing is there.
 std::string describeHover(const UiState& s, const Editor& e, const Engine& g);

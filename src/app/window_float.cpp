@@ -2,7 +2,7 @@
 // window of its own, owned by the main window (they stay above it and go with it when it is minimised), free to move to
 // another monitor.  Each has its own render target and renderer; it draws its panel shifted to its origin (ui.h
 // Surface) and passes its mouse and keys on with the panel's offset.  Closing one docks the panel again.  The layout is
-// kept between runs in %LOCALAPPDATA%\Melange\layout.txt.
+// kept between runs in Melange.ini.
 #include "window.h"
 
 #include "render_internal.h"  // Renderer
@@ -22,15 +22,6 @@ const wchar_t* kFloatClass = L"MelangeFloat";
 
 Surface surfaceOf(int k) { return k == 0 ? Surface::Scope : Surface::Props; }
 float offsetOf(int k) { return k == 0 ? kScopeFloatX : kPropsFloatX; }
-
-/// The file the layout is kept in; empty when there is no local application data folder.
-std::filesystem::path layoutFile() {
-    PWSTR base = nullptr;
-    std::filesystem::path p;
-    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &base))) p = std::filesystem::path(base) / L"Melange" / L"layout.txt";
-    CoTaskMemFree(base);
-    return p;
-}
 
 /// True when a good part of the rectangle is on a monitor that is there now (a second monitor may be gone).
 bool onScreen(const SavedLayout::Place& p) {
@@ -151,8 +142,7 @@ void Window::syncFloats() {
             f.hwnd = CreateWindowExW(0, kFloatClass, k == 0 ? L"Scope - Melange" : L"Properties - Melange", WS_OVERLAPPEDWINDOW, p.x, p.y, p.w, p.h,
                                      hwnd_, nullptr, instance_, this);
             if (f.hwnd == nullptr) continue;
-            const BOOL dark = TRUE;
-            DwmSetWindowAttribute(f.hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark));
+            darkTitle(f.hwnd);
             f.renderer = std::make_unique<Renderer>();
             ShowWindow(f.hwnd, keepLayout_ ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);   // the picture modes never take the focus
         } else if (!want && f.hwnd != nullptr) {
@@ -199,15 +189,9 @@ HWND Window::surfaceWindow(Surface which) const {
     return hwnd_;
 }
 
-void Window::loadLayout() {
-    const std::filesystem::path file = layoutFile();
-    if (file.empty()) return;
-    std::ifstream in(file, std::ios::binary);
-    if (!in) return;
-    std::ostringstream text;
-    text << in.rdbuf();
+void Window::takeLayout(const std::string& text) {
     SavedLayout l;
-    if (!parseLayout(text.str(), l)) return;
+    if (!parseLayout(text, l)) return;
     saved_ = l;
     app_.ui.scopeShare = l.scopeShare;
     app_.ui.scopeFloat = l.scopeFloat && onScreen(l.scope);
@@ -221,9 +205,9 @@ bool Window::savedMain(RECT& r, bool& maximized) const {
     return true;
 }
 
-void Window::saveLayout() {
-    if (hwnd_ == nullptr) return;
+SavedLayout Window::layoutNow() const {
     SavedLayout l = saved_;
+    if (hwnd_ == nullptr) return l;
     WINDOWPLACEMENT wp = {sizeof(wp)};
     if (GetWindowPlacement(hwnd_, &wp)) {
         // The restored place, in workspace coordinates; the work area's corner makes them screen coordinates.
@@ -239,12 +223,7 @@ void Window::saveLayout() {
     l.propsFloat = app_.ui.propsFloat;
     if (floats_[0].hwnd != nullptr) l.scope = placeOf(floats_[0].hwnd);
     if (floats_[1].hwnd != nullptr) l.props = placeOf(floats_[1].hwnd);
-    const std::filesystem::path file = layoutFile();
-    if (file.empty()) return;
-    std::error_code ec;
-    std::filesystem::create_directories(file.parent_path(), ec);
-    std::ofstream out(file, std::ios::binary | std::ios::trunc);
-    out << formatLayout(l);
+    return l;
 }
 
 }  // namespace ohm

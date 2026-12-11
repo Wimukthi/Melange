@@ -48,16 +48,28 @@ void dotGrid(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, Rc canvas)
     int step = 1;
     while (s.zoom * step < 7.0) step *= 2;
     const double t = std::clamp((s.zoom * step - 7.0) / 12.0, 0.15, 1.0);
-    ID2D1SolidColorBrush* ink = sc.brush(rt, theme::mix(theme::kBg, theme::kLine, t));
+    ID2D1SolidColorBrush* ink = sc.brush(rt, theme::mix(theme::kCanvas, theme::kGrid, t));
     if (!ink) return;
     const Vec a = s.toGrid(canvas.x0, canvas.y0), b = s.toGrid(canvas.x1 + 1.0f, canvas.y1 + 1.0f);
     const int gx0 = static_cast<int>(std::floor(a.x / step)) * step;
     const int gx1 = static_cast<int>(std::ceil(b.x / step)) * step;
     const int gy0 = static_cast<int>(std::floor(a.y / step)) * step;
     const int gy1 = static_cast<int>(std::ceil(b.y / step)) * step;
+    const int style = static_cast<int>(s.prefs.grid);
+    if (style == 3) return;
+    if (style == 1) {
+        for (int gx = gx0; gx <= gx1; gx += step) rt.DrawLine({ s.sx(gx), canvas.y0 }, { s.sx(gx), canvas.y1 }, ink, gx % 10 == 0 ? 1.0f : 0.5f);
+        for (int gy = gy0; gy <= gy1; gy += step) rt.DrawLine({ canvas.x0, s.sy(gy) }, { canvas.x1, s.sy(gy) }, ink, gy % 10 == 0 ? 1.0f : 0.5f);
+        return;
+    }
     for (int gx = gx0; gx <= gx1; gx += step) {
         for (int gy = gy0; gy <= gy1; gy += step) {
             const float x = s.sx(gx), y = s.sy(gy);
+            if (style == 2) {
+                rt.FillRectangle(D2D1::RectF(x - 3, y - 0.5f, x + 3, y + 0.5f), ink);
+                rt.FillRectangle(D2D1::RectF(x - 0.5f, y - 3, x + 0.5f, y + 3), ink);
+                continue;
+            }
             rt.FillRectangle(D2D1::RectF(x - 1, y - 1, x + 1, y + 1), ink);
         }
     }
@@ -83,7 +95,7 @@ bool rectsOverlap(const D2D1_RECT_F& a, const D2D1_RECT_F& b) {
 void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
                 const Engine& g) {
     rt.FillRectangle(D2D1::RectF(l.canvas.x0, l.canvas.y0, l.canvas.x1, l.canvas.y1),
-                     sc.brush(rt, theme::kBg));
+                     sc.brush(rt, theme::kCanvas));
     dotGrid(rt, sc, s, l.canvas);
 
     const Schematic& sch = e.doc();
@@ -93,7 +105,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
 
     // The parts; their labels come in the loop below the dots.
     const float width = symbolStrokeWidth(s.zoom);
-    std::vector<uint32_t> labelColor(sch.parts.size(), theme::kText);
+    std::vector<uint32_t> labelColor(sch.parts.size(), theme::kLabel);
     const std::vector<std::string> probes = e.probeIds();   // their trace colours
     const std::string prefix = e.prefix();
     for (size_t i = 0; i < sch.parts.size(); ++i) {
@@ -102,7 +114,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
         if (q.type == Part::Type::Label || q.type == Part::Type::Note) {
             if (isPort(q)) drawPort(rt, sc, q.comp.expr, s.sx(q.pos.x), s.sy(q.pos.y), q.rot, s.zoom, selected ? theme::kAccent : theme::kPort);
             else drawAnnotation(rt, sc, q.type, q.comp.expr, s.sx(q.pos.x), s.sy(q.pos.y), q.rot, s.zoom,
-                           selected ? theme::kAccent : q.type == Part::Type::Label ? theme::mix(theme::kText, theme::kAccent, 0.45) : theme::kDim);
+                           selected ? theme::kAccent : q.type == Part::Type::Label ? theme::kNet : theme::kNote);
             if (selected) {
                 const Box b = partBox(q);
                 rt.DrawRectangle(D2D1::RectF(s.sx(b.x0), s.sy(b.y0), s.sx(b.x1), s.sy(b.y1)), sc.brush(rt, theme::kAccent), 1.2f);
@@ -117,7 +129,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
         d.width = width;
         if (q.type == Part::Type::Ground) {
             d.ground = true;
-            d.ink = sc.brush(rt, selected ? theme::kAccent : theme::kText);
+            d.ink = sc.brush(rt, selected ? theme::kAccent : theme::kPart);
         } else if (q.type == Part::Type::Probe) {
             d.probe = true;
             labelColor[i] = theme::traceColor(static_cast<int>(std::find(probes.begin(), probes.end(), prefix + q.comp.id) - probes.begin()));
@@ -128,9 +140,9 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             if (q.comp.type == "Switch") d.closed = q.comp.get("closed") != 0;
             if (q.comp.type == "B") d.current = q.comp.get("output") != 0;
             if (q.comp.type == "X") d.pins = static_cast<int>(q.comp.nodes.size());
-            d.ink = sc.brush(rt, selected ? theme::kAccent : theme::kText);
+            d.ink = sc.brush(rt, selected ? theme::kAccent : theme::kPart);
         }
-        if (isBlock(q)) drawBlock(rt, sc, s, q, selected ? theme::kAccent : theme::kText, width);
+        if (isBlock(q)) drawBlock(rt, sc, s, q, selected ? theme::kAccent : theme::kPart, width);
         else drawSymbol(rt, d);
 
         // The selection highlight around the part.
@@ -142,7 +154,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
     }
 
     // The moving dots that show the current through the two-terminal parts, below the labels.
-    if (running) drawCurrentDots(rt, sc, s, sch, g);
+    if (running && s.prefs.dots != 0) drawCurrentDots(rt, sc, s, sch, g);
 
     // The labels, after every part: they avoid the wires, the parts and the labels already placed
     // in this frame.  A vertical part: the id, the value below it; a horizontal one: one line.
@@ -154,11 +166,15 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             if (q.type == Part::Type::Ground || q.type == Part::Type::Label || q.type == Part::Type::Note) continue;
             std::wstring id = wide(q.comp.id);
             std::wstring value;
-            uint32_t color = theme::kText;
+            uint32_t color = theme::kLabel;
             if (q.type == Part::Type::Probe)
                 color = labelColor[i];
             else
                 value = mainValue(q.comp);
+            if (s.prefs.showNames == 0 && q.type != Part::Type::Probe) id.clear();
+            if (s.prefs.showValues == 0) value.clear();
+            if (id.empty()) std::swap(id, value), color = theme::kValue;
+            if (id.empty()) continue;
             float idW = 0, idH = 0, valW = 0, valH = 0;
             textSize(sc, id, theme::kLabelFont, DWRITE_FONT_WEIGHT_NORMAL, idW, idH);
             if (!value.empty()) textSize(sc, value, theme::kLabelFont, DWRITE_FONT_WEIGHT_NORMAL, valW, valH);
@@ -230,9 +246,9 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             drawText(rt, sc, id, xId, chosen.top, color, theme::kLabelFont, blockW);
             if (!value.empty()) {
                 if (twoLines)
-                    drawText(rt, sc, value, xVal, chosen.top + idH, theme::kDim, theme::kLabelFont, blockW);
+                    drawText(rt, sc, value, xVal, chosen.top + idH, theme::kValue, theme::kLabelFont, blockW);
                 else
-                    drawText(rt, sc, value, xId + idW + gap, chosen.top, theme::kDim, theme::kLabelFont, blockW);
+                    drawText(rt, sc, value, xId + idW + gap, chosen.top, theme::kValue, theme::kLabelFont, blockW);
             }
         }
     }
@@ -246,7 +262,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
                 const float x = s.sx(pins[static_cast<size_t>(h.pin)].x), y = s.sy(pins[static_cast<size_t>(h.pin)].y);
                 ID2D1SolidColorBrush* ink = sc.brush(rt, theme::kAccent);
                 rt.FillEllipse(D2D1::Ellipse({x, y}, 5.0f, 5.0f), ink);
-                rt.FillEllipse(D2D1::Ellipse({x, y}, 2.2f, 2.2f), sc.brush(rt, theme::kBg));
+                rt.FillEllipse(D2D1::Ellipse({x, y}, 2.2f, 2.2f), sc.brush(rt, theme::kCanvas));
             }
         }
     }
@@ -274,16 +290,16 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
         d.scale = s.zoom;
         d.rot = s.placeRot;
         d.width = width;
-        d.ink = sc.brush(rt, theme::mix(theme::kBg, theme::kAccent, 0.75));
+        d.ink = sc.brush(rt, theme::mix(theme::kCanvas, theme::kAccent, 0.75));
         if (s.placeType == Part::Type::Label && s.placeModel == "port") {
-            drawPort(rt, sc, "IO", d.cx, d.cy, s.placeRot, s.zoom, theme::mix(theme::kBg, theme::kAccent, 0.75));
+            drawPort(rt, sc, "IO", d.cx, d.cy, s.placeRot, s.zoom, theme::mix(theme::kCanvas, theme::kAccent, 0.75));
         } else if (s.placeType == Part::Type::Component && s.placeModel.rfind("sheet:", 0) == 0) {
             Part ghost = e.blockGhost(s.placeModel.substr(6));
             ghost.pos = q;
             ghost.rot = s.placeRot;
-            drawBlock(rt, sc, s, ghost, theme::mix(theme::kBg, theme::kAccent, 0.75), width);
+            drawBlock(rt, sc, s, ghost, theme::mix(theme::kCanvas, theme::kAccent, 0.75), width);
         } else if (s.placeType == Part::Type::Label || s.placeType == Part::Type::Note) {
-            drawAnnotation(rt, sc, s.placeType, s.placeType == Part::Type::Label ? "NET" : "Text", d.cx, d.cy, s.placeRot, s.zoom, theme::mix(theme::kBg, theme::kAccent, 0.75));
+            drawAnnotation(rt, sc, s.placeType, s.placeType == Part::Type::Label ? "NET" : "Text", d.cx, d.cy, s.placeRot, s.zoom, theme::mix(theme::kCanvas, theme::kAccent, 0.75));
         } else {
             if (s.placeType == Part::Type::Ground) d.ground = true;
             else if (s.placeType == Part::Type::Probe) d.probe = true;
@@ -300,7 +316,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
     if (s.boxing) {
         const float x0 = std::min(s.sx(s.boxA.x), s.sx(s.boxB.x)), x1 = std::max(s.sx(s.boxA.x), s.sx(s.boxB.x));
         const float y0 = std::min(s.sy(s.boxA.y), s.sy(s.boxB.y)), y1 = std::max(s.sy(s.boxA.y), s.sy(s.boxB.y));
-        rt.FillRectangle(D2D1::RectF(x0, y0, x1, y1), sc.brush(rt, theme::mix(theme::kBg, theme::kAccent, 0.15)));
+        rt.FillRectangle(D2D1::RectF(x0, y0, x1, y1), sc.brush(rt, theme::mix(theme::kCanvas, theme::kAccent, 0.15)));
         rt.DrawRectangle(D2D1::RectF(x0, y0, x1, y1), sc.brush(rt, theme::kAccent), 1.0f);
     }
 }
