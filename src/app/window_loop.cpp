@@ -46,6 +46,7 @@ int Window::run(const std::string& file) {
     else if (app_.ui.prefs.startWith == 2) app_.newFile();
     else if (app_.ui.prefs.startWith == 1 && !app_.ui.prefs.lastFile.empty()) app_.load(app_.ui.prefs.lastFile);
     else if (app_.ui.prefs.runOnOpen == 0) app_.command(Act::Run);   // the example was opened before the settings were read
+    updatesAtStart();
     SetTimer(hwnd_, 1, 100, nullptr);  // wakes the loop so that messages can expire
     double last = qpcSeconds(), lastPaint = last;
     int code = 0;

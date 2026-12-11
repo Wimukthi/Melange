@@ -31,6 +31,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     }
 
     for (const std::wstring& a : args) {
+        if (a == L"--look-for-updates" && args.size() >= 4) return ohm::lookForUpdatesNow(args[2], args[3]);
         if (a == L"--screenshot") return ohm::runScreenshot(args);
         if (a == L"--window-shot") {
             ohm::Window w(instance, false);
@@ -41,6 +42,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
             return w.smoke(args);
         }
     }
+
+    for (size_t i = 1; i < args.size(); ++i)
+        if (args[i].rfind(L"--", 0) == 0) return 2;   // an option it does not know: no window
 
     ohm::Window window(instance);
     return window.run(ohm::toUtf8(file));

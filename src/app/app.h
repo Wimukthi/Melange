@@ -91,6 +91,7 @@ public:
     void cancelAnalyses();                      ///< every running one; each ends as cancelled                            ///< asks when there are unsaved changes; false: stay open
     void openSettings(const std::string& page = "");   ///< at this page, or the one it was left at
     void openAbout();
+    void redraw() { dirtyPicture_ = true; }
     const std::string& path() const { return path_; }   ///< the document's file, "" for none
     std::string title() const;                  ///< "amp.ohm - Melange", "\xE2\x97\x8F amp.ohm - Melange" when changed, "Untitled - Melange", an example shows its name
 

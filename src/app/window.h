@@ -84,6 +84,9 @@ public:
     void showEdit(const Rc& r, const std::string& text) override;
     void hideEdit() override;
     void settingsChanged() override;
+    void checkUpdates() override;
+    void installUpdate() override;
+    void openLink(const std::string& url) override;
     bool saveScheme(const std::string& name, const std::string& text) override;
 
 private:
@@ -149,6 +152,9 @@ private:
     void loadSettings();               ///< Melange.ini and the colour schemes (window_settings.cpp)
     void saveSettings();
     void themeChanged();
+    void lookForUpdates(bool automatic);   ///< window_update.cpp
+    void updatesAtStart();
+    bool updateMessage(UINT msg, LPARAM lp);
     Settings seenSettings_;            ///< as settingsChanged last saw them
     bool savedMain(RECT& r, bool& maximized) const;   ///< the main window's last place, when it is still on a monitor
     bool comIn_ = false;
@@ -158,6 +164,7 @@ private:
 
 /// The title bar dark or light, as the colours are.
 void darkTitle(HWND w);
+int lookForUpdatesNow(const std::wstring& repository, const std::wstring& file);
 /// UTF-16 to UTF-8.
 std::string toUtf8(const std::wstring& s);
 
