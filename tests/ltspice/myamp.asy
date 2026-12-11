@@ -1,0 +1,19 @@
+Version 4
+SymbolType CELL
+SYMATTR Value myamp
+SYMATTR Prefix X
+PIN -32 16 NONE 0
+PINATTR PinName In+
+PINATTR SpiceOrder 1
+PIN -32 -16 NONE 0
+PINATTR PinName In-
+PINATTR SpiceOrder 2
+PIN 0 -32 NONE 0
+PINATTR PinName V+
+PINATTR SpiceOrder 3
+PIN 0 32 NONE 0
+PINATTR PinName V-
+PINATTR SpiceOrder 4
+PIN 32 0 NONE 0
+PINATTR PinName OUT
+PINATTR SpiceOrder 5

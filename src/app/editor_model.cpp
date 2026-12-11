@@ -84,6 +84,7 @@ bool setModel(Schematic& doc, const Library& lib, int part, const std::string& t
         bringSubckt(doc, def);
         Component& x = doc.parts[static_cast<size_t>(part)].comp;
         x.subckt = subcktTitle(def);
+        if (!isOpAmp(def.pins)) x.model.clear();   // drawn as a box
         x.nodes = def.pins;   // its pins may differ: the wires stay where they are
         x.params.clear();
         change = Change::Structure;

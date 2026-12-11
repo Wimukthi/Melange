@@ -19,6 +19,8 @@ public:
 
     /// Each adds the Melange parts of a symbol to `out`; false, and nothing added, when it is not one.
     bool simPart(const Symbol& s);      ///< by its Sim fields (sch_kicad_sim.cpp)
+    bool addUses(const Symbol& s, Component c, std::vector<Placed::Use> uses, const std::string& idEnd = std::string());
+    Component instance(const Subcircuit& def);   ///< an X part of it
     bool plainPart(const Symbol& s);    ///< by its reference, library name, value and pins
 
     const Design& d;
@@ -33,11 +35,9 @@ private:
     static const Pin* named(const Symbol& s, std::initializer_list<const char*> names);
     static Placed::Use use(const Pin* p);
     bool add(const Symbol& s, Component c, const std::vector<const Pin*>& pins, const std::string& idEnd = std::string());
-    bool addUses(const Symbol& s, Component c, std::vector<Placed::Use> uses, const std::string& idEnd = std::string());
     bool value(const Symbol& s, std::string text, double& v);
     const LibraryModel* model(const std::string& name, const std::vector<std::string>& types);
     const Subcircuit* subckt(const std::string& name);
-    Component instance(const Subcircuit& def);
     bool libraryPart(const Symbol& s, const Subcircuit& def);
     bool semiconductor(const Symbol& s, const std::string& kind, const std::string& idEnd = std::string());
     bool diode(const Symbol& s, const Pin* a, const Pin* k, const std::string& idEnd);

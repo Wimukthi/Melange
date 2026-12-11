@@ -37,6 +37,10 @@ struct Sheet {
 };
 inline bool isBlock(const Component& c) { return c.type == "X" && c.model == "sheet"; }
 inline bool isBlock(const Part& p) { return p.type == Part::Type::Component && isBlock(p.comp); }
+/// An X part drawn as an op-amp, with its supply pins at the top and the bottom: model "opamp", its definition's pins in
+/// the order in+ in- v+ v- out.  Melange's library names these pins so: isOpAmp tells them.
+inline bool isAmp(const Component& c) { return c.type == "X" && c.model == "opamp" && c.nodes.size() == 5; }
+inline bool isOpAmp(const std::vector<std::string>& pins) { return pins == std::vector<std::string>{ "inp", "inn", "vcc", "vee", "out" }; }
 inline bool isPort(const Part& p) { return p.type == Part::Type::Label && p.comp.type == "port"; }
 
 struct Schematic {
@@ -55,6 +59,7 @@ struct Schematic {
 ///   two-terminal types: (-2,0) (2,0)      NPN / PNP / NMOS: (1,-2) (-2,0) (1,2)      OpAmp {out, in+, in-}: (3,0) (-3,1) (-3,-1)
 ///   Gate: (3,0) (-3,-1) (-3,1)   Inverter: (2,0) (-2,0)   DFF: (3,-1) (3,1) (-3,-1) (-3,1) (0,-3) (0,3), JKFF: the clock at (-3,0), k at (-3,1)
 ///   X with n pins: the first (n+1)/2 down the left at x -3, the rest down the right at x 3, 2 apart, centred on y 0
+///   an X drawn as an op-amp (isAmp) {in+, in-, v+, v-, out}: (-3,1) (-3,-1) (0,-2) (0,2) (3,0)
 ///   a block likewise, at x -5 and 5, with Part::left of them on the left
 ///   Ground, Probe, Label: (0,0)      Note: none
 std::vector<Pt> pinPositions(const Part& p);

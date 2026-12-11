@@ -55,6 +55,28 @@ private:
         return static_cast<int>(e_.nodes_.size()) - 1;
     }
 
+    int number(double v) { return add(Op::Const, -1, -1, -1, v); }
+    /// if(c,a,b)  limit(x,a,b)  uplim(x,y,z) dnlim(x,y,z): x no higher (lower) than y, the corner z wide ...
+    int composed(const std::string& name, int a, int b, int c) {
+        if (name == "mc") return a;   // a tolerance: the nominal value
+        if (name == "gauss" || name == "flat") return number(0);
+        if (name == "if") return add(Op::Cond, b, c, add(Op::Gt, a, number(0.5)));
+        if (name == "limit") return add(Op::Min, add(Op::Max, a, add(Op::Min, b, c)), add(Op::Max, b, c));
+        if (name == "buf") return add(Op::Gt, a, number(0.5));
+        if (name == "inv") return add(Op::Lt, a, number(0.5));
+        if (name == "square") return add(Op::Mul, a, a);
+        if (name == "hypot") return add(Op::Sqrt, add(Op::Add, add(Op::Mul, a, a), add(Op::Mul, b, b)));
+        if (name == "atan2") {   // a = y, b = x: 2 atan(y / (sqrt(x^2 + y^2) + x)), but for the negative x axis
+            const int r = add(Op::Sqrt, add(Op::Add, add(Op::Mul, a, a), add(Op::Mul, b, b)));
+            return add(Op::Mul, number(2), add(Op::Atan, add(Op::Div, a, add(Op::Add, r, b))));
+        }
+        const bool up = name == "uplim";   // straight until z from y, then on to y as an exponential
+        const int edge = add(up ? Op::Sub : Op::Add, b, c);
+        const int over = up ? add(Op::Sub, a, edge) : add(Op::Sub, edge, a);   // how far past the edge
+        const int tail = add(Op::Mul, c, add(Op::Exp, add(Op::Neg, add(Op::Div, over, c))));
+        return add(Op::Cond, add(up ? Op::Sub : Op::Add, b, tail), a, add(Op::Gt, over, number(0)));
+    }
+
     int ternary() {
         if (++depth_ > 200) fail("is nested too deeply");
         const int c = orExpr();
@@ -185,7 +207,7 @@ private:
         const bool call = p_ < s_.size() && s_[p_] == '(';
         if (!call) {
             if (name == "time") return add(Op::Time);
-            if (name == "temper") return add(Op::Temper);
+            if (name == "temper" || name == "temp") return add(Op::Temper);
             if (name == "pi") return add(Op::Const, -1, -1, -1, 3.14159265358979323846);
             p_ = start;
             fail("does not know the name " + name);
@@ -205,6 +227,32 @@ private:
             const int a = var(true, argName());
             expect(')');
             return a;
+        }
+        if (name == "table") {   // table(x, x1, y1, x2, y2 ...): straight lines
+            const int x = ternary();
+            std::vector<int> at;
+            while (eat(",") || (skip(), p_ < s_.size() && s_[p_] != ')')) at.push_back(ternary());
+            expect(')');
+            if (at.size() < 2 || at.size() % 2 != 0) fail("has a table without pairs of values");
+            int r = at[at.size() - 1];
+            for (size_t k = at.size() - 2; k >= 2; k -= 2) {
+                const int part = add(Op::Div, add(Op::Sub, x, at[k - 2]), add(Op::Sub, at[k], at[k - 2]));
+                const int y = add(Op::Add, at[k - 1], add(Op::Mul, part, add(Op::Sub, at[k + 1], at[k - 1])));
+                r = add(Op::Cond, y, r, add(Op::Lt, x, at[k]));
+            }
+            return add(Op::Cond, at[1], r, add(Op::Lt, x, at[0]));
+        }
+        static const struct { const char* name; int args; } more[] = {   // LTspice's, made of the others
+            { "if", 3 }, { "mc", 2 }, { "gauss", 1 }, { "flat", 1 }, { "limit", 3 }, { "uplim", 3 }, { "dnlim", 3 }, { "buf", 1 }, { "inv", 1 }, { "square", 1 }, { "hypot", 2 }, { "atan2", 2 } };
+        for (const auto& f : more) {
+            if (name != f.name) continue;
+            int x[3] = { -1, -1, -1 };
+            for (int k = 0; k < f.args; ++k) {
+                if (k > 0) expect(',');
+                x[k] = ternary();
+            }
+            expect(')');
+            return composed(name, x[0], x[1], x[2]);
         }
         static const struct { const char* name; Op op; int args; } fns[] = {
             { "abs", Op::Abs, 1 }, { "sqrt", Op::Sqrt, 1 }, { "exp", Op::Exp, 1 }, { "ln", Op::Ln, 1 }, { "log", Op::Ln, 1 },

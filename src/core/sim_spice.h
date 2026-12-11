@@ -78,6 +78,7 @@ struct SpiceDeckBuilder {
     static void fail(int line, const std::string& what);
 
     /// The SPICE number in a token, or a CircuitError naming the token.
+    std::set<std::string> resistorModels;   ///< the names of the .model lines of type R
     double number(const std::string& tok, int line, const std::string& who);
 
     /// Adds a component, checking that its id is new; returns its index.
@@ -126,8 +127,20 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
 /// .four .noise .tf .sens (sim_spice_dot_out.cpp): true when the line was one of those.
 bool spiceOutputLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);
 
+/// An element line as LTspice writes it, as lines that the reader knows: itself, mostly (sim_spice_ltspice.cpp).
+std::vector<std::vector<std::string>> spiceDialect(const std::vector<std::string>& tokens, int line);
+/// A diode whose model is LTspice's ideal one (RON ROFF VFWD VREV) becomes a B source; false for any other.
+/// The area of a D or Q element: its currents and capacitances times it, its resistances divided by it.
+void spiceArea(const SpiceDeckBuilder::Pending& pe, Component& comp);
+bool spiceIdealDiode(const SpiceDeckBuilder::ModelDef& md, Component& comp);
+
+/// i(R1) in an expression becomes v(a,b)/R, i(B1) of a current source B1 (a switch too) its expression.
+void spiceCurrents(std::vector<Component>& all);
+
 /// A MOSFET whose .model is a VDMOS: the part's type and parameters; and the keys such a model has (sim_spice_vdmos.cpp).
 void spiceVdmos(const SpiceDeckBuilder::Pending& pe, const SpiceDeckBuilder::ModelDef& md, Component& comp);
 const std::vector<std::string>& spiceVdmosKeys();
+/// A switch S or W, whose expr is its control, with its model SW or CSW: the B source of its conductance (sim_spice_vdmos.cpp).
+void spiceSwitch(SpiceDeckBuilder& b, const SpiceDeckBuilder::Pending& pe, const SpiceDeckBuilder::ModelDef& md, Component& comp);
 
 }  // namespace ohm

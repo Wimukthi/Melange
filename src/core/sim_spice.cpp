@@ -162,6 +162,11 @@ SpiceDeck SpiceDeckBuilder::finish() {
         const auto mit = models.find(pe.model);
         if (mit == models.end()) fail(pe.line, comp.id + " names no model " + pe.model);
         const ModelDef& md = mit->second;
+        if (pe.letter == 's' || pe.letter == 'w') {
+            spiceSwitch(*this, pe, md, comp);
+            continue;
+        }
+        if (pe.letter == 'd' && md.type == "d" && spiceIdealDiode(md, comp)) continue;
         comp.set("tnom", md.params.count("tnom") ? md.params.at("tnom") : tnom);   // every semiconductor has TNOM
         setModelParam(md, "kf", "kf", comp);   // and the flicker noise
         setModelParam(md, "af", "af", comp);
@@ -169,6 +174,7 @@ SpiceDeck SpiceDeckBuilder::finish() {
             if (md.type != "d") fail(pe.line, comp.id + ": the model " + pe.model + " is not a diode");
             for (const char* key : { "is", "n", "rs", "cjo", "vj", "m", "fc", "tt", "bv", "ibv", "eg", "xti" }) setModelParam(md, key, key, comp);
             setModelParam(md, "cj0", "cjo", comp);   // SPICE's other spelling
+            spiceArea(pe, comp);
         } else if (pe.letter == 'j') {
             if (md.type != "njf" && md.type != "pjf") fail(pe.line, comp.id + ": the model " + pe.model + " is not a JFET");
             comp.type = md.type == "pjf" ? "PJFET" : "NJFET";
@@ -187,6 +193,7 @@ SpiceDeck SpiceDeckBuilder::finish() {
             for (const auto& [from, to] : { std::pair<const char*, const char*>{ "va", "vaf" }, { "vb", "var" }, { "ik", "ikf" },
                                             { "pe", "vje" }, { "me", "mje" }, { "pc", "vjc" }, { "mc", "mjc" } })
                 setModelParam(md, from, to, comp);
+            spiceArea(pe, comp);
         } else if (md.type == "vdmos") {
             spiceVdmos(pe, md, comp);
         } else {
@@ -213,6 +220,7 @@ SpiceDeck SpiceDeckBuilder::finish() {
         }
     }
 
+    spiceCurrents(deck.circuit.components);
     for (Analysis& an : deck.analyses)
         if (an.type == Analysis::Type::Tran) an.gear = gear;
     // The sources of the .dc and .ac lines, now that every part is known.

@@ -37,6 +37,8 @@ std::string rewriteExpr(const std::string& e, const Scope& scope, const Names& n
 bool dynamic(const std::string& e);
 /// The value of an expression of constants and parameters; fails with the line number.
 double evalConst(const std::string& text, const Scope& scope, int line);
+/// A .param line (lower case) as name=value words without blanks: its values may have blanks, {} and '' in them.
+std::vector<std::string> spiceParamWords(const std::string& low);
 /// {expr} and 'expr' in a line: a constant becomes its number, an expression of the circuit stays (without spaces).
 std::string braces(const std::string& text, const Scope& scope, int line);
 

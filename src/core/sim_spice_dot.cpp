@@ -14,19 +14,21 @@ namespace {
 
 /// VDMOS, and ngspice's VDMOSN and VDMOSP.
 bool isVdmos(const std::string& type) { return type == "vdmos" || type == "vdmosn" || type == "vdmosp"; }
-std::string familyOf(const std::string& type) { return isVdmos(type) ? "vdmos" : type; }
+std::string familyOf(const std::string& type) { return isVdmos(type) ? "vdmos" : type == "vswitch" ? "sw" : type == "iswitch" ? "csw" : type; }
 
 /// What the reader does with a .model parameter.
 enum class ModelKey { Unknown, Known, NoEffect };
 
 ModelKey modelKey(const std::string& type, const std::string& key) {
-    static const char* const kDiode[] = { "is", "n", "rs", "cjo", "cj0", "vj", "m", "fc", "tt", "bv", "ibv", "tnom", "eg", "xti", "kf", "af" };
+    static const char* const kDiode[] = { "is", "n", "rs", "cjo", "cj0", "vj", "m", "fc", "tt", "bv", "ibv", "tnom", "eg", "xti", "kf", "af",
+                                         "ron", "roff", "vfwd", "vrev", "rrev", "ilimit", "revilimit", "epsilon", "revepsilon" };
     static const char* const kBjt[] = { "is", "bf", "br", "nf", "nr", "vaf", "va", "var", "vb", "ikf", "ik", "ikr",
                                        "ise", "ne", "isc", "nc", "rb", "rbm", "irb", "re", "rc", "cje", "vje", "pe",
                                        "mje", "me", "cjc", "vjc", "pc", "mjc", "mc", "fc", "tf", "xtf", "vtf", "itf", "tr",
                                        "tnom", "eg", "xti", "xtb", "kf", "af" };
     static const char* const kMos[] = { "level", "vto", "kp", "lambda", "gamma", "phi", "rd", "rs", "is", "cbd", "cbs", "pb", "cj",
                                         "mj", "cjsw", "mjsw", "fc", "cgso", "cgdo", "cgbo", "tox", "u0", "ld", "tnom", "kf", "af" };
+    static const char* const kSwitch[] = { "ron", "roff", "vt", "vh", "it", "ih", "von", "voff" };
     static const char* const kJfet[] = { "vto", "beta", "lambda", "b", "rd", "rs", "cgs", "cgd", "pb", "is", "n", "fc", "tnom",
                                          "vtotc", "betatce", "kf", "af" };
     if (type == "vdmos") {   // and LTspice's notes on the part, which are not parameters
@@ -40,6 +42,7 @@ ModelKey modelKey(const std::string& type, const std::string& key) {
                        ((type == "npn" || type == "pnp") && std::find(std::begin(kBjt), std::end(kBjt), key) != std::end(kBjt)) ||
                        ((type == "nmos" || type == "pmos") && std::find(std::begin(kMos), std::end(kMos), key) != std::end(kMos)) ||
                        ((type == "njf" || type == "pjf") && std::find(std::begin(kJfet), std::end(kJfet), key) != std::end(kJfet));
+    if ((type == "sw" || type == "csw") && std::find(std::begin(kSwitch), std::end(kSwitch), key) != std::end(kSwitch)) return ModelKey::Known;
     if (known) return ModelKey::Known;
     return std::find(std::begin(kNoEffect), std::end(kNoEffect), key) != std::end(kNoEffect) ? ModelKey::NoEffect : ModelKey::Unknown;
 }
@@ -116,11 +119,15 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             paramsText = type.substr(par + 1);
             type = type.substr(0, par);
         }
+        if (type == "r" || type == "res") {   // a resistor model: nothing but what makes it noiseless or warm is of use in one
+            b.resistorModels.insert(tokens[1]);
+            return false;
+        }
         for (size_t t = 3; t < tokens.size(); ++t) paramsText += " " + tokens[t];
         for (char& ch : paramsText)
             if (ch == '(' || ch == ')' || ch == ',') ch = ' ';
         if (type != "d" && type != "npn" && type != "pnp" && type != "nmos" && type != "pmos" && type != "njf" && type != "pjf" &&
-            !isVdmos(type))
+            familyOf(type) != "sw" && familyOf(type) != "csw" && !isVdmos(type))
             b.fail(line, ".model " + tokens[1] + ": " + type + " is not a model type");
         SpiceDeckBuilder::ModelDef md;
         md.type = familyOf(type);
@@ -273,10 +280,10 @@ std::string spiceTidyModel(const std::string& line, std::vector<std::string>& ig
     }
     const std::vector<std::string> t = spiceTokens(spiceTightEquals(flat));
     if (t.size() < 3) return line;
-    const std::string type = spiceLower(t[2]);
-    static const char* const kTypes[] = { "d", "npn", "pnp", "nmos", "pmos", "njf", "pjf", "vdmos", "vdmosn", "vdmosp" };
+    const std::string type = spiceLower(t[2]) == "lpnp" ? "pnp" : spiceLower(t[2]);   // LTspice's lateral PNP
+    static const char* const kTypes[] = { "d", "npn", "pnp", "nmos", "pmos", "njf", "pjf", "vdmos", "vdmosn", "vdmosp", "sw", "csw", "vswitch", "iswitch" };
     if (std::find(std::begin(kTypes), std::end(kTypes), type) == std::end(kTypes)) return line;
-    std::string out = t[0] + " " + t[1] + " " + t[2];
+    std::string out = t[0] + " " + t[1] + " " + (type == "pnp" ? type : t[2]);
     for (size_t k = 3; k < t.size(); ++k) {
         const size_t eq = t[k].find('=');
         const std::string key = spiceLower(t[k].substr(0, eq));
@@ -287,6 +294,7 @@ std::string spiceTidyModel(const std::string& line, std::vector<std::string>& ig
         double v = 0;
         const std::string value = eq == std::string::npos ? std::string() : t[k].substr(eq + 1);
         if (modelKey(familyOf(type), key) == ModelKey::Unknown || value.empty() || (value[0] != '{' && value[0] != '\'' && !spiceNumber(value, v))) ignored.push_back(key);
+        else if (key == "level" && type[0] != 'v' && (value == "2" || value == "3")) ignored.push_back("LEVEL=" + value), out += " level=1";   // the same device, coarser
         else out += " " + t[k];
     }
     return out;

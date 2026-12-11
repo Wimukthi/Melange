@@ -166,7 +166,7 @@ Library readLibrary(const std::string& text, const std::string& dir) {
             try {
                 const SpiceDeck d = readSpice("model\n" + lines[i].text + "\n" + part + "\n.end\n");
                 const Component& c = d.circuit.components.at(0);
-                lib.models.push_back({ orig[1], c.type, c.params });
+                if (c.type != "B") lib.models.push_back({ orig[1], c.type, c.params });
             } catch (const CircuitError& e) {
                 lib.warnings.push_back(".model " + orig[1] + ": " + e.what());
             }

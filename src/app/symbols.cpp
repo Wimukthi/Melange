@@ -213,13 +213,17 @@ void coupling(const Ctx& c) {
 
 /// The op-amp triangle.  Pin 1 (in+) is at (-3, 1), pin 2 (in-) at (-3, -1); the + and - signs
 /// never rotate upside down.
-void opAmp(const Ctx& c) {
+/// An op-amp; `supply`: with the pins of its supply, above and below.
+void opAmp(const Ctx& c, bool supply) {
     c.line(-3, -1, -1.7, -1);
     c.line(-3, 1, -1.7, 1);
     c.line(2.1, 0, 3, 0);
     c.strokeTri(c.pt(-1.7, -1.7), c.pt(-1.7, 1.7), c.pt(2.1, 0));
     c.sign(-1.2, -1, false);   // - at in-
     c.sign(-1.2, 1, true);     // + at in+
+    if (!supply) return;
+    c.line(0, -2, 0, -0.94);
+    c.line(0, 0.94, 0, 2);
 }
 
 /// A subcircuit: a box with a lead to each pin, (n+1)/2 on the left and the rest on the right (pinPositions).
@@ -298,12 +302,13 @@ void drawSymbol(ID2D1RenderTarget& rt, const SymbolSpec& d) {
     else if (t == "H") controlled(c, true, false);
     else if (t == "K") coupling(c);
     else if (t == "B") behavioural(c, d.current);
-    else if (t == "OpAmp") opAmp(c);
+    else if (t == "OpAmp") opAmp(c, false);
     else if (t == "Switch") swapSwitch(c);
     else if (t == "Gate") gate(c);
     else if (t == "Inverter") inverter(c);
     else if (t == "DFF") flipFlop(c, false);
     else if (t == "JKFF") flipFlop(c, true);
+    else if (t == "X" && c.d.variant == 1) opAmp(c, true);
     else if (t == "X") subcircuitBox(c);
 }
 

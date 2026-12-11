@@ -12,7 +12,7 @@ bool Mapper::opAmp(const Symbol& s) {
     for (const Pin& p : s.pins) {
         if (p.name == "+" || plain(p.name) == "in+") in = &p;
         else if (p.name == "-" || plain(p.name) == "in-") inv = &p;
-        else if (p.kind == "output" || p.kind == "open_collector") o = o ? o : &p;
+        else if (p.kind == "output" || p.kind == "open_collector" || plain(p.name) == "out") o = o ? o : &p;
     }
     if (!in || !inv || !o) return false;
     const Pin *high = nullptr, *low = nullptr;   // the supply, on this unit or another of the part

@@ -69,6 +69,45 @@ bool dynamic(const std::string& e) {
     return false;
 }
 
+std::vector<std::string> spiceParamWords(const std::string& low) {
+    const size_t first = low.find_first_of(" \t");
+    if (first == std::string::npos) return {};
+    std::string s;
+    bool quoted = false;
+    for (char c : low.substr(first)) {
+        if (c == '\'') s += quoted ? ')' : '(', quoted = !quoted;
+        else s += c == '{' ? '(' : c == '}' ? ')' : c == '\t' ? ' ' : c;
+    }
+    struct Set { size_t name, value; };   // where a name starts, and its value
+    std::vector<Set> sets;
+    int depth = 0;
+    for (size_t p = 0; p < s.size(); ++p) {
+        depth += s[p] == '(' ? 1 : s[p] == ')' ? -1 : 0;
+        if (s[p] != '=' || depth != 0 || p == 0 || s[p - 1] == '<' || s[p - 1] == '>' || s[p - 1] == '!' || s[p - 1] == '=' || (p + 1 < s.size() && s[p + 1] == '=')) continue;
+        size_t e = p;
+        while (e > 0 && s[e - 1] == ' ') --e;
+        size_t b = e;
+        while (b > 0 && identChar(s[b - 1])) --b;
+        if (b < e) sets.push_back({ b, p + 1 });
+    }
+    std::vector<std::string> out;
+    const auto tight = [](std::string t) { std::erase(t, ' '); while (!t.empty() && t.back() == ',') t.pop_back(); return t; };
+    if (sets.empty()) {   // "x table(...)", without the =
+        const std::string t = spiceTrim(s);
+        const size_t e = t.find(' ');
+        if (e != std::string::npos) return { t.substr(0, e) + "=" + tight(t.substr(e)) };
+        return t.empty() ? out : std::vector<std::string>{ t };
+    }
+    if (const std::string before = tight(s.substr(0, sets[0].name)); !before.empty()) out.push_back(before);   // no name=value: refused
+    for (size_t k = 0; k < sets.size(); ++k) {
+        const size_t end = k + 1 < sets.size() ? sets[k + 1].name : s.size();
+        size_t e = sets[k].name;
+        while (e < s.size() && identChar(s[e])) ++e;
+        out.push_back(s.substr(sets[k].name, e - sets[k].name) + "=" + tight(s.substr(sets[k].value, end - sets[k].value)));
+    }
+    return out;
+}
+
 double evalConst(const std::string& text, const Scope& scope, int line) {
     try {
         const sim::Expression e(rewriteExpr(text, scope, Names{}));

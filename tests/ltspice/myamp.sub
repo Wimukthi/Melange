@@ -1,0 +1,5 @@
+.subckt myamp 1 2 3 4 5
+E1 5 0 1 2 1e5
+R1 3 4 rload 10k
+.model rload R
+.ends

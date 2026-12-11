@@ -52,7 +52,7 @@ TEST(expr_derivatives) {   // every derivative against a central difference
 }
 
 TEST(expr_errors) {   // a sentence that says where
-    const char* bad[] = { "", "  ", "1 +", "(1", "1)", "foo(1)", "v()", "v(a", "abc", "min(1)", "2 $ 3", "sin(1, 2)", "1 ? 2", "limit(5, 0, 3)" };
+    const char* bad[] = { "", "  ", "1 +", "(1", "1)", "foo(1)", "v()", "v(a", "abc", "min(1)", "2 $ 3", "sin(1, 2)", "1 ? 2", "limit(5, 0)" };
     for (const char* t : bad) {
         bool threw = false;
         try { const Expression e(t); } catch (const CircuitError& err) { threw = std::string(err.what()).rfind("the expression", 0) == 0; }

@@ -106,7 +106,10 @@ void InductorDevice::load(Load& l) {
     l.add(sBB_, -1.0);
     l.add(sBA_, 1.0);
     l.add(sBC_, -1.0);
-    if (l.pass->mode == Pass::Mode::DC) return;  // shorted in DC: va - vb = 0
+    if (l.pass->mode == Pass::Mode::DC) {  // shorted in DC: va - vb = 0
+        if (l.pass->coil > 0) l.add(sLL_, -l.pass->coil);
+        return;
+    }
     l.now[q_] = l_ * l.v(br);  // the flux at the present guess, with the coupled inductors' share
     for (const Coupling& c : couplings_) {
         const double m = mutual(c);

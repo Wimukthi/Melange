@@ -1,6 +1,6 @@
 // src/app/screenshot.cpp - the --screenshot mode of SPEC.md: parse the options strictly, render one
 // frame offscreen into a WIC bitmap with a software render target, write the PNG, never show a window.
-#include "../core/sch_kicad.h"
+#include "../core/sch_deck.h"
 #include "app.h"
 #include "beside.h"
 #include "picture.h"
@@ -181,7 +181,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         try {
             const std::u8string u = std::filesystem::path(filePath).u8string();
             const std::string name(u.begin(), u.end());
-            sch = isKicad(name) ? importKicad(name, standardLibrary()).schematic : loadSchematic(text.str());
+            sch = !importedFrom(name).empty() ? importFile(name, standardLibrary()).schematic : loadSchematic(text.str());
         } catch (const CircuitError& e) {
             return report(L"the file does not load: " + wide(e.what()));
         }

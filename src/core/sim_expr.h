@@ -6,6 +6,7 @@
 //   ?: || && == != < > <= >= + - * / ^ ** (right to left; -2^2 = -4) unary - + !
 //   abs sqrt exp (straight on above e^80, as the junctions) ln log (natural) log10 sin cos tan asin acos atan sinh cosh tanh asinh acosh atanh
 //   u (0.5 at 0) u2 (0 1 ramp) uramp sgn floor ceil nint (half to even)   min max pow pwr (sign(x) |x|^y)
+//   LTspice's: if(c,a,b) limit(x,a,b) uplim(x,y,z) dnlim(x,y,z) buf inv square hypot atan2
 // Comparisons and logic give 0 or 1 and have no derivative; neither have u sgn floor ceil nint.
 #pragma once
 #include <cstdint>

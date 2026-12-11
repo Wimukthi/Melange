@@ -33,10 +33,12 @@ const wchar_t* kKeysText =
 std::string Window::askOpen() {
     Microsoft::WRL::ComPtr<IFileOpenDialog> dlg;
     if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return {};
-    const COMDLG_FILTERSPEC filters[] = {{L"Circuits (*.ohm, *.kicad_sch)", L"*.ohm;*.kicad_sch"},
+    const COMDLG_FILTERSPEC filters[] = {{L"Circuits (*.ohm, *.kicad_sch, *.asc, *.cir, *.net, *.sp)", L"*.ohm;*.kicad_sch;*.asc;*.cir;*.net;*.sp;*.spi"},
                                          {L"Melange circuit (*.ohm)", L"*.ohm"},
-                                         {L"KiCad schematic (*.kicad_sch)", L"*.kicad_sch"}};
-    dlg->SetFileTypes(3, filters);
+                                         {L"KiCad schematic (*.kicad_sch)", L"*.kicad_sch"},
+                                         {L"LTspice drawing (*.asc)", L"*.asc"},
+                                         {L"SPICE netlist (*.cir, *.net, *.sp)", L"*.cir;*.net;*.sp;*.spi"}};
+    dlg->SetFileTypes(5, filters);
     dlg->SetDefaultExtension(L"ohm");
     dlg->SetTitle(L"Open a circuit");
     if (FAILED(dlg->Show(hwnd_))) return {};

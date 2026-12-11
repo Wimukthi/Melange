@@ -67,8 +67,8 @@ void analogPoint(System& s, std::vector<double>& x) {
     double scale = 0, step = 0.5;
     std::fill(x.begin(), x.end(), 0.0);
     s.resetGuess();
-    if (!attempt(kGmin, 0.0)) throw CircuitError("The operating point could not be found");
-    while (scale < 1.0) {
+    const bool zero = attempt(kGmin, 0.0);
+    for (int tries = 0; zero && scale < 1.0 && tries < 200; ++tries) {
         const double target = std::min(1.0, scale + step);
         if (attempt(kGmin, target)) {
             scale = target;
@@ -88,6 +88,17 @@ void analogPoint(System& s, std::vector<double>& x) {
     stepped = true;
     for (double gmin = 1e-2; stepped && gmin > kGmin * 5; gmin *= 0.1) stepped = attempt(gmin, 1);
     if (stepped && attempt(kGmin, 1)) return;
+
+    // Inductors in a loop: their currents are unknown unless each has a little resistance.
+    p.search = false;
+    p.coil = 1e-3;
+    std::fill(x.begin(), x.end(), 0.0);
+    s.resetGuess();
+    if (sawSingular && attempt(kGmin, 1)) {
+        bool sane = true;   // not a voltage source across one
+        for (size_t k = static_cast<size_t>(s.nodeCount()); k < x.size(); ++k) sane = sane && std::fabs(x[k]) < 500;
+        if (sane) return;
+    }
     throw CircuitError(sawSingular
                            ? "The circuit cannot be solved: voltage sources, inductors or op-amp outputs "
                              "may form a loop without resistance"

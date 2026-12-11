@@ -23,13 +23,16 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             comp.id = id;
             comp.type = letter == 'r' ? "R" : letter == 'c' ? "C" : "L";
             comp.nodes = { tokens[1], tokens[2] };
-            comp.set("value", b.number(tokens[3], line, id));
-            for (size_t k = 4; k < tokens.size(); ++k) {   // ic= (C, L), tc1= tc2= or tc=a[,b]
+            const size_t named = letter == 'r' && tokens.size() > 4 && std::isalpha(static_cast<unsigned char>(tokens[3][0])) && tokens[4].find('=') == std::string::npos ? 1 : 0;   // R1 a b MODEL 1k
+            comp.set("value", b.number(tokens[3 + named], line, id));
+            for (size_t k = 4 + named; k < tokens.size(); ++k) {   // ic= (C, L), tc1= tc2= or tc=a[,b]
                 const std::string& t = tokens[k];
                 const size_t eq = t.find('=');
                 const std::string key = t.substr(0, eq == std::string::npos ? 0 : eq), value = eq == std::string::npos ? "" : t.substr(eq + 1);
                 if ((key == "ic" && letter != 'r') || key == "tc1" || key == "tc2") {
                     comp.set(key, b.number(value, line, id));
+                } else if (letter == 'r' && (key == "noisy" || key == "noise" || key == "noiseless" || b.resistorModels.count(t) != 0)) {
+                    continue;
                 } else if (key == "tc") {
                     const size_t comma = value.find(',');
                     comp.set("tc1", b.number(value.substr(0, comma), line, id));
@@ -167,25 +170,29 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             break;
         }
         case 'd': {
-            if (tokens.size() != 4)
+            const bool area = tokens.size() == 5 && spiceStartsWith(tokens[4], "area=");
+            if (tokens.size() != 4 && !area)
                 b.fail(line, tokens.size() < 4 ? id + ": too few nodes" : id + ": too many tokens");
             Component comp;
             comp.id = id;
             comp.type = "D";
             comp.nodes = { tokens[1], tokens[2] };
             const size_t index = b.addComponent(std::move(comp), line);
-            b.pending.push_back({ index, 'd', tokens[3], line });
+            b.pending.push_back({ index, 'd', tokens[3], line, {} });
+            if (area) b.pending.back().inst.emplace_back("area", b.number(tokens[4].substr(5), line, id));
             break;
         }
         case 'q': {
             if (tokens.size() < 5) b.fail(line, id + ": too few nodes");
-            if (tokens.size() > 5) b.fail(line, id + ": a substrate node is not supported yet");
+            const bool area = tokens.size() == 6 && spiceStartsWith(tokens[5], "area=");
+            if (tokens.size() > 5 && !area) b.fail(line, id + ": a substrate node is not supported yet");
             Component comp;
             comp.id = id;
             comp.type = "NPN";  // the model decides NPN or PNP
             comp.nodes = { tokens[1], tokens[2], tokens[3] };
             const size_t index = b.addComponent(std::move(comp), line);
-            b.pending.push_back({ index, 'q', tokens[4], line });
+            b.pending.push_back({ index, 'q', tokens[4], line, {} });
+            if (area) b.pending.back().inst.emplace_back("area", b.number(tokens[5].substr(5), line, id));
             break;
         }
         case 'b': {   // B n+ n- V=expr | I=expr
@@ -287,6 +294,21 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             }
             pe.comp = b.addComponent(std::move(comp), line);
             b.pending.push_back(pe);
+            break;
+        }
+        case 's':    // S a b control+ control- model [on|off]
+        case 'w': {  // W a b Vcontrol model [on|off]
+            const size_t at = letter == 's' ? 5 : 4;
+            if (tokens.size() < at + 1) b.fail(line, id + ": too few nodes");
+            if (tokens.size() > at + 2 || (tokens.size() == at + 2 && tokens[at + 1] != "on" && tokens[at + 1] != "off")) b.fail(line, id + ": " + tokens[at + 1] + " is not supported yet");
+            Component comp;
+            comp.id = id;
+            comp.type = "B";   // the current of a conductance that the control sets
+            comp.nodes = { tokens[1], tokens[2] };
+            comp.set("output", 1);
+            comp.expr = letter == 's' ? "v(" + tokens[3] + "," + tokens[4] + ")" : "i(" + tokens[3] + ")";   // the control; finish() makes it whole
+            const size_t index = b.addComponent(std::move(comp), line);
+            b.pending.push_back({ index, letter, tokens[at], line, {} });
             break;
         }
         default:

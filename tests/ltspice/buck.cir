@@ -1,0 +1,13 @@
+* Buck converter
+.param fs=100k
+Vin vin 0 24
+Vg g 0 PULSE(0 1 0 10n 10n {0.5/fs} {1/fs})
+S1 vin sw g 0 SWM
+D1 0 sw DX
+L1 sw out 100u
+C1 out 0 47u
+R1 out 0 10
+.model SWM SW(Ron=50m Roff=1meg Vt=0.5)
+.model DX D(Is=1e-9 Rs=20m)
+.tran 2m
+.end

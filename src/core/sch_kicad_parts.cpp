@@ -210,6 +210,7 @@ Component Mapper::instance(const Subcircuit& def) {
     c.type = "X";
     c.subckt = def.name;
     c.nodes = def.pins;
+    if (isOpAmp(def.pins)) c.model = "opamp";
     bool known = false;
     for (const Subcircuit& s : out.subckts) known = known || s.name == def.name;
     if (!known) out.subckts.push_back(def);

@@ -52,15 +52,19 @@ public:
     }
 
     std::vector<SpiceLogical> expand(const std::vector<SpiceLogical>& top) {
+        std::vector<SpiceLogical> own;
         for (const SpiceLogical& l : top) {   // the global parameters first, in order, wherever they are
             const std::string low = spiceTightEquals(spiceLower(l.text));
-            if (spiceStartsWith(low, ".param ")) params(spiceTokens(low), 1, global_, global_, l.number, &b_);
+            if (spiceStartsWith(low, ".param")) own.push_back(l);
         }
+        inAnyOrder(own, global_, &b_);
+        for (const SpiceLogical& l : top)
+            if (const std::vector<std::string> t = spiceTokens(spiceLower(l.text)); t.size() > 1 && t[0] == ".model") topModels_.insert(t[1]);
         std::vector<SpiceLogical> out;
         const Names top0;
         for (const SpiceLogical& l : top) {
             const std::string low = spiceTightEquals(spiceLower(l.text));
-            if (spiceStartsWith(low, ".param ")) continue;
+            if (spiceStartsWith(low, ".param")) continue;
             if (low[0] == '.') {   // a .meas PARAM= is an expression of measurements: only the parameters are replaced
                 const size_t param = spiceStartsWith(low, ".meas") ? low.find(" param=") : std::string::npos;
                 out.push_back({ l.number, braces(low.substr(0, param), global_, l.number) +
@@ -76,6 +80,7 @@ private:
     SpiceDeckBuilder& b_;
     std::map<std::string, Def> defs_;
     Scope global_;
+    std::set<std::string> topModels_;
 
     static std::vector<SpiceLogical> renumber(std::vector<SpiceLogical> v, int number) {
         for (SpiceLogical& l : v) l.number = number;   // a problem in a file is reported at the line that brought it in
@@ -123,10 +128,34 @@ private:
         }
     }
 
+    /// .param lines, of which one may use what a later one sets.
+    static void inAnyOrder(std::vector<SpiceLogical> lines, Scope& scope, SpiceDeckBuilder* top) {
+        for (size_t before = lines.size() + 1; !lines.empty();) {
+            const bool last = lines.size() >= before;   // no line was read in the round before: say what is wrong
+            before = lines.size();
+            std::vector<SpiceLogical> later;
+            for (const SpiceLogical& l : lines) {
+                try {
+                    params(spiceParamWords(spiceLower(l.text)), 0, scope, scope, l.number, top);
+                } catch (const CircuitError&) {
+                    if (last) throw;
+                    later.push_back(l);
+                }
+            }
+            lines = std::move(later);
+        }
+    }
+
     /// One element line of an instance (the identity at the top level), renamed into `out`; an X line expands.
     void line(const SpiceLogical& l, const Scope& scope, const Names& names, int depth, std::vector<SpiceLogical>& out) {
         std::vector<std::string> t = spiceTokens(braces(spiceTightEquals(spiceLower(l.text)), scope, l.number));
         if (t.empty()) return;
+        {
+            std::vector<std::vector<std::string>> lines = spiceDialect(t, l.number);
+            t = lines.empty() ? std::vector<std::string>() : lines[0];
+            for (size_t k = 1; k < lines.size(); ++k) line({ l.number, spiceJoin(lines[k]) }, scope, names, depth, out);
+            if (t.empty()) return;
+        }
         const char letter = t[0][0];
         if (letter == 'x') return instance(t, scope, names, depth, l.number, out);
         auto nodes = [&](size_t from, size_t to) { for (size_t k = from; k < to && k < t.size(); ++k) t[k] = names.node(t[k]); };
@@ -168,6 +197,8 @@ private:
                 }
                 break;
             }
+            case 's': nodes(1, 5); model(5); break;
+            case 'w': nodes(1, 3); if (t.size() > 3) t[3] = names.part(t[3]); model(4); break;
             case 'k': for (size_t k = 1; k < 3 && k < t.size(); ++k) t[k] = names.part(t[k]); break;
             case 'b': {
                 nodes(1, 3);
@@ -196,14 +227,19 @@ private:
             SpiceDeckBuilder::fail(number, t[0] + ": " + sub + " has " + std::to_string(d.pins.size()) + " pins, the line gives " + std::to_string(k - 2));
         Names inner;
         inner.path = names.path.empty() ? t[0] : names.path + "." + t[0];
+        for (const auto& [name, path] : names.models)   // the models of the definition around it
+            if (topModels_.count(name) == 0) inner.models[name] = path;
         for (size_t p = 0; p < d.pins.size(); ++p) inner.pins[d.pins[p]] = names.node(t[1 + p]);
         Scope scope = global_;   // a definition sees the global parameters and its own, not its caller's
         for (const auto& [name, expr] : d.defaults) scope[name] = evalConst(expr, scope, number);
         params(t, k < t.size() && t[k] == "params:" ? k + 1 : k, caller, scope, number);   // k is t.size() without parameters
+        std::vector<SpiceLogical> own;
+        for (const SpiceLogical& l : d.body)
+            if (spiceStartsWith(spiceLower(l.text), ".param")) own.push_back(l);
+        inAnyOrder(own, scope, nullptr);
         for (const SpiceLogical& l : d.body) {   // its own .param and .model lines first
             const std::vector<std::string> u = spiceTokens(spiceTightEquals(spiceLower(l.text)));
             if (u.empty()) continue;
-            if (u[0] == ".param") params(u, 1, scope, scope, l.number);
             if (u[0] == ".model" && u.size() > 1) inner.models[u[1]] = inner.path + "." + u[1];
         }
         for (const SpiceLogical& l : d.body) {
@@ -215,6 +251,8 @@ private:
                 out.push_back({ l.number, spiceJoin(u) });
                 continue;
             }
+            const std::string dot = low[0] == '.' ? spiceTokens(low)[0] : std::string();
+            if (dot == ".backanno" || dot == ".ic" || dot == ".nodeset" || dot == ".option" || dot == ".options") continue;   // for LTspice's own solver
             if (low[0] == '.') SpiceDeckBuilder::fail(l.number, sub + ": " + spiceTokens(low)[0] + " is not supported inside a subcircuit");
             line(l, scope, inner, depth + 1, out);
         }

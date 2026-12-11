@@ -217,6 +217,7 @@ Box partBox(const Part& p) {
     else if (p.comp.type == "E" || p.comp.type == "G") b = {-2, -2.3, 2, 1.1};
     else if (p.comp.type == "F" || p.comp.type == "H" || p.comp.type == "B") b = {-2, -1.1, 2, 1.1};
     else if (p.comp.type == "K") b = {-0.6, -1.2, 0.6, 1.2};
+    else if (isAmp(p.comp)) b = {-3, -2, 3, 2};
     else if (p.comp.type == "X") {   // the box grows with the pins of its longer side
         const size_t n = p.comp.nodes.size(), left = p.left >= 0 ? std::min(static_cast<size_t>(p.left), n) : (n + 1) / 2;
         const double h = static_cast<double>(std::max<size_t>(1, std::max(left, n - left))), x = isBlock(p) ? 5 : 3;

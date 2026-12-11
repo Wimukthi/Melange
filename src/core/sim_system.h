@@ -41,6 +41,7 @@ struct Pass {
     double gmin = kGmin;            ///< from every node to ground
     double sourceScale = 1;         ///< for source stepping: every independent source is multiplied by this
     bool snapOpAmps = false;        ///< op-amps only choose between vmin and vmax (sign of in+ - in-), never the linear region
+    double coil = 0;                ///< DC: the resistance of an inductor; LTspice's 1 mOhm when a loop of them has no other answer
     bool search = false;            ///< newton(): bisect between steps that turn back on each other; the last resort
     double anchorG = 0;             ///< conductance from every node to its voltage in *anchorX; used by settle()
     const std::vector<double>* anchorX = nullptr;

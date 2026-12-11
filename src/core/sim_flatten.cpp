@@ -137,6 +137,18 @@ Circuit flatten(const Circuit& c) {
         comp.expr = rename(comp.expr, xs);
         out.components.push_back(std::move(comp));
     }
+    // A pin that nothing else is connected to, and that only an expression reads, is a node all the same.
+    std::set<std::string> nodes{ "0" };
+    for (const Component& comp : out.components) nodes.insert(comp.nodes.begin(), comp.nodes.end());
+    for (const Component* x : xs)
+        for (size_t k = 0; k < x->nodes.size(); ++k) {
+            if (!nodes.insert(x->nodes[k]).second) continue;
+            Component r;
+            r.id = x->id + ".open" + std::to_string(k);
+            r.nodes = { x->nodes[k], "0" };
+            r.set("value", 1e12);
+            out.components.push_back(std::move(r));
+        }
     return out;
 }
 

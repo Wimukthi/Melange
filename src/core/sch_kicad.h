@@ -5,6 +5,7 @@
 // a net that does not come out the same is drawn with net labels at its pins instead of wires.
 #pragma once
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 #include "library.h"
@@ -19,6 +20,9 @@ struct KicadImport {
 };
 /// Reads the file and the sheets and SPICE libraries it names, from its folder.  `lib`: the models and subcircuits a
 /// part may take by its value.  Throws CircuitError when the file cannot be read.
+/// The second half of every import: the design drawn.  `from`: the program it comes from, for the notes ("KiCad").
+namespace kicad { struct Design; struct Parts; }
+KicadImport drawDesign(kicad::Design d, const kicad::Parts& p, const std::string& title, const std::string& from);
 KicadImport importKicad(const std::string& path, const Library& lib);
 
 namespace kicad {
@@ -106,9 +110,15 @@ int outward(Pt offset, const std::string& type);
 /// Turns and places a part so that its pins are as near as can be to where KiCad has them.
 void fit(Part& q, const std::vector<Pt>& want, const std::vector<char>& known, Pt fallback);
 void supplies(Schematic& s, const Design& d, const Parts& p, const std::vector<std::string>& names, std::vector<std::string>& notes);
-void probes(Schematic& s);
+void probes(Schematic& s, bool always);   ///< always: without such names, at the first source of a signal and where the output may be
 
 /// "+5V" 5, "3V3" 3.3, "-12V" -12; false for a name that says no voltage.
+/// The nets of the drawing that are not those of the design; a name a Melange label may have for every net.
+std::set<int> wrongNets(const Schematic& s, const Parts& p, const Design& d);
+std::vector<std::string> labelNames(const Design& d);
+std::string listed(const std::vector<std::string>& all, size_t most);   ///< "a, b, c and 4 more"
+void timeBase(Schematic& s, const Parts& p);   ///< by its transient analysis, or else two periods or so of its slowest source
+
 bool railVoltage(const std::string& name, double& volts);
 
 }  // namespace kicad

@@ -1,0 +1,1283 @@
+* LTspice's usual symbols, for drawings opened on a computer without LTspice: where the pins are and what the symbol is.
+* Each symbol starts with its name; the lines after it are written as in LTspice's own symbol files.
+SYMBOL bi
+SymbolType CELL
+SYMATTR Value I=F(...)
+SYMATTR Prefix B
+PIN 0 0 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 80 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL bi2
+SymbolType CELL
+SYMATTR Value I=F(...)
+SYMATTR Prefix B
+PIN 0 80 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 0 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL bv
+SymbolType CELL
+SYMATTR Value V=F(...)
+SYMATTR Prefix B
+PIN 0 16 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 96 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL cap
+SymbolType CELL
+SYMATTR Value C
+SYMATTR Prefix C
+PIN 16 0 NONE 0
+PINATTR PinName A
+PINATTR SpiceOrder 1
+PIN 16 64 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+SYMBOL csw
+SymbolType CELL
+SYMATTR Value CSW
+SYMATTR Prefix W
+PIN 0 0 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 80 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL current
+SymbolType CELL
+SYMATTR Value I
+SYMATTR Prefix I
+PIN 0 0 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 80 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL diode
+SymbolType CELL
+SYMATTR Value D
+SYMATTR Prefix D
+PIN 16 0 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 16 64 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL e
+SymbolType CELL
+SYMATTR Value E
+SYMATTR Prefix E
+PIN 0 16 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 96 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+PIN -48 32 NONE 0
+PINATTR PinName P
+PINATTR SpiceOrder 3
+PIN -48 80 NONE 0
+PINATTR PinName N
+PINATTR SpiceOrder 4
+SYMBOL e2
+SymbolType CELL
+SYMATTR Value E
+SYMATTR Prefix E
+PIN 0 16 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 96 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+PIN -48 80 NONE 0
+PINATTR PinName P
+PINATTR SpiceOrder 3
+PIN -48 32 NONE 0
+PINATTR PinName N
+PINATTR SpiceOrder 4
+SYMBOL f
+SymbolType CELL
+SYMATTR Value F
+SYMATTR Prefix F
+PIN 0 0 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 80 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL ferritebead
+SymbolType BLOCK
+SYMATTR Prefix L_Ferrite_Bead
+PIN 0 -32 NONE 8
+PINATTR PinName A
+PINATTR SpiceOrder 1
+PIN 0 32 NONE 8
+PINATTR PinName B
+PINATTR SpiceOrder 2
+SYMBOL ferritebead2
+SymbolType BLOCK
+SYMATTR Prefix L_Ferrite_Bead
+PIN 0 -32 NONE 8
+PINATTR PinName A
+PINATTR SpiceOrder 1
+PIN 0 32 NONE 8
+PINATTR PinName B
+PINATTR SpiceOrder 2
+SYMBOL g
+SymbolType CELL
+SYMATTR Value G
+SYMATTR Prefix G
+PIN 0 96 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 16 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+PIN -48 32 NONE 0
+PINATTR PinName NC+
+PINATTR SpiceOrder 3
+PIN -48 80 NONE 0
+PINATTR PinName NC-
+PINATTR SpiceOrder 4
+SYMBOL g2
+SymbolType CELL
+SYMATTR Value G
+SYMATTR Prefix G
+PIN 0 96 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 16 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+PIN -48 80 NONE 0
+PINATTR PinName NC+
+PINATTR SpiceOrder 3
+PIN -48 32 NONE 0
+PINATTR PinName NC-
+PINATTR SpiceOrder 4
+SYMBOL h
+SymbolType CELL
+SYMATTR Value H
+SYMATTR Prefix H
+PIN 0 16 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 96 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL ind
+SymbolType CELL
+SYMATTR Value L
+SYMATTR Prefix L
+PIN 16 16 NONE 0
+PINATTR PinName A
+PINATTR SpiceOrder 1
+PIN 16 96 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+SYMBOL ind2
+SymbolType CELL
+SYMATTR Value L
+SYMATTR Prefix L
+PIN 16 16 NONE 0
+PINATTR PinName A
+PINATTR SpiceOrder 1
+PIN 16 96 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+SYMBOL led
+SymbolType CELL
+SYMATTR Value D
+SYMATTR Prefix D
+PIN 16 0 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 16 64 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL load
+SymbolType CELL
+SYMATTR Value I
+SYMATTR Prefix I
+PIN 16 0 NONE 0
+PINATTR PinName A
+PINATTR SpiceOrder 1
+PIN 16 64 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+SYMBOL load2
+SymbolType CELL
+SYMATTR Value I
+SYMATTR Prefix I
+PIN 0 0 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 80 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL lpnp
+SymbolType CELL
+SYMATTR Value LPNP
+SYMATTR Prefix QP
+PIN 64 0 NONE 0
+PINATTR PinName C
+PINATTR SpiceOrder 1
+PIN 0 48 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+PIN 64 96 NONE 0
+PINATTR PinName E
+PINATTR SpiceOrder 3
+PIN 64 48 NONE 0
+PINATTR PinName S
+PINATTR SpiceOrder 4
+SYMBOL ltline
+SymbolType CELL
+SYMATTR Value LTRA
+SYMATTR Prefix O
+PIN -48 -16 NONE 0
+PINATTR PinName I1
+PINATTR SpiceOrder 1
+PIN -48 16 NONE 0
+PINATTR PinName R1
+PINATTR SpiceOrder 2
+PIN 48 -16 NONE 0
+PINATTR PinName I2
+PINATTR SpiceOrder 3
+PIN 48 16 NONE 0
+PINATTR PinName R2
+PINATTR SpiceOrder 4
+SYMBOL mesfet
+SymbolType CELL
+SYMATTR Value NMF
+SYMATTR Prefix Z
+PIN 48 0 NONE 0
+PINATTR PinName D
+PINATTR SpiceOrder 1
+PIN 0 80 NONE 0
+PINATTR PinName G
+PINATTR SpiceOrder 2
+PIN 48 96 NONE 0
+PINATTR PinName S
+PINATTR SpiceOrder 3
+SYMBOL njf
+SymbolType CELL
+SYMATTR Value NJF
+SYMATTR Prefix JN
+PIN 48 0 NONE 0
+PINATTR PinName D
+PINATTR SpiceOrder 1
+PIN 0 64 NONE 0
+PINATTR PinName G
+PINATTR SpiceOrder 2
+PIN 48 96 NONE 0
+PINATTR PinName S
+PINATTR SpiceOrder 3
+SYMBOL nmos
+SymbolType CELL
+SYMATTR Value NMOS
+SYMATTR Prefix MN
+PIN 48 0 NONE 0
+PINATTR PinName D
+PINATTR SpiceOrder 1
+PIN 0 80 NONE 0
+PINATTR PinName G
+PINATTR SpiceOrder 2
+PIN 48 96 NONE 0
+PINATTR PinName S
+PINATTR SpiceOrder 3
+SYMBOL nmos4
+SymbolType CELL
+SYMATTR Value NMOS
+SYMATTR Prefix MN
+PIN 48 0 NONE 0
+PINATTR PinName D
+PINATTR SpiceOrder 1
+PIN 0 80 NONE 0
+PINATTR PinName G
+PINATTR SpiceOrder 2
+PIN 48 96 NONE 0
+PINATTR PinName S
+PINATTR SpiceOrder 3
+PIN 48 48 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 4
+SYMBOL npn
+SymbolType CELL
+SYMATTR Value NPN
+SYMATTR Prefix QN
+PIN 64 0 NONE 0
+PINATTR PinName C
+PINATTR SpiceOrder 1
+PIN 0 48 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+PIN 64 96 NONE 0
+PINATTR PinName E
+PINATTR SpiceOrder 3
+SYMBOL npn2
+SymbolType CELL
+SYMATTR Value NPN
+SYMATTR Prefix QN
+PIN 64 0 NONE 0
+PINATTR PinName C
+PINATTR SpiceOrder 1
+PIN 0 48 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+PIN 64 96 NONE 0
+PINATTR PinName E
+PINATTR SpiceOrder 3
+SYMBOL npn3
+SymbolType CELL
+SYMATTR Value NPN
+SYMATTR Prefix QN
+PIN 64 0 NONE 0
+PINATTR PinName C
+PINATTR SpiceOrder 1
+PIN 0 48 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+PIN 64 96 NONE 0
+PINATTR PinName E
+PINATTR SpiceOrder 3
+SYMBOL npn4
+SymbolType CELL
+SYMATTR Value NPN
+SYMATTR Prefix QN
+PIN 64 0 NONE 0
+PINATTR PinName C
+PINATTR SpiceOrder 1
+PIN 0 48 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+PIN 64 96 NONE 0
+PINATTR PinName E
+PINATTR SpiceOrder 3
+PIN 64 48 NONE 0
+PINATTR PinName S
+PINATTR SpiceOrder 4
+SYMBOL pjf
+SymbolType CELL
+SYMATTR Value PJF
+SYMATTR Prefix JP
+PIN 48 0 NONE 0
+PINATTR PinName D
+PINATTR SpiceOrder 1
+PIN 0 64 NONE 0
+PINATTR PinName G
+PINATTR SpiceOrder 2
+PIN 48 96 NONE 0
+PINATTR PinName S
+PINATTR SpiceOrder 3
+SYMBOL pmos
+SymbolType CELL
+SYMATTR Value PMOS
+SYMATTR Prefix MP
+PIN 48 0 NONE 0
+PINATTR PinName D
+PINATTR SpiceOrder 1
+PIN 0 80 NONE 0
+PINATTR PinName G
+PINATTR SpiceOrder 2
+PIN 48 96 NONE 0
+PINATTR PinName S
+PINATTR SpiceOrder 3
+SYMBOL pmos4
+SymbolType CELL
+SYMATTR Value PMOS
+SYMATTR Prefix MP
+PIN 48 0 NONE 0
+PINATTR PinName D
+PINATTR SpiceOrder 1
+PIN 0 80 NONE 0
+PINATTR PinName G
+PINATTR SpiceOrder 2
+PIN 48 96 NONE 0
+PINATTR PinName S
+PINATTR SpiceOrder 3
+PIN 48 48 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 4
+SYMBOL pnp
+SymbolType CELL
+SYMATTR Value PNP
+SYMATTR Prefix QP
+PIN 64 0 NONE 0
+PINATTR PinName C
+PINATTR SpiceOrder 1
+PIN 0 48 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+PIN 64 96 NONE 0
+PINATTR PinName E
+PINATTR SpiceOrder 3
+SYMBOL pnp2
+SymbolType CELL
+SYMATTR Value PNP
+SYMATTR Prefix QP
+PIN 64 0 NONE 0
+PINATTR PinName C
+PINATTR SpiceOrder 1
+PIN 0 48 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+PIN 64 96 NONE 0
+PINATTR PinName E
+PINATTR SpiceOrder 3
+SYMBOL pnp4
+SymbolType CELL
+SYMATTR Value PNP
+SYMATTR Prefix QP
+PIN 64 0 NONE 0
+PINATTR PinName C
+PINATTR SpiceOrder 1
+PIN 0 48 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+PIN 64 96 NONE 0
+PINATTR PinName E
+PINATTR SpiceOrder 3
+PIN 64 48 NONE 0
+PINATTR PinName S
+PINATTR SpiceOrder 4
+SYMBOL polcap
+SymbolType CELL
+SYMATTR Value C
+SYMATTR Prefix C
+PIN 16 0 NONE 0
+PINATTR PinName A
+PINATTR SpiceOrder 1
+PIN 16 64 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+SYMBOL res
+SymbolType CELL
+SYMATTR Value R
+SYMATTR Prefix R
+PIN 16 16 NONE 0
+PINATTR PinName A
+PINATTR SpiceOrder 1
+PIN 16 96 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+SYMBOL res2
+SymbolType CELL
+SYMATTR Value R
+SYMATTR Prefix R
+PIN 16 0 NONE 0
+PINATTR PinName A
+PINATTR SpiceOrder 1
+PIN 16 64 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+SYMBOL schottky
+SymbolType CELL
+SYMATTR Value D
+SYMATTR Prefix D
+PIN 16 0 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 16 64 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL sw
+SymbolType CELL
+SYMATTR Value SW
+SYMATTR Prefix S
+PIN 0 16 NONE 0
+PINATTR PinName A
+PINATTR SpiceOrder 1
+PIN 0 96 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+PIN -48 80 NONE 0
+PINATTR PinName NC+
+PINATTR SpiceOrder 3
+PIN -48 32 NONE 0
+PINATTR PinName NC-
+PINATTR SpiceOrder 4
+SYMBOL tline
+SymbolType CELL
+SYMATTR Value Td=50n Z0=50
+SYMATTR Prefix T
+PIN -48 -16 NONE 0
+PINATTR PinName I1
+PINATTR SpiceOrder 1
+PIN -48 16 NONE 0
+PINATTR PinName R1
+PINATTR SpiceOrder 2
+PIN 48 -16 NONE 0
+PINATTR PinName I2
+PINATTR SpiceOrder 3
+PIN 48 16 NONE 0
+PINATTR PinName R2
+PINATTR SpiceOrder 4
+SYMBOL tvsdiode
+SymbolType CELL
+SYMATTR Value D
+SYMATTR Prefix D
+PIN 16 0 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 16 64 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL varactor
+SymbolType CELL
+SYMATTR Value D
+SYMATTR Prefix D
+PIN 16 0 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 16 64 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL voltage
+SymbolType CELL
+SYMATTR Value V
+SYMATTR Prefix V
+PIN 0 16 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 96 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL zener
+SymbolType CELL
+SYMATTR Value D
+SYMATTR Prefix D
+PIN 16 0 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 16 64 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL and
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel AND
+PIN -32 32 NONE 0
+PINATTR PinName a
+PINATTR SpiceOrder 1
+PIN -32 48 NONE 0
+PINATTR PinName b
+PINATTR SpiceOrder 2
+PIN -32 64 NONE 0
+PINATTR PinName c
+PINATTR SpiceOrder 3
+PIN -32 80 NONE 0
+PINATTR PinName d
+PINATTR SpiceOrder 4
+PIN -32 96 NONE 0
+PINATTR PinName e
+PINATTR SpiceOrder 5
+PIN 32 80 NONE 0
+PINATTR PinName _Q
+PINATTR SpiceOrder 6
+PIN 32 48 NONE 0
+PINATTR PinName Q
+PINATTR SpiceOrder 7
+PIN -16 96 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8
+SYMBOL buf
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel BUF
+PIN 0 64 NONE 0
+PINATTR PinName in
+PINATTR SpiceOrder 1
+PIN 64 80 NONE 0
+PINATTR PinName _Q
+PINATTR SpiceOrder 6
+PIN 64 48 NONE 0
+PINATTR PinName Q
+PINATTR SpiceOrder 7
+PIN 0 96 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8
+SYMBOL buf1
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel BUF
+PIN 0 64 NONE 0
+PINATTR PinName in
+PINATTR SpiceOrder 1
+PIN 64 64 NONE 0
+PINATTR PinName Q
+PINATTR SpiceOrder 7
+PIN 0 80 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8
+SYMBOL counter
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel COUNTER
+PIN -80 32 LEFT 12
+PINATTR PinName CLK
+PINATTR SpiceOrder 1
+PIN 144 64 RIGHT 8
+PINATTR PinName Phi2
+PINATTR SpiceOrder 6
+PIN 144 0 RIGHT 8
+PINATTR PinName Phi1
+PINATTR SpiceOrder 7
+PIN -80 128 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8
+SYMBOL dflop
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel DFLOP
+PIN -80 48 LEFT 8
+PINATTR PinName D
+PINATTR SpiceOrder 1
+PIN -80 96 LEFT 8
+PINATTR PinName CLK
+PINATTR SpiceOrder 3
+PIN 0 0 TOP 4
+PINATTR PinName PRE
+PINATTR SpiceOrder 4
+PIN 0 144 BOTTOM 4
+PINATTR PinName CLR
+PINATTR SpiceOrder 5
+PIN 96 96 RIGHT 20
+PINATTR PinName _Q
+PINATTR SpiceOrder 6
+PIN 80 48 RIGHT 4
+PINATTR PinName Q
+PINATTR SpiceOrder 7
+PIN -80 144 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8
+SYMBOL diffschmitt
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel SCHMITT
+PIN 0 48 NONE 0
+PINATTR PinName in+
+PINATTR SpiceOrder 1
+PIN 0 80 NONE 0
+PINATTR PinName in-
+PINATTR SpiceOrder 2
+PIN 64 80 NONE 0
+PINATTR PinName _Q
+PINATTR SpiceOrder 6
+PIN 64 48 NONE 0
+PINATTR PinName Q
+PINATTR SpiceOrder 7
+PIN 0 96 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8
+SYMBOL diffschmtbuf
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel SCHMITT
+PIN 0 48 NONE 0
+PINATTR PinName in+
+PINATTR SpiceOrder 1
+PIN 0 80 NONE 0
+PINATTR PinName in-
+PINATTR SpiceOrder 2
+PIN 64 64 NONE 0
+PINATTR PinName Q
+PINATTR SpiceOrder 7
+PIN 0 96 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8
+SYMBOL diffschmtinv
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel SCHMITT
+PIN 0 48 NONE 0
+PINATTR PinName in+
+PINATTR SpiceOrder 1
+PIN 0 80 NONE 0
+PINATTR PinName in-
+PINATTR SpiceOrder 2
+PIN 64 64 NONE 0
+PINATTR PinName _Q
+PINATTR SpiceOrder 6
+PIN 0 96 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8
+SYMBOL inv
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel BUF
+PIN 0 64 NONE 0
+PINATTR PinName in
+PINATTR SpiceOrder 1
+PIN 64 64 NONE 0
+PINATTR PinName _Q
+PINATTR SpiceOrder 6
+PIN 0 80 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8
+SYMBOL or
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel OR
+PIN -32 32 NONE 0
+PINATTR PinName a
+PINATTR SpiceOrder 1
+PIN -32 48 NONE 0
+PINATTR PinName b
+PINATTR SpiceOrder 2
+PIN -32 64 NONE 0
+PINATTR PinName c
+PINATTR SpiceOrder 3
+PIN -32 80 NONE 0
+PINATTR PinName d
+PINATTR SpiceOrder 4
+PIN -32 96 NONE 0
+PINATTR PinName e
+PINATTR SpiceOrder 5
+PIN 32 80 NONE 0
+PINATTR PinName _Q
+PINATTR SpiceOrder 6
+PIN 32 48 NONE 0
+PINATTR PinName Q
+PINATTR SpiceOrder 7
+PIN -16 96 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8
+SYMBOL phidet
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel PHASEDET
+PIN -32 -16 NONE 0
+PINATTR PinName a
+PINATTR SpiceOrder 1
+PIN -32 16 NONE 0
+PINATTR PinName b
+PINATTR SpiceOrder 2
+PIN 96 0 NONE 0
+PINATTR PinName Q
+PINATTR SpiceOrder 7
+PIN -32 48 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8
+SYMBOL schmitt
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel SCHMITT
+PIN 0 64 NONE 0
+PINATTR PinName in
+PINATTR SpiceOrder 1
+PIN 64 80 NONE 0
+PINATTR PinName _Q
+PINATTR SpiceOrder 6
+PIN 64 48 NONE 0
+PINATTR PinName Q
+PINATTR SpiceOrder 7
+PIN 0 96 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8
+SYMBOL schmtbuf
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel SCHMITT
+PIN 0 64 NONE 0
+PINATTR PinName in
+PINATTR SpiceOrder 1
+PIN 64 64 NONE 0
+PINATTR PinName Q
+PINATTR SpiceOrder 7
+PIN 0 80 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8
+SYMBOL schmtinv
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel SCHMITT
+PIN 0 64 NONE 0
+PINATTR PinName in
+PINATTR SpiceOrder 1
+PIN 64 64 NONE 0
+PINATTR PinName _Q
+PINATTR SpiceOrder 6
+PIN 0 80 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8
+SYMBOL srflop
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel SRFLOP
+PIN -48 48 LEFT 4
+PINATTR PinName S
+PINATTR SpiceOrder 1
+PIN -48 96 LEFT 4
+PINATTR PinName R
+PINATTR SpiceOrder 2
+PIN 64 96 RIGHT 20
+PINATTR PinName _Q
+PINATTR SpiceOrder 6
+PIN 48 48 RIGHT 4
+PINATTR PinName Q
+PINATTR SpiceOrder 7
+PIN -48 128 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8
+SYMBOL xor
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel XOR
+PIN -48 32 NONE 0
+PINATTR PinName a
+PINATTR SpiceOrder 1
+PIN -48 48 NONE 0
+PINATTR PinName b
+PINATTR SpiceOrder 2
+PIN -48 64 NONE 0
+PINATTR PinName c
+PINATTR SpiceOrder 3
+PIN -48 80 NONE 0
+PINATTR PinName d
+PINATTR SpiceOrder 4
+PIN -48 96 NONE 0
+PINATTR PinName e
+PINATTR SpiceOrder 5
+PIN 32 80 NONE 0
+PINATTR PinName _Q
+PINATTR SpiceOrder 6
+PIN 16 48 NONE 0
+PINATTR PinName Q
+PINATTR SpiceOrder 7
+PIN -16 96 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8
+SYMBOL opamp
+SymbolType CELL
+SYMATTR Prefix X
+SYMATTR Value opamp
+SYMATTR SpiceLine Aol=100K
+SYMATTR SpiceLine2 GBW=10Meg
+PIN -32 48 NONE 0
+PINATTR PinName In-
+PINATTR SpiceOrder 1
+PIN -32 80 NONE 0
+PINATTR PinName In+
+PINATTR SpiceOrder 2
+PIN 32 64 NONE 0
+PINATTR PinName out
+PINATTR SpiceOrder 3
+SYMBOL opamp2
+SymbolType CELL
+SYMATTR Value opamp2
+SYMATTR Prefix X
+PIN -32 80 NONE 0
+PINATTR PinName In+
+PINATTR SpiceOrder 1
+PIN -32 48 NONE 0
+PINATTR PinName In-
+PINATTR SpiceOrder 2
+PIN 0 32 NONE 0
+PINATTR PinName V+
+PINATTR SpiceOrder 3
+PIN 0 96 NONE 0
+PINATTR PinName V-
+PINATTR SpiceOrder 4
+PIN 32 64 NONE 0
+PINATTR PinName OUT
+PINATTR SpiceOrder 5
+SYMBOL universalopamp
+SymbolType CELL
+SYMATTR SpiceModel level1
+SYMATTR Prefix X
+SYMATTR Value2 Avol=1Meg GBW=10Meg Vos=0
+SYMATTR SpiceLine En=0 Enk=0 In=0 Ink=0 Rin=500Meg
+SYMATTR SpiceLine2
+PIN -32 16 NONE 0
+PINATTR PinName In+
+PINATTR SpiceOrder 1
+PIN -32 -16 NONE 0
+PINATTR PinName In-
+PINATTR SpiceOrder 2
+PIN 0 -32 NONE 0
+PINATTR PinName V+
+PINATTR SpiceOrder 3
+PIN 0 32 NONE 0
+PINATTR PinName V-
+PINATTR SpiceOrder 4
+PIN 32 0 NONE 0
+PINATTR PinName OUT
+PINATTR SpiceOrder 5
+SYMBOL universalopamp1
+SymbolType CELL
+SYMATTR SpiceModel level1
+SYMATTR Prefix X
+SYMATTR Value2 Avol=1Meg GBW=10Meg Vos=0
+SYMATTR SpiceLine En=0 Enk=0 In=0 Ink=0 Rin=500Meg
+SYMATTR SpiceLine2
+PIN -32 16 NONE 0
+PINATTR PinName In+
+PINATTR SpiceOrder 1
+PIN -32 -16 NONE 0
+PINATTR PinName In-
+PINATTR SpiceOrder 2
+PIN 0 -32 NONE 0
+PINATTR PinName V+
+PINATTR SpiceOrder 3
+PIN 0 32 NONE 0
+PINATTR PinName V-
+PINATTR SpiceOrder 4
+PIN 32 0 NONE 0
+PINATTR PinName OUT
+PINATTR SpiceOrder 5
+SYMBOL universalopamp2
+SymbolType CELL
+SYMATTR SpiceModel level2
+SYMATTR Prefix X
+SYMATTR Value2 Avol=1Meg GBW=10Meg Slew=10Meg
+SYMATTR SpiceLine Ilimit=25m Rail=0 Vos=0
+SYMATTR SpiceLine2 En=0 Enk=0 In=0 Ink=0 Rin=500Meg
+PIN -32 16 NONE 0
+PINATTR PinName In+
+PINATTR SpiceOrder 1
+PIN -32 -16 NONE 0
+PINATTR PinName In-
+PINATTR SpiceOrder 2
+PIN 0 -32 NONE 0
+PINATTR PinName V+
+PINATTR SpiceOrder 3
+PIN 0 32 NONE 0
+PINATTR PinName V-
+PINATTR SpiceOrder 4
+PIN 32 0 NONE 0
+PINATTR PinName OUT
+PINATTR SpiceOrder 5
+SYMBOL universalopamp3
+SymbolType CELL
+SYMATTR SpiceModel level3a
+SYMATTR Prefix X
+SYMATTR Value2 Avol=1Meg GBW=10Meg Slew=10Meg
+SYMATTR SpiceLine Ilimit=25m Rail=0 Vos=0 Phimargin=45
+SYMATTR SpiceLine2 En=0 Enk=0 In=0 Ink=0 Rin=500Meg
+PIN -32 16 NONE 0
+PINATTR PinName In+
+PINATTR SpiceOrder 1
+PIN -32 -16 NONE 0
+PINATTR PinName In-
+PINATTR SpiceOrder 2
+PIN 0 -32 NONE 0
+PINATTR PinName V+
+PINATTR SpiceOrder 3
+PIN 0 32 NONE 0
+PINATTR PinName V-
+PINATTR SpiceOrder 4
+PIN 32 0 NONE 0
+PINATTR PinName OUT
+PINATTR SpiceOrder 5
+SYMBOL universalopamp3a
+SymbolType CELL
+SYMATTR SpiceModel level3a
+SYMATTR Prefix X
+SYMATTR Value2 Avol=1Meg GBW=10Meg Slew=10Meg
+SYMATTR SpiceLine Ilimit=25m Rail=0 Vos=0 Phimargin=45
+SYMATTR SpiceLine2 En=0 Enk=0 In=0 Ink=0 Rin=500Meg
+PIN -32 16 NONE 0
+PINATTR PinName In+
+PINATTR SpiceOrder 1
+PIN -32 -16 NONE 0
+PINATTR PinName In-
+PINATTR SpiceOrder 2
+PIN 0 -32 NONE 0
+PINATTR PinName V+
+PINATTR SpiceOrder 3
+PIN 0 32 NONE 0
+PINATTR PinName V-
+PINATTR SpiceOrder 4
+PIN 32 0 NONE 0
+PINATTR PinName OUT
+PINATTR SpiceOrder 5
+SYMBOL universalopamp3b
+SymbolType CELL
+SYMATTR SpiceModel level3b
+SYMATTR Prefix X
+SYMATTR Value2 Avol=1Meg GBW=10Meg Slew=10Meg
+SYMATTR SpiceLine Ilimit=25m Rail=0 Vos=0 Phimargin=45
+SYMATTR SpiceLine2 En=0 Enk=0 In=0 Ink=0 Rin=500Meg
+PIN -32 16 NONE 0
+PINATTR PinName In+
+PINATTR SpiceOrder 1
+PIN -32 -16 NONE 0
+PINATTR PinName In-
+PINATTR SpiceOrder 2
+PIN 0 -32 NONE 0
+PINATTR PinName V+
+PINATTR SpiceOrder 3
+PIN 0 32 NONE 0
+PINATTR PinName V-
+PINATTR SpiceOrder 4
+PIN 32 0 NONE 0
+PINATTR PinName OUT
+PINATTR SpiceOrder 5
+SYMBOL universalopamp4
+SymbolType CELL
+SYMATTR SpiceModel level4
+SYMATTR Prefix X
+SYMATTR Value2 Avol=1Meg GBW=10Meg Slew=10Meg
+SYMATTR SpiceLine Ilimit=25m Rail=0 Vos=0 Phimargin=45
+SYMATTR SpiceLine2 En=0 Enk=0 In=0 Ink=0 Rin=500Meg Ro=1k Ccm=1p Cdiff=2p
+PIN -32 16 NONE 0
+PINATTR PinName In+
+PINATTR SpiceOrder 1
+PIN -32 -16 NONE 0
+PINATTR PinName In-
+PINATTR SpiceOrder 2
+PIN 0 -32 NONE 0
+PINATTR PinName V+
+PINATTR SpiceOrder 3
+PIN 0 32 NONE 0
+PINATTR PinName V-
+PINATTR SpiceOrder 4
+PIN 32 0 NONE 0
+PINATTR PinName OUT
+PINATTR SpiceOrder 5
+SYMBOL universalopamp5
+SymbolType CELL
+SYMATTR SpiceModel level5
+SYMATTR Prefix X
+SYMATTR Value2 Avol=1Meg GBW=10Meg Phimargin=45 SlewPos=10Meg SlewNeg=10Meg
+SYMATTR SpiceLine En=0 Enk=0 In=0 Ink=0 Rcm=500Meg Ccm=1p Rdiff=500k Cdiff=2p Ro=1k
+SYMATTR SpiceLine2 Vos=0 Ibp=2n Ibn=1n Iq=1m Rail=0 Ilimit=25m
+PIN -32 16 NONE 0
+PINATTR PinName In+
+PINATTR SpiceOrder 1
+PIN -32 -16 NONE 0
+PINATTR PinName In-
+PINATTR SpiceOrder 2
+PIN 0 -32 NONE 0
+PINATTR PinName V+
+PINATTR SpiceOrder 3
+PIN 0 32 NONE 0
+PINATTR PinName V-
+PINATTR SpiceOrder 4
+PIN 32 0 NONE 0
+PINATTR PinName OUT
+PINATTR SpiceOrder 5
+SYMBOL battery
+SymbolType CELL
+SYMATTR Value V
+SYMATTR Prefix V
+PIN 0 16 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 96 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL cell
+SymbolType CELL
+SYMATTR Value V
+SYMATTR Prefix V
+PIN 0 0 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 64 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL epoly
+SymbolType CELL
+SYMATTR Value POLY()
+SYMATTR Prefix E
+PIN 0 16 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 96 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL europeancap
+SymbolType CELL
+SYMATTR Value C
+SYMATTR Prefix C
+PIN 16 0 NONE 0
+PINATTR PinName A
+PINATTR SpiceOrder 1
+PIN 16 64 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+SYMBOL europeanpolcap
+SymbolType CELL
+SYMATTR Value C
+SYMATTR Prefix C
+PIN 16 0 NONE 0
+PINATTR PinName A
+PINATTR SpiceOrder 1
+PIN 16 64 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+SYMBOL europeanresistor
+SymbolType CELL
+SYMATTR Value R
+SYMATTR Prefix R
+PIN 16 16 NONE 0
+PINATTR PinName A
+PINATTR SpiceOrder 1
+PIN 16 96 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+SYMBOL gpoly
+SymbolType CELL
+SYMATTR Value POLY()
+SYMATTR Prefix G
+PIN 0 96 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 16 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL jumper
+SymbolType CELL
+SYMATTR Prefix J
+PIN -32 64 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 32 64 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL ne555
+SymbolType CELL
+SYMATTR Value NE555
+SYMATTR Prefix X
+SYMATTR SpiceModel NE555.sub
+SYMATTR Value2 NE555
+PIN -112 -96 LEFT 8
+PINATTR PinName GND
+PINATTR SpiceOrder 1
+PIN -112 -32 LEFT 8
+PINATTR PinName TRIG
+PINATTR SpiceOrder 2
+PIN -112 32 LEFT 8
+PINATTR PinName OUT
+PINATTR SpiceOrder 3
+PIN -112 96 LEFT 8
+PINATTR PinName RST
+PINATTR SpiceOrder 4
+PIN 112 96 RIGHT 8
+PINATTR PinName CV
+PINATTR SpiceOrder 5
+PIN 112 32 RIGHT 8
+PINATTR PinName THRS
+PINATTR SpiceOrder 6
+PIN 112 -32 RIGHT 8
+PINATTR PinName DIS
+PINATTR SpiceOrder 7
+PIN 112 -96 RIGHT 8
+PINATTR PinName Vcc
+PINATTR SpiceOrder 8
+SYMBOL neonbulb
+SymbolType CELL
+SYMATTR Prefix X
+SYMATTR Value2 Vstrike=100 Vhold=50
+SYMATTR SpiceModel neonbulb
+SYMATTR SpiceLine Zon=2K Ihold=200u
+SYMATTR SpiceLine2 Tau=100u
+PIN 0 -48 NONE 0
+PINATTR PinName V+
+PINATTR SpiceOrder 1
+PIN 0 48 NONE 0
+PINATTR PinName V-
+PINATTR SpiceOrder 2
+SYMBOL pentode
+SymbolType CELL
+SYMATTR Value Pentrode
+SYMATTR Prefix X
+PIN -32 64 NONE 0
+PINATTR PinName Cathode
+PINATTR SpiceOrder 1
+PIN -48 16 NONE 0
+PINATTR PinName G1
+PINATTR SpiceOrder 2
+PIN 48 0 NONE 0
+PINATTR PinName G2
+PINATTR SpiceOrder 3
+PIN -48 -16 NONE 0
+PINATTR PinName G3
+PINATTR SpiceOrder 4
+PIN 0 -64 NONE 0
+PINATTR PinName Anode
+PINATTR SpiceOrder 5
+SYMBOL signal
+SymbolType CELL
+SYMATTR Value SINE(0 1 1K)
+SYMATTR Prefix V
+PIN 0 16 NONE 0
+PINATTR PinName +
+PINATTR SpiceOrder 1
+PIN 0 96 NONE 0
+PINATTR PinName -
+PINATTR SpiceOrder 2
+SYMBOL tetrode
+SymbolType CELL
+SYMATTR Value Tetrode
+SYMATTR Prefix X
+PIN 0 -48 NONE 0
+PINATTR PinName Anode
+PINATTR SpiceOrder 1
+PIN 48 0 NONE 0
+PINATTR PinName Screen
+PINATTR SpiceOrder 2
+PIN -48 16 NONE 0
+PINATTR PinName Grid
+PINATTR SpiceOrder 3
+PIN -32 64 NONE 0
+PINATTR PinName Cathode
+PINATTR SpiceOrder 4
+SYMBOL triode
+SymbolType CELL
+SYMATTR Value Triode
+SYMATTR Prefix X
+PIN 0 -48 NONE 0
+PINATTR PinName Plate
+PINATTR SpiceOrder 1
+PIN -48 0 NONE 0
+PINATTR PinName Grid
+PINATTR SpiceOrder 2
+PIN -32 48 NONE 0
+PINATTR PinName Cathode
+PINATTR SpiceOrder 3
+SYMBOL xtal
+SymbolType CELL
+SYMATTR Value C
+SYMATTR Prefix C
+PIN 16 0 NONE 0
+PINATTR PinName A
+PINATTR SpiceOrder 1
+PIN 16 64 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+SYMBOL xvaristor
+SymbolType CELL
+SYMATTR Value varistor
+SYMATTR Prefix X
+PIN 16 16 NONE 0
+PINATTR PinName A
+PINATTR SpiceOrder 1
+PIN 16 96 NONE 0
+PINATTR PinName B
+PINATTR SpiceOrder 2
+SYMBOL varistor
+SymbolType CELL
+SYMATTR Prefix A
+SYMATTR SpiceModel VARISTOR
+PIN -32 48 NONE 0
+PINATTR PinName In-
+PINATTR SpiceOrder 1
+PIN -32 80 NONE 0
+PINATTR PinName In+
+PINATTR SpiceOrder 2
+PIN -16 32 NONE 0
+PINATTR PinName out
+PINATTR SpiceOrder 7
+PIN -16 96 NONE 0
+PINATTR PinName com
+PINATTR SpiceOrder 8

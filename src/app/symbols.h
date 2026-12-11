@@ -20,7 +20,7 @@ struct SymbolSpec {
     bool closed = false;                ///< the switch state
     bool current = false;               ///< a B source whose output is a current (an arrow instead of + and -)
     Wave::Type wave = Wave::Type::DC;   ///< a V or I source shows its waveform when not DC
-    int variant = 0;                    ///< Gate, Inverter, DFF, JKFF: the function (parameter "kind" or "trigger")
+    int variant = 0;                    ///< Gate, Inverter, DFF, JKFF: the function (parameter "kind" or "trigger"); X: 1 an op-amp (isAmp)
     int pins = 2;                       ///< X: its pin count; the box grows with it (schematic.h places the pins)
     ID2D1Brush* ink = nullptr;          ///< strokes and fills
     float width = 2;

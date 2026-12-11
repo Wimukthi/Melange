@@ -103,7 +103,7 @@ void supplies(Schematic& s, const Design& d, const Parts& p, const std::vector<s
 }
 
 /// The probes a person would set: on the nets called in and out.
-void probes(Schematic& s) {
+void probes(Schematic& s, bool always) {
     std::set<int> done;
     int count = 0;
     for (const Part& q : std::vector<Part>(s.parts)) {
@@ -120,6 +120,38 @@ void probes(Schematic& s) {
         p.comp.expr = n;
         p.pos = q.pos;
         s.parts.push_back(std::move(p));
+    }
+    const auto put = [&](Pt at) {
+        Part p;
+        p.type = Part::Type::Probe;
+        p.comp.id = "P" + std::to_string(++count);
+        p.pos = at;
+        s.parts.push_back(std::move(p));
+    };
+    if (always && count == 0)
+        for (const Part& q : s.parts)
+            if (q.type == Part::Type::Component && q.comp.type == "V" && q.comp.get("wave") != 0) {
+                put(pinPositions(q)[0]);
+                break;
+            }
+    if (always && count < 2) {   // the last op-amp's output, or else the resistor to ground furthest right
+        const Part* best = nullptr;
+        size_t pin = 0;
+        for (const Part& q : s.parts)
+            if ((isAmp(q.comp) || q.comp.type == "OpAmp") && (best == nullptr || q.pos.x > best->pos.x)) best = &q, pin = isAmp(q.comp) ? 4 : 0;
+        bool ground = false;
+        for (const Part& q : s.parts) ground = ground || q.type == Part::Type::Ground;
+        if (best == nullptr && ground) {
+            const Netlist n = buildNetlist(s);
+            for (const Part& q : s.parts) {
+                if (q.type != Part::Type::Component || q.comp.type != "R" || (best != nullptr && q.pos.x <= best->pos.x)) continue;
+                const std::vector<std::string>& at = n.pinNodes.at(q.comp.id);
+                if ((at[0] == "0") == (at[1] == "0")) continue;
+                best = &q;
+                pin = at[0] == "0" ? 1 : 0;
+            }
+        }
+        if (best != nullptr) put(pinPositions(*best)[pin]);
     }
     for (Part& q : s.parts)
         if (q.type == Part::Type::Probe) q.comp.expr.clear();

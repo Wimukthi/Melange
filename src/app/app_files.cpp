@@ -1,7 +1,7 @@
 // src/app/app_files.cpp - new, open, save and save as.
 #include "app_internal.h"
 
-#include "../core/sch_kicad.h"
+#include "../core/sch_deck.h"
 
 #include <fstream>
 #include <sstream>
@@ -95,27 +95,33 @@ void App::openExample(const std::string& key) {
     note(LogEntry::Kind::Error, "File", "There is no example named " + key);
 }
 
-bool isKicad(const std::string& path) {
-    static const std::string kEnd = ".kicad_sch";
-    if (path.size() < kEnd.size()) return false;
-    std::string end = path.substr(path.size() - kEnd.size());
+std::string importedFrom(const std::string& path) {
+    std::string end = path.substr(std::min(path.find_last_of("./\\"), path.size()));
     for (char& c : end) c = static_cast<char>(c >= 'A' && c <= 'Z' ? c + 32 : c);
-    return end == kEnd;
+    if (end == ".kicad_sch") return "KiCad";
+    if (end == ".asc") return "LTspice";
+    if (end == ".cir" || end == ".net" || end == ".sp" || end == ".spi") return "SPICE";
+    return {};
+}
+
+KicadImport importFile(const std::string& path, const Library& lib) {
+    const std::string from = importedFrom(path);
+    return from == "KiCad" ? importKicad(path, lib) : from == "LTspice" ? importLtspice(path, lib) : importNetlist(path, lib);
 }
 
 bool App::load(const std::string& path) {
-    if (isKicad(path)) {   // a new document of its own: saving it never touches KiCad's file
+    if (const std::string from = importedFrom(path); !from.empty()) {   // a new document of its own: saving it never touches the other program's file
         KicadImport k;
         try {
-            k = importKicad(path, ed.library());
+            k = importFile(path, ed.library());
         } catch (const CircuitError& e) {
-            note(LogEntry::Kind::Error, "KiCad", baseNameOf(path) + ": " + e.what());
+            note(LogEntry::Kind::Error, from, baseNameOf(path) + ": " + e.what());
             return false;
         }
         const std::string base = baseNameOf(path);
-        setDocument(std::move(k.schematic), "", base.substr(0, base.size() - 10));
-        for (const std::string& n : k.notes) note(LogEntry::Kind::Warning, "KiCad", n);
-        std::string said = "Imported " + std::to_string(k.parts) + (k.parts == 1 ? " part" : " parts") + " from KiCad";
+        setDocument(std::move(k.schematic), "", base.substr(0, base.rfind('.')));
+        for (const std::string& n : k.notes) note(LogEntry::Kind::Warning, from, n);
+        std::string said = "Imported " + std::to_string(k.parts) + (k.parts == 1 ? " part" : " parts") + " from " + (from == "SPICE" ? "the netlist" : from);
         if (k.left > 0) said += "; " + std::to_string(k.left) + " left out";
         if (!k.notes.empty()) said += ", see the messages";
         say(said, false);

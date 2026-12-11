@@ -211,7 +211,10 @@ private:
     JobSlot<BodeData> bodeJob_;
 };
 
-/// True for the path of a KiCad schematic, which Open imports.
-bool isKicad(const std::string& path);
+/// The program whose file this is, by the end of its name: "KiCad", "LTspice", "SPICE" (a netlist); "" for none that Open
+/// imports.
+std::string importedFrom(const std::string& path);
+struct KicadImport;
+KicadImport importFile(const std::string& path, const Library& lib);   ///< throws CircuitError
 
 }  // namespace ohm

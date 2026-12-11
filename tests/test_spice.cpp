@@ -47,7 +47,7 @@ TEST(spice_analyses) {
 }
 TEST(spice_refuses) {
     fails("t\nX1 a b sub\n", "a subcircuit instance"); fails("t\n.subckt foo a b\n.ends\n", ".subckt"); fails("t\n.include models.lib\n", ".include");
-    fails("t\nD1 a 0 nomodel\n", "a missing model"); fails("t\nD1 a 0 dm\n.model dm D(IS=1e-14 ISR=1e-16)\n", "a model parameter not supported yet"); fails("t\nQ1 c b e s qn\n.model qn NPN\n", "a substrate node");
+    fails("t\nD1 a 0 nomodel\n", "a missing model"); fails("t\nD1 a 0 dm\n.model dm D(IS=1e-14 ISR=1e-16)\n", "a model parameter not supported yet"); { const SpiceDeck sub = readSpice("t\nV1 c 0 1\nQ1 c b 0 s qn\nR1 c b 1k\n.model qn NPN\n"); CHECK(part(sub, "q1")->nodes.size() == 3); }   // the substrate node is dropped
     { const SpiceDeck b = readSpice("t\nM1 d g s 0 pm W=5u L=1u AD=10p\n.model pm PMOS(VTO=-1 TOX=20n)\nV1 s 0 1\n");   // own bulk: the four-pin type
       const Component* m4 = part(b, "m1"); if (m4) { EQ(m4->type, "PMOS4"); CHECK(m4->nodes.size() == 4); NEAR(m4->get("vth"), -1, 0); NEAR(m4->get("ad"), 10e-12, 1e-24);
       NEAR(m4->get("kp"), 600e-4 * 3.9 * 8.854214871e-12 / 20e-9, 1e-12); } }   // KP from U0 (600) and TOX

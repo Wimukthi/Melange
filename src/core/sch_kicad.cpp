@@ -199,74 +199,6 @@ private:
     std::vector<Part> parts_;
 };
 
-/// A name a Melange label may have for every net, no two the same.
-std::vector<std::string> labelNames(const Design& d) {
-    std::vector<std::string> out;
-    std::set<std::string> taken;
-    int n = 0;
-    for (const Net& net : d.nets) {
-        std::string name;
-        for (char c : net.names.empty() ? std::string() : net.names[0]) {
-            if (std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '+' || c == '-') name += c;
-            else if (c != '~' && c != '{' && c != '}') name += '_';
-        }
-        if (name.size() > 34) name.resize(34);
-        if (name.empty() || (name == "0" && !net.ground)) name = "n" + std::to_string(++n);
-        if (net.ground) name = "0";
-        std::string unique = name;
-        const auto key = [](std::string s) { for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c))); return s; };
-        for (int k = 2; !taken.insert(key(unique)).second; ++k) unique = name + "_" + std::to_string(k);
-        out.push_back(unique);
-    }
-    return out;
-}
-
-/// The nets of the drawing that are not those of the design.
-std::set<int> wrongNets(const Schematic& s, const Parts& p, const Design& d) {
-    Schematic t = s;
-    Part ground;   // a net list needs one
-    ground.type = Part::Type::Ground;
-    ground.comp.id = "GND0";
-    ground.pos = { -100000, -100000 };
-    t.parts.push_back(ground);
-    const Netlist n = buildNetlist(t);
-    std::map<int, std::string> nodeOf;
-    std::map<std::string, std::set<int>> netsOf;
-    std::set<int> wrong;
-    for (const Placed& pl : p.placed) {
-        const std::vector<std::string>& nodes = n.pinNodes.at(pl.comp.id);
-        for (size_t k = 0; k < pl.pins.size(); ++k) {
-            const int net = pl.pins[k].net;
-            if (net < 0) continue;
-            const auto [it, fresh] = nodeOf.try_emplace(net, nodes[k]);
-            if (!fresh && it->second != nodes[k]) wrong.insert(net);
-            netsOf[nodes[k]].insert(net);
-        }
-    }
-    for (const auto& [node, nets] : netsOf) {
-        if (nets.size() > 1) wrong.insert(nets.begin(), nets.end());
-        if (node == "0" && !d.nets[static_cast<size_t>(*nets.begin())].ground) wrong.insert(nets.begin(), nets.end());
-    }
-    for (const auto& [net, node] : nodeOf)
-        if (d.nets[static_cast<size_t>(net)].ground && node != "0") wrong.insert(net);
-    return wrong;
-}
-
-/// The next of 1 2 5 10 20 ... at or below v.
-double oneTwoFive(double v) {
-    const double p = std::pow(10.0, std::floor(std::log10(v)));
-    const double m = v / p;
-    return p * (m >= 5 ? 5 : m >= 2 ? 2 : 1);
-}
-
-/// "a, b, c and 4 more".
-std::string listed(const std::vector<std::string>& all, size_t most) {
-    std::string out;
-    for (size_t k = 0; k < all.size() && k < most; ++k) out += (k ? ", " : "") + all[k];
-    if (all.size() > most) out += " and " + std::to_string(all.size() - most) + " more";
-    return out;
-}
-
 }  // namespace
 
 KicadImport importKicad(const std::string& path, const Library& lib) {
@@ -274,6 +206,10 @@ KicadImport importKicad(const std::string& path, const Library& lib) {
     const std::u8string folder = file.parent_path().u8string(), stem = file.stem().u8string();
     Design d = read(path);
     const Parts p = partsOf(d, std::string(folder.begin(), folder.end()), lib);
+    return drawDesign(std::move(d), p, std::string(stem.begin(), stem.end()), "KiCad");
+}
+
+KicadImport drawDesign(Design d, const Parts& p, const std::string& title, const std::string& from) {
     KicadImport r;
     r.notes = d.notes;
     r.notes.insert(r.notes.end(), p.notes.begin(), p.notes.end());
@@ -284,10 +220,10 @@ KicadImport importKicad(const std::string& path, const Library& lib) {
         for (const Placed& pl : p.placed)
             if (pl.comp.type == "V" && pl.pins[1].net >= 0) {
                 d.nets[static_cast<size_t>(pl.pins[1].net)].ground = ground = true;
-                r.notes.push_back("KiCad's drawing names no ground; the minus of " + pl.comp.id + " is ground now");
+                r.notes.push_back(from + "'s drawing names no ground; the minus of " + pl.comp.id + " is ground now");
                 break;
             }
-    if (!ground) r.notes.push_back("KiCad's drawing names no ground; place one before simulating");
+    if (!ground) r.notes.push_back(from + "'s drawing names no ground; place one before simulating");
 
     // The grid of each sheet, one below the other.
     std::vector<Maps> maps(d.scopes.size());
@@ -302,6 +238,12 @@ KicadImport importKicad(const std::string& path, const Library& lib) {
         note(s.scope, s.at);
         for (const Pin& pin : s.pins) note(s.scope, pin.at);
     }
+    for (const Placed& pl : p.placed) {
+        note(pl.scope, pl.at);
+        for (const Placed::Use& u : pl.pins)
+            if (u.drawn) note(pl.scope, u.at);
+    }
+    for (const auto& [t, at] : p.leftAt) note(at.first, at.second);
     int down = 0;
     for (Maps& m : maps) {
         const double unit = std::max(m.x.crowded(12700), m.y.crowded(12700)) > 0.12 ? 6350 : 12700;
@@ -314,9 +256,19 @@ KicadImport importKicad(const std::string& path, const Library& lib) {
     const std::vector<std::string> names = labelNames(d);
     const Drawing drawing(d, p, names, maps);
     std::set<int> tagged;
-    for (int round = 0; round < 12; ++round) {
+    std::vector<int> pins(d.nets.size(), 0);
+    for (const Placed& pl : p.placed)
+        for (const Placed::Use& u : pl.pins)
+            if (u.net >= 0) ++pins[static_cast<size_t>(u.net)];
+    for (int round = 0; round < 28; ++round) {
         r.schematic = drawing.make(tagged);
-        const std::set<int> wrong = wrongNets(r.schematic, p, d);
+        std::set<int> wrong = wrongNets(r.schematic, p, d);
+        if (round < 16) {   // of nets that run into each other, the one with the most pins may keep its wires
+            std::set<int> fresh;
+            for (const int n : wrong)
+                if (tagged.count(n) == 0) fresh.insert(n);
+            if (fresh.size() > 1) wrong.erase(*std::max_element(fresh.begin(), fresh.end(), [&](int x, int y) { return pins[static_cast<size_t>(x)] < pins[static_cast<size_t>(y)]; }));
+        }
         const size_t before = tagged.size();
         tagged.insert(wrong.begin(), wrong.end());
         if (wrong.empty()) break;
@@ -328,8 +280,8 @@ KicadImport importKicad(const std::string& path, const Library& lib) {
         }
     }
     Schematic& s = r.schematic;
-    supplies(s, d, p, names, r.notes);
-    probes(s);
+    if (from == "KiCad") supplies(s, d, p, names, r.notes);
+    probes(s, from != "KiCad");
     int count = 0;
     const auto text = [&](int scope, const At& at, std::string t) {
         std::replace(t.begin(), t.end(), '\n', ' ');
@@ -344,19 +296,8 @@ KicadImport importKicad(const std::string& path, const Library& lib) {
     for (const Text& t : d.texts) text(t.scope, t.at, t.text);
     for (const auto& [t, at] : p.leftAt) text(at.first, at.second, t);
 
-    // The time base: two periods or so of the slowest source on ten divisions.
-    double slowest = 0;
-    for (const Placed& pl : p.placed) {
-        if (pl.comp.type != "V" && pl.comp.type != "I") continue;
-        const double wave = pl.comp.get("wave"), per = pl.comp.get("per");
-        const double f = wave >= 1 && wave <= 3 ? pl.comp.get("freq") : wave == 4 && per > 0 ? 1 / per : 0;
-        if (f > 0 && (slowest == 0 || f < slowest)) slowest = f;
-    }
-    if (slowest > 0) {
-        s.secondsPerDiv = std::clamp(oneTwoFive(0.35 / slowest), 1e-9, 1.0);
-        s.dt = s.secondsPerDiv / 500;
-    }
-    s.title = std::string(stem.begin(), stem.end());
+    timeBase(s, p);
+    s.title = title;
     r.parts = static_cast<int>(p.placed.size());
     r.left = static_cast<int>(p.left.size());
     if (!p.left.empty()) r.notes.push_back("Left out, Melange has no part for them: " + listed(p.left, 30));

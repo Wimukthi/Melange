@@ -114,3 +114,5 @@ a message panel with click-to-locate.  In order, each step tested and committed 
    a first-circuit guide on an empty sheet.
 6. *(done 2026-12-11)* **Power MOSFETs:** SPICE's VDMOS model, checked against ngspice; the library's MOSFETs are such models.
 7. *(done 2026-12-11)* **Convergence of real boards:** regulators and unpowered parts start from 0 V; a bisecting Newton as the last resort.
+8. *(done 2026-12-11)* **LTspice drawings and SPICE netlists**: Open reads `.asc` with the symbols, models and subcircuits it uses, and lays
+   out and wires a `.cir` by itself. Not readable: chips whose models are encrypted; T lines, Laplace sources.
