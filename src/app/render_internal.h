@@ -89,6 +89,9 @@ void textSize(StyleCache& sc, const std::wstring& s, float size, DWRITE_FONT_WEI
 /// is never cut off.  Colour via the cached brush.
 void drawText(ID2D1RenderTarget& rt, StyleCache& sc, const std::wstring& s, float x, float y, uint32_t color,
               float size, float maxW, DWRITE_FONT_WEIGHT weight = DWRITE_FONT_WEIGHT_NORMAL);
+/// Draws s centred inside r, shrunk or shortened to fit its width.
+void drawCentered(ID2D1RenderTarget& rt, StyleCache& sc, const std::wstring& s, Rc r, uint32_t color, float size,
+                  DWRITE_FONT_WEIGHT weight = DWRITE_FONT_WEIGHT_NORMAL);
 
 /// The node name a wire sits at ("" when unknown): a node of a pin that lies on it, or - through
 /// wire ends that touch other wires - a node a short hop away.  Used for the wire colours and the

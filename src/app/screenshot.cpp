@@ -72,6 +72,7 @@ bool parseSize(const std::wstring& s, int& w, int& h) {
 
 int runScreenshot(const std::vector<std::wstring>& args) {
     // The options of SPEC.md, parsed strictly.
+    std::vector<std::wstring> sets;   // --set key=value: settings
     std::wstring outPath, find, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate, printer;
     bool plot = false;   // --tab or --simulate given: a vector picture is of the plot
     bool haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false, finder = false, source = false, about = false;
@@ -134,6 +135,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             about = true;
         } else if (a == L"--scheme") {     // a colour scheme of the folder schemes
             need(scheme);
+        } else if (a == L"--set") {   // a setting, key=value
+            need(sets.emplace_back());
         } else if (a == L"--sheet") {   // into the sheet of this block (X1, or X1.X2)
             need(sheet);
         } else if (a == L"--source") {   // the waveform editor of the source chosen with --select
@@ -274,6 +277,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             if (!ed.show(ids)) return report(L"no block named " + sheet);
             g.showSheet(ed.prefix());
         }
+        for (const std::wstring& kv : sets)
+            if (!setSettingLine(ui.prefs, std::filesystem::path(kv).u8string())) return report(L"--set needs a setting's key=value: " + kv);
         fitView(ui, ed, g);
         const UiLayout l = layoutUi(ui, ed, g);
         if (menu) {

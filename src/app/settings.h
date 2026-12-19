@@ -15,6 +15,7 @@ struct Settings {
     double grid = 0;                            ///< 0 dots, 1 lines, 2 crosses, 3 none
     double wireWidth = 2, traceWidth = 1.5;
     double glow = 0, dots = 1, dotSpeed = 1, voltageColours = 1, showNames = 1, showValues = 1;
+    double paletteSize = 0;                     ///< 0 normal, 1 compact, 2 icons only (three columns, no names)
     double exportColours = 0;                   ///< of exported and printed pictures: 0 for paper, 1 as on the screen
     // Editing
     double wheelZoom = 1.15, placeOnce = 0, startWith = 0, backup = 0;   ///< startWith: 0 the example, 1 the last circuit, 2 an empty sheet
@@ -50,6 +51,8 @@ struct SettingDef {
 const std::vector<SettingDef>& settingDefs();
 const SettingDef* settingDef(const std::string& key);
 std::string settingText(const Settings& s, const std::string& key);   ///< as the dialog shows it
+/// "key=value" (UTF-8), as the dialog would take it; false when it names no setting or the value does not do.
+bool setSettingLine(Settings& s, const std::u8string& line);
 bool setSetting(Settings& s, const std::string& key, const std::string& text, std::string& error);
 void stepSetting(Settings& s, const std::string& key, int steps);     ///< a toggle flips, a choice goes round, a number steps
 

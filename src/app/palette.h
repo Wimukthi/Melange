@@ -49,6 +49,9 @@ void layoutPalette(UiLayout& l, const UiState& s);
 /// A thin bar at the palette's right edge, where it scrolls: how much of it shows and where.
 void drawPaletteScroll(ID2D1RenderTarget& rt, StyleCache& sc, const UiLayout& l, const UiState& s);
 
+/// One cell: its symbol, its name (none for icons only) and its key; smaller when the cell is under 40 px high.
+void drawPaletteCell(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
+
 /// A group's heading: a triangle that points down when it is open, and its title.
 void drawPaletteHeading(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
 

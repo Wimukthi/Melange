@@ -108,15 +108,14 @@ std::wstring mainValue(const Component& c) {
     return {};  // D, NPN, PNP, NMOS, OpAmp: the id alone is enough
 }
 
-namespace {
-
-/// Draws centred text inside a rect, clipped to it.
 void drawCentered(ID2D1RenderTarget& rt, StyleCache& sc, const std::wstring& s, Rc r, uint32_t color, float size,
-                  DWRITE_FONT_WEIGHT weight = DWRITE_FONT_WEIGHT_NORMAL) {
+                  DWRITE_FONT_WEIGHT weight) {
     float w = 0, h = 0;
     textSize(sc, s, size, weight, w, h);
     drawText(rt, sc, s, r.x0 + (r.w() - w) / 2, r.y0 + (r.h() - h) / 2, color, size, r.w(), weight);
 }
+
+namespace {
 
 /// A panel: the background and one border edge (0 top, 1 right, 2 bottom, 3 left).
 void panel(ID2D1RenderTarget& rt, StyleCache& sc, Rc r, int edge) {
@@ -153,54 +152,6 @@ void drawPlainButton(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, boo
     const float x = b.r.x0 + (b.r.w() - w - 22) / 2;
     drawIcon(rt, sc, b, x, b.r.y0 + (b.r.h() - 16) / 2, color);
     drawText(rt, sc, wide(b.label), x + 22, b.r.y0 + (b.r.h() - h) / 2, color, theme::kFont, b.r.w() - 24);
-}
-
-/// One palette cell: symbol, name and key.
-void drawPaletteCell(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover) {
-    uint32_t bg = theme::kPanel;
-    if (b.on) bg = theme::mix(theme::kPanel, theme::kAccent, 0.2);
-    else if (hover) bg = theme::mix(theme::kPanel, theme::kText, 0.08);
-    rt.FillRectangle(D2D1::RectF(b.r.x0, b.r.y0, b.r.x1, b.r.y1), sc.brush(rt, bg));
-    if (b.on)
-        rt.DrawRectangle(D2D1::RectF(b.r.x0 + 0.5f, b.r.y0 + 0.5f, b.r.x1 - 0.5f, b.r.y1 - 0.5f),
-                         sc.brush(rt, theme::kAccent), 1.0f);
-    const float cx = b.r.x0 + b.r.w() / 2, cy = b.r.y0 + 19;
-    const uint32_t inkColor = b.on ? theme::kAccent : theme::kText;
-    if (b.act == Act::Select) {  // a small pointer
-        const D2D1_POINT_2F p[4] = {{cx - 5, cy - 7}, {cx - 5, cy + 7}, {cx - 1, cy + 3}, {cx + 4, cy + 6}};
-        ID2D1SolidColorBrush* ptrInk = sc.brush(rt, inkColor);
-        for (int i = 0; i < 3; ++i) rt.DrawLine(p[i], p[i + 1], ptrInk, 1.6f);
-        rt.DrawLine(p[3], p[0], ptrInk, 1.6f);
-    } else if (b.act == Act::Wire) {  // a wire with two ends
-        rt.DrawLine({cx - 14, cy}, {cx + 14, cy}, sc.brush(rt, inkColor), 2.0f);
-        rt.FillEllipse(D2D1::Ellipse({cx - 14, cy}, 2.2f, 2.2f), sc.brush(rt, inkColor));
-        rt.FillEllipse(D2D1::Ellipse({cx + 14, cy}, 2.2f, 2.2f), sc.brush(rt, inkColor));
-    } else if (b.act == Act::WireBus) {
-        rt.DrawLine({cx - 14, cy}, {cx + 14, cy}, sc.brush(rt, b.on ? theme::kAccent : theme::kBus), 4.5f);
-    } else if (b.act == Act::PlacePort) {
-        drawPort(rt, sc, "in", cx - 12, cy, 0, 15, inkColor);
-    } else if (b.act == Act::PlaceLabel || b.act == Act::PlaceNote) {
-        drawAnnotation(rt, sc, b.act == Act::PlaceLabel ? Part::Type::Label : Part::Type::Note, b.act == Act::PlaceLabel ? "net" : "Abc", cx - 12, cy, 0, 15,
-                       inkColor);
-    } else {
-        SymbolSpec d;
-        d.cx = cx;
-        d.cy = cy;
-        d.scale = b.kind == "MCU" ? 2.9 : 5.5;
-        d.type = b.kind;
-        d.probe = b.act == Act::PlaceProbe;
-        d.ground = b.act == Act::PlaceGround;
-        d.ink = sc.brush(rt, inkColor);
-        d.width = 1.5f;
-        if (d.probe) d.ink = sc.brush(rt, theme::traceColor(0));
-        drawSymbol(rt, d);
-    }
-    drawCentered(rt, sc, wide(b.label), {b.r.x0, b.r.y0 + 30, b.r.x1, b.r.y0 + 44},
-                 b.on ? theme::kText : theme::kDim, theme::kFontTiny);
-    const std::wstring key = wide(b.key);
-    float kw = 0, kh = 0;
-    textSize(sc, key, theme::kFontTiny, DWRITE_FONT_WEIGHT_NORMAL, kw, kh);
-    drawText(rt, sc, key, b.r.x1 - kw - 4, b.r.y0 + 2, theme::kDim, theme::kFontTiny, b.r.w() - 6);
 }
 
 }  // namespace

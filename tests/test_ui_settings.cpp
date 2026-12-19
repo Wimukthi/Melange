@@ -198,3 +198,24 @@ TEST(ui_palette_recent) {   // the parts placed last, the latest first, at most 
     readSettings(parseIni(formatIni(settingsIni(p.a.ui.prefs))), back);
     EQ(back.recentParts, "NPN;R;OpAmp;D");
 }
+
+TEST(ui_palette_density) {   // compact cells are shorter, icons only puts three in a row with no names
+    Person p;
+    const auto cells = [&] {
+        std::vector<Button> out;
+        for (const Button& b : p.a.layout().buttons) if (b.act == Act::PlaceKind) out.push_back(b);
+        return out;
+    };
+    const std::vector<Button> normal = cells();
+    CHECK(!normal.empty() && normal[0].r.h() == 44 && !normal[0].label.empty());
+    std::string error;
+    CHECK(setSetting(p.a.ui.prefs, "paletteSize", "Compact", error));
+    const std::vector<Button> compact = cells();
+    CHECK(compact[0].r.h() < 40 && !compact[0].label.empty() && compact.size() >= normal.size());
+    CHECK(setSetting(p.a.ui.prefs, "paletteSize", "Icons only", error));
+    const std::vector<Button> icons = cells();
+    CHECK(icons[0].label.empty() && icons[0].r.w() < compact[0].r.w() * 0.75f);
+    CHECK(icons[0].tip.rfind("Resistor", 0) == 0);   // the status bar still names it
+    CHECK(setSettingLine(p.a.ui.prefs, u8"paletteSize=Normal") && p.a.ui.prefs.paletteSize == 0);
+    CHECK(!setSettingLine(p.a.ui.prefs, u8"paletteSize") && !setSettingLine(p.a.ui.prefs, u8"nothing=1"));
+}
