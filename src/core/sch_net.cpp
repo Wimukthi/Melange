@@ -38,13 +38,13 @@ std::vector<Pt> pinPositions(const Part& p) {
     else if (p.comp.type == "OpAmp")
         pins = {turned({3, 0}), turned({-3, 1}), turned({-3, -1})};
     else if (p.comp.type == "Gate")
-        pins = {turned({3, 0}), turned({-3, -1}), turned({-3, 1})};
+        pins = {turned({3, 0}), turned({-3, -1}), turned({-3, 1}), turned({-1, -2}), turned({-1, 2})};
     else if (p.comp.type == "Inverter")
-        pins = {turned({2, 0}), turned({-2, 0})};
+        pins = {turned({2, 0}), turned({-2, 0}), turned({-1, -2}), turned({-1, 2})};
     else if (p.comp.type == "DFF")
-        pins = {turned({3, -1}), turned({3, 1}), turned({-3, -1}), turned({-3, 1}), turned({0, -3}), turned({0, 3})};
+        pins = {turned({3, -1}), turned({3, 1}), turned({-3, -1}), turned({-3, 1}), turned({0, -3}), turned({0, 3}), turned({1, -3}), turned({1, 3})};
     else if (p.comp.type == "JKFF")
-        pins = {turned({3, -1}), turned({3, 1}), turned({-3, -1}), turned({-3, 0}), turned({-3, 1}), turned({0, -3}), turned({0, 3})};
+        pins = {turned({3, -1}), turned({3, 1}), turned({-3, -1}), turned({-3, 0}), turned({-3, 1}), turned({0, -3}), turned({0, 3}), turned({1, -3}), turned({1, 3})};
     else if (p.comp.type == "Clock")
         pins = {turned({2, 0}), turned({0, -2}), turned({0, 2})};
     else if (p.comp.type == "PWM")

@@ -67,14 +67,14 @@ std::vector<ParamDef> outputParams(std::vector<ParamDef> params) {
 
 std::vector<TypeInfo> logicTypes() {
     return {
-        digital(type("Gate", "Logic gate", "U", { "out", "in1", "in2" }, "",
+        digital(type("Gate", "Logic gate", "U", { "out", "in1", "in2", "vdd", "vss" }, "",
                      logicParams({ withChoices(pd("kind", "Function", "", 0, Rule::Choice, Wheel::Next), { "AND", "NAND", "OR", "NOR", "XOR", "XNOR" }) }))),
-        digital(type("Inverter", "Inverter", "U", { "out", "in" }, "",
+        digital(type("Inverter", "Inverter", "U", { "out", "in", "vdd", "vss" }, "",
                      logicParams({ withChoices(pd("kind", "Function", "", 0, Rule::Choice, Wheel::Next), { "Inverter", "Buffer" }) }))),
-        digital(type("DFF", "D flip-flop", "U", { "q", "qn", "d", "clk", "set", "reset" }, "",
+        digital(type("DFF", "D flip-flop", "U", { "q", "qn", "d", "clk", "set", "reset", "vdd", "vss" }, "",
                      logicParams({ withChoices(pd("trigger", "Clocked by", "", 0, Rule::Choice, Wheel::Next), { "Rising edge", "Falling edge", "High level" }),
                                    withChoices(pd("first", "Starts at", "", 0, Rule::Flag, Wheel::Next), { "0", "1" }) }))),
-        digital(type("JKFF", "JK flip-flop", "U", { "q", "qn", "j", "clk", "k", "set", "reset" }, "",
+        digital(type("JKFF", "JK flip-flop", "U", { "q", "qn", "j", "clk", "k", "set", "reset", "vdd", "vss" }, "",
                      logicParams({ withChoices(pd("trigger", "Clocked by", "", 0, Rule::Choice, Wheel::Next), { "Rising edge", "Falling edge" }),
                                    withChoices(pd("first", "Starts at", "", 0, Rule::Flag, Wheel::Next), { "0", "1" }) }))),
         digital(type("Clock", "Clock", "U", { "out", "vdd", "vss" }, "freq",

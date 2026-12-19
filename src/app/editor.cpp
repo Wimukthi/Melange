@@ -206,9 +206,11 @@ Box partBox(const Part& p) {
         return {a.x0 + p.pos.x, a.y0 + p.pos.y, a.x1 + p.pos.x, a.y1 + p.pos.y};
     }
     Box b{-2, -1, 2, 1};  // the symbol at rot 0, pins included
+    if (p.comp.type == "Inverter") b = {-2, -2, 2, 2};
     if (p.type == Part::Type::Ground) b = {-1, 0, 1, 1.5};
     else if (p.type == Part::Type::Probe) b = {-0.3, -1.3, 1.1, 0.3};
-    else if (p.comp.type == "OpAmp" || p.comp.type == "Gate") b = {-3, -1.8, 3, 1.8};
+    else if (p.comp.type == "OpAmp") b = {-3, -1.8, 3, 1.8};
+    else if (p.comp.type == "Gate") b = {-3, -2, 3, 2};
     else if (p.comp.type == "DFF" || p.comp.type == "JKFF") b = {-3, -3, 3, 3};
     else if (p.comp.type == "Clock") b = {-1.6, -2, 2, 2};
     else if (p.comp.type == "PWM") b = {-2, -2, 2, 2};

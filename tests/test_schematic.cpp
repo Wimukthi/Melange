@@ -73,8 +73,8 @@ TEST(sch_examples_exist_and_run) {
         auto t = run(e, e.schematic.secondsPerDiv * 10); CHECK_MSG(std::isfinite(t.lo) && std::isfinite(t.hi) && t.hi < 1000 && t.lo > -1000, e.key);
         std::vector<Pt> all; for (auto& p : e.schematic.parts) { for (auto& q : e.schematic.parts) if (&p < &q && p.type == Part::Type::Component && q.type == Part::Type::Component) CHECK_MSG(std::abs(p.pos.x - q.pos.x) >= 3 || std::abs(p.pos.y - q.pos.y) >= 3, e.key + ": " + p.comp.id + " overlaps " + q.comp.id); }
         for (auto& w : e.schematic.wires) CHECK_MSG((w.a.x == w.b.x) != (w.a.y == w.b.y), e.key + ": a wire must be horizontal or vertical, not a point");
-        for (const Component& c : n.circuit.components) {   // a clock's, PWM's or MCU's supply pins: both used or both open
-            if (c.type != "Clock" && c.type != "PWM" && c.type != "MCU") continue;
+        for (const Component& c : n.circuit.components) {   // a digital part's supply pins: both used or both open
+            if (findType(c.type) == nullptr || findType(c.type)->digital.empty() || c.type == "Logic") continue;
             int used = 0;
             for (size_t k = c.nodes.size() - 2; k < c.nodes.size(); ++k) {
                 bool other = c.nodes[k] == "0";

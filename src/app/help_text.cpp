@@ -22,7 +22,7 @@ std::string fieldHint(const std::string& key, const std::string& unit, const std
                "vin1..vin4 (volts) and time; it sets out1..out4, or pwm1..pwm4 (0 to 1) for a PWM output.";
     if (key == "rate") return "How many times a second the program runs: once per tick." + kPrefixes;
     if (key == "pwmfreq") return "The frequency of an output the program sets with pwm1..pwm4." + kPrefixes;
-    if (key == "high" && (type == "Clock" || type == "PWM" || type == "MCU"))
+    if (key == "high" && type != "Logic")
         return "Its high level while its + and - pins are open. Wire them to a supply and it switches between those instead.";
     if (key == "td") return "How long it stays low before the first period." + kPrefixes;
     if (key == "expr" && type == "B") return "A formula. V(name) is the voltage of a net or probe, I(R1) the current of a part, time the time in seconds.";

@@ -1,6 +1,8 @@
 // tests/test_digital.cpp - the gates and flip-flops, and the bridges between them and the analog circuit.
+#include <algorithm>
 #include <cmath>
 #include "../src/core/analysis.h"
+#include "../src/core/spice.h"
 #include "check.h"
 using namespace ohm;
 
@@ -154,4 +156,41 @@ TEST(digital_checks) {
     CHECK(!checkComponent(part("U", "Inverter", { "y", "a" }, { { "hyst", 1 } })).empty());
     CHECK(!checkComponent(part("U", "Inverter", { "y", "a" }, { { "delay", 0 } })).empty());
     CHECK(!checkComponent(part("U", "Gate", { "y", "a", "b" }, { { "kind", 6 } })).empty());
+}
+TEST(digital_supply_pins) {   // with vdd and vss connected a gate or flip-flop switches between them, whatever high says
+    {   // a NAND from 12 V: both inputs at 7 V (above half of 12) give 0 V, one at 5 V (below) gives 12 V into 10 k
+        Circuit c;
+        c.components = { part("V1", "V", { "s", "0" }, { { "offset", 12 } }), part("V2", "V", { "a", "0" }, { { "offset", 7 } }), part("V3", "V", { "b", "0" }, { { "offset", 7 } }),
+                         part("U1", "Gate", { "y", "a", "b", "s", "0" }, { { "kind", 1 } }), part("R1", "R", { "y", "0" }, { { "value", 1e4 } }) };
+        NEAR(solveDC(c).voltages.at("y"), 0, 1e-6);
+        c.components[2].set("offset", 5);
+        NEAR(solveDC(c).voltages.at("y"), 12 * 1e4 / (1e4 + 50), 0.01);
+        const std::string deck = writeSpice(c, {}, "t");   // and so in SPICE: the levels from the supply
+        CHECK_MSG(deck.find("v(s,0)") != std::string::npos || deck.find("v(s, 0)") != std::string::npos, deck);
+    }
+    {   // supply pins open: its high parameter
+        Circuit c;
+        c.components = { part("V2", "V", { "a", "0" }, { { "offset", 0 } }), part("U1", "Inverter", { "y", "a", "p", "q" }), part("R1", "R", { "y", "0" }, { { "value", 1e6 } }) };
+        NEAR(solveDC(c).voltages.at("y"), 5, 0.01);
+    }
+    {   // a D flip-flop from 3.3 V with vss at -1 V divides a 3.3 V square wave by two; q swings from -1 V to 3.3 V
+        Circuit c;
+        c.components = { part("V1", "V", { "s", "0" }, { { "offset", 3.3 } }), part("V2", "V", { "n", "0" }, { { "offset", -1 } }), square("VC", "clk", 1e5, 3.3),
+                         part("U1", "DFF", { "q", "qn", "qn", "clk", "n", "n", "s", "n" }), part("R1", "R", { "q", "0" }, { { "value", 1e6 } }) };
+        Simulator s(c, 1e-7);
+        double lo = 10, hi = -10;
+        int edges = 0;
+        double before = s.voltage("q");
+        while (s.time() < 100e-6) {
+            s.step();
+            const double v = s.voltage("q");
+            lo = std::min(lo, v);
+            hi = std::max(hi, v);
+            edges += (before < 1.15) != (v < 1.15);
+            before = v;
+        }
+        NEAR(lo, -1, 0.01);
+        NEAR(hi, 3.3, 0.01);
+        CHECK_MSG(edges >= 9 && edges <= 11, std::to_string(edges));
+    }
 }

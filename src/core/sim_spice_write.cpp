@@ -157,6 +157,9 @@ std::string writeSpice(const Circuit& c, const std::vector<Analysis>& analyses, 
     for (const Subcircuit& s : c.subckts)
         if (defs.insert(s.text).second) out += s.text + (s.text.empty() || s.text.back() == '\n' ? "" : "\n");
     std::set<std::string> takenModels;
+    std::map<std::string, int> uses;   // how many pins each node has: a gate's supply pins count when others use them
+    for (const Component& comp : c.components)
+        for (const std::string& n : comp.nodes) ++uses[n];
     for (const Component& comp : c.components) {
         const std::string& id = parts[comp.id];
         std::string line = id;
@@ -178,7 +181,11 @@ std::string writeSpice(const Circuit& c, const std::vector<Analysis>& analyses, 
                     spiceFmt(comp.get("vmax")) + ")," + spiceFmt(comp.get("vmin")) + ")}";
         } else if (t == "Gate" || t == "Inverter") {   // through its output resistance, a smooth edge at its threshold
             const double high = comp.get("high");
-            const std::string middle = spiceFmt(high * comp.get("threshold"));
+            const size_t n = comp.nodes.size();
+            const auto used = [&](size_t k) { return comp.nodes[k] == "0" || uses[comp.nodes[k]] > 1; };
+            const bool supplied = n == findType(t)->pins.size() && used(n - 2) && used(n - 1);   // from vdd and vss
+            const std::string lo = supplied ? "v(" + node(n - 1) + ")" : "0", span = supplied ? "v(" + node(n - 2) + "," + node(n - 1) + ")" : spiceFmt(high);
+            const std::string middle = lo + "+" + spiceFmt(comp.get("threshold")) + "*" + span;
             auto level = [&](size_t k) { return "u(v(" + node(k) + ")-" + middle + ")"; };
             const int kind = static_cast<int>(comp.get("kind"));
             std::string on = level(1);
@@ -186,7 +193,7 @@ std::string writeSpice(const Circuit& c, const std::vector<Analysis>& analyses, 
             if (t == "Gate" && kind / 2 == 1) on = "u(" + level(1) + "+" + level(2) + "-0.5)";
             if (t == "Gate" && kind / 2 == 2) on = "abs(" + level(1) + "-" + level(2) + ")";
             if (t == "Gate" ? kind % 2 != 0 : kind == 0) on = "(1-" + on + ")";
-            line += " " + node(0) + " 0 I={(v(" + node(0) + ")-" + spiceFmt(high) + "*" + on + ")/" + spiceFmt(comp.get("rout")) + "}";
+            line += " " + node(0) + " 0 I={(v(" + node(0) + ")-" + lo + "-" + span + "*" + on + ")/" + spiceFmt(comp.get("rout")) + "}";
         } else if (!findType(t)->digital.empty()) {
             const std::string what = t == "Clock" ? "digital clock" : t == "PWM" ? "PWM generator" : t == "MCU" ? "microcontroller" : "flip-flop";
             throw CircuitError(comp.id + ": SPICE has no " + what + "; a circuit with one cannot be written as a SPICE deck");

@@ -15,7 +15,7 @@ TEST(types_table) {
     CHECK((names == std::vector<std::string>{"R", "C", "L", "V", "I", "D", "NPN", "PNP", "NMOS", "PMOS", "NJFET", "PJFET", "E", "G", "F", "H", "K", "B", "OpAmp", "Switch", "Gate", "Inverter", "DFF", "JKFF", "Clock", "PWM", "MCU", "Logic", "NMOS4", "PMOS4", "NVDMOS", "PVDMOS", "X"}));
     CHECK(!findType("NMOS4")->palette && !findType("PMOS4")->palette && findType("X")->palette && findType("PMOS")->palette);
     for (auto& t : partTypes()) {
-        CHECK_MSG(findType(t.name) == &t, t.name); CHECK_MSG(!t.title.empty() && !t.idPrefix.empty(), t.name); CHECK_MSG((t.pins.size() >= 2 && t.pins.size() <= 8) || t.name == "K" || t.name == "X" || t.name == "Clock" || t.name == "MCU" || t.name == "Logic", t.name);
+        CHECK_MSG(findType(t.name) == &t, t.name); CHECK_MSG(!t.title.empty() && !t.idPrefix.empty(), t.name); CHECK_MSG((t.pins.size() >= 2 && t.pins.size() <= 8) || t.name == "K" || t.name == "X" || t.name == "Clock" || t.name == "MCU" || t.name == "JKFF" || t.name == "Logic", t.name);
         std::set<std::string> seen; for (auto& p : t.params) {
             CHECK_MSG(seen.insert(p.name).second, t.name + "." + p.name); CHECK_MSG(!p.label.empty() && std::isfinite(p.def), t.name + "." + p.name);
             if (p.rule == ParamDef::Rule::Choice || p.rule == ParamDef::Rule::Flag) CHECK_MSG(!p.choices.empty() && p.wheel == ParamDef::Wheel::Next, t.name + "." + p.name);

@@ -3,6 +3,16 @@
 
 namespace ohm::symbols {
 
+/// The supply pins at x: vdd up from the body's top edge (at -edge) to -end, vss down from its bottom to end, with a
+/// small + and - beside them.
+void supply(const Ctx& c, double x, double edge, double end) {
+    c.line(x, -edge, x, -end);
+    c.line(x, edge, x, end);
+    c.line(x + 0.25, -end + 0.35, x + 0.65, -end + 0.35);
+    c.line(x + 0.45, -end + 0.15, x + 0.45, -end + 0.55);
+    c.line(x + 0.25, end - 0.35, x + 0.65, end - 0.35);
+}
+
 /// The gates in their classic shapes: AND NAND OR NOR XOR XNOR.
 void gate(const Ctx& c) {
     const int shape = c.d.variant / 2;
@@ -28,6 +38,7 @@ void gate(const Ctx& c) {
     c.line(-3, 1, lead, 1);
     if (inverted) c.circle(2.15, 0, 0.25);
     c.line(inverted ? 2.4 : 1.9, 0, 3, 0);
+    supply(c, -1, shape == 1 ? 1.55 : 1.6, 2);
 }
 
 void inverter(const Ctx& c) {
@@ -35,6 +46,7 @@ void inverter(const Ctx& c) {
     c.line(-2, 0, -1.1, 0);
     if (c.d.variant == 0) c.circle(1.0, 0, 0.25);
     c.line(c.d.variant == 0 ? 1.25 : 0.75, 0, 2, 0);
+    supply(c, -1, 1 - 0.1 / 1.85, 2);
 }
 
 /// A flip-flop: a box, q above qn (with a bubble), the clock with its wedge (a bubble for a falling edge, no wedge for
@@ -52,6 +64,7 @@ void flipFlop(const Ctx& c, bool jk) {
     if (c.d.variant != 2) c.poly({ { -2, clk - 0.4 }, { -1.4, clk }, { -2, clk + 0.4 } });
     c.line(0, -3, 0, -2);
     c.line(0, 3, 0, 2);
+    supply(c, 1, 2, 3);
     // The names, drawn upright as strokes: Q, and D or J and K.
     auto glyph = [&](double x, double y, const std::vector<std::pair<double, double>>& pts) {
         const D2D1_POINT_2F at = c.pt(x, y);
@@ -71,23 +84,12 @@ void flipFlop(const Ctx& c, bool jk) {
     }
 }
 
-/// The supply pins at x: vdd up from the box's top edge (at -edge) to -edge - 1 rounded up, vss down from its bottom,
-/// with a small + and - beside them.
-void supply(const Ctx& c, double x, double edge) {
-    const double end = std::ceil(edge + 0.5);
-    c.line(x, -edge, x, -end);
-    c.line(x, edge, x, end);
-    c.line(x + 0.25, -end + 0.35, x + 0.65, -end + 0.35);
-    c.line(x + 0.45, -end + 0.15, x + 0.45, -end + 0.55);
-    c.line(x + 0.25, end - 0.35, x + 0.65, end - 0.35);
-}
-
 /// A clock: a box with a square wave in it, the output on the right; vdd above, vss below.
 void clock(const Ctx& c) {
     c.poly({ { -1.6, -1 }, { 1, -1 }, { 1, 1 }, { -1.6, 1 }, { -1.6, -1 } });
     c.poly({ { -1.25, 0.45 }, { -0.85, 0.45 }, { -0.85, -0.45 }, { -0.3, -0.45 }, { -0.3, 0.45 }, { 0.25, 0.45 }, { 0.25, -0.45 }, { 0.65, -0.45 } });
     c.line(1, 0, 2, 0);
-    supply(c, 0, 1);
+    supply(c, 0, 1, 2);
 }
 
 /// A PWM generator: a box with a narrow and a wide pulse, the input on the left, the output on the right.
@@ -96,7 +98,7 @@ void pwm(const Ctx& c) {
     c.poly({ { -1.0, 0.45 }, { -0.75, 0.45 }, { -0.75, -0.45 }, { -0.45, -0.45 }, { -0.45, 0.45 }, { -0.05, 0.45 }, { -0.05, -0.45 }, { 0.75, -0.45 }, { 0.75, 0.45 }, { 1.0, 0.45 } });
     c.line(-2, 0, -1.3, 0);
     c.line(1.3, 0, 2, 0);
-    supply(c, 0, 1);
+    supply(c, 0, 1, 2);
 }
 
 /// A microcontroller: a chip with a notch, four inputs down the left and four outputs down the right.  The names
@@ -111,7 +113,7 @@ void mcu(const Ctx& c) {
         c.line(-4, 2 * k - 3, -3, 2 * k - 3);
         c.line(3, 2 * k - 3, 4, 2 * k - 3);
     }
-    supply(c, 2, 4.3);
+    supply(c, 2, 4.3, 5);
 }
 
 }  // namespace ohm::symbols

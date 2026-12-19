@@ -59,7 +59,7 @@ std::string checkComponent(const Component& c) {
             return c.id + ": " + e.what();
         }
     }
-    if ((c.type == "Clock" || c.type == "PWM" || c.type == "MCU") && c.nodes.size() + 2 == pinCount) pinCount -= 2;   // no supply pins: its high
+    if (!t->digital.empty() && c.type != "Logic" && c.nodes.size() + 2 == pinCount) pinCount -= 2;   // no supply pins: its high
     if (c.nodes.size() != pinCount)
         return c.id + ": " + article(t->title) + " " + t->title + " needs " + std::to_string(pinCount) +
                " pins, got " + std::to_string(c.nodes.size());

@@ -20,7 +20,7 @@ namespace ohm::sim {
 class Digital;
 
 /// Gate {out, in1, in2}, Inverter {out, in}, DFF {q, qn, d, clk, set, reset}, JKFF {q, qn, j, clk, k, set, reset};
-/// the timed parts, which change at times of their own: Clock {out, vdd, vss}, PWM {out, in, vdd, vss}, MCU {out1..out4, in1..in4, vdd, vss} (the supply pins optional); Logic {its outputs, its inputs} (sim_mcu.h), up to 32 of each.
+/// the timed parts, which change at times of their own: Clock {out}, PWM {out, in}, MCU {out1..out4, in1..in4}, each of them and the gates and flip-flops then vdd and vss if the circuit gives them; Logic {its outputs, its inputs} (sim_mcu.h), up to 32 of each.
 class LogicDevice final : public Device {
 public:
     explicit LogicDevice(Component c);
@@ -34,7 +34,7 @@ public:
     int outputs() const { return outs_; }
     /// Its pins that are outputs and inputs: all but its supply pins.
     int logicPins() const { return static_cast<int>(pins.size()) - (supply_ != 0 || open_ ? 2 : 0); }
-    /// A clock, PWM or MCU given its vdd and vss pins (a circuit may leave them out).
+    /// A gate, flip-flop, clock, PWM or MCU given its vdd and vss pins (a circuit may leave them out).
     bool supplyPins() const { return supplyType_ && static_cast<int>(pins.size()) == outs_ + ins_ + 2; }
     /// Whether it runs from them: else it keeps to its high parameter and they stay open.
     void supplyBy(bool on) {

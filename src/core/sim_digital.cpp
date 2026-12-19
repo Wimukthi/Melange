@@ -342,8 +342,9 @@ LogicDevice::LogicDevice(Component c) : Device(std::move(c)) {
     if (comp.type == "MCU") kind_ = Kind::Mcu;
     if (comp.type == "Logic") kind_ = Kind::Logic;
     outs_ = kind_ == Kind::DFF || kind_ == Kind::JKFF ? 2 : kind_ == Kind::Mcu ? 4 : kind_ == Kind::Logic ? logicOutputs(comp.expr, &supply_) : 1;
-    supplyType_ = kind_ == Kind::Clock || kind_ == Kind::Pwm || kind_ == Kind::Mcu;
-    ins_ = kind_ == Kind::Pwm ? 1 : kind_ == Kind::Mcu ? 4 : 0;
+    supplyType_ = kind_ != Kind::Logic;
+    const int ins[] = { 2, 1, 4, 5, 0, 1, 4, 0 };   // in the order of Kind
+    ins_ = ins[static_cast<int>(kind_)];
 }
 
 void LogicDevice::read() {
@@ -351,7 +352,7 @@ void LogicDevice::read() {
         readTimed();
         return;
     }
-    high = comp.get("high");
+    high = supply_ != 0 ? 1.0 : comp.get("high");   // supplied: a share of vdd - vss
     delay = comp.get("delay");
     edge = comp.get("edge");
     g_ = 1.0 / comp.get("rout");
