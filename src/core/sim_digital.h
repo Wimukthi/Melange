@@ -20,7 +20,7 @@ namespace ohm::sim {
 class Digital;
 
 /// Gate {out, in1, in2}, Inverter {out, in}, DFF {q, qn, d, clk, set, reset}, JKFF {q, qn, j, clk, k, set, reset};
-/// the timed parts, which change at times of their own: Clock {out}, PWM {out, in}, MCU {out1..out4, in1..in4}; Logic {its outputs, its inputs} (sim_mcu.h), up to 32 of each.
+/// the timed parts, which change at times of their own: Clock {out, vdd, vss}, PWM {out, in, vdd, vss}, MCU {out1..out4, in1..in4, vdd, vss} (the supply pins optional); Logic {its outputs, its inputs} (sim_mcu.h), up to 32 of each.
 class LogicDevice final : public Device {
 public:
     explicit LogicDevice(Component c);
@@ -32,10 +32,18 @@ public:
     LogicDevice* logic() override { return this; }
 
     int outputs() const { return outs_; }
-    /// Its pins that are outputs and inputs: all but a supplied logic block's last two.
-    int logicPins() const { return static_cast<int>(pins.size()) - supply_; }
-    /// A logic block with supply pins: its levels and thresholds are shares of vdd - vss (high is 1), and a high
-    /// output connects to vdd through its output resistance, a low one to vss.
+    /// Its pins that are outputs and inputs: all but its supply pins.
+    int logicPins() const { return static_cast<int>(pins.size()) - (supply_ != 0 || open_ ? 2 : 0); }
+    /// A clock, PWM or MCU given its vdd and vss pins (a circuit may leave them out).
+    bool supplyPins() const { return supplyType_ && static_cast<int>(pins.size()) == outs_ + ins_ + 2; }
+    /// Whether it runs from them: else it keeps to its high parameter and they stay open.
+    void supplyBy(bool on) {
+        supply_ = on ? 2 : 0;
+        open_ = !on;
+    }
+    /// A logic block with supply pins, or a clock, PWM or MCU with both connected: its levels and thresholds are
+    /// shares of vdd - vss (high is 1), and a high output connects to vdd through its output resistance, a low one to
+    /// vss.  Its tick and react get the supply's voltages after the inputs'.
     bool supplied() const { return supply_ != 0; }
     int vdd() const { return pins[pins.size() - 2]; }
     int vss() const { return pins[pins.size() - 1]; }
@@ -68,7 +76,8 @@ public:
 
 private:
     enum class Kind { Gate, Inverter, DFF, JKFF, Clock, Pwm, Mcu, Logic } kind_ = Kind::Gate;
-    int outs_ = 1, mode_ = 0, supply_ = 0;
+    int outs_ = 1, ins_ = 0, mode_ = 0, supply_ = 0;
+    bool supplyType_ = false, open_ = false;   ///< open_: it has supply pins and they are not its supply
     double g_ = 0.02;
     double freq_ = 1000, duty_ = 0.5, td_ = 0, pwmFreq_ = 1000;   ///< Clock, PWM, MCU (freq_: its ticks)
     void readTimed();
@@ -134,6 +143,8 @@ private:
     void wakeUp(LogicState& s, int device, double t) const;
     /// The voltage at an input at time t: from the analog step being run, else from the last one.
     double analog(const LogicState& s, int input, double t) const;
+    /// The voltage of unknown n at time t, the same way.
+    double nodeAt(int n, double t) const;
     void voltsOf(const LogicState& s, const LogicDevice& d, double t, double* v) const;
     /// Voltage v at an input of d as d sees it: a share of its supply in x, for a supplied block.
     static double seen(const LogicDevice& d, double v, const std::vector<double>& x);

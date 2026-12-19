@@ -71,11 +71,23 @@ void flipFlop(const Ctx& c, bool jk) {
     }
 }
 
-/// A clock: a box with a square wave in it, the output on the right.
+/// The supply pins at x: vdd up from the box's top edge (at -edge) to -edge - 1 rounded up, vss down from its bottom,
+/// with a small + and - beside them.
+void supply(const Ctx& c, double x, double edge) {
+    const double end = std::ceil(edge + 0.5);
+    c.line(x, -edge, x, -end);
+    c.line(x, edge, x, end);
+    c.line(x + 0.25, -end + 0.35, x + 0.65, -end + 0.35);
+    c.line(x + 0.45, -end + 0.15, x + 0.45, -end + 0.55);
+    c.line(x + 0.25, end - 0.35, x + 0.65, end - 0.35);
+}
+
+/// A clock: a box with a square wave in it, the output on the right; vdd above, vss below.
 void clock(const Ctx& c) {
     c.poly({ { -1.6, -1 }, { 1, -1 }, { 1, 1 }, { -1.6, 1 }, { -1.6, -1 } });
     c.poly({ { -1.25, 0.45 }, { -0.85, 0.45 }, { -0.85, -0.45 }, { -0.3, -0.45 }, { -0.3, 0.45 }, { 0.25, 0.45 }, { 0.25, -0.45 }, { 0.65, -0.45 } });
     c.line(1, 0, 2, 0);
+    supply(c, 0, 1);
 }
 
 /// A PWM generator: a box with a narrow and a wide pulse, the input on the left, the output on the right.
@@ -84,6 +96,7 @@ void pwm(const Ctx& c) {
     c.poly({ { -1.0, 0.45 }, { -0.75, 0.45 }, { -0.75, -0.45 }, { -0.45, -0.45 }, { -0.45, 0.45 }, { -0.05, 0.45 }, { -0.05, -0.45 }, { 0.75, -0.45 }, { 0.75, 0.45 }, { 1.0, 0.45 } });
     c.line(-2, 0, -1.3, 0);
     c.line(1.3, 0, 2, 0);
+    supply(c, 0, 1);
 }
 
 /// A microcontroller: a chip with a notch, four inputs down the left and four outputs down the right.  The names
@@ -98,6 +111,7 @@ void mcu(const Ctx& c) {
         c.line(-4, 2 * k - 3, -3, 2 * k - 3);
         c.line(3, 2 * k - 3, 4, 2 * k - 3);
     }
+    supply(c, 2, 4.3);
 }
 
 }  // namespace ohm::symbols

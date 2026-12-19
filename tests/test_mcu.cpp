@@ -158,3 +158,37 @@ TEST(logic_block_supply) {   // "supply vdd vss" names the last two inputs
     CHECK(error_of("outputs y\ninputs a vdd vss\nsupply vss vdd\ny = !a").find("the positive supply first") != std::string::npos);
     CHECK(error_of("outputs y\ninputs vdd\nsupply vdd vss\ny = 1").find("last two inputs") != std::string::npos);
 }
+TEST(timed_parts_supply) {   // with vdd and vss connected, the clock, PWM and MCU switch between them, whatever high says
+    {   // a 1 kHz clock from 12 V into 10 k: its high is 12 V less the drop in its 50 ohm, and the 12 V source gives the current
+        Circuit c;
+        c.components = { dc("V1", "s", 12), part("K1", "Clock", { "k", "s", "0" }, { { "freq", 1e3 } }), part("R1", "R", { "k", "0" }, { { "value", 1e4 } }) };
+        Simulator s(c, 1e-5);
+        while (s.time() < 0.2e-3) s.step();
+        NEAR(s.voltage("k"), 12 * 1e4 / (1e4 + 50), 0.01);
+        while (s.time() < 0.7e-3) s.step();
+        NEAR(s.voltage("k"), 0, 1e-6);
+    }
+    {   // its supply pins open: its high parameter, 5 V
+        Circuit c;
+        c.components = { part("K1", "Clock", { "k", "a", "b" }, { { "freq", 1e3 } }), part("R1", "R", { "k", "0" }, { { "value", 1e6 } }) };
+        Simulator s(c, 1e-5);
+        while (s.time() < 0.2e-3) s.step();
+        NEAR(s.voltage("k"), 5, 0.01);
+    }
+    {   // a PWM from 10 V: 2.5 V in is a quarter of its supply, so a quarter of the time high, a mean of 2.5 V
+        Circuit c;
+        c.components = { dc("V1", "s", 10), dc("V2", "i", 2.5), part("P1", "PWM", { "o", "i", "s", "0" }, { { "freq", 1e3 } }), part("R1", "R", { "o", "0" }, { { "value", 1e6 } }) };
+        Simulator s(c, 1e-6);
+        NEAR(mean(s, "o", 1e-3, 5e-3), 2.5, 0.05);
+    }
+    {   // an MCU from 3.3 V with its vss at -1 V: out1 high, out2 low; 1 V on in1 is below half its supply
+        Circuit c;
+        c.components = { dc("V1", "s", 3.3), dc("V2", "n", -1), dc("V3", "i", 1),
+                         part("U1", "MCU", { "o1", "o2", "o3", "o4", "i", "0", "0", "0", "s", "n" }, {}, "out1 = 1\nout2 = in1") };
+        for (const char* o : { "o1", "o2", "o3", "o4" }) c.components.push_back(part((std::string("R") + o).c_str(), "R", { o, "0" }, { { "value", 1e7 } }));
+        Simulator s(c, 1e-6);
+        while (s.time() < 50e-6) s.step();
+        NEAR(s.voltage("o1"), 3.3, 0.01);
+        NEAR(s.voltage("o2"), -1, 0.01);
+    }
+}

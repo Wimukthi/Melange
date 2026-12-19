@@ -119,6 +119,7 @@ void drawChipNames(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
         // Inside the box, 0.4 from the pin's edge, upright whatever the rotation.  The pins come in from the left and
         // the right at rot 0, from the top and the bottom turned a quarter.
         const double dx = pins[k].x - chip.pos.x, dy = pins[k].y - chip.pos.y;
+        if (chip.comp.type == "MCU" && (names[k] == "vdd" || names[k] == "vss")) continue;   // its + and - say which
         const bool across = (chip.rot & 1) == 0;
         const double ix = chip.pos.x + (across ? dx - (dx > 0 ? 1.4 : -1.4) : dx), iy = chip.pos.y + (across ? dy : dy - (dy > 0 ? 1.6 : -1.6));
         const std::wstring name = wide(names[k]);

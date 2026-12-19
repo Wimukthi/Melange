@@ -34,7 +34,7 @@ bool onTick(double t, double rate) {
 }  // namespace
 
 void LogicDevice::readTimed() {
-    high = comp.get("high");
+    high = supply_ != 0 ? 1.0 : comp.get("high");   // supplied: a share of vdd - vss
     edge = comp.get("edge");
     g_ = 1.0 / comp.get("rout");
     switch (kind_) {
@@ -54,7 +54,6 @@ void LogicDevice::readTimed() {
                 pwmFreq_ = comp.get("pwmfreq");
             }
             delay = comp.get("delay");
-            if (supply_ != 0) high = 1;   // a share of vdd - vss
             const double middle = comp.get("threshold") * high, half = comp.get("hyst") * high / 2;
             up = middle + half;
             down = middle - half;
@@ -98,7 +97,7 @@ bool Digital::rest(LogicState& s, double t) const {
             const LogicDevice& d = *devs_[k];
             bool want[LogicDevice::kMost] = {};
             if (d.timed() || d.programmed()) {   // from its start, every pass: the same inputs give the same outputs
-                double v[LogicDevice::kMost] = {};
+                double v[LogicDevice::kMost + 2] = {};
                 voltsOf(s, d, t, v);
                 std::fill(s.mem.begin() + d.memAt, s.mem.begin() + d.memAt + d.memory(), 0.0);
                 if (d.timed()) s.wake[k] = d.tick(t, s.in.data() + d.firstIn, v, s.mem.data() + d.memAt, want);
@@ -237,7 +236,10 @@ double LogicDevice::tick(double t, const std::uint8_t* in, const double* volts, 
         }
         case Kind::Pwm: {   // the duty: the input's share of the high voltage, taken at the start of each period
             const double period = 1 / freq_;
-            if (onTick(t, freq_)) mem[0] = std::clamp(volts[0] / high, 0.0, 1.0);
+            if (onTick(t, freq_)) {   // supplied: volts[1] and volts[2] are vdd and vss
+                const double span = supplied() ? volts[1] - volts[2] : high, v = supplied() ? volts[0] - volts[2] : volts[0];
+                mem[0] = span > 1e-3 ? std::clamp(v / span, 0.0, 1.0) : 0.0;
+            }
             bool level = false;
             const double next = square(t, period, mem[0], level);
             out[0] = level;

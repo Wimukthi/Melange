@@ -15,12 +15,19 @@ Digital::Digital(System& s) : quiet(static_cast<size_t>(s.nodeCount()), 0) {
     std::vector<std::pair<int, int>> supply(nodes, { -3, -3 });
     std::vector<std::uint8_t> mixed(nodes, 0);
     for (const std::unique_ptr<Device>& d : s.devices) {
-        LogicDevice* const l = d->logic();
         for (const int p : d->pins)
             if (p >= 0) ++pins[static_cast<size_t>(p)];
         if (const std::vector<int>* more = d->reads())
             for (const int p : *more)
                 if (p >= 0 && static_cast<size_t>(p) < nodes) ++pins[static_cast<size_t>(p)];
+    }
+    // A clock's, PWM's or MCU's supply pins: its supply when both are connected to something (ground counts).
+    const auto connected = [&](int p) { return p < 0 || pins[static_cast<size_t>(p)] > 1; };
+    for (const std::unique_ptr<Device>& d : s.devices)
+        if (LogicDevice* const l = d->logic(); l != nullptr && l->supplyPins())
+            l->supplyBy(connected(l->vdd()) && connected(l->vss()));
+    for (const std::unique_ptr<Device>& d : s.devices) {
+        LogicDevice* const l = d->logic();
         if (l == nullptr) continue;
         l->owner = this;
         l->firstOut = static_cast<int>(outDev_.size());
@@ -80,15 +87,7 @@ void Digital::reset() {
     state.fresh = true;
 }
 
-double Digital::analog(const LogicState& s, int input, double t) const {
-    const size_t k = static_cast<size_t>(input);
-    if (source_[k] >= 0) {   // its driver's level
-        const LogicDevice& d = *devs_[static_cast<size_t>(outDev_[static_cast<size_t>(source_[k])])];
-        if (!d.supplied()) return s.in[k] != 0 ? d.high : 0.0;
-        const auto at = [&](int n) { return n >= 0 && static_cast<size_t>(n) < lastX_.size() ? lastX_[static_cast<size_t>(n)] : 0.0; };
-        return at(s.in[k] != 0 ? d.vdd() : d.vss());
-    }
-    const int n = inNode_[k];
+double Digital::nodeAt(int n, double t) const {
     if (n < 0) return 0;
     const size_t u = static_cast<size_t>(n);
     if (x0_ != nullptr && x1_ != nullptr && t1_ > t0_) {
@@ -98,8 +97,24 @@ double Digital::analog(const LogicState& s, int input, double t) const {
     return u < lastX_.size() ? lastX_[u] : 0.0;
 }
 
+double Digital::analog(const LogicState& s, int input, double t) const {
+    const size_t k = static_cast<size_t>(input);
+    if (source_[k] >= 0) {   // its driver's level
+        const LogicDevice& d = *devs_[static_cast<size_t>(outDev_[static_cast<size_t>(source_[k])])];
+        if (!d.supplied()) return s.in[k] != 0 ? d.high : 0.0;
+        const auto at = [&](int n) { return n >= 0 && static_cast<size_t>(n) < lastX_.size() ? lastX_[static_cast<size_t>(n)] : 0.0; };
+        return at(s.in[k] != 0 ? d.vdd() : d.vss());
+    }
+    return nodeAt(inNode_[k], t);
+}
+
 void Digital::voltsOf(const LogicState& s, const LogicDevice& d, double t, double* v) const {
-    for (int k = 0; k < d.logicPins() - d.outputs(); ++k) v[k] = analog(s, d.firstIn + k, t);
+    const int n = d.logicPins() - d.outputs();
+    for (int k = 0; k < n; ++k) v[k] = analog(s, d.firstIn + k, t);
+    if (d.supplied()) {   // and then its supply, vdd and vss
+        v[n] = nodeAt(d.vdd(), t);
+        v[n + 1] = nodeAt(d.vss(), t);
+    }
 }
 
 void Digital::schedule(LogicState& s, const LogicDevice& d, const bool* want, double at) const {
@@ -116,7 +131,7 @@ void Digital::schedule(LogicState& s, const LogicDevice& d, const bool* want, do
 
 void Digital::wakeUp(LogicState& s, int device, double t) const {
     const LogicDevice& d = *devs_[static_cast<size_t>(device)];
-    double v[LogicDevice::kMost] = {};
+    double v[LogicDevice::kMost + 2] = {};
     voltsOf(s, d, t, v);
     bool want[LogicDevice::kMost] = {};
     s.wake[static_cast<size_t>(device)] = d.tick(t, s.in.data() + d.firstIn, v, s.mem.data() + d.memAt, want);
@@ -153,7 +168,7 @@ void Digital::think(LogicState& s, int device, int changed, double t) const {
     if (d.timed()) return;   // it reads its inputs at its own ticks
     bool want[LogicDevice::kMost] = {};
     if (d.programmed()) {
-        double v[LogicDevice::kMost] = {};
+        double v[LogicDevice::kMost + 2] = {};
         voltsOf(s, d, t, v);
         d.react(t, s.in.data() + d.firstIn, v, changed, s.mem.data() + d.memAt, want);
     } else {
@@ -327,6 +342,8 @@ LogicDevice::LogicDevice(Component c) : Device(std::move(c)) {
     if (comp.type == "MCU") kind_ = Kind::Mcu;
     if (comp.type == "Logic") kind_ = Kind::Logic;
     outs_ = kind_ == Kind::DFF || kind_ == Kind::JKFF ? 2 : kind_ == Kind::Mcu ? 4 : kind_ == Kind::Logic ? logicOutputs(comp.expr, &supply_) : 1;
+    supplyType_ = kind_ == Kind::Clock || kind_ == Kind::Pwm || kind_ == Kind::Mcu;
+    ins_ = kind_ == Kind::Pwm ? 1 : kind_ == Kind::Mcu ? 4 : 0;
 }
 
 void LogicDevice::read() {
