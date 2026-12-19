@@ -113,13 +113,15 @@ void drawChipNames(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
     const uint32_t ink = theme::mix(theme::kValue, theme::kLabel, 0.5);
     const std::vector<Pt> pins = pinPositions(chip);
     const TypeInfo* t = findType(chip.comp.type);
-    for (size_t k = 0; k < pins.size() && t != nullptr && k < t->pins.size(); ++k) {
-        // Inside the box, 0.4 from the pin's edge, upright whatever the rotation.
+    if (t == nullptr) return;
+    const std::vector<std::string>& names = chip.comp.type == "X" ? chip.comp.nodes : t->pins;   // a library chip: its definition's pins
+    for (size_t k = 0; k < pins.size() && k < names.size(); ++k) {
+        // Inside the box, 0.4 from the pin's edge, upright whatever the rotation.  The pins come in from the left and
+        // the right at rot 0, from the top and the bottom turned a quarter.
         const double dx = pins[k].x - chip.pos.x, dy = pins[k].y - chip.pos.y;
-        const double len = std::max(std::fabs(dx), std::fabs(dy));
-        const bool across = std::fabs(dx) >= std::fabs(dy);
-        const double ix = chip.pos.x + (across ? dx * (len - 1.4) / len : dx), iy = chip.pos.y + (across ? dy : dy * (len - 1.6) / len);
-        const std::wstring name = wide(t->pins[k]);
+        const bool across = (chip.rot & 1) == 0;
+        const double ix = chip.pos.x + (across ? dx - (dx > 0 ? 1.4 : -1.4) : dx), iy = chip.pos.y + (across ? dy : dy - (dy > 0 ? 1.6 : -1.6));
+        const std::wstring name = wide(names[k]);
         float tw = 0, th = 0;
         textSize(sc, name, font, DWRITE_FONT_WEIGHT_NORMAL, tw, th);
         const float x = static_cast<float>(s.sx(ix)), y = static_cast<float>(s.sy(iy));

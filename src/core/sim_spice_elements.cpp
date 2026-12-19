@@ -311,6 +311,9 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             b.pending.push_back({ index, letter, tokens[at], line, {} });
             break;
         }
+        case 'u':
+            spiceLogicElement(b, tokens, line);
+            break;
         default:
             b.fail(line, id + ": the element " + std::string(1, letter) + " is not supported yet");
             break;

@@ -1,11 +1,39 @@
 // src/core/sim_spice_after.cpp - the last steps of a deck (SpiceDeckBuilder::finish): currents in expressions, the area of
-// a diode or transistor, LTspice's ideal diode.  See sim_spice.h.
+// a diode or transistor, LTspice's ideal diode; the logic blocks of library chips.  See sim_spice.h.
 #include "sim_spice.h"
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 
 namespace ohm {
+
+/// U name nodes... logic program=#k [high= delay= ...]: a logic block of a library chip (sim_spice_subckt.cpp gives it its
+/// program).
+void spiceLogicElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line) {
+    const std::string id = tokens[0];
+    size_t k = 1;
+    while (k < tokens.size() && tokens[k] != "logic") ++k;
+    if (k >= tokens.size()) b.fail(line, id + ": a U line is a logic block of a subcircuit: U name nodes... logic outputs=N code=NAME");
+    Component comp;
+    comp.id = id;
+    comp.type = "Logic";
+    comp.nodes.assign(tokens.begin() + 1, tokens.begin() + static_cast<long long>(k));
+    for (size_t j = k + 1; j < tokens.size(); ++j) {
+        const size_t eq = tokens[j].find('=');
+        if (eq == std::string::npos) b.fail(line, id + ": " + tokens[j] + " is not name=value");
+        const std::string key = tokens[j].substr(0, eq), value = tokens[j].substr(eq + 1);
+        if (key == "program" && value.size() > 1 && value[0] == '#') {
+            const size_t n = static_cast<size_t>(std::atoi(value.c_str() + 1));
+            if (n >= b.programs.size()) b.fail(line, id + ": its program is missing");
+            comp.expr = b.programs[n];
+        } else {
+            comp.set(key, b.number(value, line, id));
+        }
+    }
+    if (comp.expr.empty()) b.fail(line, id + ": a logic block is only read inside a subcircuit, with its .code");
+    b.addComponent(std::move(comp), line);
+}
 
 void spiceCurrents(std::vector<Component>& all) {
     std::map<std::string, size_t> at;

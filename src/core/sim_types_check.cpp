@@ -49,8 +49,18 @@ std::string checkComponent(const Component& c) {
         return "";
     }
     if (!c.subckt.empty()) return c.id + ": only a subcircuit part names a subcircuit";
-    if (c.nodes.size() != t->pins.size())
-        return c.id + ": " + article(t->title) + " " + t->title + " needs " + std::to_string(t->pins.size()) +
+    size_t pinCount = t->pins.size();
+    if (c.type == "Logic") {   // its pins are those its program names
+        try {
+            sim::McuProgram::Pins p;
+            const sim::McuProgram program(sim::McuProgram::header(c.expr, p), p);
+            pinCount = p.ins.size() + p.outs.size();
+        } catch (const CircuitError& e) {
+            return c.id + ": " + e.what();
+        }
+    }
+    if (c.nodes.size() != pinCount)
+        return c.id + ": " + article(t->title) + " " + t->title + " needs " + std::to_string(pinCount) +
                " pins, got " + std::to_string(c.nodes.size());
     if (c.refs.size() != t->refs.size())
         return c.id + ": " + article(t->title) + " " + t->title + " names " + std::to_string(t->refs.size()) + " other parts, got " +
@@ -65,7 +75,7 @@ std::string checkComponent(const Component& c) {
         }
     } else if (t->program) {
         try {
-            const sim::McuProgram p(c.expr);
+            if (c.type == "MCU") (void) sim::McuProgram(c.expr);
         } catch (const CircuitError& e) {
             return c.id + ": " + e.what();
         }

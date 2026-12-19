@@ -19,6 +19,7 @@ public:
         std::vector<std::string> pins;
         std::vector<std::pair<std::string, std::string>> defaults;   ///< params: name, expression
         std::vector<SpiceLogical> body;
+        std::map<std::string, std::string> codes;   ///< .code name ... .endcode: the programs of its logic blocks
     };
 
     /// Splices files in, takes the definitions out; the other lines go to `top`.  True when .end was seen.
@@ -104,6 +105,11 @@ private:
             if (u.empty()) continue;
             if (u[0] == ".subckt") i = define(lines, i);
             else if (u[0] == ".ends") break;
+            else if (u[0] == ".code") {   // the lines as they are, up to .endcode
+                std::string& code = d.codes[u.size() > 1 ? u[1] : std::string()];
+                for (++i; i < lines.size() && spiceTokens(spiceLower(lines[i].text)) != std::vector<std::string>{ ".endcode" }; ++i) code += lines[i].text + "\n";
+                if (i >= lines.size()) SpiceDeckBuilder::fail(lines[at].number, ".code in " + t[1] + " has no .endcode");
+            }
             else d.body.push_back(lines[i]);
         }
         if (i >= lines.size()) SpiceDeckBuilder::fail(lines[at].number, ".subckt " + t[1] + " has no .ends");
@@ -198,6 +204,12 @@ private:
                 break;
             }
             case 's': nodes(1, 5); model(5); break;
+            case 'u': {   // a logic block: its nodes up to the word logic
+                size_t k = 1;
+                while (k < t.size() && t[k] != "logic") ++k;
+                nodes(1, k);
+                break;
+            }
             case 'w': nodes(1, 3); if (t.size() > 3) t[3] = names.part(t[3]); model(4); break;
             case 'k': for (size_t k = 1; k < 3 && k < t.size(); ++k) t[k] = names.part(t[k]); break;
             case 'b': {
@@ -211,6 +223,33 @@ private:
         }
         t[0] = names.part(t[0]);
         out.push_back({ l.number, spiceJoin(t) });
+    }
+
+    /// U name nodes... logic outputs=N code=NAME [high= delay= ...]: a logic block whose program is the definition's
+    /// .code NAME, its first N nodes outputs, the rest inputs, each by the name the line gives it.  The line with
+    /// program=#k for the program, which the builder keeps.
+    std::string logicBlock(const Def& d, const std::string& low, int number) {
+        std::vector<std::string> u = spiceTokens(spiceTightEquals(low));
+        size_t k = 1;
+        while (k < u.size() && u[k] != "logic") ++k;
+        if (k >= u.size()) SpiceDeckBuilder::fail(number, u[0] + ": a U line is a logic block: U name nodes... logic outputs=N code=NAME");
+        size_t outs = 0;
+        std::string code;
+        std::vector<std::string> kept(u.begin(), u.begin() + static_cast<long long>(k) + 1);
+        for (size_t j = k + 1; j < u.size(); ++j) {
+            if (spiceStartsWith(u[j], "outputs=")) outs = static_cast<size_t>(std::max(std::atoi(u[j].c_str() + 8), 0));
+            else if (spiceStartsWith(u[j], "code=")) code = u[j].substr(5);
+            else kept.push_back(u[j]);
+        }
+        const auto it = d.codes.find(code);
+        if (it == d.codes.end()) SpiceDeckBuilder::fail(number, u[0] + ": there is no .code " + code + " in its subcircuit");
+        if (outs < 1 || outs > k - 1) SpiceDeckBuilder::fail(number, u[0] + ": outputs= must be between 1 and its number of nodes");
+        std::string text = "outputs";
+        for (size_t j = 1; j < k; ++j) text += (j == outs + 1 ? "\ninputs " : " ") + u[j];
+        if (outs == k - 1) text += "\ninputs";
+        b_.programs.push_back(text + "\n" + it->second);
+        kept.push_back("program=#" + std::to_string(b_.programs.size() - 1));
+        return spiceJoin(kept);
     }
 
     /// X name nodes... subckt [params:] a=1 ...
@@ -252,8 +291,12 @@ private:
                 continue;
             }
             const std::string dot = low[0] == '.' ? spiceTokens(low)[0] : std::string();
-            if (dot == ".backanno" || dot == ".ic" || dot == ".nodeset" || dot == ".option" || dot == ".options") continue;   // for LTspice's own solver
+            if (dot == ".backanno" || dot == ".drawing" || dot == ".ic" || dot == ".nodeset" || dot == ".option" || dot == ".options") continue;   // for LTspice's own solver
             if (low[0] == '.') SpiceDeckBuilder::fail(l.number, sub + ": " + spiceTokens(low)[0] + " is not supported inside a subcircuit");
+            if (low[0] == 'u') {
+                line({ l.number, logicBlock(d, low, l.number) }, scope, inner, depth + 1, out);
+                continue;
+            }
             line(l, scope, inner, depth + 1, out);
         }
     }

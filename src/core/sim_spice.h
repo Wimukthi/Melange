@@ -56,6 +56,7 @@ struct SpiceDeckBuilder {
     std::vector<int> compLines;  ///< the line of every component, for the error messages
 
     std::string acSource;  ///< the part marked AC, "" when none is
+    std::vector<std::string> programs;   ///< the programs of the logic blocks (U lines), which a U line names as program=#k
     std::string dir;       ///< the deck's folder, for PWL FILE=
     std::vector<size_t> pulseDefaults;   ///< the PULSE sources whose left-out TR TF PW PER come from the .tran (finish())
     double tnom = 27;      ///< .options tnom: the TNOM of every model that gives none
@@ -121,6 +122,7 @@ void spiceAddStep(SpiceDeckBuilder& b, const StepAxis& ax, int line);
 
 /// One element line (R C L V I D Q M); throws on anything the subset does not allow.
 void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);
+void spiceLogicElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);
 
 /// One dot line; true when the deck ends there (.end).
 bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);

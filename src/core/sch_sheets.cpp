@@ -87,6 +87,34 @@ void refreshBlocks(Schematic& s) {
     };
     refresh(s.parts);
     for (Sheet& sh : s.sheets) refresh(sh.parts);
+    const auto library = [&](std::vector<Part>& parts) {
+        for (Part& p : parts) {
+            if (p.type != Part::Type::Component || p.comp.type != "X" || isBlock(p) || isAmp(p.comp)) continue;
+            std::string name = p.comp.subckt;
+            for (char& c : name) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            for (const Subcircuit& d : s.subckts)
+                if (d.name == name) p.left = drawnLeft(d);
+        }
+    };
+    library(s.parts);
+    for (Sheet& sh : s.sheets) library(sh.parts);
+}
+
+int drawnLeft(const Subcircuit& def) {
+    size_t at = 0;
+    while (at < def.text.size()) {
+        size_t end = def.text.find('\n', at);
+        if (end == std::string::npos) end = def.text.size();
+        std::string line = def.text.substr(at, end - at);
+        at = end + 1;
+        for (char& c : line) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        if (line.rfind(".drawing", 0) != 0) continue;
+        const size_t k = line.find("left=");
+        if (k == std::string::npos) continue;
+        const int n = std::atoi(line.c_str() + k + 5);
+        return n >= 0 && n <= static_cast<int>(def.pins.size()) ? n : -1;
+    }
+    return -1;
 }
 
 }  // namespace ohm

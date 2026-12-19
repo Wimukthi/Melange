@@ -1,4 +1,4 @@
-// src/core/sim_mcu.cpp - compiling and running a microcontroller's program (see sim_mcu.h).
+// src/core/sim_mcu.cpp - compiling and running the program of a microcontroller or a logic block (see sim_mcu.h).
 #include "sim_mcu.h"
 
 #include <algorithm>
@@ -53,9 +53,71 @@ std::vector<std::string> statements(const std::string& text) {
     return out;
 }
 
+/// The arguments of the call whose '(' is at `open`, split at the commas outside brackets; `close` gets the ')'.
+std::vector<std::string> arguments(const std::string& text, size_t open, size_t& close) {
+    std::vector<std::string> out(1);
+    int depth = 0;
+    for (size_t k = open + 1; k < text.size(); ++k) {
+        const char c = text[k];
+        if (c == '(') ++depth;
+        if (c == ')' && depth-- == 0) {
+            close = k;
+            return out;
+        }
+        if (c == ',' && depth == 0) out.emplace_back();
+        else out.back() += c;
+    }
+    throw CircuitError("a bracket is not closed");
+}
+
+/// The expression's error without its place, which counts characters of the rewritten text.
+std::string why(const CircuitError& e) {
+    std::string s = e.what();
+    const size_t at = s.find(" at character ");
+    if (at != std::string::npos) s.erase(at);
+    return s;
+}
+
+}  // namespace
+
+McuProgram::Pins McuProgram::mcuPins() {
+    Pins p;
+    for (int k = 1; k <= 4; ++k) {
+        p.ins.push_back("in" + std::to_string(k));
+        p.volts.push_back("vin" + std::to_string(k));
+        p.outs.push_back("out" + std::to_string(k));
+    }
+    p.pwm = true;
+    return p;
+}
+
+std::string McuProgram::header(const std::string& text, Pins& pins) {
+    size_t at = 0;
+    for (const char* word : { "outputs", "inputs" }) {
+        size_t end = text.find('\n', at);
+        if (end == std::string::npos) end = text.size();
+        std::string line = lower(trim(text.substr(at, end - at)));
+        const std::string w = word;
+        if (line.compare(0, w.size(), w) != 0) throw CircuitError("a logic block's program begins with a line \"" + w + " ...\" that names its pins");
+        for (char& c : line) if (c == ',') c = ' ';
+        std::vector<std::string>& list = w == "outputs" ? pins.outs : pins.ins;
+        size_t k = w.size();
+        while (k < line.size()) {
+            while (k < line.size() && line[k] == ' ') ++k;
+            const size_t a = k;
+            while (k < line.size() && line[k] != ' ') ++k;
+            if (k > a) list.push_back(line.substr(a, k - a));
+        }
+        at = std::min(end + 1, text.size());
+    }
+    if (pins.outs.empty()) throw CircuitError("a logic block needs an output");
+    for (const std::string& in : pins.ins) pins.volts.push_back(in + "@v");
+    return text.substr(at);
+}
+
 /// The expression with each bare name in it (not a function, a number's suffix or a word the expressions know) as
-/// v(name), which the expression reads as a value; `names` gets them.
-std::string rewrite(const std::string& text, std::vector<std::string>& names) {
+/// v(name), which the expression reads as a value; `names` gets them.  rise fall volts bit mod become what they mean.
+std::string McuProgram::rewrite(const std::string& text, std::vector<std::string>& names) const {
     std::string out;
     size_t k = 0;
     while (k < text.size()) {
@@ -85,7 +147,27 @@ std::string rewrite(const std::string& text, std::vector<std::string>& names) {
         size_t after = k;
         while (after < text.size() && std::isspace(static_cast<unsigned char>(text[after]))) ++after;
         const bool call = after < text.size() && text[after] == '(';
-        if (call && (name == "v" || name == "i")) throw CircuitError("reads its pins by name (in1 to in4, vin1 to vin4), not with v() or i()");
+        if (call && (name == "v" || name == "i")) throw CircuitError("reads its pins by name, not with v() or i()");
+        if (call && (name == "rise" || name == "fall" || name == "volts" || name == "bit" || name == "mod")) {
+            size_t close = after;
+            std::vector<std::string> args = arguments(text, after, close);
+            k = close + 1;
+            const bool pin = name == "rise" || name == "fall" || name == "volts";
+            if (args.size() != (pin ? 1u : 2u)) throw CircuitError(name + "() takes " + (pin ? "one input" : "two values"));
+            if (pin) {
+                const std::string x = lower(trim(args[0]));
+                const auto it = std::find(inNames_.begin(), inNames_.end(), x);
+                if (it == inNames_.end()) throw CircuitError(name + "() reads an input, and " + x + " is none");
+                const std::string slot = name == "volts" ? voltNames_[static_cast<size_t>(it - inNames_.begin())] : x + (name == "rise" ? "@r" : "@f");
+                out += "v(" + slot + ")";
+                names.push_back(slot);
+                continue;
+            }
+            const std::string p = "(" + rewrite(args[0], names) + ")", q = "(" + rewrite(args[1], names) + ")";
+            if (name == "mod") out += "(" + p + "-" + q + "*floor(" + p + "/" + q + "))";
+            else out += "(floor(" + p + "/2^" + q + ")-2*floor(" + p + "/2^(" + q + "+1)))";
+            continue;
+        }
         if (call || name == "time" || name == "temper" || name == "temp" || name == "pi") {
             out += name;
             continue;
@@ -95,16 +177,6 @@ std::string rewrite(const std::string& text, std::vector<std::string>& names) {
     }
     return out;
 }
-
-/// The expression's error without its place, which counts characters of the rewritten text.
-std::string why(const CircuitError& e) {
-    std::string s = e.what();
-    const size_t at = s.find(" at character ");
-    if (at != std::string::npos) s.erase(at);
-    return s;
-}
-
-}  // namespace
 
 int McuProgram::slotOf(const std::string& name, bool create) {
     for (size_t k = 0; k < names_.size(); ++k)
@@ -118,9 +190,21 @@ void McuProgram::readsOf(const Expression& e, std::vector<int>& out) {
     for (const Expression::Var& v : e.vars()) out.push_back(slotOf(v.name, true));
 }
 
-McuProgram::McuProgram(const std::string& text) {
-    for (const char* group : { "in", "vin", "out", "pwm" })
-        for (int k = 1; k <= 4; ++k) names_.push_back(group + std::to_string(k));
+McuProgram::McuProgram(const std::string& text, const Pins& pins) {
+    if (pins.ins.size() > 32 || pins.outs.size() > 32) throw CircuitError("a logic block has at most 32 inputs and 32 outputs");
+    ins_ = static_cast<int>(pins.ins.size());
+    outs_ = static_cast<int>(pins.outs.size());
+    inNames_ = pins.ins;
+    voltNames_ = pins.volts;
+    names_ = pins.ins;
+    names_.insert(names_.end(), pins.volts.begin(), pins.volts.end());
+    for (const std::string& in : pins.ins) names_.push_back(in + "@r");
+    for (const std::string& in : pins.ins) names_.push_back(in + "@f");
+    names_.insert(names_.end(), pins.outs.begin(), pins.outs.end());
+    if (pins.pwm)
+        for (int k = 1; k <= outs_; ++k) names_.push_back("pwm" + std::to_string(k));
+    pwm_.assign(pins.pwm ? static_cast<size_t>(outs_) : 0, 0);
+    const int fixed = slots();
     const std::vector<std::string> list = statements(text);
     if (list.size() > 1000) throw CircuitError("the program has more than 1,000 statements");
     std::vector<std::string> set, read;
@@ -132,13 +216,12 @@ McuProgram::McuProgram(const std::string& text) {
             size_t open = 2;
             while (open < s.size() && std::isspace(static_cast<unsigned char>(s[open]))) ++open;
             if (open >= s.size() || s[open] != '(') throw CircuitError(where + "the condition of an if goes in brackets: if (in1) out1 = 1");
-            int depth = 0;
             size_t close = open;
-            for (; close < s.size(); ++close) {
-                if (s[close] == '(') ++depth;
-                if (s[close] == ')' && --depth == 0) break;
+            try {
+                (void) arguments(s, open, close);
+            } catch (const CircuitError&) {
+                throw CircuitError(where + "the condition's bracket is not closed");
             }
-            if (close >= s.size()) throw CircuitError(where + "the condition's bracket is not closed");
             cond = s.substr(open + 1, close - open - 1);
             rest = trim(s.substr(close + 1));
         }
@@ -157,9 +240,8 @@ McuProgram::McuProgram(const std::string& text) {
         const std::string target = lower(trim(rest.substr(0, eq)));
         if (target.empty() || !nameStart(target[0]) || !std::all_of(target.begin(), target.end(), nameChar))
             throw CircuitError(where + "'" + target + "' is not a name that can be set");
-        const bool input = (target.size() == 3 && target.compare(0, 2, "in") == 0) || (target.size() == 4 && target.compare(0, 3, "vin") == 0);
-        if ((input && target.back() >= '1' && target.back() <= '4') || target == "time" || target == "pi")
-            throw CircuitError(where + target + " can be read, not set");
+        const int fixedSlot = slotOf(target, false);
+        if ((fixedSlot >= 0 && fixedSlot < out(0)) || target == "time" || target == "pi") throw CircuitError(where + target + " can be read, not set");
         Step step;
         try {
             step.value = Expression(rewrite(trim(rest.substr(eq + 1)), read));
@@ -169,15 +251,18 @@ McuProgram::McuProgram(const std::string& text) {
         }
         step.target = slotOf(target, true);
         set.push_back(target);
-        if (step.target >= Pwm1 && step.target < Pwm1 + 4) pwm_[step.target - Pwm1] = true;
+        if (step.target >= duty(0) && step.target < fixed) pwm_[static_cast<size_t>(step.target - duty(0))] = 1;
         readsOf(step.value, step.reads);
         if (!step.cond.empty()) readsOf(step.cond, step.condReads);
         steps_.push_back(std::move(step));
     }
     for (const std::string& r : read) {
         const int k = slotOf(r, false);
-        if (k >= Fixed && std::find(set.begin(), set.end(), r) == set.end())
-            throw CircuitError("the program reads " + r + ", which no statement sets (the inputs are in1 to in4 and vin1 to vin4)");
+        if (k >= fixed && std::find(set.begin(), set.end(), r) == set.end()) {
+            std::string inputs;
+            for (size_t j = 0; j < inNames_.size(); ++j) inputs += (j == 0 ? "" : j + 1 == inNames_.size() ? " and " : ", ") + inNames_[j];
+            throw CircuitError("the program reads " + r + ", which no statement sets (the inputs are " + inputs + ")");
+        }
     }
     size_t most = 1;
     for (const Step& s : steps_) most = std::max({ most, s.reads.size(), s.condReads.size() });

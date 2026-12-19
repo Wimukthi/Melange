@@ -69,8 +69,11 @@ std::vector<Pt> pinPositions(const Part& p);
 std::vector<std::string> busNets(const std::string& name);
 
 /// Gives every block, in the main drawing and in the sheets, the pins its sheet's ports make (comp.nodes, left): the
-/// ports whose tag points left down its left side, the others down its right, each from top to bottom.
+/// ports whose tag points left down its left side, the others down its right, each from top to bottom.  An X part
+/// gets the left of its definition (drawnLeft).
 void refreshBlocks(Schematic& s);
+/// How many of a definition's pins its box has on the left: its ".drawing left=N" line; -1 (the first half) without.
+int drawnLeft(const Subcircuit& def);
 /// The sheet of that name, null for none.
 const Sheet* findSheet(const Schematic& s, const std::string& name);
 /// True when `outer` is the sheet `inner` or holds it, at any depth.

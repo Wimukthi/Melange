@@ -46,15 +46,23 @@ void LogicDevice::readTimed() {
             freq_ = comp.get("freq");
             delay = 1e-7 / freq_;
             break;
-        default: {   // Mcu
-            freq_ = comp.get("rate");
-            pwmFreq_ = comp.get("pwmfreq");
+        default: {   // Mcu, Logic
+            if (kind_ == Kind::Mcu) {
+                freq_ = comp.get("rate");
+                pwmFreq_ = comp.get("pwmfreq");
+            }
             delay = comp.get("delay");
             const double middle = comp.get("threshold") * high, half = comp.get("hyst") * high / 2;
             up = middle + half;
             down = middle - half;
             if (programText_ != comp.expr || program_.slots() == 0) {   // checkComponent has compiled it once already
-                program_ = McuProgram(comp.expr);
+                if (kind_ == Kind::Mcu) {
+                    program_ = McuProgram(comp.expr);
+                } else {
+                    McuProgram::Pins p;
+                    const std::string body = McuProgram::header(comp.expr, p);
+                    program_ = McuProgram(body, p);
+                }
                 programText_ = comp.expr;
             }
             break;
@@ -64,11 +72,34 @@ void LogicDevice::readTimed() {
 
 int LogicDevice::memory() const {
     if (kind_ == Kind::Pwm) return 1;
-    if (kind_ == Kind::Mcu) return std::max(program_.slots(), static_cast<int>(McuProgram::Fixed));
+    if (kind_ == Kind::Mcu || kind_ == Kind::Logic) return program_.slots();
     return 0;
 }
 
-double LogicDevice::tick(double t, const std::uint8_t* in, const double* volts, double* mem, bool out[4]) const {
+int LogicDevice::logicOutputs(const std::string& text) {
+    try {
+        McuProgram::Pins p;
+        (void) McuProgram::header(text, p);
+        return std::min(static_cast<int>(p.outs.size()), kMost);
+    } catch (const CircuitError&) {
+        return 1;   // checkComponent says what is wrong
+    }
+}
+
+void LogicDevice::react(double t, const std::uint8_t* in, const double* volts, int changed, double* mem, bool* out) const {
+    const McuProgram& p = program_;
+    for (int k = 0; k < p.inputs(); ++k) {
+        mem[p.level(k)] = in[k] != 0 ? 1 : 0;
+        mem[p.volt(k)] = volts[k];
+        mem[p.rise(k)] = mem[p.fall(k)] = 0;
+    }
+    if (changed >= 0 && changed < p.inputs()) mem[in[changed] != 0 ? p.rise(changed) : p.fall(changed)] = 1;
+    p.run(mem, t);
+    if (changed >= 0 && changed < p.inputs()) mem[p.rise(changed)] = mem[p.fall(changed)] = 0;
+    for (int k = 0; k < p.outputs(); ++k) out[k] = mem[p.out(k)] > 0.5;
+}
+
+double LogicDevice::tick(double t, const std::uint8_t* in, const double* volts, double* mem, bool* out) const {
     switch (kind_) {
         case Kind::Clock: {   // low until td, then high for the duty of every period
             if (t < td_ - 1e-9 / freq_) {
@@ -93,19 +124,23 @@ double LogicDevice::tick(double t, const std::uint8_t* in, const double* volts, 
     // Mcu: the program at its ticks, the outputs after every tick and PWM edge.
     double next = (std::floor(t * freq_ + 1e-6) + 1) / freq_;
     if (onTick(t, freq_)) {
-        for (int k = 0; k < 4; ++k) {
-            mem[McuProgram::In1 + k] = in[k] != 0 ? 1 : 0;
-            mem[McuProgram::Vin1 + k] = volts[k];
+        const McuProgram& p = program_;
+        for (int k = 0; k < 4; ++k) {   // the edges since the last tick
+            const double now = in[k] != 0 ? 1 : 0, before = mem[p.level(k)];
+            mem[p.rise(k)] = now > before ? 1 : 0;
+            mem[p.fall(k)] = now < before ? 1 : 0;
+            mem[p.level(k)] = now;
+            mem[p.volt(k)] = volts[k];
         }
         program_.run(mem, t);
     }
     for (int k = 0; k < 4; ++k) {
         if (!program_.pwm(k)) {
-            out[k] = mem[McuProgram::Out1 + k] > 0.5;
+            out[k] = mem[program_.out(k)] > 0.5;
             continue;
         }
         bool level = false;
-        next = std::min(next, square(t, 1 / pwmFreq_, std::clamp(mem[McuProgram::Pwm1 + k], 0.0, 1.0), level));
+        next = std::min(next, square(t, 1 / pwmFreq_, std::clamp(mem[program_.duty(k)], 0.0, 1.0), level));
         out[k] = level;
     }
     return next;

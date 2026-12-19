@@ -82,22 +82,29 @@ double Digital::analog(const LogicState& s, int input, double t) const {
     return u < lastX_.size() ? lastX_[u] : 0.0;
 }
 
-void Digital::wakeUp(LogicState& s, int device, double t) const {
-    const LogicDevice& d = *devs_[static_cast<size_t>(device)];
-    double v[4] = { 0, 0, 0, 0 };
-    const int ins = static_cast<int>(d.pins.size()) - d.outputs();
-    for (int k = 0; k < ins && k < 4; ++k) v[k] = analog(s, d.firstIn + k, t);
-    bool want[4] = { false, false, false, false };
-    s.wake[static_cast<size_t>(device)] = d.tick(t, s.in.data() + d.firstIn, v, s.mem.data() + d.memAt, want);
+void Digital::voltsOf(const LogicState& s, const LogicDevice& d, double t, double* v) const {
+    for (int k = 0; k < static_cast<int>(d.pins.size()) - d.outputs(); ++k) v[k] = analog(s, d.firstIn + k, t);
+}
+
+void Digital::schedule(LogicState& s, const LogicDevice& d, const bool* want, double at) const {
     for (int k = 0; k < d.outputs(); ++k) {
         LogicState::Output& o = s.out[static_cast<size_t>(d.firstOut + k)];
         if (want[k] == o.level) {
             o.pending = false;
         } else if (!o.pending) {
             o.pending = true;
-            o.at = t + d.lag();
+            o.at = at;
         }
     }
+}
+
+void Digital::wakeUp(LogicState& s, int device, double t) const {
+    const LogicDevice& d = *devs_[static_cast<size_t>(device)];
+    double v[LogicDevice::kMost] = {};
+    voltsOf(s, d, t, v);
+    bool want[LogicDevice::kMost] = {};
+    s.wake[static_cast<size_t>(device)] = d.tick(t, s.in.data() + d.firstIn, v, s.mem.data() + d.memAt, want);
+    schedule(s, d, want, t + d.lag());
 }
 
 double Digital::target(const LogicState::Output& o, int output) const {
@@ -128,17 +135,15 @@ double Digital::nextCorner(double t) const {
 void Digital::think(LogicState& s, int device, int changed, double t) const {
     const LogicDevice& d = *devs_[static_cast<size_t>(device)];
     if (d.timed()) return;   // it reads its inputs at its own ticks
-    bool want[2] = { false, false };
-    d.evaluate(s.in.data() + d.firstIn, changed, s.reg[static_cast<size_t>(device)], want);
-    for (int k = 0; k < d.outputs(); ++k) {
-        LogicState::Output& o = s.out[static_cast<size_t>(d.firstOut + k)];
-        if (want[k] == o.level) {
-            o.pending = false;
-        } else if (!o.pending) {
-            o.pending = true;
-            o.at = t + d.delay;
-        }
+    bool want[LogicDevice::kMost] = {};
+    if (d.programmed()) {
+        double v[LogicDevice::kMost] = {};
+        voltsOf(s, d, t, v);
+        d.react(t, s.in.data() + d.firstIn, v, changed, s.mem.data() + d.memAt, want);
+    } else {
+        d.evaluate(s.in.data() + d.firstIn, changed, s.reg[static_cast<size_t>(device)], want);
     }
+    schedule(s, d, want, t + d.delay);
 }
 
 void Digital::flip(LogicState& s, int input, double t) const {
@@ -221,12 +226,13 @@ bool Digital::rest(LogicState& s, double t) const {
         bool moved = false;
         for (size_t k = 0; k < devs_.size(); ++k) {
             const LogicDevice& d = *devs_[k];
-            bool want[4] = { false, false, false, false };
-            if (d.timed()) {   // from its start, every pass: the same inputs give the same outputs
-                double v[4] = { 0, 0, 0, 0 };
-                for (int j = 0; j < static_cast<int>(d.pins.size()) - d.outputs() && j < 4; ++j) v[j] = analog(s, d.firstIn + j, t);
+            bool want[LogicDevice::kMost] = {};
+            if (d.timed() || d.programmed()) {   // from its start, every pass: the same inputs give the same outputs
+                double v[LogicDevice::kMost] = {};
+                voltsOf(s, d, t, v);
                 std::fill(s.mem.begin() + d.memAt, s.mem.begin() + d.memAt + d.memory(), 0.0);
-                s.wake[k] = d.tick(t, s.in.data() + d.firstIn, v, s.mem.data() + d.memAt, want);
+                if (d.timed()) s.wake[k] = d.tick(t, s.in.data() + d.firstIn, v, s.mem.data() + d.memAt, want);
+                else d.react(t, s.in.data() + d.firstIn, v, -1, s.mem.data() + d.memAt, want);
             } else {
                 d.evaluate(s.in.data() + d.firstIn, -1, s.reg[k], want);
             }
@@ -331,11 +337,12 @@ LogicDevice::LogicDevice(Component c) : Device(std::move(c)) {
     if (comp.type == "Clock") kind_ = Kind::Clock;
     if (comp.type == "PWM") kind_ = Kind::Pwm;
     if (comp.type == "MCU") kind_ = Kind::Mcu;
-    outs_ = kind_ == Kind::DFF || kind_ == Kind::JKFF ? 2 : kind_ == Kind::Mcu ? 4 : 1;
+    if (comp.type == "Logic") kind_ = Kind::Logic;
+    outs_ = kind_ == Kind::DFF || kind_ == Kind::JKFF ? 2 : kind_ == Kind::Mcu ? 4 : kind_ == Kind::Logic ? logicOutputs(comp.expr) : 1;
 }
 
 void LogicDevice::read() {
-    if (timed()) {
+    if (timed() || programmed()) {
         readTimed();
         return;
     }
@@ -351,14 +358,15 @@ void LogicDevice::read() {
 }
 
 void LogicDevice::setup(Setup& s) {
-    for (int k = 0; k < outs_; ++k) slots_[k] = s.slot(pins[static_cast<size_t>(k)], pins[static_cast<size_t>(k)]);
+    slots_.resize(static_cast<size_t>(outs_));
+    for (int k = 0; k < outs_; ++k) slots_[static_cast<size_t>(k)] = s.slot(pins[static_cast<size_t>(k)], pins[static_cast<size_t>(k)]);
 }
 
 void LogicDevice::load(Load& l) {
     // In DC every output is at its level's voltage.
     const double t = l.pass->mode == Pass::Mode::DC ? Digital::kNever : l.pass->t;
     for (int k = 0; k < outs_; ++k) {
-        l.add(slots_[k], g_);
+        l.add(slots_[static_cast<size_t>(k)], g_);
         l.rhsAdd(pins[static_cast<size_t>(k)], g_ * owner->volts(firstOut + k, t) * l.pass->sourceScale);
     }
 }

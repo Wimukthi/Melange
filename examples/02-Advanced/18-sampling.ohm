@@ -1,0 +1,41 @@
+Melange 2
+title Sampling: an ADC and a DAC
+description A 500 Hz sine (P1) goes into ADC8, which converts it at each rising edge of K1, 20,000 times a second. DAC8 turns the eight bits back into a voltage: the steps of P2. R1 and C1 smooth the steps into a sine again (P3), a little late. Lower K1's frequency to see the steps grow, or feed the DAC from a counter.
+dt 2e-06
+div 0.0005
+part V1 V 4 0 1 amplitude=2 freq=500 offset=2.5 wave=1
+part V2 V 10 8 1 offset=5 wave=0
+part K1 Clock 13 2 0 freq=20000
+part X1 X 20 0 0 subckt=ADC8
+part X2 X 34 -1 0 subckt=DAC8
+part R1 R 39 -3 0 value=10000
+part C1 C 43 -1 1 value=1e-08
+ground GND1 4 4 0
+ground GND2 10 10 0
+ground GND3 23 9 0
+ground GND4 37 1 0
+ground GND5 43 1 0
+label NL1 17 0 2 ref
+label NL2 10 6 0 ref
+label NL3 23 7 0 ref
+label NL4 31 7 2 ref
+label NL5 37 -1 0 ref
+probe P1 8 -2 0
+probe P2 37 -3 0
+probe P3 43 -3 0
+wire 4 -2 8 -2
+wire 8 -2 17 -2
+wire 4 2 4 4
+wire 15 2 17 2
+wire 41 -3 43 -3
+wire 23 -9 31 -9
+wire 23 -7 31 -7
+wire 23 -5 31 -5
+wire 23 -3 31 -3
+wire 23 -1 31 -1
+wire 23 1 31 1
+wire 23 3 31 3
+wire 23 5 31 5
+subckt .subckt ADC8 vin vref clk d0 d1 d2 d3 d4 d5 d6 d7 vdd vss params: vcc=5\n.drawing left=3\nU1 d0 d1 d2 d3 d4 d5 d6 d7 vin vref clk logic outputs=8 code=main high={vcc} delay=100n\nRq vdd vss 10meg\n.code main\nif (rise(clk)) n = floor(256 * min(max(volts(vin) / max(volts(vref), 1m), 0), 0.9999999))\nd0 = bit(n, 0)\nd1 = bit(n, 1)\nd2 = bit(n, 2)\nd3 = bit(n, 3)\nd4 = bit(n, 4)\nd5 = bit(n, 5)\nd6 = bit(n, 6)\nd7 = bit(n, 7)\n.endcode\n.ends ADC8\n
+subckt .subckt DAC8 d0 d1 d2 d3 d4 d5 d6 d7 vref out vdd vss params: vcc=5\n.drawing left=9\nRd0 d0 vss 1g\nRd1 d1 vss 1g\nRd2 d2 vss 1g\nRd3 d3 vss 1g\nRd4 d4 vss 1g\nRd5 d5 vss 1g\nRd6 d6 vss 1g\nRd7 d7 vss 1g\nBo o vss V={v(vref,vss)*((0.5+0.5*tanh(40*(v(d0,vss)/vcc-0.5)))+2*(0.5+0.5*tanh(40*(v(d1,vss)/vcc-0.5)))+4*(0.5+0.5*tanh(40*(v(d2,vss)/vcc-0.5)))+8*(0.5+0.5*tanh(40*(v(d3,vss)/vcc-0.5)))+16*(0.5+0.5*tanh(40*(v(d4,vss)/vcc-0.5)))+32*(0.5+0.5*tanh(40*(v(d5,vss)/vcc-0.5)))+64*(0.5+0.5*tanh(40*(v(d6,vss)/vcc-0.5)))+128*(0.5+0.5*tanh(40*(v(d7,vss)/vcc-0.5))))/256}\nRo o out 10\nRq vdd vss 10meg\n.ends DAC8\n
+end

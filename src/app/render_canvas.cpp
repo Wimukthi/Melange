@@ -141,12 +141,12 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             if (q.comp.type == "Gate" || q.comp.type == "Inverter") d.variant = static_cast<int>(q.comp.get("kind"));
             if (q.comp.type == "DFF" || q.comp.type == "JKFF") d.variant = static_cast<int>(q.comp.get("trigger"));
             if (q.comp.type == "B") d.current = q.comp.get("output") != 0;
-            if (q.comp.type == "X") d.pins = static_cast<int>(q.comp.nodes.size()), d.variant = isAmp(q.comp) ? 1 : 0;
+            if (q.comp.type == "X") d.pins = static_cast<int>(q.comp.nodes.size()), d.left = q.left, d.variant = isAmp(q.comp) ? 1 : 0;
             d.ink = sc.brush(rt, selected ? theme::kAccent : theme::kPart);
         }
         if (isBlock(q)) drawBlock(rt, sc, s, q, selected ? theme::kAccent : theme::kPart, width);
         else drawSymbol(rt, d);
-        if (q.type == Part::Type::Component && q.comp.type == "MCU") drawChipNames(rt, sc, s, q);
+        if (q.type == Part::Type::Component && (q.comp.type == "MCU" || (q.comp.type == "X" && !isAmp(q.comp) && !isBlock(q)))) drawChipNames(rt, sc, s, q);
 
         // The selection highlight around the part.
         if (selected) {

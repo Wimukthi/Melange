@@ -109,6 +109,7 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot, 
                 ed::bringSubckt(I.doc, s);
                 part.comp.subckt = subcktTitle(s);
                 part.comp.nodes = s.pins;
+                part.left = drawnLeft(s);
                 if (isOpAmp(s.pins)) part.comp.model = "opamp";
             }
             if (typeName == "V" || typeName == "I") {

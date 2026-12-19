@@ -37,8 +37,14 @@ TypeInfo withExpressionText(TypeInfo t) {
     return t;
 }
 
+/// A library chip's logic block: its pins are those its program names (sim_mcu.h); not in the palette.
+TypeInfo logicBlock(TypeInfo t) {
+    t.palette = false;
+    return t;
+}
+
 TypeInfo digital(TypeInfo t) {
-    t.digital = t.name == "Gate" || t.name == "Inverter" ? "gate" : t.name == "Clock" || t.name == "PWM" ? "clock" : t.name == "MCU" ? "microcontroller" : "flip-flop";
+    t.digital = t.name == "Gate" || t.name == "Inverter" ? "gate" : t.name == "Clock" || t.name == "PWM" ? "clock" : t.name == "MCU" ? "microcontroller" : t.name == "Logic" ? "logic" : "flip-flop";
     return t;
 }
 
@@ -80,6 +86,7 @@ std::vector<TypeInfo> logicTypes() {
         withExpressionText(digital(type("MCU", "Microcontroller", "U", { "out1", "out2", "out3", "out4", "in1", "in2", "in3", "in4" }, "",
                      logicParams({ pd("rate", "Program runs per second", "Hz", 100000, Rule::Positive, Wheel::Percent),
                                    pd("pwmfreq", "PWM frequency", "Hz", 1000, Rule::Positive, Wheel::Percent) })))),
+        logicBlock(withExpressionText(digital(type("Logic", "Logic block", "U", {}, "", logicParams({}))))),
     };
 }
 

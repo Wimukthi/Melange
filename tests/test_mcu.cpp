@@ -37,6 +37,18 @@ static double mean(Simulator& s, const char* node, double from, double until) {
     return n > 0 ? sum / n : 0;
 }
 
+/// The error of a logic block's text, "" for none.
+static std::string error_of(const char* text) {
+    try {
+        sim::McuProgram::Pins pins;
+        const std::string body = sim::McuProgram::header(text, pins);
+        const sim::McuProgram p(body, pins);
+    } catch (const CircuitError& e) {
+        return e.what();
+    }
+    return "";
+}
+
 TEST(clock_drives_counter_and_load) {   // a 10 kHz clock into three flip-flops (events alone) and into a resistor (a bridge)
     for (double dt : { 1e-7, 1e-6, 7.3e-6 }) {
         Circuit c{ { part("K", "Clock", { "c" }, { { "freq", 10e3 } }), part("F1", "DFF", { "q1", "n1", "n1", "c", "s", "r" }),
@@ -109,7 +121,7 @@ TEST(mcu_program_errors) {
     EQ(error(""), "");
     EQ(error("// nothing but a comment"), "");
     EQ(error("in1 = 3"), "the program's statement 1 (in1 = 3): in1 can be read, not set");
-    EQ(error("x = y + 1"), "the program reads y, which no statement sets (the inputs are in1 to in4 and vin1 to vin4)");
+    EQ(error("x = y + 1"), "the program reads y, which no statement sets (the inputs are in1, in2, in3 and in4)");
     EQ(error("if in1 out1 = 1"), "the program's statement 1 (if in1 out1 = 1): the condition of an if goes in brackets: if (in1) out1 = 1");
     EQ(error("out1 == 1"), "the program's statement 1 (out1 == 1): a statement sets something: name = value");
     CHECK(error("n = 1; out1 = n +").rfind("the program's statement 2 (out1 = n +): the expression", 0) == 0);
@@ -117,4 +129,25 @@ TEST(mcu_program_errors) {
     EQ(error("x = 0; x = x + 1e-3 + 2k; if (x >= 1) x = 0; out1 = sin(x) > 0.5"), "");
     Component u = part("U", "MCU", { "a", "b", "c", "d", "e", "f", "g", "h" }, {}, "out1 = nope");
     CHECK(checkComponent(u).find("U: the program reads nope") == 0);
+}
+TEST(logic_block_program) {   // bit, mod, rise and volts in a logic block's program
+    sim::McuProgram::Pins pins;
+    const std::string body = sim::McuProgram::header("outputs a, b c\ninputs clk x\nif (rise(clk)) n = n + 1\na = bit(n, 1)\nb = mod(n, 3) == 2\nc = volts(x) > 1.5", pins);
+    CHECK((pins.outs == std::vector<std::string>{ "a", "b", "c" }) && (pins.ins == std::vector<std::string>{ "clk", "x" }));
+    const sim::McuProgram p(body, pins);
+    std::vector<double> m(static_cast<size_t>(p.slots()), 0.0);
+    for (int k = 1; k <= 5; ++k) {
+        m[static_cast<size_t>(p.rise(0))] = 1;
+        m[static_cast<size_t>(p.volt(1))] = k;
+        p.run(m.data(), 0);
+        NEAR(m[static_cast<size_t>(p.out(0))], (k >> 1) & 1, 0);
+        NEAR(m[static_cast<size_t>(p.out(1))], k % 3 == 2 ? 1 : 0, 0);
+        NEAR(m[static_cast<size_t>(p.out(2))], k > 1.5 ? 1 : 0, 0);
+    }
+    m[static_cast<size_t>(p.rise(0))] = 0;   // no edge: no count
+    p.run(m.data(), 0);
+    NEAR(m[static_cast<size_t>(p.out(1))], 1, 0);   // still 5
+    sim::McuProgram::Pins none;
+    THROWS(sim::McuProgram::header("inputs a\noutputs b", none));
+    CHECK(error_of("outputs y\ninputs a\ny = rise(b)").find("rise() reads an input, and b is none") != std::string::npos);
 }

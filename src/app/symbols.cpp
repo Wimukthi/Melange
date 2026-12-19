@@ -226,10 +226,11 @@ void opAmp(const Ctx& c, bool supply) {
     c.line(0, 0.94, 0, 2);
 }
 
-/// A subcircuit: a box with a lead to each pin, (n+1)/2 on the left and the rest on the right (pinPositions).
+/// A subcircuit: a box with a lead to each pin, `left` of them (else (n+1)/2) on the left and the rest on the right
+/// (pinPositions).
 void subcircuitBox(const Ctx& c) {
-    const int n = std::max(c.d.pins, 1), left = (n + 1) / 2;
-    const double h = left;
+    const int n = std::max(c.d.pins, 1), left = c.d.left >= 0 ? std::min(c.d.left, n) : (n + 1) / 2;
+    const double h = std::max(std::max(left, n - left), 1);
     c.line(-2, -h, 2, -h);
     c.line(2, -h, 2, h);
     c.line(2, h, -2, h);
