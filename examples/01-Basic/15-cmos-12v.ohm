@@ -1,0 +1,44 @@
+Melange 2
+title 12 V CMOS logic: an oscillator and a divider
+description Two inverters, R1 and C1 make a square-wave oscillator of about 400 Hz (P1); the D flip-flop U3, its d fed from its qn, divides it by two (P2). All three run from the 12 V supply: their + pins are on VDD and their - pins on ground, so their outputs swing from 0 to 12 V and their inputs switch at half of it, 6 V. Change V1 to 5 V and everything follows; leave a part's + and - open and it falls back to its High voltage setting.
+dt 2e-06
+div 0.001
+part V1 V 0 0 1 offset=12 wave=0
+part U1 Inverter 10 0 0
+part U2 Inverter 18 0 0
+part R1 R 8 -6 0 value=100000
+part C1 C 12 6 0 value=1e-08
+part U3 DFF 30 1 0
+part R2 R 37 4 1 value=10000
+ground GND1 0 2 0
+ground GND2 9 2 0
+ground GND3 17 2 0
+ground GND4 31 4 0
+ground GND5 37 6 0
+label NL1 0 -2 3 VDD
+label NL2 9 -2 3 VDD
+label NL3 17 -2 3 VDD
+label NL4 31 -2 3 VDD
+probe P1 22 0 0
+probe P2 35 2 0
+wire 8 0 6 0
+wire 6 0 6 -6
+wire 10 -6 14 -6
+wire 14 -6 14 0
+wire 12 0 14 0
+wire 14 0 16 0
+wire 6 0 6 6
+wire 6 6 10 6
+wire 14 6 22 6
+wire 22 6 22 0
+wire 20 0 22 0
+wire 22 0 24 0
+wire 24 0 24 2
+wire 24 2 27 2
+wire 33 2 35 2
+wire 35 2 35 -5
+wire 35 -5 25 -5
+wire 25 -5 25 0
+wire 25 0 27 0
+wire 35 2 37 2
+end
