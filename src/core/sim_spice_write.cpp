@@ -188,7 +188,8 @@ std::string writeSpice(const Circuit& c, const std::vector<Analysis>& analyses, 
             if (t == "Gate" ? kind % 2 != 0 : kind == 0) on = "(1-" + on + ")";
             line += " " + node(0) + " 0 I={(v(" + node(0) + ")-" + spiceFmt(high) + "*" + on + ")/" + spiceFmt(comp.get("rout")) + "}";
         } else if (!findType(t)->digital.empty()) {
-            throw CircuitError(comp.id + ": SPICE has no flip-flop; a circuit with one cannot be written as a SPICE deck");
+            const std::string what = t == "Clock" ? "digital clock" : t == "PWM" ? "PWM generator" : t == "MCU" ? "microcontroller" : "flip-flop";
+            throw CircuitError(comp.id + ": SPICE has no " + what + "; a circuit with one cannot be written as a SPICE deck");
         } else if (t == "E" || t == "G") {
             line += " " + spiceFmt(comp.get(t == "E" ? "gain" : "gm"));
         } else if (t == "F" || t == "H") {

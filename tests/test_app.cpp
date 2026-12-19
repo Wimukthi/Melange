@@ -143,3 +143,14 @@ TEST(ed_source_waveforms) {   // Pulse shows its seven fields; PWL gets points, 
     for (Part& p : s.parts) if (p.type == Part::Type::Component && p.comp.type == "V") { p.comp.set("wave", 5); p.comp.expr = "0 0 1m 4"; vid = p.comp.id; }
     Engine g; g.restart(s); g.simulate(0.5e-3); EQ(g.error(), ""); NEAR(g.pinVoltage(vid, 0) - g.pinVoltage(vid, 1), 2.0, 0.05);
 }
+TEST(ed_mcu_program) {   // the program is a field of its own, checked before it is kept; the clock's duty is in percent
+    Editor e; const int u = e.place(Part::Type::Component, "MCU", {0, 0}, 0); std::string err;
+    const Field* program = nullptr; const std::vector<Field> f = e.fields(u);
+    for (const Field& x : f) if (x.key == "expr") program = &x;
+    CHECK(program != nullptr && program->label == "Program" && program->text.empty());
+    CHECK(e.setField(u, "expr", "n = n + 1; out1 = n > 3", err) && e.doc().parts[u].comp.expr == "n = n + 1; out1 = n > 3");
+    CHECK(!e.setField(u, "expr", "out1 = m", err) && err.rfind("The program reads m", 0) == 0 && e.doc().parts[u].comp.expr == "n = n + 1; out1 = n > 3");
+    const int k = e.place(Part::Type::Component, "Clock", {10, 0}, 0);
+    for (const Field& x : e.fields(k)) if (x.key == "duty") EQ(x.text, "50");
+    CHECK(e.setField(k, "duty", "25", err)); NEAR(e.doc().parts[k].comp.get("duty"), 0.25, 1e-12);
+}

@@ -28,7 +28,8 @@ const char* wordsFor(const std::string& type) {
         { "E", "vcvs gain" }, { "G", "vccs transconductance" }, { "F", "cccs" }, { "H", "ccvs transresistance" },
         { "K", "transformer mutual inductance" }, { "B", "arbitrary expression math multiplier bsource" },
         { "OpAmp", "operational amplifier opamp comparator" }, { "Switch", "button contact" }, { "Gate", "and nand or nor xor xnor digital logic" }, { "Inverter", "not gate buffer schmitt digital logic" },
-        { "DFF", "flipflop latch register counter digital logic" }, { "JKFF", "flipflop toggle counter digital logic" }, { "X", "subckt library block" } };
+        { "DFF", "flipflop latch register counter digital logic" }, { "JKFF", "flipflop toggle counter digital logic" }, { "Clock", "oscillator square wave pulse timer digital" },
+        { "PWM", "pulse width modulation duty motor dimmer digital" }, { "MCU", "microcontroller arduino program code chip processor digital" }, { "X", "subckt library block" } };
     const auto it = k.find(type);
     return it == k.end() ? "" : it->second;
 }

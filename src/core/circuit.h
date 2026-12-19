@@ -62,7 +62,8 @@ struct TypeInfo {
     bool palette = true;            ///< false: not in the palette (NMOS4, PMOS4 until the part search of Phase 4)
     std::vector<std::string> refs;  ///< what each of Component::refs is, for people: F {"Controlling source"}, K {"Inductor 1", "Inductor 2"}
     bool expression = false;        ///< B: the part has an expression (Component::expr)
-    std::string digital;            ///< a gate or flip-flop: the group it is in; "" for an analog part
+    std::string digital;            ///< a digital part: the group it is in ("gate", "flip-flop", "clock", "microcontroller"); "" for an analog part
+    bool program = false;           ///< MCU: the part has a program (Component::expr, sim_mcu.h)
 };
 
 /// Every part type, in palette order: R C L V I D NPN PNP NMOS PMOS NJFET PJFET E G F H K B OpAmp Switch Gate Inverter DFF JKFF, then NMOS4 PMOS4 NVDMOS PVDMOS (not in the palette), X (the palette's Subcircuit).

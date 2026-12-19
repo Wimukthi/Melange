@@ -17,6 +17,12 @@ std::string fieldHint(const std::string& key, const std::string& unit, const std
     if (key == "model") return "The type of the real part. Click to choose one from the library.";
     if (key == "sheet") return "The sheet this block stands for.";
     if (key == "text" && type.empty()) return "Any text; it changes nothing in the circuit.";
+    if (key == "expr" && type == "MCU")
+        return "What it does at every tick: statements such as out1 = in1 or n = n + 1, apart by ';'. It reads in1..in4 (0 or 1), "
+               "vin1..vin4 (volts) and time; it sets out1..out4, or pwm1..pwm4 (0 to 1) for a PWM output.";
+    if (key == "rate") return "How many times a second the program runs: once per tick." + kPrefixes;
+    if (key == "pwmfreq") return "The frequency of an output the program sets with pwm1..pwm4." + kPrefixes;
+    if (key == "td") return "How long it stays low before the first period." + kPrefixes;
     if (key == "expr" && type == "B") return "A formula. V(name) is the voltage of a net or probe, I(R1) the current of a part, time the time in seconds.";
     if (key == "expr") return "The corners of the waveform: a time, its value, the next time, its value, and so on.";
     if (key.rfind("ref", 0) == 0) return type == "K" ? "The name of one of the two coupled inductors." : "The name of the voltage source whose current controls this.";
@@ -50,6 +56,11 @@ std::string fieldHint(const std::string& key, const std::string& unit, const std
 
 std::vector<EditHelp::Example> fieldExamples(const std::string& key, const std::string& unit, const std::string& type) {
     if (key == "net") return { { "Vcc", "A supply" }, { "out", "The output" } };
+    if (key == "expr" && type == "MCU")
+        return { { "out1 = in1 && in2", "out1 is high while in1 and in2 are" },
+                 { "n = n + 1; if (n >= 5000) n = 0; out1 = n < 2500", "Blinks out1: on for 2500 ticks, off for 2500" },
+                 { "pwm1 = vin1 / 5", "out1 is PWM; its duty follows the voltage at in1" },
+                 { "if (in1 && !last) count = count + 1; last = in1; out2 = count >= 3", "Counts the rising edges at in1" } };
     if (key == "expr" && type == "B")
         return { { "2 * V(in)", "Twice the voltage of the net in" }, { "sin(2*pi*1000*time)", "A 1 kHz sine" }, { "V(a) > V(b) ? 5 : 0", "A comparator: 5 V or 0 V" } };
     if (key == "expr") return { { "0 0 1m 5 2m 0", "Up to 5 in 1 ms, down again by 2 ms" }, { "0 0 1m 0 1m 5", "A step to 5 after 1 ms" } };
@@ -105,6 +116,9 @@ std::string placeTip(Act act, const std::string& kind) {
         { "Inverter", "Inverter: high in gives low out" },
         { "DFF", "D flip-flop: keeps its input at each clock edge" },
         { "JKFF", "JK flip-flop: set, reset or toggle at each clock edge" },
+        { "Clock", "Clock: a digital square wave that drives counters and flip-flops" },
+        { "PWM", "PWM generator: pulses whose width follows the input voltage" },
+        { "MCU", "Microcontroller: a small program you type decides its outputs" },
         { "X", "Subcircuit: a chip or a module from the library" },
     };
     const auto it = kTips.find(kind);

@@ -2,6 +2,7 @@
 // parameters.  The one place that decides it; the editor, the file loader and the simulator all call it.
 #include "circuit.h"
 #include "sim_expr.h"
+#include "sim_mcu.h"
 
 #include <cmath>
 #include <string>
@@ -62,6 +63,12 @@ std::string checkComponent(const Component& c) {
         } catch (const CircuitError& e) {
             return c.id + ": " + e.what();
         }
+    } else if (t->program) {
+        try {
+            const sim::McuProgram p(c.expr);
+        } catch (const CircuitError& e) {
+            return c.id + ": " + e.what();
+        }
     } else if ((c.type == "V" || c.type == "I") && c.get("wave") == static_cast<int>(Wave::Type::Pwl)) {
         try {
             (void) parsePwl(c.expr);   // a PWL source's points
@@ -103,7 +110,7 @@ std::string checkComponent(const Component& c) {
                 break;
         }
     }
-    if (!t->digital.empty()) {
+    if (!t->digital.empty() && t->digital != "clock") {
         const double middle = c.get("threshold"), half = c.get("hyst") / 2;
         if (!(middle - half > 0) || !(middle + half < 1)) return c.id + ": the input thresholds must lie between 0 and the high voltage";
     }

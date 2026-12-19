@@ -12,13 +12,15 @@
 #include <cstdint>
 #include <limits>
 #include <vector>
+#include "sim_mcu.h"
 #include "sim_system.h"
 
 namespace ohm::sim {
 
 class Digital;
 
-/// Gate {out, in1, in2}, Inverter {out, in}, DFF {q, qn, d, clk, set, reset}, JKFF {q, qn, j, clk, k, set, reset}.
+/// Gate {out, in1, in2}, Inverter {out, in}, DFF {q, qn, d, clk, set, reset}, JKFF {q, qn, j, clk, k, set, reset};
+/// the timed parts, which change at times of their own: Clock {out}, PWM {out, in}, MCU {out1..out4, in1..in4}.
 class LogicDevice final : public Device {
 public:
     explicit LogicDevice(Component c);
@@ -34,16 +36,32 @@ public:
     /// changed, -1 for none (no clock edge).
     void evaluate(const std::uint8_t* in, int changed, std::uint8_t& reg, bool out[2]) const;
 
+    /// Clock, PWM, MCU: they change at times of their own (tick), not when an input does.
+    bool timed() const { return kind_ >= Kind::Clock; }
+    /// The numbers it keeps between ticks: the PWM's duty, the MCU's variables.
+    int memory() const;
+    /// The timed part at time t: its outputs (`out`, up to 4) from its inputs' levels `in` and voltages `volts`; the
+    /// MCU runs its program when t is one of its ticks, the PWM takes its duty at the start of a period.  Returns the
+    /// time of its next tick, after t.
+    double tick(double t, const std::uint8_t* in, const double* volts, double* mem, bool out[4]) const;
+    /// How long after its tick an output changes: the MCU's delay; 0 for a clock or PWM.
+    double lag() const { return kind_ == Kind::Mcu ? delay : 0.0; }
+
     double high = 5, delay = 1e-8, edge = 5e-9, up = 2.75, down = 2.25;   ///< up, down: the thresholds
     std::uint8_t first = 0;         ///< the stored bit at the start
     Digital* owner = nullptr;
     int firstOut = 0, firstIn = 0;  ///< its first output and input among the circuit's
+    int memAt = 0;                  ///< its first number in LogicState::mem
 
 private:
-    enum class Kind { Gate, Inverter, DFF, JKFF } kind_ = Kind::Gate;
+    enum class Kind { Gate, Inverter, DFF, JKFF, Clock, Pwm, Mcu } kind_ = Kind::Gate;
     int outs_ = 1, mode_ = 0;
     double g_ = 0.02;
-    int slots_[2] = { 0, 0 };
+    double freq_ = 1000, duty_ = 0.5, td_ = 0, pwmFreq_ = 1000;   ///< Clock, PWM, MCU (freq_: its ticks)
+    void readTimed();
+    McuProgram program_;
+    std::string programText_;
+    int slots_[4] = { 0, 0, 0, 0 };
 };
 
 struct LogicState {
@@ -54,6 +72,8 @@ struct LogicState {
     };
     std::vector<Output> out;
     std::vector<std::uint8_t> in, reg;
+    std::vector<double> wake;                  ///< per part: a timed part's next tick, kNever for the others
+    std::vector<double> mem;                   ///< the timed parts' numbers (LogicDevice::memory)
     bool fresh = true;                         ///< the inputs have not been read yet
 };
 
@@ -97,7 +117,10 @@ private:
     double run(LogicState& s, double t1, bool stop);
     void think(LogicState& s, int device, int changed, double t) const;
     void flip(LogicState& s, int input, double t) const;
-    bool rest(LogicState& s) const;
+    bool rest(LogicState& s, double t) const;
+    void wakeUp(LogicState& s, int device, double t) const;
+    /// The voltage at an input at time t: from the analog step being run, else from the last one.
+    double analog(const LogicState& s, int input, double t) const;
     void read(LogicState& s, const std::vector<double>& x) const;
     void patch(std::vector<double>& x, double t) const;
     double target(const LogicState::Output& o, int output) const;
@@ -108,6 +131,11 @@ private:
     std::vector<std::uint8_t> bridge_;         ///< per output
     std::vector<Crossing> crossings_;
     LogicState scratch_;
+    std::vector<int> timed_;                   ///< the timed parts
+    std::vector<double> lastX_;
+    const std::vector<double>* x0_ = nullptr;
+    const std::vector<double>* x1_ = nullptr;
+    double t0_ = 0, t1_ = 0;
 };
 
 }  // namespace ohm::sim

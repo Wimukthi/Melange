@@ -108,11 +108,31 @@ void drawBlock(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Pa
     }
 }
 
+void drawChipNames(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Part& chip) {
+    const float font = std::max(5.0f, 0.6f * static_cast<float>(s.zoom));
+    const uint32_t ink = theme::mix(theme::kValue, theme::kLabel, 0.5);
+    const std::vector<Pt> pins = pinPositions(chip);
+    const TypeInfo* t = findType(chip.comp.type);
+    for (size_t k = 0; k < pins.size() && t != nullptr && k < t->pins.size(); ++k) {
+        // Inside the box, 0.4 from the pin's edge, upright whatever the rotation.
+        const double dx = pins[k].x - chip.pos.x, dy = pins[k].y - chip.pos.y;
+        const double len = std::max(std::fabs(dx), std::fabs(dy));
+        const bool across = std::fabs(dx) >= std::fabs(dy);
+        const double ix = chip.pos.x + (across ? dx * (len - 1.4) / len : dx), iy = chip.pos.y + (across ? dy : dy * (len - 1.6) / len);
+        const std::wstring name = wide(t->pins[k]);
+        float tw = 0, th = 0;
+        textSize(sc, name, font, DWRITE_FONT_WEIGHT_NORMAL, tw, th);
+        const float x = static_cast<float>(s.sx(ix)), y = static_cast<float>(s.sy(iy));
+        const float left = !across ? x - tw / 2 : dx > 0 ? x - tw : x;   // against the edge the pin comes in at
+        drawText(rt, sc, name, left, y - th / 2, ink, font, tw + 2);
+    }
+}
+
 void drawCurrentDots(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Schematic& sch, const Engine& g) {
     ID2D1SolidColorBrush* dotInk = sc.brush(rt, theme::kCurrentDot);
     for (const Part& q : sch.parts) {
         if (q.type != Part::Type::Component) continue;
-        const bool twoTerminal = q.comp.nodes.size() == 2 && q.comp.type != "Inverter";
+        const bool twoTerminal = q.comp.nodes.size() == 2 && q.comp.type != "Inverter" && q.comp.type != "PWM";
         if (!twoTerminal) continue;
         const double cur = g.current(q.comp.id);
         if (std::abs(cur) < 1e-9) continue;  // no dots below 1 nA

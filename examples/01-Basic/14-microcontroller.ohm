@@ -1,0 +1,39 @@
+Melange 2
+title Microcontroller: blink, button and PWM
+description U1 runs its program 10,000 times a second. out1 blinks at 500 Hz (P1); close S1 (double-click it) and it stays on. out2 is a PWM output whose duty follows the voltage at in4 from R1 and R2 (P2); R4 and C1 smooth it into a steady voltage (P3). Click U1 to read and change its program, or change R2 to turn the knob.
+dt 1e-05
+div 0.0005
+part V1 V 0 0 1 offset=5 wave=0
+part R1 R 8 1 1 value=10000
+part R2 R 8 5 1 value=4700
+part S1 Switch 13 -6 1
+part R5 R 11 -1 1 value=10000
+part U1 MCU 20 0 0 rate=10000 pwmfreq=5000 expr=n\s=\sn\s+\s1;\sif\s(n\s>=\s20\s||\sin1)\sn\s=\s0;\sout1\s=\sn\s<\s10;\spwm2\s=\svin4\s/\s5
+part R3 R 40 -1 1 value=1000
+part R4 R 32 -1 0 value=10000
+part C1 C 36 1 1 value=1e-07
+ground GND1 0 4 0
+ground GND2 8 9 0
+ground GND3 11 1 0
+ground GND4 40 1 0
+ground GND5 36 3 0
+probe P1 26 -6 0
+probe P2 30 -1 0
+probe P3 34 -1 0
+wire 0 2 0 4
+wire 0 -2 0 -10
+wire 0 -10 8 -10
+wire 8 -10 13 -10
+wire 8 -10 8 -1
+wire 8 3 16 3
+wire 8 7 8 9
+wire 13 -10 13 -8
+wire 13 -4 13 -3
+wire 13 -3 16 -3
+wire 13 -3 11 -3
+wire 24 -3 26 -3
+wire 26 -3 40 -3
+wire 26 -3 26 -6
+wire 24 -1 30 -1
+wire 34 -1 36 -1
+end

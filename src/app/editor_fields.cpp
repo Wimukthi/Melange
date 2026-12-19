@@ -3,6 +3,7 @@
 #include <cctype>
 #include "editor_internal.h"
 #include "../core/sim_expr.h"
+#include "../core/sim_mcu.h"
 
 #include <algorithm>
 #include <cmath>
@@ -172,6 +173,7 @@ std::vector<Field> Editor::fields(int part) const {
         return out;
     }
     if (ti->expression) out.push_back(makeField("expr", "Expression", "", c.expr, false));   // B
+    if (ti->program) out.push_back(makeField("expr", "Program", "", c.expr, false));         // MCU
     if (isPwl(c)) out.push_back(makeField("expr", "Points", "", c.expr, false));
     for (size_t k = 0; k < ti->refs.size(); ++k)   // F H K: the parts it names, as text
         out.push_back(makeField("ref" + std::to_string(k + 1), ti->refs[k], "", k < c.refs.size() ? c.refs[k] : std::string(), false));
@@ -256,11 +258,16 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
         I.pushUndo();
         return true;
     }
-    if (key == "expr" && findType(c.type) != nullptr && findType(c.type)->expression) {   // B: checked before it is kept
+    const TypeInfo* ti = findType(c.type);
+    if (key == "expr" && ti != nullptr && (ti->expression || ti->program)) {   // B, MCU: checked before it is kept
         try {
-            const sim::Expression e(text);
+            if (ti->program) {
+                const sim::McuProgram program(text);
+            } else {
+                const sim::Expression e(text);
+            }
         } catch (const CircuitError& e) {
-            error = std::string("The ") + (e.what() + 4);   // "the expression ..." -> "The expression ..."
+            error = std::string("The ") + (e.what() + 4);   // "the expression ...", "the program ..." -> "The ..."
             return false;
         }
         if (c.expr == text) return true;

@@ -71,4 +71,33 @@ void flipFlop(const Ctx& c, bool jk) {
     }
 }
 
+/// A clock: a box with a square wave in it, the output on the right.
+void clock(const Ctx& c) {
+    c.poly({ { -1.6, -1 }, { 1, -1 }, { 1, 1 }, { -1.6, 1 }, { -1.6, -1 } });
+    c.poly({ { -1.25, 0.45 }, { -0.85, 0.45 }, { -0.85, -0.45 }, { -0.3, -0.45 }, { -0.3, 0.45 }, { 0.25, 0.45 }, { 0.25, -0.45 }, { 0.65, -0.45 } });
+    c.line(1, 0, 2, 0);
+}
+
+/// A PWM generator: a box with a narrow and a wide pulse, the input on the left, the output on the right.
+void pwm(const Ctx& c) {
+    c.poly({ { -1.3, -1 }, { 1.3, -1 }, { 1.3, 1 }, { -1.3, 1 }, { -1.3, -1 } });
+    c.poly({ { -1.0, 0.45 }, { -0.75, 0.45 }, { -0.75, -0.45 }, { -0.45, -0.45 }, { -0.45, 0.45 }, { -0.05, 0.45 }, { -0.05, -0.45 }, { 0.75, -0.45 }, { 0.75, 0.45 }, { 1.0, 0.45 } });
+    c.line(-2, 0, -1.3, 0);
+    c.line(1.3, 0, 2, 0);
+}
+
+/// A microcontroller: a chip with a notch, four inputs down the left and four outputs down the right.  The names
+/// are written by the canvas (render_marks.cpp).
+void mcu(const Ctx& c) {
+    c.poly({ { -3, -4.3 }, { -0.6, -4.3 } });
+    std::vector<std::pair<double, double>> notch;
+    for (int k = 0; k <= 8; ++k) notch.push_back({ -0.6 + 1.2 * k / 8, -4.3 + 0.6 * std::sin(3.14159265 * k / 8) });
+    c.poly(notch);
+    c.poly({ { 0.6, -4.3 }, { 3, -4.3 }, { 3, 4.3 }, { -3, 4.3 }, { -3, -4.3 } });
+    for (int k = 0; k < 4; ++k) {
+        c.line(-4, 2 * k - 3, -3, 2 * k - 3);
+        c.line(3, 2 * k - 3, 4, 2 * k - 3);
+    }
+}
+
 }  // namespace ohm::symbols

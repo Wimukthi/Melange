@@ -45,6 +45,14 @@ std::vector<Pt> pinPositions(const Part& p) {
         pins = {turned({3, -1}), turned({3, 1}), turned({-3, -1}), turned({-3, 1}), turned({0, -3}), turned({0, 3})};
     else if (p.comp.type == "JKFF")
         pins = {turned({3, -1}), turned({3, 1}), turned({-3, -1}), turned({-3, 0}), turned({-3, 1}), turned({0, -3}), turned({0, 3})};
+    else if (p.comp.type == "Clock")
+        pins = {turned({2, 0})};
+    else if (p.comp.type == "PWM")
+        pins = {turned({2, 0}), turned({-2, 0})};
+    else if (p.comp.type == "MCU") {
+        for (int k = 0; k < 4; ++k) pins.push_back(turned({4, 2 * k - 3}));
+        for (int k = 0; k < 4; ++k) pins.push_back(turned({-4, 2 * k - 3}));
+    }
     else if (isAmp(p.comp))
         pins = {turned({-3, 1}), turned({-3, -1}), turned({0, -2}), turned({0, 2}), turned({3, 0})};
     else if (p.comp.type == "X") {

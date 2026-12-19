@@ -138,5 +138,8 @@ struct Ctx {
 void gate(const Ctx& c);
 void inverter(const Ctx& c);
 void flipFlop(const Ctx& c, bool jk);
+void clock(const Ctx& c);
+void pwm(const Ctx& c);
+void mcu(const Ctx& c);
 
 }  // namespace ohm::symbols

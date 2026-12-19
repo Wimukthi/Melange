@@ -31,9 +31,30 @@ std::vector<ParamDef> logicParams(std::vector<ParamDef> params) {
     return params;
 }
 
-TypeInfo digital(TypeInfo t) {
-    t.digital = t.name == "Gate" || t.name == "Inverter" ? "gate" : "flip-flop";
+/// The part's text (Component::expr) is a program, not an expression: see TypeInfo::program.
+TypeInfo withExpressionText(TypeInfo t) {
+    t.program = true;
     return t;
+}
+
+TypeInfo digital(TypeInfo t) {
+    t.digital = t.name == "Gate" || t.name == "Inverter" ? "gate" : t.name == "Clock" || t.name == "PWM" ? "clock" : t.name == "MCU" ? "microcontroller" : "flip-flop";
+    return t;
+}
+
+/// A share shown and typed as a percentage, the wheel in steps of 5 %.
+ParamDef percent(ParamDef p) {
+    p.display = 100;
+    p.wheelStep = 0.05;
+    return p;
+}
+
+/// A timed part's output: its high voltage, resistance and edge.
+std::vector<ParamDef> outputParams(std::vector<ParamDef> params) {
+    params.push_back(pd("high", "High voltage", "V", 5, Rule::Positive, Wheel::Percent));
+    params.push_back(adv(pd("rout", "Output resistance", "Ohm", 50, Rule::Positive, Wheel::Percent)));
+    params.push_back(adv(pd("edge", "Output edge time", "s", 5e-9, Rule::Positive, Wheel::Percent)));
+    return params;
 }
 
 }  // namespace
@@ -50,6 +71,15 @@ std::vector<TypeInfo> logicTypes() {
         digital(type("JKFF", "JK flip-flop", "U", { "q", "qn", "j", "clk", "k", "set", "reset" }, "",
                      logicParams({ withChoices(pd("trigger", "Clocked by", "", 0, Rule::Choice, Wheel::Next), { "Rising edge", "Falling edge" }),
                                    withChoices(pd("first", "Starts at", "", 0, Rule::Flag, Wheel::Next), { "0", "1" }) }))),
+        digital(type("Clock", "Clock", "U", { "out" }, "freq",
+                     outputParams({ pd("freq", "Frequency", "Hz", 1000, Rule::Positive, Wheel::Percent),
+                                    percent(pd("duty", "Duty", "%", 0.5, Rule::Fraction, Wheel::Add)),
+                                    pd("td", "Starts after", "s", 0, Rule::NonNegative, Wheel::Percent) }))),
+        digital(type("PWM", "PWM generator", "U", { "out", "in" }, "freq",
+                     outputParams({ pd("freq", "Frequency", "Hz", 1000, Rule::Positive, Wheel::Percent) }))),
+        withExpressionText(digital(type("MCU", "Microcontroller", "U", { "out1", "out2", "out3", "out4", "in1", "in2", "in3", "in4" }, "",
+                     logicParams({ pd("rate", "Program runs per second", "Hz", 100000, Rule::Positive, Wheel::Percent),
+                                   pd("pwmfreq", "PWM frequency", "Hz", 1000, Rule::Positive, Wheel::Percent) })))),
     };
 }
 

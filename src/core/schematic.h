@@ -58,6 +58,7 @@ struct Schematic {
 /// Pin positions in the order of Component::nodes.  Offsets at rot 0:
 ///   two-terminal types: (-2,0) (2,0)      NPN / PNP / NMOS: (1,-2) (-2,0) (1,2)      OpAmp {out, in+, in-}: (3,0) (-3,1) (-3,-1)
 ///   Gate: (3,0) (-3,-1) (-3,1)   Inverter: (2,0) (-2,0)   DFF: (3,-1) (3,1) (-3,-1) (-3,1) (0,-3) (0,3), JKFF: the clock at (-3,0), k at (-3,1)
+///   Clock: (2,0)   PWM {out, in}: (2,0) (-2,0)   MCU {out1..out4, in1..in4}: down the right at x 4, down the left at x -4, y -3 -1 1 3
 ///   X with n pins: the first (n+1)/2 down the left at x -3, the rest down the right at x 3, 2 apart, centred on y 0
 ///   an X drawn as an op-amp (isAmp) {in+, in-, v+, v-, out}: (-3,1) (-3,-1) (0,-2) (0,2) (3,0)
 ///   a block likewise, at x -5 and 5, with Part::left of them on the left

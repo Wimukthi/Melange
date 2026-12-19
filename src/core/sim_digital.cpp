@@ -35,6 +35,7 @@ Digital::Digital(System& s) : quiet(static_cast<size_t>(s.nodeCount()), 0) {
             (out ? outDev_ : inDev_).push_back(static_cast<int>(devs_.size()));
             (out ? outNode_ : inNode_).push_back(p);
         }
+        if (l->timed()) timed_.push_back(static_cast<int>(devs_.size()));
         devs_.push_back(l);
     }
     for (size_t n = 0; n < nodes; ++n) quiet[n] = digital[n] > 0 && digital[n] == pins[n] && drivers[n] == 1;
@@ -58,7 +59,45 @@ void Digital::reset() {
     state.in.assign(inDev_.size(), 0);
     state.reg.clear();
     for (const LogicDevice* d : devs_) state.reg.push_back(d->first);
+    state.wake.assign(devs_.size(), kNever);
+    int mem = 0;
+    for (LogicDevice* d : devs_) {
+        d->memAt = mem;
+        mem += d->memory();
+    }
+    state.mem.assign(static_cast<size_t>(mem), 0.0);
     state.fresh = true;
+}
+
+double Digital::analog(const LogicState& s, int input, double t) const {
+    const size_t k = static_cast<size_t>(input);
+    if (source_[k] >= 0) return s.in[k] != 0 ? devs_[static_cast<size_t>(outDev_[static_cast<size_t>(source_[k])])]->high : 0.0;
+    const int n = inNode_[k];
+    if (n < 0) return 0;
+    const size_t u = static_cast<size_t>(n);
+    if (x0_ != nullptr && x1_ != nullptr && t1_ > t0_) {
+        const double a = (*x0_)[u], b = (*x1_)[u];
+        return a + (b - a) * std::clamp((t - t0_) / (t1_ - t0_), 0.0, 1.0);
+    }
+    return u < lastX_.size() ? lastX_[u] : 0.0;
+}
+
+void Digital::wakeUp(LogicState& s, int device, double t) const {
+    const LogicDevice& d = *devs_[static_cast<size_t>(device)];
+    double v[4] = { 0, 0, 0, 0 };
+    const int ins = static_cast<int>(d.pins.size()) - d.outputs();
+    for (int k = 0; k < ins && k < 4; ++k) v[k] = analog(s, d.firstIn + k, t);
+    bool want[4] = { false, false, false, false };
+    s.wake[static_cast<size_t>(device)] = d.tick(t, s.in.data() + d.firstIn, v, s.mem.data() + d.memAt, want);
+    for (int k = 0; k < d.outputs(); ++k) {
+        LogicState::Output& o = s.out[static_cast<size_t>(d.firstOut + k)];
+        if (want[k] == o.level) {
+            o.pending = false;
+        } else if (!o.pending) {
+            o.pending = true;
+            o.at = t + d.lag();
+        }
+    }
 }
 
 double Digital::target(const LogicState::Output& o, int output) const {
@@ -88,6 +127,7 @@ double Digital::nextCorner(double t) const {
 
 void Digital::think(LogicState& s, int device, int changed, double t) const {
     const LogicDevice& d = *devs_[static_cast<size_t>(device)];
+    if (d.timed()) return;   // it reads its inputs at its own ticks
     bool want[2] = { false, false };
     d.evaluate(s.in.data() + d.firstIn, changed, s.reg[static_cast<size_t>(device)], want);
     for (int k = 0; k < d.outputs(); ++k) {
@@ -119,11 +159,23 @@ double Digital::run(LogicState& s, double t1, bool stop) {
                 at = s.out[k].at;
                 which = static_cast<int>(k);
             }
+        int sleeper = -1;
+        double tw = kNever;
+        for (const int k : timed_)
+            if (s.wake[static_cast<size_t>(k)] < tw) {
+                tw = s.wake[static_cast<size_t>(k)];
+                sleeper = k;
+            }
         const double tc = next < crossings_.size() ? crossings_[next].t : kNever;
-        if (tc <= at) {
+        if (tc <= at && tc <= tw) {
             if (tc == kNever) return kNever;
             flip(s, crossings_[next].input, tc);
             ++next;
+            continue;
+        }
+        if (tw <= at) {   // a timed part's tick: its outputs follow at once or after its lag
+            if (tw > t1 + 1e-3 * devs_[static_cast<size_t>(sleeper)]->delay) return kNever;
+            wakeUp(s, sleeper, tw);
             continue;
         }
         const LogicDevice& d = *devs_[static_cast<size_t>(outDev_[static_cast<size_t>(which)])];
@@ -146,6 +198,7 @@ double Digital::nextDrive(double limit) {
     double soonest = kNever;
     for (const LogicState::Output& o : state.out)
         if (o.pending) soonest = std::min(soonest, o.at);
+    for (const int k : timed_) soonest = std::min(soonest, state.wake[static_cast<size_t>(k)]);
     if (soonest > limit) return kNever;
     crossings_.clear();
     scratch_ = state;
@@ -162,14 +215,21 @@ void Digital::read(LogicState& s, const std::vector<double>& x) const {
     }
 }
 
-bool Digital::rest(LogicState& s) const {
+bool Digital::rest(LogicState& s, double t) const {
     bool any = false;
     for (size_t pass = 0; pass < 2 * devs_.size() + 10; ++pass) {   // a loop of gates that never rests is left as it is
         bool moved = false;
         for (size_t k = 0; k < devs_.size(); ++k) {
             const LogicDevice& d = *devs_[k];
-            bool want[2] = { false, false };
-            d.evaluate(s.in.data() + d.firstIn, -1, s.reg[k], want);
+            bool want[4] = { false, false, false, false };
+            if (d.timed()) {   // from its start, every pass: the same inputs give the same outputs
+                double v[4] = { 0, 0, 0, 0 };
+                for (int j = 0; j < static_cast<int>(d.pins.size()) - d.outputs() && j < 4; ++j) v[j] = analog(s, d.firstIn + j, t);
+                std::fill(s.mem.begin() + d.memAt, s.mem.begin() + d.memAt + d.memory(), 0.0);
+                s.wake[k] = d.tick(t, s.in.data() + d.firstIn, v, s.mem.data() + d.memAt, want);
+            } else {
+                d.evaluate(s.in.data() + d.firstIn, -1, s.reg[k], want);
+            }
             for (int j = 0; j < d.outputs(); ++j) {
                 LogicState::Output& o = s.out[static_cast<size_t>(d.firstOut + j)];
                 o.pending = false;
@@ -186,8 +246,10 @@ bool Digital::rest(LogicState& s) const {
 }
 
 bool Digital::settle(const std::vector<double>& x) {
+    lastX_ = x;
+    x0_ = x1_ = nullptr;
     read(state, x);
-    const bool changed = rest(state);
+    const bool changed = rest(state, 0);
     for (size_t k = 0; k < state.out.size(); ++k) {   // at their voltages, no ramp
         state.out[k].from = target(state.out[k], static_cast<int>(k));
         state.out[k].since = 0;
@@ -197,19 +259,33 @@ bool Digital::settle(const std::vector<double>& x) {
 
 void Digital::start(bool hasRead) {
     state.fresh = !hasRead;
-    if (hasRead) reread(0);
+    if (hasRead)   // the timed parts have had their first tick at the operating point
+        for (size_t k = 0; k < devs_.size(); ++k) think(state, static_cast<int>(k), -1, 0);
 }
 
 void Digital::reread(double t) {
+    int mem = 0;
+    for (const LogicDevice* d : devs_) mem += d->memory();
+    if (static_cast<size_t>(mem) != state.mem.size()) {   // a program with other variables: they start again
+        mem = 0;
+        for (LogicDevice* d : devs_) {
+            d->memAt = mem;
+            mem += d->memory();
+        }
+        state.mem.assign(static_cast<size_t>(mem), 0.0);
+    }
     for (size_t k = 0; k < devs_.size(); ++k) think(state, static_cast<int>(k), -1, t);
+    for (const int k : timed_) state.wake[static_cast<size_t>(k)] = std::min(state.wake[static_cast<size_t>(k)], t);
 }
 
 double Digital::commit(double t0, double t1, const std::vector<double>& x0, std::vector<double>& x1, bool force) {
     crossings_.clear();
     if (state.fresh) {   // the first voltages there are: levels, not edges
         for (size_t k = 0; k < state.out.size(); ++k) state.out[k].from = volts(static_cast<int>(k), t1);
+        lastX_ = x1;
+        x0_ = x1_ = nullptr;
         read(state, x1);
-        rest(state);
+        rest(state, 0);
         for (LogicState::Output& o : state.out) o.since = t1;
         state.fresh = false;
         reread(t1);
@@ -228,10 +304,16 @@ double Digital::commit(double t0, double t1, const std::vector<double>& x0, std:
     }
     std::sort(crossings_.begin(), crossings_.end(), [](const Crossing& p, const Crossing& q) { return p.t != q.t ? p.t < q.t : p.input < q.input; });
     scratch_ = state;
+    x0_ = &x0;
+    x1_ = &x1;
+    t0_ = t0;
+    t1_ = t1;
     const double early = run(scratch_, t1, !force);
+    x0_ = x1_ = nullptr;
     if (early != kNever) return early;
     std::swap(state, scratch_);
     patch(x1, t1);
+    lastX_ = x1;
     return kNever;
 }
 
@@ -246,10 +328,17 @@ LogicDevice::LogicDevice(Component c) : Device(std::move(c)) {
     if (comp.type == "Inverter") kind_ = Kind::Inverter;
     if (comp.type == "DFF") kind_ = Kind::DFF;
     if (comp.type == "JKFF") kind_ = Kind::JKFF;
-    outs_ = kind_ == Kind::DFF || kind_ == Kind::JKFF ? 2 : 1;
+    if (comp.type == "Clock") kind_ = Kind::Clock;
+    if (comp.type == "PWM") kind_ = Kind::Pwm;
+    if (comp.type == "MCU") kind_ = Kind::Mcu;
+    outs_ = kind_ == Kind::DFF || kind_ == Kind::JKFF ? 2 : kind_ == Kind::Mcu ? 4 : 1;
 }
 
 void LogicDevice::read() {
+    if (timed()) {
+        readTimed();
+        return;
+    }
     high = comp.get("high");
     delay = comp.get("delay");
     edge = comp.get("edge");

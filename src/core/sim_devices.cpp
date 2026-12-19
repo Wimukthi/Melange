@@ -26,7 +26,7 @@ std::unique_ptr<Device> makeDevice(const Component& c) {
     if (t == "B") return std::make_unique<BSourceDevice>(c);
     if (t == "OpAmp") return std::make_unique<OpAmpDevice>(c);
     if (t == "Switch") return std::make_unique<SwitchDevice>(c);
-    if (t == "Gate" || t == "Inverter" || t == "DFF" || t == "JKFF") return std::make_unique<LogicDevice>(c);
+    if (t == "Gate" || t == "Inverter" || t == "DFF" || t == "JKFF" || t == "Clock" || t == "PWM" || t == "MCU") return std::make_unique<LogicDevice>(c);
     throw CircuitError(c.id + ": there is no part type " + t);  // checkComponent has run before
 }
 

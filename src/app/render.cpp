@@ -94,6 +94,12 @@ std::wstring mainValue(const Component& c) {
     if (c.type == "Gate") return wide(findType("Gate")->params[0].choices[static_cast<size_t>(c.get("kind"))]);
     if (c.type == "X") return wide(c.subckt);   // the name of its definition
     if (!c.model.empty()) return wide(c.model);   // a diode or transistor from the library
+    if (c.type == "MCU") {   // the program's first statements
+        std::wstring e = wide(c.expr);
+        for (wchar_t& ch : e) if (ch == L'\n') ch = L';';
+        if (e.empty()) return L"no program";
+        return e.size() > 32 ? e.substr(0, 31) + L"…" : e;
+    }
     if (c.type == "B") {   // the expression, shortened
         const std::wstring e = (c.get("output") != 0 ? L"I = " : L"V = ") + wide(c.expr);
         return e.size() > 32 ? e.substr(0, 31) + L"…" : e;
@@ -179,7 +185,7 @@ void drawPaletteCell(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, boo
         SymbolSpec d;
         d.cx = cx;
         d.cy = cy;
-        d.scale = 5.5;
+        d.scale = b.kind == "MCU" ? 2.9 : 5.5;
         d.type = b.kind;
         d.probe = b.act == Act::PlaceProbe;
         d.ground = b.act == Act::PlaceGround;

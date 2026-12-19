@@ -146,6 +146,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
         }
         if (isBlock(q)) drawBlock(rt, sc, s, q, selected ? theme::kAccent : theme::kPart, width);
         else drawSymbol(rt, d);
+        if (q.type == Part::Type::Component && q.comp.type == "MCU") drawChipNames(rt, sc, s, q);
 
         // The selection highlight around the part.
         if (selected) {

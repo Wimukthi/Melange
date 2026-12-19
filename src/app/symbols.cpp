@@ -308,6 +308,9 @@ void drawSymbol(ID2D1RenderTarget& rt, const SymbolSpec& d) {
     else if (t == "Inverter") inverter(c);
     else if (t == "DFF") flipFlop(c, false);
     else if (t == "JKFF") flipFlop(c, true);
+    else if (t == "Clock") clock(c);
+    else if (t == "PWM") pwm(c);
+    else if (t == "MCU") mcu(c);
     else if (t == "X" && c.d.variant == 1) opAmp(c, true);
     else if (t == "X") subcircuitBox(c);
 }

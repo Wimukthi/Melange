@@ -108,7 +108,8 @@ a message panel with click-to-locate.  In order, each step tested and committed 
 1. *(done 2026-12-11)* **Digital engine:** gates (AND NAND OR NOR XOR XNOR), inverter/buffer with hysteresis, D and JK
    flip-flops; events with inertial delay, analog/digital bridges that end analog steps where they change.
 2. *(done 2026-12-11)* **KiCad schematic import** (`.kicad_sch`): the parts Melange knows, with their values and wires; what it does not know is listed.
-3. A clock/PWM and simple MCU block.
+3. *(done 2026-12-19)* **Clock, PWM and microcontroller:** a digital clock, a PWM generator whose duty follows its input voltage,
+   and an MCU with four inputs and four outputs that runs a small typed program at every tick (outputs, PWM outputs, variables).
 4. Counters, registers, multiplexers, ADC/DAC as library parts.
 5. *(done 2026-12-11)* **Easy to use:** visible text boxes with examples and explanations, tips on every button, hints for the tools,
    a first-circuit guide on an empty sheet.
