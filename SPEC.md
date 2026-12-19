@@ -79,7 +79,7 @@ properties on the right (about 240 px), oscilloscope along the bottom (about 35 
 - `window*.cpp`: the window, input, menus, file dialogs, timer. `main.cpp`: wWinMain, command line.
 
 **Drawing area**: dot grid, wheel zooms at the cursor, middle-drag or space-drag pans, F fits the circuit. Snap to the grid. Wires are drawn click to click with one corner, joints get a dot, crossings do not.
-Every part shows its id and value beside it, never on top of the symbol or a wire when there is room elsewhere. Selected parts are highlighted, the pin under the cursor lights up.
+Every part shows its id and value beside it, never on top of the symbol or a wire when there is room elsewhere (`label_place.cpp`: a horizontal part tries above and below, a vertical one right and left, each centred and then flush with either end, then all of them again 16 px out, keeping 3 px from the other parts, net labels, wires and the labels placed before; with no free spot, the one that covers least). Selected parts are highlighted, the pin under the cursor lights up.
 While running, wires are coloured by voltage (green positive, grey zero, red negative) and moving dots show the current through two-terminal parts; hovering a wire or a part shows its voltage or current in the status bar.
 
 **Editing**: click a palette entry or press its key (R, C, L, V, I, D, N npn, P pnp, M nmos, O op-amp, S switch, G ground, T probe, A net label, Q text note, W wire), then click to place; Escape stops; Ctrl+R rotates before and after placing, and while placing or drawing a wire the right button turns the part or the corner.

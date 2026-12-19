@@ -1,5 +1,6 @@
 // tests/test_ui_settings.cpp - the settings, their file, the colour schemes and the dialogs.
 #include "../src/app/app.h"
+#include "../src/app/label_place.h"
 #include "../src/app/palette.h"
 #include "../src/app/theme.h"
 #include "check.h"
@@ -155,4 +156,19 @@ TEST(ui_palette_groups) {   // headings fold their groups, Advanced starts folde
     size_t want = 0;
     for (const TypeInfo& t : partTypes()) want += t.palette;
     CHECK(n == want);
+}
+
+TEST(ui_label_place) {   // the first free spot, with a margin; else the one that covers least
+    const Rc part{100, 100, 160, 140};
+    LabelSpot s = placeLabel(part, 30, 12, true, {});
+    CHECK(s.side == LabelSide::Above && s.r.y1 <= part.y0 && std::abs((s.r.x0 + s.r.x1) / 2 - 130) < 0.01f);
+    s = placeLabel(part, 30, 12, true, { Rc{115, 70, 145, 95} });   // something just above the middle: flush left above, or below
+    CHECK(s.r.x1 <= 115 - 3 || s.r.y0 >= part.y1 || s.r.x0 >= 145 + 3);
+    s = placeLabel(part, 30, 12, true, { Rc{0, 0, 400, 99}, Rc{0, 141, 400, 400} });   // above and below taken: a side
+    CHECK(s.side == LabelSide::Left || s.side == LabelSide::Right);
+    s = placeLabel(part, 30, 12, false, {});   // a vertical part: on its right
+    CHECK(s.side == LabelSide::Right && s.r.x0 >= part.x1);
+    std::vector<Rc> wall = { Rc{0, 0, 400, 400} };   // nowhere free: still a spot, by the part
+    s = placeLabel(part, 30, 12, true, wall);
+    CHECK(s.r.x1 > s.r.x0 && s.r.y1 > s.r.y0);
 }

@@ -1,6 +1,7 @@
 // src/app/render_canvas.cpp - the drawing area: dot grid, wires, joints, parts, labels, selection
 // and the overlays (the pin under the mouse, the placing ghost, the wire being drawn, the box).
 #include "render_internal.h"
+#include "label_place.h"
 
 #include "symbols.h"
 #include "editor_internal.h"  // ed::onWire
@@ -73,21 +74,6 @@ void dotGrid(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, Rc canvas)
             rt.FillRectangle(D2D1::RectF(x - 1, y - 1, x + 1, y + 1), ink);
         }
     }
-}
-
-/// True when a rect and an axis-aligned wire segment overlap.
-bool wireHitsRect(const Wire& w, const D2D1_RECT_F& r, const UiState& s) {
-    const float ax = s.sx(w.a.x), ay = s.sy(w.a.y), bx = s.sx(w.b.x), by = s.sy(w.b.y);
-    if (ay == by) return ay >= r.top - 1 && ay <= r.bottom + 1 &&
-                       std::min(ax, bx) <= r.right + 1 && std::max(ax, bx) >= r.left - 1;
-    if (ax == bx) return ax >= r.left - 1 && ax <= r.right + 1 &&
-                       std::min(ay, by) <= r.bottom + 1 && std::max(ay, by) >= r.top - 1;
-    const D2D1_RECT_F box = {std::min(ax, bx), std::min(ay, by), std::max(ax, bx), std::max(ay, by)};
-    return box.left <= r.right && box.right >= r.left && box.top <= r.bottom && box.bottom >= r.top;
-}
-
-bool rectsOverlap(const D2D1_RECT_F& a, const D2D1_RECT_F& b) {
-    return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 }
 
 }  // namespace
@@ -163,7 +149,18 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
     // in this frame.  A vertical part: the id, the value below it; a horizontal one: one line.
     // The id in kText, the value in kDim; a probe's name is alone, in its trace colour; ground: none.
     {
-        std::vector<D2D1_RECT_F> placed;
+        // What a label must not cover, in pixels: every part, every wire (2 px thick), and the labels placed so far.
+        std::vector<Rc> all;
+        all.reserve(sch.parts.size() * 2 + sch.wires.size());
+        for (const Part& q : sch.parts) {
+            const Box o = partBox(q);
+            all.push_back({s.sx(o.x0), s.sy(o.y0), s.sx(o.x1), s.sy(o.y1)});
+        }
+        for (const Wire& w : sch.wires) {
+            const float ax = s.sx(w.a.x), ay = s.sy(w.a.y), bx = s.sx(w.b.x), by = s.sy(w.b.y);
+            all.push_back({std::min(ax, bx) - 1, std::min(ay, by) - 1, std::max(ax, bx) + 1, std::max(ay, by) + 1});
+        }
+        std::vector<Rc> nearby;
         for (size_t i = 0; i < sch.parts.size(); ++i) {
             const Part& q = sch.parts[i];
             if (q.type == Part::Type::Ground || q.type == Part::Type::Label || q.type == Part::Type::Note) continue;
@@ -181,77 +178,36 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             float idW = 0, idH = 0, valW = 0, valH = 0;
             textSize(sc, id, theme::kLabelFont, DWRITE_FONT_WEIGHT_NORMAL, idW, idH);
             if (!value.empty()) textSize(sc, value, theme::kLabelFont, DWRITE_FONT_WEIGHT_NORMAL, valW, valH);
-            const Box b = partBox(q);
-            const D2D1_RECT_F own = {s.sx(b.x0), s.sy(b.y0), s.sx(b.x1), s.sy(b.y1)};
-            const bool horizontal = (own.right - own.left) >= (own.bottom - own.top);
-            const float cx = (own.left + own.right) / 2, cy = (own.top + own.bottom) / 2;
+            const Rc own = all[i];
+            const bool horizontal = own.w() >= own.h();
             const float gap = 7.0f;
             const bool twoLines = !value.empty() && !horizontal;
             const float blockW = twoLines ? std::max(idW, valW) : (value.empty() ? idW : idW + gap + valW);
             const float blockH = twoLines ? 2 * idH : idH;
-            D2D1_RECT_F cand[4] = {
-                {cx - blockW / 2, own.top - 5 - blockH, cx + blockW / 2, own.top - 5},          // above
-                {cx - blockW / 2, own.bottom + 5, cx + blockW / 2, own.bottom + 5 + blockH},    // below
-                {own.right + 7, cy - blockH / 2, own.right + 7 + blockW, cy + blockH / 2},      // right
-                {own.left - 7 - blockW, cy - blockH / 2, own.left - 7, cy + blockH / 2},        // left
-            };
-            D2D1_RECT_F chosen = cand[0];
-            int side = 0;
-            int tries[4];  // a horizontal part: above, below, left, right; a vertical one: right, above, below, left
-            if (horizontal) {
-                tries[0] = 0;
-                tries[1] = 1;
-                tries[2] = 3;
-                tries[3] = 2;
-            } else {
-                tries[0] = 2;
-                tries[1] = 0;
-                tries[2] = 1;
-                tries[3] = 3;
-            }
-            for (int t = 0; t < 4; ++t) {
-                const D2D1_RECT_F& r = cand[tries[t]];
-                bool clear = true;
-                for (const Wire& w : sch.wires)
-                    if (wireHitsRect(w, r, s)) {
-                        clear = false;
-                        break;
-                    }
-                if (clear)
-                    for (size_t j = 0; j < sch.parts.size() && clear; ++j) {
-                        if (static_cast<int>(j) == static_cast<int>(i)) continue;
-                        const Box o = partBox(sch.parts[j]);
-                        const D2D1_RECT_F orect = {s.sx(o.x0), s.sy(o.y0), s.sx(o.x1), s.sy(o.y1)};
-                        if (rectsOverlap(r, orect)) clear = false;
-                    }
-                if (clear)
-                    for (const D2D1_RECT_F& r2 : placed)
-                        if (rectsOverlap(r, r2)) {
-                            clear = false;
-                            break;
-                        }
-                if (clear) {
-                    chosen = r;
-                    side = tries[t];
-                    break;
-                }
-            }
-            placed.push_back(chosen);
+            // Only what lies near can be in the way: the spots are at most 18 px and a label's size from the part.
+            const float reach = 24 + std::max(blockW, blockH);
+            nearby.clear();
+            for (size_t k = 0; k < all.size(); ++k)
+                if (k != i && all[k].x1 > own.x0 - reach && all[k].x0 < own.x1 + reach && all[k].y1 > own.y0 - reach && all[k].y0 < own.y1 + reach)
+                    nearby.push_back(all[k]);
+            const LabelSpot spot = placeLabel(own, blockW, blockH, horizontal, nearby);
+            const Rc chosen = spot.r;
+            all.push_back(chosen);
             // The right side is left-aligned, the left side is right-aligned, above and below centred.
-            float xId = chosen.left, xVal = chosen.left;
-            if (side == 3) {
-                xId = twoLines ? chosen.right - idW : chosen.right - blockW;
-                xVal = chosen.right - valW;
-            } else if (twoLines && side != 2) {
+            float xId = chosen.x0, xVal = chosen.x0;
+            if (spot.side == LabelSide::Left) {
+                xId = twoLines ? chosen.x1 - idW : chosen.x1 - blockW;
+                xVal = chosen.x1 - valW;
+            } else if (twoLines && spot.side != LabelSide::Right) {
                 xId += (blockW - idW) / 2;
                 xVal += (blockW - valW) / 2;
             }
-            drawText(rt, sc, id, xId, chosen.top, color, theme::kLabelFont, blockW);
+            drawText(rt, sc, id, xId, chosen.y0, color, theme::kLabelFont, blockW);
             if (!value.empty()) {
                 if (twoLines)
-                    drawText(rt, sc, value, xVal, chosen.top + idH, theme::kValue, theme::kLabelFont, blockW);
+                    drawText(rt, sc, value, xVal, chosen.y0 + idH, theme::kValue, theme::kLabelFont, blockW);
                 else
-                    drawText(rt, sc, value, xId + idW + gap, chosen.top, theme::kValue, theme::kLabelFont, blockW);
+                    drawText(rt, sc, value, xId + idW + gap, chosen.y0, theme::kValue, theme::kLabelFont, blockW);
             }
         }
     }
