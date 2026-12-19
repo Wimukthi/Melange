@@ -55,3 +55,48 @@ LabelSpot placeLabel(const Rc& own, float w, float h, bool horizontal, const std
 }
 
 }  // namespace ohm
+
+namespace ohm {
+
+std::string pinTitle(const Part& part, size_t k) {
+    if (part.type != Part::Type::Component) return "";
+    const std::string& type = part.comp.type;
+    const TypeInfo* t = findType(type);
+    if (t == nullptr) return "";
+    const std::vector<std::string>& names = type == "X" ? part.comp.nodes : t->pins;   // a chip or sheet: its own pins
+    if (k >= names.size()) return "";
+    const std::string& n = names[k];
+    if (n == "vdd") return "vdd (+ supply)";
+    if (n == "vss") return "vss (- supply)";
+    if (type == "X") return n;
+    if (type == "V") return k == 0 ? "+" : "-";
+    if (type == "I") return k == 0 ? "+ (current in)" : "- (current out)";
+    if (n == "a" || n == "b") return k == 0 ? "pin 1" : "pin 2";
+    if (n == "clk") return "clock";
+    if (n == "q") return "Q";
+    if (n == "qn") return "Q inverted";
+    if (n == "d" || n == "j" || n == "k") return std::string(1, static_cast<char>(n[0] - 'a' + 'A'));
+    return n;
+}
+
+std::string netTitle(const Schematic& sch, const std::string& node) {
+    const size_t dot = node.rfind('.');
+    if (dot == std::string::npos || dot + 1 >= node.size() || node.find_first_not_of("0123456789", dot + 1) != std::string::npos) return node;
+    const std::string id = node.substr(0, dot);
+    const size_t pin = static_cast<size_t>(std::stoul(node.substr(dot + 1)));
+    for (const Part& p : sch.parts) {
+        if (p.comp.id != id) continue;
+        const std::string t = pinTitle(p, pin);
+        return t.empty() ? node : id + " " + t;
+    }
+    return node;
+}
+
+std::string pinTagText(const std::string& title, const std::string& node, const std::string& volts) {
+    std::string out = title;
+    if (!node.empty()) out += (out.empty() ? "" : "  \xC2\xB7  ") + (node == "0" ? std::string("ground") : node);
+    if (!volts.empty() && !node.empty()) out += "  " + volts;
+    return out;
+}
+
+}  // namespace ohm

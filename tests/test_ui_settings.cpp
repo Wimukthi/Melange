@@ -219,3 +219,36 @@ TEST(ui_palette_density) {   // compact cells are shorter, icons only puts three
     CHECK(setSettingLine(p.a.ui.prefs, u8"paletteSize=Normal") && p.a.ui.prefs.paletteSize == 0);
     CHECK(!setSettingLine(p.a.ui.prefs, u8"paletteSize") && !setSettingLine(p.a.ui.prefs, u8"nothing=1"));
 }
+
+TEST(ui_pin_titles) {   // the tag over a pin says plainly what it is and which net it is on
+    Part q;
+    q.type = Part::Type::Component;
+    q.comp.type = "NPN";
+    EQ(pinTitle(q, 1), "base");
+    q.comp.type = "R";
+    EQ(pinTitle(q, 0), "pin 1");
+    q.comp.type = "V";
+    EQ(pinTitle(q, 1), "-");
+    q.comp.type = "DFF";
+    EQ(pinTitle(q, 3), "clock");
+    EQ(pinTitle(q, 6), "vdd (+ supply)");
+    EQ(pinTitle(q, 9), "");
+    q.comp.type = "X";
+    q.comp.nodes = { "trig", "out" };
+    EQ(pinTitle(q, 1), "out");
+    q.type = Part::Type::Ground;
+    EQ(pinTitle(q, 0), "");
+    EQ(pinTagText("base", "n3", ""), "base  \xC2\xB7  n3");
+    EQ(pinTagText("pin 1", "0", "0 V"), "pin 1  \xC2\xB7  ground  0 V");
+    EQ(pinTagText("out", "", "2 V"), "out");
+    Schematic sch;
+    Part u;
+    u.type = Part::Type::Component;
+    u.comp.type = "Inverter";
+    u.comp.id = "U2";
+    sch.parts.push_back(u);
+    EQ(netTitle(sch, "U2.0"), "U2 out");
+    EQ(netTitle(sch, "clk"), "clk");
+    EQ(netTitle(sch, "U9.0"), "U9.0");
+    EQ(netTitle(sch, "U2.x"), "U2.x");
+}

@@ -37,13 +37,13 @@ int report(const std::wstring& message) {
 }
 
 /// Checks an HRESULT, reporting it and returning 1 when it failed.
-#define HR(...)                                                                             \
-    do {                                                                                    \
-        const HRESULT hr_ = (__VA_ARGS__);                                                   \
-        if (FAILED(hr_)) {                                                                  \
-            fwprintf(stderr, L"Melange: line %d failed (0x%08X)\n", __LINE__, hr_);        \
-            return 1;                                                                       \
-        }                                                                                   \
+#define HR(...) \
+    do { \
+        const HRESULT hr_ = (__VA_ARGS__); \
+        if (FAILED(hr_)) { \
+            fwprintf(stderr, L"Melange: line %d failed (0x%08X)\n", __LINE__, hr_); \
+            return 1; \
+        } \
     } while (0)
 
 bool parseDouble(const std::wstring& s, double& out) {
@@ -73,6 +73,7 @@ bool parseSize(const std::wstring& s, int& w, int& h) {
 int runScreenshot(const std::vector<std::wstring>& args) {
     // The options of SPEC.md, parsed strictly.
     std::vector<std::wstring> sets;   // --set key=value: settings
+    int mouseX = -1, mouseY = -1;
     std::wstring outPath, find, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate, printer;
     bool plot = false;   // --tab or --simulate given: a vector picture is of the plot
     bool haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false, finder = false, source = false, about = false;
@@ -110,6 +111,10 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             need(v);
             if (err.empty() && !parseSize(v, sizeW, sizeH))
                 err = L"--size needs WIDTHxHEIGHT, for example 1600x1000";
+        } else if (a == L"--mouse") {   // the pointer at XxY, in pixels
+            std::wstring v;
+            need(v);
+            if (err.empty() && !parseSize(v, mouseX, mouseY)) err = L"--mouse needs XxY, for example 400x300";
         } else if (a == L"--tab") {
             std::wstring v;
             need(v);
@@ -221,8 +226,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         ui.w = static_cast<float>(sizeW);
         ui.h = static_cast<float>(sizeH);
         ui.scopeShare = 0.35f;
-        ui.mouseX = -1;
-        ui.mouseY = -1;
+        ui.mouseX = static_cast<float>(mouseX);
+        ui.mouseY = static_cast<float>(mouseY);
         ui.animation = 0.0;
         ui.tab = tab == L"bode" ? Tab::Bode : tab == L"results" ? Tab::Results : tab == L"messages" ? Tab::Messages : Tab::Scope;
         ui.checks = circuitChecks(sch, g);

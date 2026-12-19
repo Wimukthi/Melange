@@ -222,6 +222,25 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
                 ID2D1SolidColorBrush* ink = sc.brush(rt, theme::kAccent);
                 rt.FillEllipse(D2D1::Ellipse({x, y}, 5.0f, 5.0f), ink);
                 rt.FillEllipse(D2D1::Ellipse({x, y}, 2.2f, 2.2f), sc.brush(rt, theme::kCanvas));
+                // Its tag: the pin's name, its net and, while the circuit runs, its voltage; above right of the pin,
+                // turned to the other side where the canvas ends.
+                const Part& p = sch.parts[static_cast<size_t>(h.index)];
+                const auto nodes = g.netlist().pinNodes.find(p.comp.id);   // as the status bar finds it
+                const std::string node = nodes != g.netlist().pinNodes.end() && static_cast<size_t>(h.pin) < nodes->second.size()
+                                             ? nodes->second[static_cast<size_t>(h.pin)] : "";
+                std::wstring text = wide(pinTagText(pinTitle(p, static_cast<size_t>(h.pin)), netTitle(sch, node), ""));
+                if (g.running() && !node.empty()) text += L"  " + num(showV(g.nodeVoltage(node)), "V");
+                if (!text.empty()) {
+                    float tw = 0, th = 0;
+                    textSize(sc, text, theme::kLabelFont, DWRITE_FONT_WEIGHT_NORMAL, tw, th);
+                    float x0 = x + 9, y0 = y - 9 - th - 4;
+                    if (x0 + tw + 10 > l.canvas.x1) x0 = x - 9 - tw - 10;
+                    if (y0 < l.canvas.y0) y0 = y + 9;
+                    const D2D1_ROUNDED_RECT box = {D2D1::RectF(x0, y0, x0 + tw + 10, y0 + th + 4), 3, 3};
+                    rt.FillRoundedRectangle(box, sc.brush(rt, theme::kPanel));
+                    rt.DrawRoundedRectangle(box, sc.brush(rt, theme::kAccent), 1);
+                    drawText(rt, sc, text, x0 + 5, y0 + 2, theme::kText, theme::kLabelFont, tw + 2);
+                }
             }
         }
     }
