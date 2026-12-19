@@ -79,6 +79,7 @@ TEST(chips_counters) {
     {   // 74HC4040 counts the falling edges: at 0.5, 1.5 ... 12.5 us, 13 of them by 12.75 us
         Board b;
         b.clock("K", "clk", 1e6);
+        b.v("VH", "h", 5);
         b.x("74HC4040", { "clk", "0", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10", "q11", "q12", "h", "0" });
         Simulator s(b.c, 5e-8);
         until(s, 12.75e-6);
@@ -175,5 +176,44 @@ TEST(chips_converters) {
         NEAR(solveDC(b.c).voltages.at("x"), 3 * 1e4 / (1e4 + 120), 0.01);
         b.c.components[4].set("offset", 10);
         CHECK(std::fabs(solveDC(b.c).voltages.at("x")) < 0.01);
+    }
+}
+TEST(chips_supply) {   // the levels follow vdd - vss: the outputs, the thresholds and the current from vdd
+    {   // CD4017 at 12 V from a 12 V clock: q2 at 12 V after two edges; a 1 k load on it draws 12 V / (1 k + 400) from vdd
+        Board b;
+        b.clock("K", "clk", 1e3);
+        b.c.components.back().set("high", 12);
+        b.v("VH", "h", 12);
+        b.x("CD4017", { "clk", "0", "0", "q0", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "co", "h", "0" });
+        b.add("RL", "R", { "q2", "0" }).set("value", 1e3);
+        Simulator s(b.c, 1e-5);
+        until(s, 2.5e-3);
+        NEAR(s.voltage("q2"), 12 * 1e3 / 1.4e3, 0.01);
+        NEAR(s.voltage("q0"), 0, 1e-6);
+        NEAR(s.voltage("co"), 12, 0.01);
+    }
+    {   // a 5 V clock does not reach half of 12 V: no count
+        Board b;
+        b.clock("K", "clk", 1e3);
+        b.v("VH", "h", 12);
+        b.x("CD4017", { "clk", "0", "0", "q0", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "co", "h", "0" });
+        Simulator s(b.c, 1e-5);
+        until(s, 2.5e-3);
+        NEAR(s.voltage("q0"), 12, 0.01);
+    }
+    {   // 74HC138 at 3.3 V, its vss at -1 V: the high outputs at 3.3 V, the low one at -1 V; 1 V on a pin is low
+        Board b;
+        b.v("VH", "h", 3.3);
+        b.v("VN", "n", -1);
+        b.v("VM", "m", 1);
+        b.x("74HC138", { "h", "m", "h", "m", "m", "h", "y0", "y1", "y2", "y3", "y4", "y5", "y6", "y7", "h", "n" });
+        const Solution p = solveDC(b.c);
+        for (int k = 0; k < 8; ++k) NEAR(p.voltages.at("y" + std::to_string(k)), k == 5 ? -1 : 3.3, 1e-6);
+    }
+    {   // unpowered: every output at 0
+        Board b;
+        b.v("VA", "a", 5);
+        b.x("74HC138", { "a", "0", "a", "0", "0", "a", "y0", "y1", "y2", "y3", "y4", "y5", "y6", "y7", "0", "0" });
+        NEAR(solveDC(b.c).voltages.at("y0"), 0, 1e-6);
     }
 }

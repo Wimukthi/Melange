@@ -32,6 +32,13 @@ public:
     LogicDevice* logic() override { return this; }
 
     int outputs() const { return outs_; }
+    /// Its pins that are outputs and inputs: all but a supplied logic block's last two.
+    int logicPins() const { return static_cast<int>(pins.size()) - supply_; }
+    /// A logic block with supply pins: its levels and thresholds are shares of vdd - vss (high is 1), and a high
+    /// output connects to vdd through its output resistance, a low one to vss.
+    bool supplied() const { return supply_ != 0; }
+    int vdd() const { return pins[pins.size() - 2]; }
+    int vss() const { return pins[pins.size() - 1]; }
     /// The outputs that the inputs' levels give.  `reg`: the flip-flop's stored bit.  `changed`: the input that has just
     /// changed, -1 for none (no clock edge).
     void evaluate(const std::uint8_t* in, int changed, std::uint8_t& reg, bool out[2]) const;
@@ -48,7 +55,7 @@ public:
     bool programmed() const { return kind_ == Kind::Logic; }
     void react(double t, const std::uint8_t* in, const double* volts, int changed, double* mem, bool* out) const;
     /// The outputs a logic block's text names; 1 when it names none that reads.
-    static int logicOutputs(const std::string& text);
+    static int logicOutputs(const std::string& text, int* supply = nullptr);
     static constexpr int kMost = 32;   ///< the most inputs, and the most outputs, of a part
     /// How long after its tick an output changes: the MCU's delay; 0 for a clock or PWM.
     double lag() const { return kind_ == Kind::Mcu ? delay : 0.0; }
@@ -61,7 +68,7 @@ public:
 
 private:
     enum class Kind { Gate, Inverter, DFF, JKFF, Clock, Pwm, Mcu, Logic } kind_ = Kind::Gate;
-    int outs_ = 1, mode_ = 0;
+    int outs_ = 1, mode_ = 0, supply_ = 0;
     double g_ = 0.02;
     double freq_ = 1000, duty_ = 0.5, td_ = 0, pwmFreq_ = 1000;   ///< Clock, PWM, MCU (freq_: its ticks)
     void readTimed();
@@ -128,9 +135,14 @@ private:
     /// The voltage at an input at time t: from the analog step being run, else from the last one.
     double analog(const LogicState& s, int input, double t) const;
     void voltsOf(const LogicState& s, const LogicDevice& d, double t, double* v) const;
+    /// Voltage v at an input of d as d sees it: a share of its supply in x, for a supplied block.
+    static double seen(const LogicDevice& d, double v, const std::vector<double>& x);
     /// The outputs of d change to `want` at `at`, those that are not there already.
     void schedule(LogicState& s, const LogicDevice& d, const bool* want, double at) const;
     void read(LogicState& s, const std::vector<double>& x) const;
+    /// At the start: an input that one digital output drives through the analog side takes that output's level as its
+    /// voltage, not the voltage from before it had one.  True when one changed.
+    bool hear(LogicState& s, const std::vector<double>& x) const;
     void patch(std::vector<double>& x, double t) const;
     double target(const LogicState::Output& o, int output) const;
 
@@ -138,6 +150,8 @@ private:
     std::vector<int> outDev_, outNode_, inDev_, inNode_, source_;   ///< source_: the output an input hears by events, -1: analog
     std::vector<std::vector<int>> fanout_;     ///< per output: the inputs that hear it
     std::vector<std::uint8_t> bridge_;         ///< per output
+    std::vector<int> wire_;                    ///< per input: the one output on its node, -1: none or more
+    std::vector<std::uint8_t> heard_;          ///< per output: an input hears it by wire_
     std::vector<Crossing> crossings_;
     LogicState scratch_;
     std::vector<int> timed_;                   ///< the timed parts

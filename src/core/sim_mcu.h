@@ -29,10 +29,12 @@ public:
     struct Pins {
         std::vector<std::string> ins, volts, outs;   ///< volts: the names that read the inputs' voltages
         bool pwm = false;                            ///< pwm1.. pwmN may be set (MCU)
+        bool supply = false;                         ///< a logic block's last two pins are its vdd and vss, not inputs
     };
     /// The MCU's: in1..in4, vin1..vin4, out1..out4 and pwm1..pwm4.
     static Pins mcuPins();
-    /// A logic block's text: its pins from the first two lines; returns the statements after them.  Throws CircuitError.
+    /// A logic block's text: its pins from the first two lines, and a third "supply vdd vss" that names its last two
+    /// inputs as its supply; returns the statements after them.  Throws CircuitError.
     static std::string header(const std::string& text, Pins& pins);
 
     McuProgram() = default;

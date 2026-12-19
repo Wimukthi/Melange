@@ -2,12 +2,13 @@
 * A line of this kind before a .model or .subckt is its description in Find part.
 * The converters are ideal: no offset, gain error or noise. An ADC converts at each rising edge of its clk (a logic block,
 * see Counters and registers.lib); a DAC is behavioural and follows its inputs at once.
-* 8-bit analog-to-digital converter: at each rising edge of clk, vin from 0 to vref becomes d0-d7 (d7 the highest bit). Logic levels: its vcc parameter (5 V).
-.subckt ADC8 vin vref clk d0 d1 d2 d3 d4 d5 d6 d7 vdd vss params: vcc=5
+* 8-bit analog-to-digital converter: at each rising edge of clk, vin from 0 to vref becomes d0-d7 (d7 the highest bit). Its levels follow its supply, vdd and vss.
+.subckt ADC8 vin vref clk d0 d1 d2 d3 d4 d5 d6 d7 vdd vss
 .drawing left=3
-U1 d0 d1 d2 d3 d4 d5 d6 d7 vin vref clk logic outputs=8 code=main high={vcc} delay=100n
+U1 d0 d1 d2 d3 d4 d5 d6 d7 vin vref clk vdd vss logic outputs=8 code=main delay=100n
 Rq vdd vss 10meg
 .code main
+supply vdd vss
 if (rise(clk)) n = floor(256 * min(max(volts(vin) / max(volts(vref), 1m), 0), 0.9999999))
 d0 = bit(n, 0)
 d1 = bit(n, 1)
@@ -19,12 +20,13 @@ d6 = bit(n, 6)
 d7 = bit(n, 7)
 .endcode
 .ends ADC8
-* 10-bit analog-to-digital converter: at each rising edge of clk, vin from 0 to vref becomes d0-d9 (d9 the highest bit). Logic levels: its vcc parameter (5 V).
-.subckt ADC10 vin vref clk d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 vdd vss params: vcc=5
+* 10-bit analog-to-digital converter: at each rising edge of clk, vin from 0 to vref becomes d0-d9 (d9 the highest bit). Its levels follow its supply, vdd and vss.
+.subckt ADC10 vin vref clk d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 vdd vss
 .drawing left=3
-U1 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 vin vref clk logic outputs=10 code=main high={vcc} delay=100n
+U1 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 vin vref clk vdd vss logic outputs=10 code=main delay=100n
 Rq vdd vss 10meg
 .code main
+supply vdd vss
 if (rise(clk)) n = floor(1024 * min(max(volts(vin) / max(volts(vref), 1m), 0), 0.9999999))
 d0 = bit(n, 0)
 d1 = bit(n, 1)
@@ -38,12 +40,13 @@ d8 = bit(n, 8)
 d9 = bit(n, 9)
 .endcode
 .ends ADC10
-* 12-bit analog-to-digital converter: at each rising edge of clk, vin from 0 to vref becomes d0-d11 (d11 the highest bit). Logic levels: its vcc parameter (5 V).
-.subckt ADC12 vin vref clk d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 vdd vss params: vcc=5
+* 12-bit analog-to-digital converter: at each rising edge of clk, vin from 0 to vref becomes d0-d11 (d11 the highest bit). Its levels follow its supply, vdd and vss.
+.subckt ADC12 vin vref clk d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 vdd vss
 .drawing left=3
-U1 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 vin vref clk logic outputs=12 code=main high={vcc} delay=100n
+U1 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 vin vref clk vdd vss logic outputs=12 code=main delay=100n
 Rq vdd vss 10meg
 .code main
+supply vdd vss
 if (rise(clk)) n = floor(4096 * min(max(volts(vin) / max(volts(vref), 1m), 0), 0.9999999))
 d0 = bit(n, 0)
 d1 = bit(n, 1)
@@ -59,8 +62,8 @@ d10 = bit(n, 10)
 d11 = bit(n, 11)
 .endcode
 .ends ADC12
-* 8-bit digital-to-analog converter: out is vref times d0-d7 as a number, over 256; an input is high above half of its vcc parameter (5 V), the output has 10 ohm.
-.subckt DAC8 d0 d1 d2 d3 d4 d5 d6 d7 vref out vdd vss params: vcc=5
+* 8-bit digital-to-analog converter: out is vref times d0-d7 as a number, over 256; an input is high above half of vdd - vss, the output has 10 ohm.
+.subckt DAC8 d0 d1 d2 d3 d4 d5 d6 d7 vref out vdd vss
 .drawing left=9
 Rd0 d0 vss 1g
 Rd1 d1 vss 1g
@@ -70,12 +73,12 @@ Rd4 d4 vss 1g
 Rd5 d5 vss 1g
 Rd6 d6 vss 1g
 Rd7 d7 vss 1g
-Bo o vss V={v(vref,vss)*((0.5+0.5*tanh(40*(v(d0,vss)/vcc-0.5)))+2*(0.5+0.5*tanh(40*(v(d1,vss)/vcc-0.5)))+4*(0.5+0.5*tanh(40*(v(d2,vss)/vcc-0.5)))+8*(0.5+0.5*tanh(40*(v(d3,vss)/vcc-0.5)))+16*(0.5+0.5*tanh(40*(v(d4,vss)/vcc-0.5)))+32*(0.5+0.5*tanh(40*(v(d5,vss)/vcc-0.5)))+64*(0.5+0.5*tanh(40*(v(d6,vss)/vcc-0.5)))+128*(0.5+0.5*tanh(40*(v(d7,vss)/vcc-0.5))))/256}
+Bo o vss V={v(vref,vss)*((0.5+0.5*tanh(40*(v(d0,vss)/max(v(vdd,vss),0.5)-0.5)))+2*(0.5+0.5*tanh(40*(v(d1,vss)/max(v(vdd,vss),0.5)-0.5)))+4*(0.5+0.5*tanh(40*(v(d2,vss)/max(v(vdd,vss),0.5)-0.5)))+8*(0.5+0.5*tanh(40*(v(d3,vss)/max(v(vdd,vss),0.5)-0.5)))+16*(0.5+0.5*tanh(40*(v(d4,vss)/max(v(vdd,vss),0.5)-0.5)))+32*(0.5+0.5*tanh(40*(v(d5,vss)/max(v(vdd,vss),0.5)-0.5)))+64*(0.5+0.5*tanh(40*(v(d6,vss)/max(v(vdd,vss),0.5)-0.5)))+128*(0.5+0.5*tanh(40*(v(d7,vss)/max(v(vdd,vss),0.5)-0.5))))/256}
 Ro o out 10
 Rq vdd vss 10meg
 .ends DAC8
-* 10-bit digital-to-analog converter: out is vref times d0-d9 as a number, over 1024; an input is high above half of its vcc parameter (5 V), the output has 10 ohm.
-.subckt DAC10 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 vref out vdd vss params: vcc=5
+* 10-bit digital-to-analog converter: out is vref times d0-d9 as a number, over 1024; an input is high above half of vdd - vss, the output has 10 ohm.
+.subckt DAC10 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 vref out vdd vss
 .drawing left=11
 Rd0 d0 vss 1g
 Rd1 d1 vss 1g
@@ -87,12 +90,12 @@ Rd6 d6 vss 1g
 Rd7 d7 vss 1g
 Rd8 d8 vss 1g
 Rd9 d9 vss 1g
-Bo o vss V={v(vref,vss)*((0.5+0.5*tanh(40*(v(d0,vss)/vcc-0.5)))+2*(0.5+0.5*tanh(40*(v(d1,vss)/vcc-0.5)))+4*(0.5+0.5*tanh(40*(v(d2,vss)/vcc-0.5)))+8*(0.5+0.5*tanh(40*(v(d3,vss)/vcc-0.5)))+16*(0.5+0.5*tanh(40*(v(d4,vss)/vcc-0.5)))+32*(0.5+0.5*tanh(40*(v(d5,vss)/vcc-0.5)))+64*(0.5+0.5*tanh(40*(v(d6,vss)/vcc-0.5)))+128*(0.5+0.5*tanh(40*(v(d7,vss)/vcc-0.5)))+256*(0.5+0.5*tanh(40*(v(d8,vss)/vcc-0.5)))+512*(0.5+0.5*tanh(40*(v(d9,vss)/vcc-0.5))))/1024}
+Bo o vss V={v(vref,vss)*((0.5+0.5*tanh(40*(v(d0,vss)/max(v(vdd,vss),0.5)-0.5)))+2*(0.5+0.5*tanh(40*(v(d1,vss)/max(v(vdd,vss),0.5)-0.5)))+4*(0.5+0.5*tanh(40*(v(d2,vss)/max(v(vdd,vss),0.5)-0.5)))+8*(0.5+0.5*tanh(40*(v(d3,vss)/max(v(vdd,vss),0.5)-0.5)))+16*(0.5+0.5*tanh(40*(v(d4,vss)/max(v(vdd,vss),0.5)-0.5)))+32*(0.5+0.5*tanh(40*(v(d5,vss)/max(v(vdd,vss),0.5)-0.5)))+64*(0.5+0.5*tanh(40*(v(d6,vss)/max(v(vdd,vss),0.5)-0.5)))+128*(0.5+0.5*tanh(40*(v(d7,vss)/max(v(vdd,vss),0.5)-0.5)))+256*(0.5+0.5*tanh(40*(v(d8,vss)/max(v(vdd,vss),0.5)-0.5)))+512*(0.5+0.5*tanh(40*(v(d9,vss)/max(v(vdd,vss),0.5)-0.5))))/1024}
 Ro o out 10
 Rq vdd vss 10meg
 .ends DAC10
-* 12-bit digital-to-analog converter: out is vref times d0-d11 as a number, over 4096; an input is high above half of its vcc parameter (5 V), the output has 10 ohm.
-.subckt DAC12 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 vref out vdd vss params: vcc=5
+* 12-bit digital-to-analog converter: out is vref times d0-d11 as a number, over 4096; an input is high above half of vdd - vss, the output has 10 ohm.
+.subckt DAC12 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 vref out vdd vss
 .drawing left=13
 Rd0 d0 vss 1g
 Rd1 d1 vss 1g
@@ -106,7 +109,7 @@ Rd8 d8 vss 1g
 Rd9 d9 vss 1g
 Rd10 d10 vss 1g
 Rd11 d11 vss 1g
-Bo o vss V={v(vref,vss)*((0.5+0.5*tanh(40*(v(d0,vss)/vcc-0.5)))+2*(0.5+0.5*tanh(40*(v(d1,vss)/vcc-0.5)))+4*(0.5+0.5*tanh(40*(v(d2,vss)/vcc-0.5)))+8*(0.5+0.5*tanh(40*(v(d3,vss)/vcc-0.5)))+16*(0.5+0.5*tanh(40*(v(d4,vss)/vcc-0.5)))+32*(0.5+0.5*tanh(40*(v(d5,vss)/vcc-0.5)))+64*(0.5+0.5*tanh(40*(v(d6,vss)/vcc-0.5)))+128*(0.5+0.5*tanh(40*(v(d7,vss)/vcc-0.5)))+256*(0.5+0.5*tanh(40*(v(d8,vss)/vcc-0.5)))+512*(0.5+0.5*tanh(40*(v(d9,vss)/vcc-0.5)))+1024*(0.5+0.5*tanh(40*(v(d10,vss)/vcc-0.5)))+2048*(0.5+0.5*tanh(40*(v(d11,vss)/vcc-0.5))))/4096}
+Bo o vss V={v(vref,vss)*((0.5+0.5*tanh(40*(v(d0,vss)/max(v(vdd,vss),0.5)-0.5)))+2*(0.5+0.5*tanh(40*(v(d1,vss)/max(v(vdd,vss),0.5)-0.5)))+4*(0.5+0.5*tanh(40*(v(d2,vss)/max(v(vdd,vss),0.5)-0.5)))+8*(0.5+0.5*tanh(40*(v(d3,vss)/max(v(vdd,vss),0.5)-0.5)))+16*(0.5+0.5*tanh(40*(v(d4,vss)/max(v(vdd,vss),0.5)-0.5)))+32*(0.5+0.5*tanh(40*(v(d5,vss)/max(v(vdd,vss),0.5)-0.5)))+64*(0.5+0.5*tanh(40*(v(d6,vss)/max(v(vdd,vss),0.5)-0.5)))+128*(0.5+0.5*tanh(40*(v(d7,vss)/max(v(vdd,vss),0.5)-0.5)))+256*(0.5+0.5*tanh(40*(v(d8,vss)/max(v(vdd,vss),0.5)-0.5)))+512*(0.5+0.5*tanh(40*(v(d9,vss)/max(v(vdd,vss),0.5)-0.5)))+1024*(0.5+0.5*tanh(40*(v(d10,vss)/max(v(vdd,vss),0.5)-0.5)))+2048*(0.5+0.5*tanh(40*(v(d11,vss)/max(v(vdd,vss),0.5)-0.5))))/4096}
 Ro o out 10
 Rq vdd vss 10meg
 .ends DAC12

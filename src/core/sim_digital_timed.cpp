@@ -1,6 +1,8 @@
 // src/core/sim_digital_timed.cpp - the timed digital parts of sim_digital.h: a clock, a PWM output whose duty an
-// input voltage sets, and a microcontroller that runs a small program (sim_mcu.h) at every tick of its clock.
+// input voltage sets, a microcontroller that runs a small program (sim_mcu.h) at every tick of its clock, the logic
+// blocks of library chips, and how every digital output drives its node.
 #include "sim_digital.h"
+#include "sim_dev.h"
 
 #include <algorithm>
 #include <cmath>
@@ -52,6 +54,7 @@ void LogicDevice::readTimed() {
                 pwmFreq_ = comp.get("pwmfreq");
             }
             delay = comp.get("delay");
+            if (supply_ != 0) high = 1;   // a share of vdd - vss
             const double middle = comp.get("threshold") * high, half = comp.get("hyst") * high / 2;
             up = middle + half;
             down = middle - half;
@@ -70,16 +73,137 @@ void LogicDevice::readTimed() {
     }
 }
 
+// ------------------------------------------------------------------- levels from voltages, and at rest
+
+double Digital::seen(const LogicDevice& d, double v, const std::vector<double>& x) {
+    if (!d.supplied()) return v;
+    const double lo = d.vss() >= 0 ? x[static_cast<size_t>(d.vss())] : 0.0, hi = d.vdd() >= 0 ? x[static_cast<size_t>(d.vdd())] : 0.0;
+    return hi - lo > 1e-3 ? (v - lo) / (hi - lo) : 0.0;   // unpowered: every input low
+}
+
+void Digital::read(LogicState& s, const std::vector<double>& x) const {
+    for (size_t k = 0; k < inDev_.size(); ++k) {
+        if (source_[k] >= 0) continue;
+        const LogicDevice& d = *devs_[static_cast<size_t>(inDev_[k])];
+        const double v = seen(d, inNode_[k] >= 0 ? x[static_cast<size_t>(inNode_[k])] : 0.0, x);
+        s.in[k] = v > (d.up + d.down) / 2 ? 1 : 0;
+    }
+}
+
+bool Digital::rest(LogicState& s, double t) const {
+    bool any = false;
+    for (size_t pass = 0; pass < 2 * devs_.size() + 10; ++pass) {   // a loop of gates that never rests is left as it is
+        bool moved = false;
+        for (size_t k = 0; k < devs_.size(); ++k) {
+            const LogicDevice& d = *devs_[k];
+            bool want[LogicDevice::kMost] = {};
+            if (d.timed() || d.programmed()) {   // from its start, every pass: the same inputs give the same outputs
+                double v[LogicDevice::kMost] = {};
+                voltsOf(s, d, t, v);
+                std::fill(s.mem.begin() + d.memAt, s.mem.begin() + d.memAt + d.memory(), 0.0);
+                if (d.timed()) s.wake[k] = d.tick(t, s.in.data() + d.firstIn, v, s.mem.data() + d.memAt, want);
+                else d.react(t, s.in.data() + d.firstIn, v, -1, s.mem.data() + d.memAt, want);
+            } else {
+                d.evaluate(s.in.data() + d.firstIn, -1, s.reg[k], want);
+            }
+            for (int j = 0; j < d.outputs(); ++j) {
+                LogicState::Output& o = s.out[static_cast<size_t>(d.firstOut + j)];
+                o.pending = false;
+                if (o.level == want[j]) continue;
+                o.level = want[j];
+                moved = true;
+                for (const int in : fanout_[static_cast<size_t>(d.firstOut + j)]) s.in[static_cast<size_t>(in)] = o.level ? 1 : 0;
+            }
+        }
+        if (!moved) break;
+        any = true;
+    }
+    return any;
+}
+
+bool Digital::hear(LogicState& s, const std::vector<double>& x) const {
+    const auto at = [&](int n) { return n >= 0 ? x[static_cast<size_t>(n)] : 0.0; };
+    bool changed = false;
+    for (size_t k = 0; k < inDev_.size(); ++k) {
+        const int w = wire_[k];
+        if (w < 0 || source_[k] >= 0) continue;
+        const LogicDevice& from = *devs_[static_cast<size_t>(outDev_[static_cast<size_t>(w)])];
+        const bool level = s.out[static_cast<size_t>(w)].level;
+        const double v = from.supplied() ? at(level ? from.vdd() : from.vss()) : level ? from.high : 0.0;
+        const LogicDevice& d = *devs_[static_cast<size_t>(inDev_[k])];
+        const std::uint8_t is = seen(d, v, x) > (d.up + d.down) / 2 ? 1 : 0;
+        if (s.in[k] != is) {
+            s.in[k] = is;
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+// ------------------------------------------------------------------- every part's outputs in the equations
+
+void LogicDevice::setup(Setup& s) {
+    const int per = supplied() ? 7 : 1;   // out-out; and out-vdd, vdd-out, vdd-vdd, out-vss, vss-out, vss-vss
+    slots_.resize(static_cast<size_t>(outs_ * per));
+    for (int k = 0; k < outs_; ++k) {
+        const int o = pins[static_cast<size_t>(k)];
+        int* q = &slots_[static_cast<size_t>(k * per)];
+        q[0] = s.slot(o, o);
+        if (per == 1) continue;
+        q[1] = s.slot(o, vdd());
+        q[2] = s.slot(vdd(), o);
+        q[3] = s.slot(vdd(), vdd());
+        q[4] = s.slot(o, vss());
+        q[5] = s.slot(vss(), o);
+        q[6] = s.slot(vss(), vss());
+    }
+}
+
+void LogicDevice::load(Load& l) {
+    // In DC every output is at its level's voltage.
+    const double t = l.pass->mode == Pass::Mode::DC ? Digital::kNever : l.pass->t;
+    if (supplied()) {   // a resistor to vdd for its share of the way up, the rest to vss
+        for (int k = 0; k < outs_; ++k) {
+            const double a = std::clamp(owner->volts(firstOut + k, t), 0.0, 1.0), toVdd = a * g_, toVss = g_ - toVdd;
+            const int* q = &slots_[static_cast<size_t>(k * 7)];
+            l.add(q[0], g_);
+            l.add(q[1], -toVdd);
+            l.add(q[2], -toVdd);
+            l.add(q[3], toVdd);
+            l.add(q[4], -toVss);
+            l.add(q[5], -toVss);
+            l.add(q[6], toVss);
+        }
+        return;
+    }
+    for (int k = 0; k < outs_; ++k) {
+        l.add(slots_[static_cast<size_t>(k)], g_);
+        l.rhsAdd(pins[static_cast<size_t>(k)], g_ * owner->volts(firstOut + k, t) * l.pass->sourceScale);
+    }
+}
+
+double LogicDevice::current(const Load& l) const {
+    const double t = l.pass->mode == Pass::Mode::DC ? Digital::kNever : l.pass->t;
+    if (supplied()) {
+        const double a = std::clamp(owner->volts(firstOut, t), 0.0, 1.0);
+        return g_ * (l.v(vss()) + a * (l.v(vdd()) - l.v(vss())) - l.v(pins[0]));
+    }
+    return g_ * (owner->volts(firstOut, t) - l.v(pins[0]));
+}
+
+std::complex<double> LogicDevice::currentAC(const AcLoad&, const std::complex<double>* xac) const { return -g_ * detail::acV(xac, pins[0]); }
+
 int LogicDevice::memory() const {
     if (kind_ == Kind::Pwm) return 1;
     if (kind_ == Kind::Mcu || kind_ == Kind::Logic) return program_.slots();
     return 0;
 }
 
-int LogicDevice::logicOutputs(const std::string& text) {
+int LogicDevice::logicOutputs(const std::string& text, int* supply) {
     try {
         McuProgram::Pins p;
         (void) McuProgram::header(text, p);
+        if (supply != nullptr) *supply = p.supply ? 2 : 0;
         return std::min(static_cast<int>(p.outs.size()), kMost);
     } catch (const CircuitError&) {
         return 1;   // checkComponent says what is wrong

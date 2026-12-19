@@ -54,7 +54,7 @@ std::string checkComponent(const Component& c) {
         try {
             sim::McuProgram::Pins p;
             const sim::McuProgram program(sim::McuProgram::header(c.expr, p), p);
-            pinCount = p.ins.size() + p.outs.size();
+            pinCount = p.ins.size() + p.outs.size() + (p.supply ? 2 : 0);
         } catch (const CircuitError& e) {
             return c.id + ": " + e.what();
         }

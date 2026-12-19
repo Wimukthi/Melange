@@ -151,3 +151,10 @@ TEST(logic_block_program) {   // bit, mod, rise and volts in a logic block's pro
     THROWS(sim::McuProgram::header("inputs a\noutputs b", none));
     CHECK(error_of("outputs y\ninputs a\ny = rise(b)").find("rise() reads an input, and b is none") != std::string::npos);
 }
+TEST(logic_block_supply) {   // "supply vdd vss" names the last two inputs
+    sim::McuProgram::Pins p;
+    (void) sim::McuProgram::header("outputs y\ninputs a vdd vss\nsupply vdd vss\ny = !a", p);
+    CHECK(p.supply && p.ins.size() == 1);
+    CHECK(error_of("outputs y\ninputs a vdd vss\nsupply vss vdd\ny = !a").find("the positive supply first") != std::string::npos);
+    CHECK(error_of("outputs y\ninputs vdd\nsupply vdd vss\ny = 1").find("last two inputs") != std::string::npos);
+}

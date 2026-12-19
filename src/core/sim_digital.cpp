@@ -11,6 +11,9 @@ namespace ohm::sim {
 Digital::Digital(System& s) : quiet(static_cast<size_t>(s.nodeCount()), 0) {
     const size_t nodes = static_cast<size_t>(s.nodeCount());
     std::vector<int> pins(nodes, 0), digital(nodes, 0), driver(nodes, -1), drivers(nodes, 0);
+    // The supply of the digital pins on a node (-2: none of their own): pins with other levels meet only by voltages.
+    std::vector<std::pair<int, int>> supply(nodes, { -3, -3 });
+    std::vector<std::uint8_t> mixed(nodes, 0);
     for (const std::unique_ptr<Device>& d : s.devices) {
         LogicDevice* const l = d->logic();
         for (const int p : d->pins)
@@ -22,11 +25,15 @@ Digital::Digital(System& s) : quiet(static_cast<size_t>(s.nodeCount()), 0) {
         l->owner = this;
         l->firstOut = static_cast<int>(outDev_.size());
         l->firstIn = static_cast<int>(inDev_.size());
-        for (size_t k = 0; k < l->pins.size(); ++k) {
+        for (size_t k = 0; k < static_cast<size_t>(l->logicPins()); ++k) {
             const int p = l->pins[k];
             const bool out = static_cast<int>(k) < l->outputs();
             if (p >= 0) {
                 ++digital[static_cast<size_t>(p)];
+                const std::pair<int, int> own = l->supplied() ? std::pair{ l->vdd(), l->vss() } : std::pair{ -2, -2 };
+                std::pair<int, int>& on = supply[static_cast<size_t>(p)];
+                if (on.first == -3) on = own;
+                else if (on != own) mixed[static_cast<size_t>(p)] = 1;
                 if (out) {
                     ++drivers[static_cast<size_t>(p)];
                     driver[static_cast<size_t>(p)] = static_cast<int>(outDev_.size());
@@ -38,14 +45,18 @@ Digital::Digital(System& s) : quiet(static_cast<size_t>(s.nodeCount()), 0) {
         if (l->timed()) timed_.push_back(static_cast<int>(devs_.size()));
         devs_.push_back(l);
     }
-    for (size_t n = 0; n < nodes; ++n) quiet[n] = digital[n] > 0 && digital[n] == pins[n] && drivers[n] == 1;
+    for (size_t n = 0; n < nodes; ++n) quiet[n] = digital[n] > 0 && digital[n] == pins[n] && drivers[n] == 1 && mixed[n] == 0;
     fanout_.resize(outDev_.size());
     for (const int n : outNode_) bridge_.push_back(n >= 0 && quiet[static_cast<size_t>(n)] == 0);
     for (size_t k = 0; k < inDev_.size(); ++k) {
         const int n = inNode_[k];
         source_.push_back(n >= 0 && quiet[static_cast<size_t>(n)] != 0 ? driver[static_cast<size_t>(n)] : -1);
+        wire_.push_back(n >= 0 && drivers[static_cast<size_t>(n)] == 1 ? driver[static_cast<size_t>(n)] : -1);
         if (source_.back() >= 0) fanout_[static_cast<size_t>(source_.back())].push_back(static_cast<int>(k));
     }
+    heard_.assign(outDev_.size(), 0);
+    for (const int w : wire_)
+        if (w >= 0) heard_[static_cast<size_t>(w)] = 1;
     crossings_.reserve(inDev_.size());
 }
 
@@ -71,7 +82,12 @@ void Digital::reset() {
 
 double Digital::analog(const LogicState& s, int input, double t) const {
     const size_t k = static_cast<size_t>(input);
-    if (source_[k] >= 0) return s.in[k] != 0 ? devs_[static_cast<size_t>(outDev_[static_cast<size_t>(source_[k])])]->high : 0.0;
+    if (source_[k] >= 0) {   // its driver's level
+        const LogicDevice& d = *devs_[static_cast<size_t>(outDev_[static_cast<size_t>(source_[k])])];
+        if (!d.supplied()) return s.in[k] != 0 ? d.high : 0.0;
+        const auto at = [&](int n) { return n >= 0 && static_cast<size_t>(n) < lastX_.size() ? lastX_[static_cast<size_t>(n)] : 0.0; };
+        return at(s.in[k] != 0 ? d.vdd() : d.vss());
+    }
     const int n = inNode_[k];
     if (n < 0) return 0;
     const size_t u = static_cast<size_t>(n);
@@ -83,7 +99,7 @@ double Digital::analog(const LogicState& s, int input, double t) const {
 }
 
 void Digital::voltsOf(const LogicState& s, const LogicDevice& d, double t, double* v) const {
-    for (int k = 0; k < static_cast<int>(d.pins.size()) - d.outputs(); ++k) v[k] = analog(s, d.firstIn + k, t);
+    for (int k = 0; k < d.logicPins() - d.outputs(); ++k) v[k] = analog(s, d.firstIn + k, t);
 }
 
 void Digital::schedule(LogicState& s, const LogicDevice& d, const bool* want, double at) const {
@@ -211,46 +227,6 @@ double Digital::nextDrive(double limit) {
     return run(scratch_, limit, true);
 }
 
-void Digital::read(LogicState& s, const std::vector<double>& x) const {
-    for (size_t k = 0; k < inDev_.size(); ++k) {
-        if (source_[k] >= 0) continue;
-        const LogicDevice& d = *devs_[static_cast<size_t>(inDev_[k])];
-        const double v = inNode_[k] >= 0 ? x[static_cast<size_t>(inNode_[k])] : 0.0;
-        s.in[k] = v > (d.up + d.down) / 2 ? 1 : 0;
-    }
-}
-
-bool Digital::rest(LogicState& s, double t) const {
-    bool any = false;
-    for (size_t pass = 0; pass < 2 * devs_.size() + 10; ++pass) {   // a loop of gates that never rests is left as it is
-        bool moved = false;
-        for (size_t k = 0; k < devs_.size(); ++k) {
-            const LogicDevice& d = *devs_[k];
-            bool want[LogicDevice::kMost] = {};
-            if (d.timed() || d.programmed()) {   // from its start, every pass: the same inputs give the same outputs
-                double v[LogicDevice::kMost] = {};
-                voltsOf(s, d, t, v);
-                std::fill(s.mem.begin() + d.memAt, s.mem.begin() + d.memAt + d.memory(), 0.0);
-                if (d.timed()) s.wake[k] = d.tick(t, s.in.data() + d.firstIn, v, s.mem.data() + d.memAt, want);
-                else d.react(t, s.in.data() + d.firstIn, v, -1, s.mem.data() + d.memAt, want);
-            } else {
-                d.evaluate(s.in.data() + d.firstIn, -1, s.reg[k], want);
-            }
-            for (int j = 0; j < d.outputs(); ++j) {
-                LogicState::Output& o = s.out[static_cast<size_t>(d.firstOut + j)];
-                o.pending = false;
-                if (o.level == want[j]) continue;
-                o.level = want[j];
-                moved = true;
-                for (const int in : fanout_[static_cast<size_t>(d.firstOut + j)]) s.in[static_cast<size_t>(in)] = o.level ? 1 : 0;
-            }
-        }
-        if (!moved) break;
-        any = true;
-    }
-    return any;
-}
-
 bool Digital::settle(const std::vector<double>& x) {
     lastX_ = x;
     x0_ = x1_ = nullptr;
@@ -292,7 +268,11 @@ double Digital::commit(double t0, double t1, const std::vector<double>& x0, std:
         x0_ = x1_ = nullptr;
         read(state, x1);
         rest(state, 0);
-        for (LogicState::Output& o : state.out) o.since = t1;
+        if (hear(state, x1)) rest(state, 0);
+        for (size_t k = 0; k < state.out.size(); ++k) {
+            state.out[k].since = t1;
+            if (heard_[k] != 0) state.out[k].from = target(state.out[k], static_cast<int>(k));   // already there: no edge
+        }
         state.fresh = false;
         reread(t1);
         patch(x1, t1);
@@ -301,7 +281,7 @@ double Digital::commit(double t0, double t1, const std::vector<double>& x0, std:
     for (size_t k = 0; k < inDev_.size(); ++k) {
         if (source_[k] >= 0 || inNode_[k] < 0) continue;
         const LogicDevice& d = *devs_[static_cast<size_t>(inDev_[k])];
-        const double a = x0[static_cast<size_t>(inNode_[k])], b = x1[static_cast<size_t>(inNode_[k])];
+        const double a = seen(d, x0[static_cast<size_t>(inNode_[k])], x0), b = seen(d, x1[static_cast<size_t>(inNode_[k])], x1);
         const bool is = state.in[k] != 0;
         if (is ? b > d.down : b < d.up) continue;
         const double level = is ? d.down : d.up;
@@ -325,7 +305,15 @@ double Digital::commit(double t0, double t1, const std::vector<double>& x0, std:
 
 void Digital::patch(std::vector<double>& x, double t) const {
     for (size_t k = 0; k < outNode_.size(); ++k)
-        if (outNode_[k] >= 0 && bridge_[k] == 0) x[static_cast<size_t>(outNode_[k])] = volts(static_cast<int>(k), t);
+        if (outNode_[k] >= 0 && bridge_[k] == 0) {
+            const LogicDevice& d = *devs_[static_cast<size_t>(outDev_[k])];
+            double v = volts(static_cast<int>(k), t);
+            if (d.supplied()) {   // a share of the supply
+                const double lo = d.vss() >= 0 ? x[static_cast<size_t>(d.vss())] : 0.0, hi = d.vdd() >= 0 ? x[static_cast<size_t>(d.vdd())] : 0.0;
+                v = lo + v * (hi - lo);
+            }
+            x[static_cast<size_t>(outNode_[k])] = v;
+        }
 }
 
 // ---------------------------------------------------------------------------------------------- the parts
@@ -338,7 +326,7 @@ LogicDevice::LogicDevice(Component c) : Device(std::move(c)) {
     if (comp.type == "PWM") kind_ = Kind::Pwm;
     if (comp.type == "MCU") kind_ = Kind::Mcu;
     if (comp.type == "Logic") kind_ = Kind::Logic;
-    outs_ = kind_ == Kind::DFF || kind_ == Kind::JKFF ? 2 : kind_ == Kind::Mcu ? 4 : kind_ == Kind::Logic ? logicOutputs(comp.expr) : 1;
+    outs_ = kind_ == Kind::DFF || kind_ == Kind::JKFF ? 2 : kind_ == Kind::Mcu ? 4 : kind_ == Kind::Logic ? logicOutputs(comp.expr, &supply_) : 1;
 }
 
 void LogicDevice::read() {
@@ -356,27 +344,6 @@ void LogicDevice::read() {
     mode_ = static_cast<int>(comp.get(outs_ == 2 ? "trigger" : "kind"));
     first = outs_ == 2 && comp.get("first") != 0 ? 1 : 0;
 }
-
-void LogicDevice::setup(Setup& s) {
-    slots_.resize(static_cast<size_t>(outs_));
-    for (int k = 0; k < outs_; ++k) slots_[static_cast<size_t>(k)] = s.slot(pins[static_cast<size_t>(k)], pins[static_cast<size_t>(k)]);
-}
-
-void LogicDevice::load(Load& l) {
-    // In DC every output is at its level's voltage.
-    const double t = l.pass->mode == Pass::Mode::DC ? Digital::kNever : l.pass->t;
-    for (int k = 0; k < outs_; ++k) {
-        l.add(slots_[static_cast<size_t>(k)], g_);
-        l.rhsAdd(pins[static_cast<size_t>(k)], g_ * owner->volts(firstOut + k, t) * l.pass->sourceScale);
-    }
-}
-
-double LogicDevice::current(const Load& l) const {
-    const double t = l.pass->mode == Pass::Mode::DC ? Digital::kNever : l.pass->t;
-    return g_ * (owner->volts(firstOut, t) - l.v(pins[0]));
-}
-
-std::complex<double> LogicDevice::currentAC(const AcLoad&, const std::complex<double>* xac) const { return -g_ * detail::acV(xac, pins[0]); }
 
 void LogicDevice::evaluate(const std::uint8_t* in, int changed, std::uint8_t& reg, bool out[2]) const {
     switch (kind_) {

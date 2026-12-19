@@ -1,14 +1,16 @@
 * Melange part library: Counters, shift registers, multiplexers, decoders and adders: event-driven logic blocks.
 * A line of this kind before a .model or .subckt is its description in Find part.
 * Each chip is a logic block (a U line) that runs its program (.code ... .endcode, see the Logic blocks section of SPEC.md)
-* whenever one of its inputs changes; its outputs change its delay later. Its logic levels come from its vcc parameter,
-* not from the vdd pin, which only draws the quiescent current. .drawing left=N puts its first N pins on the left.
-* 4-bit synchronous binary counter, high-speed CMOS: counts at each rising edge of cp while cep and cet are high, pe low loads d0-d3, mr low clears, tc is high at 15. Logic levels: its vcc parameter (5 V).
-.subckt 74HC161 cp mr pe cep cet d0 d1 d2 d3 q0 q1 q2 q3 tc vdd vss params: vcc=5
+* whenever one of its inputs changes; its outputs change its delay later. Its supply sets its levels: an input is high
+* above half of vdd - vss, an output connects to vdd or vss through its output resistance and draws its current from them.
+* .drawing left=N puts its first N pins on the left.
+* 4-bit synchronous binary counter, high-speed CMOS: counts at each rising edge of cp while cep and cet are high, pe low loads d0-d3, mr low clears, tc is high at 15. Its levels follow its supply, vdd and vss.
+.subckt 74HC161 cp mr pe cep cet d0 d1 d2 d3 q0 q1 q2 q3 tc vdd vss
 .drawing left=9
-U1 q0 q1 q2 q3 tc cp mr pe cep cet d0 d1 d2 d3 logic outputs=5 code=main high={vcc} delay=17n
+U1 q0 q1 q2 q3 tc cp mr pe cep cet d0 d1 d2 d3 vdd vss logic outputs=5 code=main delay=17n
 Rq vdd vss 10meg
 .code main
+supply vdd vss
 if (rise(cp) && !pe) n = d0 + 2*d1 + 4*d2 + 8*d3
 if (rise(cp) && pe && cep && cet) n = mod(n + 1, 16)
 if (!mr) n = 0
@@ -19,12 +21,13 @@ q3 = bit(n, 3)
 tc = cet && n == 15
 .endcode
 .ends 74HC161
-* 4-bit synchronous up/down counter, high-speed CMOS: counts up at a rising edge of cpu, down at one of cpd, pl low loads d0-d3, mr high clears, tcu and tcd pulse low at 15 and 0. Logic levels: its vcc parameter (5 V).
-.subckt 74HC193 cpu cpd mr pl d0 d1 d2 d3 q0 q1 q2 q3 tcu tcd vdd vss params: vcc=5
+* 4-bit synchronous up/down counter, high-speed CMOS: counts up at a rising edge of cpu, down at one of cpd, pl low loads d0-d3, mr high clears, tcu and tcd pulse low at 15 and 0. Its levels follow its supply, vdd and vss.
+.subckt 74HC193 cpu cpd mr pl d0 d1 d2 d3 q0 q1 q2 q3 tcu tcd vdd vss
 .drawing left=8
-U1 q0 q1 q2 q3 tcu tcd cpu cpd mr pl d0 d1 d2 d3 logic outputs=6 code=main high={vcc} delay=20n
+U1 q0 q1 q2 q3 tcu tcd cpu cpd mr pl d0 d1 d2 d3 vdd vss logic outputs=6 code=main delay=20n
 Rq vdd vss 10meg
 .code main
+supply vdd vss
 if (rise(cpu) && cpd) n = mod(n + 1, 16)
 if (rise(cpd) && cpu) n = mod(n + 15, 16)
 if (!pl) n = d0 + 2*d1 + 4*d2 + 8*d3
@@ -37,12 +40,13 @@ tcu = !(n == 15 && !cpu)
 tcd = !(n == 0 && !cpd)
 .endcode
 .ends 74HC193
-* 12-bit binary ripple counter, high-speed CMOS: counts at each falling edge of clk, mr high clears; q1 is clk divided by 2, q12 by 4096. Logic levels: its vcc parameter (5 V).
-.subckt 74HC4040 clk mr q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 vdd vss params: vcc=5
+* 12-bit binary ripple counter, high-speed CMOS: counts at each falling edge of clk, mr high clears; q1 is clk divided by 2, q12 by 4096. Its levels follow its supply, vdd and vss.
+.subckt 74HC4040 clk mr q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 vdd vss
 .drawing left=2
-U1 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 clk mr logic outputs=12 code=main high={vcc} delay=20n
+U1 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 clk mr vdd vss logic outputs=12 code=main delay=20n
 Rq vdd vss 10meg
 .code main
+supply vdd vss
 if (fall(clk)) n = mod(n + 1, 4096)
 if (mr) n = 0
 q1 = bit(n, 0)
@@ -59,12 +63,13 @@ q11 = bit(n, 10)
 q12 = bit(n, 11)
 .endcode
 .ends 74HC4040
-* Decade counter with 10 decoded outputs, CMOS 3 to 15 V: one of q0-q9 is high and the next one follows at each rising edge of clk while inh is low, rst high goes back to q0, co is high for counts 0-4. Logic levels: its vcc parameter (5 V).
-.subckt CD4017 clk inh rst q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 co vdd vss params: vcc=5
+* Decade counter with 10 decoded outputs, CMOS 3 to 15 V: one of q0-q9 is high and the next one follows at each rising edge of clk while inh is low, rst high goes back to q0, co is high for counts 0-4. Its levels follow its supply, vdd and vss.
+.subckt CD4017 clk inh rst q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 co vdd vss
 .drawing left=3
-U1 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 co clk inh rst logic outputs=11 code=main high={vcc} delay=250n rout=400
+U1 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 co clk inh rst vdd vss logic outputs=11 code=main delay=250n rout=400
 Rq vdd vss 10meg
 .code main
+supply vdd vss
 if (rise(clk) && !inh) n = mod(n + 1, 10)
 if (rst) n = 0
 q0 = n == 0
@@ -80,12 +85,13 @@ q9 = n == 9
 co = n < 5
 .endcode
 .ends CD4017
-* Dual 4-bit binary counter (one of the two), CMOS 3 to 15 V: counts at each rising edge of clk while en is high, rst high clears. Logic levels: its vcc parameter (5 V).
-.subckt CD4520 clk en rst q0 q1 q2 q3 vdd vss params: vcc=5
+* Dual 4-bit binary counter (one of the two), CMOS 3 to 15 V: counts at each rising edge of clk while en is high, rst high clears. Its levels follow its supply, vdd and vss.
+.subckt CD4520 clk en rst q0 q1 q2 q3 vdd vss
 .drawing left=3
-U1 q0 q1 q2 q3 clk en rst logic outputs=4 code=main high={vcc} delay=200n rout=400
+U1 q0 q1 q2 q3 clk en rst vdd vss logic outputs=4 code=main delay=200n rout=400
 Rq vdd vss 10meg
 .code main
+supply vdd vss
 if (rise(clk) && en) n = mod(n + 1, 16)
 if (rst) n = 0
 q0 = bit(n, 0)
@@ -94,12 +100,13 @@ q2 = bit(n, 2)
 q3 = bit(n, 3)
 .endcode
 .ends CD4520
-* 8-bit shift register with output latches, high-speed CMOS: ser shifts in at each rising edge of srclk, a rising edge of rclk copies the register to qa-qh, srclr low clears, oe high turns the outputs off (low here); qhs feeds the next chip's ser. Logic levels: its vcc parameter (5 V).
-.subckt 74HC595 ser srclk rclk srclr oe qa qb qc qd qe qf qg qh qhs vdd vss params: vcc=5
+* 8-bit shift register with output latches, high-speed CMOS: ser shifts in at each rising edge of srclk, a rising edge of rclk copies the register to qa-qh, srclr low clears, oe high turns the outputs off (low here); qhs feeds the next chip's ser. Its levels follow its supply, vdd and vss.
+.subckt 74HC595 ser srclk rclk srclr oe qa qb qc qd qe qf qg qh qhs vdd vss
 .drawing left=5
-U1 qa qb qc qd qe qf qg qh qhs ser srclk rclk srclr oe logic outputs=9 code=main high={vcc} delay=15n
+U1 qa qb qc qd qe qf qg qh qhs ser srclk rclk srclr oe vdd vss logic outputs=9 code=main delay=15n
 Rq vdd vss 10meg
 .code main
+supply vdd vss
 if (rise(rclk)) r = s
 if (rise(srclk)) s = mod(2 * s, 256) + ser
 if (!srclr) s = 0
@@ -114,12 +121,13 @@ qh = bit(r, 7) && !oe
 qhs = bit(s, 7)
 .endcode
 .ends 74HC595
-* 8-bit serial-in parallel-out shift register, high-speed CMOS: a AND b shifts in at each rising edge of clk, mr low clears. Logic levels: its vcc parameter (5 V).
-.subckt 74HC164 a b clk mr qa qb qc qd qe qf qg qh vdd vss params: vcc=5
+* 8-bit serial-in parallel-out shift register, high-speed CMOS: a AND b shifts in at each rising edge of clk, mr low clears. Its levels follow its supply, vdd and vss.
+.subckt 74HC164 a b clk mr qa qb qc qd qe qf qg qh vdd vss
 .drawing left=4
-U1 qa qb qc qd qe qf qg qh a b clk mr logic outputs=8 code=main high={vcc} delay=15n
+U1 qa qb qc qd qe qf qg qh a b clk mr vdd vss logic outputs=8 code=main delay=15n
 Rq vdd vss 10meg
 .code main
+supply vdd vss
 if (rise(clk)) s = mod(2 * s, 256) + (a && b)
 if (!mr) s = 0
 qa = bit(s, 0)
@@ -132,12 +140,13 @@ qg = bit(s, 6)
 qh = bit(s, 7)
 .endcode
 .ends 74HC164
-* Octal D flip-flop register, high-speed CMOS: copies d0-d7 to q0-q7 at each rising edge of cp, mr low clears. Logic levels: its vcc parameter (5 V).
-.subckt 74HC273 cp mr d0 d1 d2 d3 d4 d5 d6 d7 q0 q1 q2 q3 q4 q5 q6 q7 vdd vss params: vcc=5
+* Octal D flip-flop register, high-speed CMOS: copies d0-d7 to q0-q7 at each rising edge of cp, mr low clears. Its levels follow its supply, vdd and vss.
+.subckt 74HC273 cp mr d0 d1 d2 d3 d4 d5 d6 d7 q0 q1 q2 q3 q4 q5 q6 q7 vdd vss
 .drawing left=10
-U1 q0 q1 q2 q3 q4 q5 q6 q7 cp mr d0 d1 d2 d3 d4 d5 d6 d7 logic outputs=8 code=main high={vcc} delay=15n
+U1 q0 q1 q2 q3 q4 q5 q6 q7 cp mr d0 d1 d2 d3 d4 d5 d6 d7 vdd vss logic outputs=8 code=main delay=15n
 Rq vdd vss 10meg
 .code main
+supply vdd vss
 if (rise(cp)) r = d0 + 2*d1 + 4*d2 + 8*d3 + 16*d4 + 32*d5 + 64*d6 + 128*d7
 if (!mr) r = 0
 q0 = bit(r, 0)
@@ -150,34 +159,37 @@ q6 = bit(r, 6)
 q7 = bit(r, 7)
 .endcode
 .ends 74HC273
-* 8-input multiplexer, high-speed CMOS: y is the input that s0-s2 pick, yn its opposite, e low enables. Logic levels: its vcc parameter (5 V).
-.subckt 74HC151 i0 i1 i2 i3 i4 i5 i6 i7 s0 s1 s2 e y yn vdd vss params: vcc=5
+* 8-input multiplexer, high-speed CMOS: y is the input that s0-s2 pick, yn its opposite, e low enables. Its levels follow its supply, vdd and vss.
+.subckt 74HC151 i0 i1 i2 i3 i4 i5 i6 i7 s0 s1 s2 e y yn vdd vss
 .drawing left=12
-U1 y yn i0 i1 i2 i3 i4 i5 i6 i7 s0 s1 s2 e logic outputs=2 code=main high={vcc} delay=20n
+U1 y yn i0 i1 i2 i3 i4 i5 i6 i7 s0 s1 s2 e vdd vss logic outputs=2 code=main delay=20n
 Rq vdd vss 10meg
 .code main
+supply vdd vss
 y = !e && bit(i0 + 2*i1 + 4*i2 + 8*i3 + 16*i4 + 32*i5 + 64*i6 + 128*i7, s0 + 2*s1 + 4*s2)
 yn = !y
 .endcode
 .ends 74HC151
-* Quad 2-input multiplexer, high-speed CMOS: each y is its a input while s is low, its b input while s is high, e low enables. Logic levels: its vcc parameter (5 V).
-.subckt 74HC157 s e a1 b1 a2 b2 a3 b3 a4 b4 y1 y2 y3 y4 vdd vss params: vcc=5
+* Quad 2-input multiplexer, high-speed CMOS: each y is its a input while s is low, its b input while s is high, e low enables. Its levels follow its supply, vdd and vss.
+.subckt 74HC157 s e a1 b1 a2 b2 a3 b3 a4 b4 y1 y2 y3 y4 vdd vss
 .drawing left=10
-U1 y1 y2 y3 y4 s e a1 b1 a2 b2 a3 b3 a4 b4 logic outputs=4 code=main high={vcc} delay=15n
+U1 y1 y2 y3 y4 s e a1 b1 a2 b2 a3 b3 a4 b4 vdd vss logic outputs=4 code=main delay=15n
 Rq vdd vss 10meg
 .code main
+supply vdd vss
 y1 = !e && (s ? b1 : a1)
 y2 = !e && (s ? b2 : a2)
 y3 = !e && (s ? b3 : a3)
 y4 = !e && (s ? b4 : a4)
 .endcode
 .ends 74HC157
-* 3-to-8 line decoder, high-speed CMOS: the output that a0-a2 pick goes low while e1 and e2 are low and e3 high. Logic levels: its vcc parameter (5 V).
-.subckt 74HC138 a0 a1 a2 e1 e2 e3 y0 y1 y2 y3 y4 y5 y6 y7 vdd vss params: vcc=5
+* 3-to-8 line decoder, high-speed CMOS: the output that a0-a2 pick goes low while e1 and e2 are low and e3 high. Its levels follow its supply, vdd and vss.
+.subckt 74HC138 a0 a1 a2 e1 e2 e3 y0 y1 y2 y3 y4 y5 y6 y7 vdd vss
 .drawing left=6
-U1 y0 y1 y2 y3 y4 y5 y6 y7 a0 a1 a2 e1 e2 e3 logic outputs=8 code=main high={vcc} delay=15n
+U1 y0 y1 y2 y3 y4 y5 y6 y7 a0 a1 a2 e1 e2 e3 vdd vss logic outputs=8 code=main delay=15n
 Rq vdd vss 10meg
 .code main
+supply vdd vss
 on = !e1 && !e2 && e3
 n = a0 + 2*a1 + 4*a2
 y0 = !(on && n == 0)
@@ -190,12 +202,13 @@ y6 = !(on && n == 6)
 y7 = !(on && n == 7)
 .endcode
 .ends 74HC138
-* 4-bit binary full adder, high-speed CMOS: s1-s4 and cout are a1-a4 plus b1-b4 plus cin. Logic levels: its vcc parameter (5 V).
-.subckt 74HC283 a1 a2 a3 a4 b1 b2 b3 b4 cin s1 s2 s3 s4 cout vdd vss params: vcc=5
+* 4-bit binary full adder, high-speed CMOS: s1-s4 and cout are a1-a4 plus b1-b4 plus cin. Its levels follow its supply, vdd and vss.
+.subckt 74HC283 a1 a2 a3 a4 b1 b2 b3 b4 cin s1 s2 s3 s4 cout vdd vss
 .drawing left=9
-U1 s1 s2 s3 s4 cout a1 a2 a3 a4 b1 b2 b3 b4 cin logic outputs=5 code=main high={vcc} delay=20n
+U1 s1 s2 s3 s4 cout a1 a2 a3 a4 b1 b2 b3 b4 cin vdd vss logic outputs=5 code=main delay=20n
 Rq vdd vss 10meg
 .code main
+supply vdd vss
 n = a1 + 2*a2 + 4*a3 + 8*a4 + b1 + 2*b2 + 4*b3 + 8*b4 + cin
 s1 = bit(n, 0)
 s2 = bit(n, 1)
@@ -204,12 +217,13 @@ s4 = bit(n, 3)
 cout = n >= 16
 .endcode
 .ends 74HC283
-* 4-bit magnitude comparator, high-speed CMOS: whether a0-a3 is greater than, equal to or less than b0-b3. Logic levels: its vcc parameter (5 V).
-.subckt 74HC85 a0 a1 a2 a3 b0 b1 b2 b3 gt eq lt vdd vss params: vcc=5
+* 4-bit magnitude comparator, high-speed CMOS: whether a0-a3 is greater than, equal to or less than b0-b3. Its levels follow its supply, vdd and vss.
+.subckt 74HC85 a0 a1 a2 a3 b0 b1 b2 b3 gt eq lt vdd vss
 .drawing left=8
-U1 gt eq lt a0 a1 a2 a3 b0 b1 b2 b3 logic outputs=3 code=main high={vcc} delay=20n
+U1 gt eq lt a0 a1 a2 a3 b0 b1 b2 b3 vdd vss logic outputs=3 code=main delay=20n
 Rq vdd vss 10meg
 .code main
+supply vdd vss
 x = a0 + 2*a1 + 4*a2 + 8*a3
 y = b0 + 2*b1 + 4*b2 + 8*b3
 gt = x > y

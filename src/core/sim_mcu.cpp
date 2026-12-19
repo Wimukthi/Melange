@@ -111,6 +111,17 @@ std::string McuProgram::header(const std::string& text, Pins& pins) {
         at = std::min(end + 1, text.size());
     }
     if (pins.outs.empty()) throw CircuitError("a logic block needs an output");
+    size_t end = text.find('\n', at);
+    if (end == std::string::npos) end = text.size();
+    const std::string third = lower(trim(text.substr(at, end - at)));
+    if (third.compare(0, 7, "supply ") == 0) {   // the levels come from these two pins
+        const size_t n = pins.ins.size();
+        if (n < 2 || third != "supply " + pins.ins[n - 2] + " " + pins.ins[n - 1])
+            throw CircuitError("a logic block's \"supply\" line names its last two inputs, the positive supply first");
+        pins.ins.resize(n - 2);
+        pins.supply = true;
+        at = std::min(end + 1, text.size());
+    }
     for (const std::string& in : pins.ins) pins.volts.push_back(in + "@v");
     return text.substr(at);
 }
