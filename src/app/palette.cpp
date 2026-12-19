@@ -39,15 +39,21 @@ int groupOf(const TypeInfo& t) {
     return it != groups.end() ? it->second : !t.digital.empty() ? 5 : 4;
 }
 
-/// The folded groups' titles in the setting, apart by ';'.
-std::vector<std::string> foldedList(const Settings& prefs) {
+/// The items of a setting that lists them apart by ';'.
+std::vector<std::string> listOf(const std::string& text) {
     std::vector<std::string> out;
     size_t at = 0;
-    while (at <= prefs.paletteFolded.size()) {
-        const size_t end = std::min(prefs.paletteFolded.find(';', at), prefs.paletteFolded.size());
-        if (end > at) out.push_back(prefs.paletteFolded.substr(at, end - at));
+    while (at <= text.size()) {
+        const size_t end = std::min(text.find(';', at), text.size());
+        if (end > at) out.push_back(text.substr(at, end - at));
         at = end + 1;
     }
+    return out;
+}
+std::vector<std::string> foldedList(const Settings& prefs) { return listOf(prefs.paletteFolded); }
+std::string joined(const std::vector<std::string>& items) {
+    std::string out;
+    for (const std::string& t : items) out += (out.empty() ? "" : ";") + t;
     return out;
 }
 
@@ -99,20 +105,47 @@ void togglePaletteGroup(Settings& prefs, const std::string& title) {
     const auto it = std::find(f.begin(), f.end(), title);
     if (it != f.end()) f.erase(it);
     else f.push_back(title);
-    prefs.paletteFolded.clear();
-    for (const std::string& t : f) prefs.paletteFolded += (prefs.paletteFolded.empty() ? "" : ";") + t;
+    prefs.paletteFolded = joined(f);
+}
+
+void notePlaced(Settings& prefs, const std::string& kind) {
+    if (kind.empty() || kind.find(';') != std::string::npos) return;
+    std::vector<std::string> r = listOf(prefs.recentParts);
+    r.erase(std::remove(r.begin(), r.end(), kind), r.end());
+    r.insert(r.begin(), kind);
+    if (r.size() > kRecentParts) r.resize(kRecentParts);
+    prefs.recentParts = joined(r);
+}
+
+PaletteGroup recentGroup(const Settings& prefs) {
+    PaletteGroup g{"Recent", {}};
+    for (const std::string& kind : listOf(prefs.recentParts)) {
+        const PaletteEntry* found = nullptr;   // as its group shows it, with its name and key
+        for (const PaletteGroup& other : paletteGroups())
+            for (const PaletteEntry& e : other.entries)
+                if (e.act == Act::PlaceKind && e.kind == kind) found = &e;
+        if (found != nullptr) g.entries.push_back(*found);
+        else if (const TypeInfo* t = findType(kind)) g.entries.push_back({Act::PlaceKind, t->name, t->title.c_str(), ""});   // one from Find part
+        if (g.entries.size() == kRecentParts) break;
+    }
+    return g;
 }
 
 void layoutPalette(UiLayout& l, const UiState& s) {
+    std::vector<const PaletteGroup*> groups;
+    const PaletteGroup recent = recentGroup(s.prefs);
+    if (!recent.entries.empty()) groups.push_back(&recent);
+    for (const PaletteGroup& g : paletteGroups()) groups.push_back(&g);
     float total = 0;   // the whole height first: the scroll stays within it
-    for (const PaletteGroup& g : paletteGroups())
-        total += kHeadingH + (paletteFolded(s.prefs, g.title) ? 0 : kCellH * static_cast<float>((g.entries.size() + 1) / 2)) + 4;
+    for (const PaletteGroup* gp : groups)
+        total += kHeadingH + (paletteFolded(s.prefs, gp->title) ? 0 : kCellH * static_cast<float>((gp->entries.size() + 1) / 2)) + 4;
     l.paletteTotal = total;
     const float cellW = (theme::kPaletteW - (total > l.palette.h() ? 6.0f : 0.0f)) / 2;   // room for the scroll bar
     const float scroll = std::clamp(s.paletteScroll, 0.0f, std::max(0.0f, total - l.palette.h()));
     float y = l.palette.y0 - scroll;
     const auto shown = [&](float y0, float y1) { return y1 > l.palette.y0 && y0 < l.palette.y1; };
-    for (const PaletteGroup& g : paletteGroups()) {
+    for (const PaletteGroup* gp : groups) {
+        const PaletteGroup& g = *gp;
         const bool folded = paletteFolded(s.prefs, g.title);
         if (shown(y, y + kHeadingH)) {
             Button b;

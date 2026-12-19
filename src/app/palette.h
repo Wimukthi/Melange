@@ -24,6 +24,9 @@ struct PaletteGroup {
     std::vector<PaletteEntry> entries;
 };
 
+/// The most part types the Recent group shows: two rows.
+inline constexpr size_t kRecentParts = 4;
+
 /// The groups in their order: Draw, Passive, Sources, Semiconductors, Analog ICs, Digital, Advanced.  Every part type
 /// the table shows in the palette is in one of them; a type the table gains goes to Digital or Analog ICs.
 const std::vector<PaletteGroup>& paletteGroups();
@@ -32,7 +35,14 @@ const std::vector<PaletteGroup>& paletteGroups();
 bool paletteFolded(const Settings& prefs, const std::string& title);
 void togglePaletteGroup(Settings& prefs, const std::string& title);
 
-/// The palette's headings (Act::PaletteGroup, key: the title) and cells into l.buttons, from s.paletteScroll down;
+/// A part of this type was placed: it goes to the front of Settings::recentParts, kept to kRecentParts.
+void notePlaced(Settings& prefs, const std::string& kind);
+/// The Recent group above the others, from Settings::recentParts (types it no longer knows left out); no entries when
+/// nothing has been placed yet, and then the palette leaves it out.
+PaletteGroup recentGroup(const Settings& prefs);
+
+/// The palette's headings (Act::PaletteGroup, key: the title) and cells into l.buttons, from s.paletteScroll down,
+/// Recent first when it has entries;
 /// l.paletteTotal is their whole height.  Only those that show in l.palette are added.
 void layoutPalette(UiLayout& l, const UiState& s);
 

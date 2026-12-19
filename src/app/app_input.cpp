@@ -1,6 +1,7 @@
 // src/app/app_input.cpp - the mouse: buttons, selection, moves, box selection, wires, placing,
 // panning and zooming.  Every button is found through layout().buttons and acts on the press.
 #include "app_internal.h"
+#include "palette.h"
 #include "theme.h"
 
 #include <algorithm>
@@ -125,6 +126,8 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
             // Each click places one part; the mode stays and the new part is selected.
             if (ed.place(ui.placeType, ui.placeKind, snapPt(g), ui.placeRot, ui.placeModel) < 0)
                 say(ui.placeModel.empty() ? "The library has no subcircuit" : "A sheet cannot hold itself", true);
+            else if (ui.placeType == Part::Type::Component && ui.placeModel.rfind("sheet:", 0) != 0)
+                notePlaced(ui.prefs, ui.placeKind);   // the palette's Recent group
             if (ui.placeModel == "sheet:" || ui.prefs.placeOnce != 0) ui.mode = Mode::Select;   // one new sheet at a time
             sync();
             dirtyPicture_ = true;

@@ -172,3 +172,29 @@ TEST(ui_label_place) {   // the first free spot, with a margin; else the one tha
     s = placeLabel(part, 30, 12, true, wall);
     CHECK(s.r.x1 > s.r.x0 && s.r.y1 > s.r.y0);
 }
+
+TEST(ui_palette_recent) {   // the parts placed last, the latest first, at most four, above the other groups
+    Person p;
+    const auto headings = [&] {
+        std::vector<std::string> out;
+        for (const Button& b : p.a.layout().buttons) if (b.act == Act::PaletteGroup) out.push_back(b.key);
+        return out;
+    };
+    CHECK(headings().front() == "Draw");   // nothing placed yet: no Recent
+    const Rc c = p.a.layout().canvas;
+    float x = c.x0 + 100;
+    for (const char* k : { "R", "C", "D", "OpAmp", "R", "NPN" }) {
+        p.a.command(Act::Select);
+        p.a.ui.placeKind = k;
+        p.a.command(Act::PlaceKind);
+        p.click(x, (c.y0 + c.y1) / 2);
+        x += 90;
+    }
+    EQ(p.a.ui.prefs.recentParts, "NPN;R;OpAmp;D");
+    CHECK(headings().front() == "Recent");
+    const PaletteGroup g = recentGroup(p.a.ui.prefs);
+    CHECK(g.entries.size() == 4 && g.entries[0].kind == "NPN" && std::string(g.entries[1].name) == "Resistor");
+    Settings back;
+    readSettings(parseIni(formatIni(settingsIni(p.a.ui.prefs))), back);
+    EQ(back.recentParts, "NPN;R;OpAmp;D");
+}

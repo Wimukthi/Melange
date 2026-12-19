@@ -68,7 +68,7 @@ C++20, Win32, Direct2D, DirectWrite, standard library. No other libraries, one s
 - A new model or analysis is finished only when a reference deck for it passes.
 
 ## The app (src/app)
-One window, dark theme, crisp at any DPI (per-monitor v2 manifest), standard Windows behaviour. Layout: toolbar on top, part palette on the left (about 150 px; `palette.cpp`: groups Draw, Passive, Sources, Semiconductors, Analog ICs, Digital and Advanced, each under a heading that folds it with a click, the folded ones kept in Melange.ini as paletteFolded, Advanced folded at first; two columns of 44 px cells; the wheel scrolls it where it does not fit, with a thin bar at its right edge; a part type the table gains goes to Digital or Analog ICs), drawing in the middle,
+One window, dark theme, crisp at any DPI (per-monitor v2 manifest), standard Windows behaviour. Layout: toolbar on top, part palette on the left (about 150 px; `palette.cpp`: a Recent group on top once a part has been placed, the last four part types placed, the latest first (Melange.ini's recentParts; a type from Find part too), then groups Draw, Passive, Sources, Semiconductors, Analog ICs, Digital and Advanced, each under a heading that folds it with a click, the folded ones kept in Melange.ini as paletteFolded, Advanced folded at first; two columns of 44 px cells; the wheel scrolls it where it does not fit, with a thin bar at its right edge; a part type the table gains goes to Digital or Analog ICs), drawing in the middle,
 properties on the right (about 240 px), oscilloscope along the bottom (about 35 % of the height, splitter to resize), status bar line.
 
 **Structure**
