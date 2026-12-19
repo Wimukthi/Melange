@@ -1,0 +1,45 @@
+// src/app/palette.h - the part palette on the left: its groups, each with a heading that folds it, in two columns
+// that scroll when they do not fit.
+#pragma once
+#include <string>
+#include <vector>
+#include "ui.h"
+
+struct ID2D1RenderTarget;
+
+namespace ohm {
+
+struct Settings;
+struct StyleCache;
+
+/// A palette entry: what it does, which type it places, and how it is labelled.
+struct PaletteEntry {
+    Act act;
+    std::string kind;
+    const char* name;
+    const char* key;
+};
+struct PaletteGroup {
+    const char* title;
+    std::vector<PaletteEntry> entries;
+};
+
+/// The groups in their order: Draw, Passive, Sources, Semiconductors, Analog ICs, Digital, Advanced.  Every part type
+/// the table shows in the palette is in one of them; a type the table gains goes to Digital or Analog ICs.
+const std::vector<PaletteGroup>& paletteGroups();
+
+/// Whether a group is folded (Settings::paletteFolded); toggling it changes that setting.
+bool paletteFolded(const Settings& prefs, const std::string& title);
+void togglePaletteGroup(Settings& prefs, const std::string& title);
+
+/// The palette's headings (Act::PaletteGroup, key: the title) and cells into l.buttons, from s.paletteScroll down;
+/// l.paletteTotal is their whole height.  Only those that show in l.palette are added.
+void layoutPalette(UiLayout& l, const UiState& s);
+
+/// A thin bar at the palette's right edge, where it scrolls: how much of it shows and where.
+void drawPaletteScroll(ID2D1RenderTarget& rt, StyleCache& sc, const UiLayout& l, const UiState& s);
+
+/// A group's heading: a triangle that points down when it is open, and its title.
+void drawPaletteHeading(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
+
+}  // namespace ohm

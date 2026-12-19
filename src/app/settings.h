@@ -26,6 +26,7 @@ struct Settings {
     std::string repository = "Wimukthi/Melange";
     // Not shown: what was last
     std::string lastFile;
+    std::string paletteFolded = "Advanced";   ///< the palette's folded groups, apart by ';'
     double updateLast = 0;                      ///< seconds since 1970
     bool operator==(const Settings&) const = default;
 };

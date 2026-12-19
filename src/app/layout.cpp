@@ -5,6 +5,7 @@
 #include "../core/sch_analysis.h"
 #include "viewer.h"
 #include "help_text.h"
+#include "palette.h"
 
 #include <algorithm>
 #include <map>
@@ -15,47 +16,6 @@
 namespace ohm {
 
 namespace {
-
-/// A palette entry: what it does, which type it places, and how it is labelled.
-struct PaletteEntry {
-    Act act;
-    std::string kind;
-    const char* name;
-    const char* key;
-};
-
-/// The palette: Select and Wire, then every part type of the table in its order with its short
-/// name and key, then the two markers.  A type the table gains appears here without a change.
-const std::vector<PaletteEntry>& palette() {
-    static const std::map<std::string, const char*> kNames = {
-        {"R", "Resistor"},   {"C", "Capacitor"},  {"L", "Inductor"},  {"V", "Volt source"},
-        {"I", "Curr source"}, {"D", "Diode"},      {"NPN", "NPN"},     {"PNP", "PNP"},
-        {"NMOS", "NMOS"},    {"PMOS", "PMOS"},     {"NJFET", "N-JFET"}, {"PJFET", "P-JFET"}, {"E", "VCVS (E)"}, {"G", "VCCS (G)"}, {"F", "CCCS (F)"}, {"H", "CCVS (H)"}, {"K", "Coupling (K)"}, {"B", "Behavioural (B)"}, {"OpAmp", "Op-amp"},  {"Switch", "Switch"}, {"Gate", "Logic gate"}, {"DFF", "D flip-flop"}, {"JKFF", "JK flip-flop"}, {"Clock", "Clock"}, {"PWM", "PWM"}, {"MCU", "Micro (MCU)"}, {"X", "Subcircuit"}};
-    static const std::map<std::string, const char*> kKeys = {
-        {"R", "R"}, {"C", "C"}, {"L", "L"}, {"V", "V"}, {"I", "I"}, {"D", "D"},
-        {"NPN", "N"}, {"PNP", "P"}, {"NMOS", "M"}, {"PMOS", "K"}, {"NJFET", "J"}, {"E", "E"}, {"H", "H"}, {"K", "X"}, {"B", "B"}, {"OpAmp", "O"}, {"Switch", "S"}, {"X", "U"}};
-    static const std::vector<PaletteEntry> entries = [] {
-        std::vector<PaletteEntry> out;
-        out.push_back({Act::Select, "R", "Select", "Esc"});
-        out.push_back({Act::Wire, "R", "Wire", "W"});
-        for (const TypeInfo& ti : partTypes()) {
-            if (!ti.palette) continue;
-            const auto name = kNames.find(ti.name);
-            const auto key = kKeys.find(ti.name);
-            out.push_back({Act::PlaceKind, ti.name, name == kNames.end() ? ti.title.c_str() : name->second,
-                           key == kKeys.end() ? "" : key->second});
-        }
-        out.push_back({Act::PlaceGround, "", "Ground", "G"});
-        out.push_back({Act::PlaceProbe, "", "Probe", "T"});
-        out.push_back({Act::PlaceLabel, "", "Net label", "A"});
-        out.push_back({Act::PlaceNote, "", "Text", "Q"});
-        out.push_back({Act::WireBus, "", "Bus", "Y"});
-        out.push_back({Act::PlaceSheet, "X", "Sheet", ""});
-        out.push_back({Act::PlacePort, "", "Port", "Z"});
-        return out;
-    }();
-    return entries;
-}
 
 /// An estimated character width; the layout has no text measurement, the drawing does.
 float charWidth(float fontSize) { return 0.6f * fontSize; }
@@ -232,34 +192,8 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         tb("Find part", Act::FindPart, "Ctrl+F", "Search the parts and the library's models");
     }
 
-    // The palette: two columns, each entry with symbol, name and key.
-    {
-        const std::vector<PaletteEntry>& kPalette = palette();
-        const float cellW = theme::kPaletteW / 2, cellH = std::clamp(l.palette.h() / static_cast<float>((kPalette.size() + 1) / 2), 40.0f, 54.0f);
-        for (size_t i = 0; i < kPalette.size(); ++i) {
-            const PaletteEntry& pe = kPalette[i];
-            const int col = static_cast<int>(i) % 2, row = static_cast<int>(i) / 2;
-            Button b;
-            b.r = {l.palette.x0 + col * cellW, l.palette.y0 + row * cellH,
-                   l.palette.x0 + (col + 1) * cellW, l.palette.y0 + (row + 1) * cellH};
-            b.act = pe.act;
-            b.kind = pe.kind;
-            b.label = pe.name;
-            b.key = b.shortcut = pe.key;
-            b.tip = placeTip(pe.act, pe.kind);
-            const bool sheet = s.placeModel.rfind("sheet:", 0) == 0;
-            b.on = (pe.act == Act::Select && s.mode == Mode::Select) ||
-                   (pe.act == Act::Wire && s.mode == Mode::Wire && !s.wireBus) || (pe.act == Act::WireBus && s.mode == Mode::Wire && s.wireBus) ||
-                   (pe.act == Act::PlaceKind && s.mode == Mode::Place && s.placeType == Part::Type::Component && s.placeKind == pe.kind && !sheet) ||
-                   (pe.act == Act::PlaceSheet && s.mode == Mode::Place && s.placeType == Part::Type::Component && sheet) ||
-                   (pe.act == Act::PlacePort && s.mode == Mode::Place && s.placeType == Part::Type::Label && s.placeModel == "port") ||
-                   (pe.act == Act::PlaceGround && s.mode == Mode::Place && s.placeType == Part::Type::Ground) ||
-                   (pe.act == Act::PlaceProbe && s.mode == Mode::Place && s.placeType == Part::Type::Probe) ||
-                   (pe.act == Act::PlaceLabel && s.mode == Mode::Place && s.placeType == Part::Type::Label && s.placeModel != "port") ||
-                   (pe.act == Act::PlaceNote && s.mode == Mode::Place && s.placeType == Part::Type::Note);
-            l.buttons.push_back(b);
-        }
-    }
+    // The palette: its groups, folded or not, in two columns; it scrolls.
+    layoutPalette(l, s);
 
     // In a sheet: the way to it, from the main drawing, over the canvas's corner.
     if (const std::vector<std::string> ids = e.path(), names = e.pathSheets(); !ids.empty()) {

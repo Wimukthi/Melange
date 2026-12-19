@@ -58,6 +58,7 @@ const std::vector<SettingDef>& settingDefs() {
         { "updateDays", "Updates", "Days between looks", "How many days pass before the next look", K::Number, {}, 1, 90, 1, "", &Settings::updateDays },
         { "repository", "Updates", "From", "The GitHub repository whose releases are the updates", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::repository },
         { "lastFile", "State", "", "", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::lastFile, true },
+        { "paletteFolded", "State", "", "", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::paletteFolded, true },
         { "updateLast", "State", "", "", K::Number, {}, 0, 1e12, 1, "", &Settings::updateLast, nullptr, true },
         { "scheme", "Colours", "", "", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::scheme, true },
     };

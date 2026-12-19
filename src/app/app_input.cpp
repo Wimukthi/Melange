@@ -367,6 +367,11 @@ void App::wheel(float x, float y, double notches, Mods m) {
         return;
     }
     if (drag_ != DragKind::None) return;  // nothing changes while a button is down
+    if (l.palette.has(x, y)) {   // the palette scrolls, about a row a notch
+        ui.paletteScroll = std::clamp(ui.paletteScroll - static_cast<float>(notches) * 44, 0.0f, std::max(0.0f, l.paletteTotal - l.palette.h()));
+        dirtyPicture_ = true;
+        return;
+    }
     if (ui.tab == Tab::Results && viewWheel(x, y, notches, m)) return;
     if (ui.tab == Tab::Messages && l.scope.has(x, y)) {   // the rows scroll, three a notch
         const int n = static_cast<int>(messageList(ui).size());

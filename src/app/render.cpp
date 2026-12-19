@@ -3,6 +3,7 @@
 #include "render_internal.h"
 #include "../core/sch_analysis.h"
 
+#include "palette.h"
 #include "symbols.h"
 
 #include <d2d1.h>
@@ -245,8 +246,11 @@ void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
             const float cy = b.r.y0 + b.r.h() / 2;
             const float cx = (b.r.x0 + b.r.x1) / 2;
             rt.DrawLine({cx - 16, cy}, {cx + 16, cy}, sc.brush(rt, theme::kDim), 2.0f);
-        } else if (isPaletteAct(b.act)) {
-            drawPaletteCell(rt, sc, b, hover);
+        } else if (isPaletteAct(b.act) || b.act == Act::PaletteGroup) {   // cut off where the palette scrolls
+            rt.PushAxisAlignedClip(D2D1::RectF(l.palette.x0, l.palette.y0, l.palette.x1, l.palette.y1), D2D1_ANTIALIAS_MODE_ALIASED);
+            if (b.act == Act::PaletteGroup) drawPaletteHeading(rt, sc, b, hover && l.palette.has(s.mouseX, s.mouseY));
+            else drawPaletteCell(rt, sc, b, hover && l.palette.has(s.mouseX, s.mouseY));
+            rt.PopAxisAlignedClip();
         } else if (b.act == Act::PickMessage) {
             drawMessageRow(rt, sc, b, hover);
         } else if (b.act == Act::PickAnalysis) {
@@ -317,6 +321,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     }
     if (!s.propsFloat) drawPropsText(rt, sc, s, l, e);
     drawButtons(rt, sc, s, l, e, Surface::Main);
+    drawPaletteScroll(rt, sc, l, s);
 
     // The status bar: on the right, while there is a simulation, its time and step, or "stopped"
     // when it is not running.  On the left, the message, or the tip of the button under the mouse

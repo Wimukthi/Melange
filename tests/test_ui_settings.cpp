@@ -1,5 +1,6 @@
 // tests/test_ui_settings.cpp - the settings, their file, the colour schemes and the dialogs.
 #include "../src/app/app.h"
+#include "../src/app/palette.h"
 #include "../src/app/theme.h"
 #include "check.h"
 #include <cmath>
@@ -119,4 +120,39 @@ TEST(ui_settings_work) {
     CHECK(!p.a.eng.running() && p.a.ed.doc().dt == 2e-6 && p.a.eng.secondsPerDiv() == 5e-3 && !p.a.ed.dirty());
     p.a.key('R', {}, false); p.click(p.a.ui.sx(0), p.a.ui.sy(0));
     CHECK(p.a.ed.doc().parts.size() == 1 && p.a.ui.mode == Mode::Select);
+}
+
+TEST(ui_palette_groups) {   // headings fold their groups, Advanced starts folded, the wheel scrolls, the file keeps it
+    Person p;
+    const auto find = [&](Act act, const std::string& key, const std::string& kind = "") -> const Button* {
+        static UiLayout l;
+        l = p.a.layout();
+        for (const Button& b : l.buttons)
+            if (b.act == act && (key.empty() || b.key == key) && (kind.empty() || b.kind == kind)) return &b;
+        return nullptr;
+    };
+    CHECK(paletteFolded(p.a.ui.prefs, "Advanced") && find(Act::PlaceKind, "", "E") == nullptr);   // folded
+    CHECK(find(Act::PlaceKind, "", "R") != nullptr);
+    Rc head = find(Act::PaletteGroup, "Passive")->r;
+    p.click((head.x0 + head.x1) / 2, (head.y0 + head.y1) / 2);
+    CHECK(find(Act::PlaceKind, "", "R") == nullptr && paletteFolded(p.a.ui.prefs, "Passive"));
+    p.click((head.x0 + head.x1) / 2, (head.y0 + head.y1) / 2);
+    CHECK(find(Act::PlaceKind, "", "R") != nullptr && !paletteFolded(p.a.ui.prefs, "Passive"));
+    Settings back;
+    readSettings(parseIni(formatIni(settingsIni(p.a.ui.prefs))), back);
+    EQ(back.paletteFolded, "Advanced");
+    p.a.resize(1600, 600);   // too short for it all: the wheel scrolls it, and not past its end
+    const float y0 = find(Act::PaletteGroup, "Draw")->r.y0;
+    const Rc pal = p.a.layout().palette;
+    p.a.wheel(40, pal.y0 + 100, -3, {});
+    CHECK(find(Act::PaletteGroup, "Draw") == nullptr || find(Act::PaletteGroup, "Draw")->r.y0 < y0);
+    p.a.wheel(40, pal.y0 + 100, -100, {});
+    const Button* adv = find(Act::PaletteGroup, "Advanced");
+    CHECK(adv != nullptr && adv->r.y1 <= pal.y1 + 1);
+    // every palette type is in one group
+    size_t n = 0;
+    for (const PaletteGroup& g : paletteGroups()) for (const PaletteEntry& e : g.entries) n += e.act == Act::PlaceKind;
+    size_t want = 0;
+    for (const TypeInfo& t : partTypes()) want += t.palette;
+    CHECK(n == want);
 }

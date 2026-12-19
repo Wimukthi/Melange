@@ -1,5 +1,6 @@
 // src/app/app.cpp - the controller's core: construction, sync, tick, commands, buttons, files.
 #include "app_internal.h"
+#include "palette.h"
 
 #include <algorithm>
 #include <cmath>
@@ -285,6 +286,10 @@ void App::press(const Button& b, float, float) {
             break;
         case Act::ToggleTrace:
             viewCommand(b.act, b.key);
+            break;
+        case Act::PaletteGroup:
+            togglePaletteGroup(ui.prefs, b.key);
+            dirtyPicture_ = true;
             break;
         case Act::PlaceKind:
             enterPlace(*this, Part::Type::Component, b.kind);
