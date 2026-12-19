@@ -2,6 +2,7 @@
 // the short help when nothing is selected.  The rows themselves are buttons (render.cpp).
 #include "render_internal.h"
 #include "../core/sch_analysis.h"
+#include "overview.h"
 
 namespace ohm {
 
@@ -19,7 +20,7 @@ std::wstring partName(Part::Type type, const std::string& typeName) {
 
 }  // namespace
 
-void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e) {
+void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g) {
     const std::vector<int>& sel = e.selectedParts();
     if (sel.size() == 1 && sel[0] >= 0 && sel[0] < static_cast<int>(e.doc().parts.size())) {
         const Part& q = e.doc().parts[static_cast<size_t>(sel[0])];
@@ -33,39 +34,49 @@ void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
                  l.props.w() - 20);
         if (analysisParams(a).empty())
             drawText(rt, sc, L"It has no settings.", l.props.x0 + 10, l.props.y0 + 34, theme::kDim, theme::kFontSmall, l.props.w() - 20);
-    } else if (sel.empty()) {
-        static const struct {
-            const wchar_t* key;
-            const wchar_t* meaning;
-        } kHelp[] = {
-            {L"W", L"wire"},
-            {L"F", L"fit the view"},
-            {L"Space", L"pause the scope"},
-            {L"Ctrl+R", L"rotate"},
-            {L"Ctrl+M", L"mirror"},
-            {L"Del", L"delete"},
-            {L"Ctrl+Z", L"undo"},
-            {L"Ctrl+Y", L"redo"},
-            {L"Esc", L"select"},
-            {L"Right click", L"what you can do there"},
-        };
-        float y = l.props.y0 + 12;
-        drawText(rt, sc, L"Click a part to see its properties.", l.props.x0 + 10, y, theme::kDim, theme::kFontSmall,
-                 l.props.w() - 20);
-        y += 19;
-        drawText(rt, sc, L"The most useful keys:", l.props.x0 + 10, y, theme::kDim, theme::kFontSmall,
-                 l.props.w() - 20);
-        y += 19;
-        for (const auto& row : kHelp) {
-            drawText(rt, sc, row.key, l.props.x0 + 10, y, theme::kDim, theme::kFontSmall, 64.0f);
-            drawText(rt, sc, row.meaning, l.props.x0 + 80, y, theme::kDim, theme::kFontSmall, l.props.w() - 90);
-            y += 19;
+    } else {   // nothing to set: the overview
+        for (const OverviewRow& r : overviewRows(s, e, g, l.props)) {
+            switch (r.kind) {
+                case OverviewRow::Kind::Title:
+                    drawText(rt, sc, r.text, r.r.x0 + 2, r.r.y0 + 3, theme::kText, theme::kFont, r.r.w() - 4);
+                    break;
+                case OverviewRow::Kind::Heading:
+                    drawText(rt, sc, r.text, r.r.x0 + 2, r.r.y0 + 8, theme::mix(theme::kDim, theme::kText, 0.5), theme::kFontSmall, r.r.w() - 4,
+                             DWRITE_FONT_WEIGHT_SEMI_BOLD);
+                    break;
+                case OverviewRow::Kind::Text:
+                    drawText(rt, sc, r.text, r.r.x0 + 2, r.r.y0 + 2, theme::kDim, theme::kFontSmall, r.r.w() - 4);
+                    break;
+                case OverviewRow::Kind::Key:
+                    drawText(rt, sc, r.text, r.r.x0 + 2, r.r.y0 + 2, theme::kDim, theme::kFontSmall, 74.0f);
+                    drawText(rt, sc, r.value, r.r.x0 + 78, r.r.y0 + 2, theme::kDim, theme::kFontSmall, r.r.w() - 80);
+                    break;
+                case OverviewRow::Kind::Row:
+                    break;   // a button: drawOverviewRow
+            }
         }
-        y += 6;
-        drawText(rt, sc, L"Letters in the palette place parts.", l.props.x0 + 10, y, theme::kDim, theme::kFontSmall,
-                 l.props.w() - 20);
     }
+}
 
+void drawOverviewRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover) {
+    rt.FillRectangle(D2D1::RectF(b.r.x0, b.r.y0, b.r.x1, b.r.y1), sc.brush(rt, theme::mix(theme::kPanel, theme::kText, hover ? 0.10f : 0.04f)));
+    float x = b.r.x0 + 6;
+    if (b.on) {   // a check: a dot, red for an error (kind "e"), amber for a warning
+        rt.FillEllipse(D2D1::Ellipse({x + 3, b.r.y0 + b.r.h() / 2}, 3.0f, 3.0f), sc.brush(rt, b.kind == "w" ? theme::kWarning : theme::kError));
+        x += 12;
+    }
+    float vw = 0, vh = 0;
+    const std::wstring value = wide(b.shortcut);
+    if (!value.empty()) {
+        textSize(sc, value, theme::kFontSmall, DWRITE_FONT_WEIGHT_NORMAL, vw, vh);
+        drawText(rt, sc, value, b.r.x1 - 6 - vw, b.r.y0 + (b.r.h() - vh) / 2, theme::kValue, theme::kFontSmall, vw + 2);
+        vw += 10;
+    }
+    const std::wstring label = wide(b.label);
+    float lw = 0, lh = 0;
+    textSize(sc, label, theme::kFontSmall, DWRITE_FONT_WEIGHT_NORMAL, lw, lh);
+    drawText(rt, sc, label, x, b.r.y0 + (b.r.h() - lh) / 2, b.key == "messages" ? theme::kAccent : theme::kText, theme::kFontSmall,
+             b.r.x1 - 6 - vw - x);
 }
 
 }  // namespace ohm

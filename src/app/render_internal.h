@@ -29,6 +29,8 @@ inline D2D1_COLOR_F colorF(uint32_t argb) {
 
 /// UTF-8 to UTF-16.
 std::wstring wide(const std::string& s);
+/// UTF-16 to UTF-8 (layout_hover.cpp).
+std::string narrow(const std::wstring& s);
 
 /// formatValue with a space between number and unit and the proper signs: "1.5 kΩ", "100 µF".
 std::wstring num(double v, const char* unit = "");
@@ -134,7 +136,10 @@ void drawAnnotation(ID2D1RenderTarget& rt, StyleCache& sc, Part::Type type, cons
 void drawCurrentDots(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Schematic& sch, const Engine& g);
 
 /// The properties panel's title, or the help when nothing is selected (render_props.cpp).
-void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e);
+void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g);
+/// A row of the overview (overview.h): a check (b.on; b.kind "e" an error, "w" a warning: a dot of its colour), a probe with its
+/// reading (b.shortcut) at the right, or an analysis.
+void drawOverviewRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
 
 /// A port's tag, and the block of a sheet with its pins' names (render_marks.cpp).
 void drawPort(ID2D1RenderTarget& rt, StyleCache& sc, const std::string& text, float x, float y, int rot, double zoom, uint32_t color);

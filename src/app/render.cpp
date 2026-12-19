@@ -206,6 +206,8 @@ void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
             drawMessageRow(rt, sc, b, hover);
         } else if (b.act == Act::PickAnalysis) {
             drawAnalysisRow(rt, sc, b, hover);
+        } else if (b.act == Act::Overview) {
+            drawOverviewRow(rt, sc, b, hover);
         } else if (b.act == Act::ToggleTrace) {
             drawSignalRow(rt, sc, b, hover, s.view);
         } else if (b.act == Act::Field) {
@@ -226,7 +228,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
         rt.SetTransform(D2D1::Matrix3x2F::Translation(-a.x0, -a.y0));
         rt.FillRectangle(D2D1::RectF(a.x0, a.y0, a.x1, a.y1), sc.brush(rt, theme::kPanel));
         if (surface == Surface::Props) {
-            drawPropsText(rt, sc, s, l, e);
+            drawPropsText(rt, sc, s, l, e, g);
         } else if (s.tab == Tab::Scope) {
             drawScopePanel(rt, sc, s, l, e, g);
         } else if (s.tab == Tab::Bode) {
@@ -270,7 +272,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     } else {
         drawResultsPanel(rt, sc, s, l, e, runs);
     }
-    if (!s.propsFloat) drawPropsText(rt, sc, s, l, e);
+    if (!s.propsFloat) drawPropsText(rt, sc, s, l, e, g);
     drawButtons(rt, sc, s, l, e, Surface::Main);
     drawPaletteScroll(rt, sc, l, s);
 

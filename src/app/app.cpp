@@ -235,6 +235,7 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     ed.load(std::move(s));
     path_ = path;
     name_ = name;
+    ui.fileName = name_;
     seenStructure_ = -1;
     seenValue_ = -1;  // the next sync() restarts the engine
     drag_ = DragKind::None;
@@ -282,6 +283,21 @@ void App::press(const Button& b, float, float) {
             ui.analysis = std::atoi(b.key.c_str());
             ed.clearSelection();   // the properties show the analysis
             syncView();
+            dirtyPicture_ = true;
+            break;
+        case Act::Overview:   // a row of the overview: a check, a probe or an analysis
+            if (b.key == "messages") {
+                command(Act::TabMessages);
+            } else if (b.key.rfind("m:", 0) == 0) {
+                showMessage(std::atoi(b.key.c_str() + 2));
+            } else if (b.key.rfind("p:", 0) == 0) {
+                for (size_t k = 0; k < ed.doc().parts.size(); ++k)
+                    if (ed.doc().parts[k].type == Part::Type::Probe && ed.doc().parts[k].comp.id == b.key.substr(2)) ed.selectPart(static_cast<int>(k));
+            } else if (b.key.rfind("a:", 0) == 0) {
+                command(Act::TabResults);
+                ui.analysis = std::atoi(b.key.c_str() + 2);
+                syncView();
+            }
             dirtyPicture_ = true;
             break;
         case Act::ToggleTrace:
@@ -479,6 +495,7 @@ void App::command(Act a) {
             break;
         case Act::Field:
         case Act::PickAnalysis:
+        case Act::Overview:
         case Act::PickMessage:
         case Act::PickWave:
         case Act::GoSheet:

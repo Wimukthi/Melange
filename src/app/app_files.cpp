@@ -153,9 +153,11 @@ bool App::save() {
     const std::string oldName = name_;
     path_ = target;
     name_ = baseNameOf(target);
+    ui.fileName = name_;
     if (!writeCircuit(*this, target)) {
         path_ = oldPath;
         name_ = oldName;
+        ui.fileName = name_;
         dirtyPicture_ = true;
         return false;
     }
@@ -170,9 +172,11 @@ bool App::saveAs() {
     const std::string oldName = name_;
     path_ = target;
     name_ = baseNameOf(target);
+    ui.fileName = name_;
     if (!save()) {  // save() writes to path_ and keeps it; on failure both are restored
         path_ = oldPath;
         name_ = oldName;
+        ui.fileName = name_;
         return false;
     }
     return true;

@@ -1,8 +1,11 @@
 // tests/test_probe.cpp - probing the schematic for the Results tab's viewer and computed traces: the arithmetic on
 // made-up data, then a person's clicks on nets and parts, a drag between two nets, and a typed expression.
+#include <algorithm>
 #include <cmath>
 #include "../src/app/app.h"
 #include "../src/app/viewer.h"
+#include "../src/app/overview.h"
+#include "../src/core/sch_analysis.h"
 #include "check.h"
 using namespace ohm;
 namespace {
@@ -109,4 +112,38 @@ TEST(ui_math_typed) {
     CHECK(p.a.ui.messageIsError && p.a.ui.view.maths.size() == 1);
     p.a.simulate(Analysis::Type::DC); p.a.waitForJobs();   // another analysis: its own setup
     CHECK(p.a.ui.view.maths.empty());
+}
+
+TEST(overview_panel) {   // nothing selected: the circuit's name, probes, analyses; a row's click goes there
+    Person p;
+    Schematic d = p.a.ed.doc();
+    d.title = "Test circuit";
+    d.analyses.clear();
+    d.analyses.push_back(defaultAnalysis(Analysis::Type::AC, d));
+    p.a.ed.load(d);
+    p.a.ed.clearSelection();
+    std::vector<OverviewRow> rows = overviewRows(p.a.ui, p.a.ed, p.a.eng, p.a.layout().props);
+    CHECK(!rows.empty() && rows[0].kind == OverviewRow::Kind::Title && rows[0].text == L"Test circuit");
+    CHECK(std::any_of(rows.begin(), rows.end(), [](const OverviewRow& r) { return r.key == "a:0"; }));
+    for (const OverviewRow& r : rows) CHECK(r.r.y1 <= p.a.layout().props.y1 - 34);   // above the Undock button
+    const auto row = [&](const std::string& prefix) -> const Button* {
+        static UiLayout l;
+        l = p.a.layout();
+        for (const Button& b : l.buttons) if (b.act == Act::Overview && b.key.rfind(prefix, 0) == 0) return &b;
+        return nullptr;
+    };
+    if (const Button* b = row("p:")) {   // a probe: selects it
+        const std::string id = b->key.substr(2);
+        p.click((b->r.x0 + b->r.x1) / 2, (b->r.y0 + b->r.y1) / 2);
+        CHECK(p.a.ed.selectedParts().size() == 1 && p.a.ed.doc().parts[static_cast<size_t>(p.a.ed.selectedParts()[0])].comp.id == id);
+        p.a.ed.clearSelection();
+    }
+    const Button* a = row("a:0");
+    CHECK(a != nullptr);
+    p.click((a->r.x0 + a->r.x1) / 2, (a->r.y0 + a->r.y1) / 2);
+    CHECK(p.a.ui.tab == Tab::Results && p.a.ui.analysis == 0);
+    p.a.ui.tab = Tab::Scope;
+    p.a.ed.selectAll();
+    rows = overviewRows(p.a.ui, p.a.ed, p.a.eng, p.a.layout().props);
+    CHECK(rows[0].text.find(L"selected") != std::wstring::npos && row("") == nullptr);
 }

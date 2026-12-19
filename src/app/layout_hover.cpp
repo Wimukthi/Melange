@@ -9,9 +9,6 @@
 
 namespace ohm {
 
-namespace {
-
-/// UTF-16 to UTF-8.
 std::string narrow(const std::wstring& s) {
     if (s.empty()) return {};
     const int n =
@@ -21,8 +18,6 @@ std::string narrow(const std::wstring& s) {
         WideCharToMultiByte(CP_UTF8, 0, s.c_str(), static_cast<int>(s.size()), out.data(), n, nullptr, nullptr);
     return out;
 }
-
-}  // namespace
 
 std::vector<std::string> wireNodes(const Editor& e, const Engine& g) { return wireNodesOf(e.doc(), g.netlist()); }
 

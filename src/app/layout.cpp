@@ -5,6 +5,7 @@
 #include "../core/sch_analysis.h"
 #include "viewer.h"
 #include "help_text.h"
+#include "overview.h"
 #include "palette.h"
 
 #include <algorithm>
@@ -233,6 +234,21 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
                 l.buttons.back().tip = "Edit the waveform with a preview of it (or double-click the source)";
             }
         }
+        if (const PanelTarget t = panelTarget(s, e); t.part < 0 && t.analysis < 0)   // nothing to set: the overview's rows
+            for (const OverviewRow& r : overviewRows(s, e, g, l.props)) {
+                if (r.kind != OverviewRow::Kind::Row) continue;
+                Button b;
+                b.r = r.r;
+                b.act = Act::Overview;
+                b.key = r.key;
+                b.label = narrow(r.text);
+                b.shortcut = narrow(r.value);
+                b.on = r.key[0] == 'm' && r.key != "messages";
+                b.kind = r.tone == LogEntry::Kind::Error ? "e" : "w";
+                b.tip = r.key == "messages" ? "Show every problem in the Messages tab"
+                        : r.key[0] == 'm' ? "Show where it is" : r.key[0] == 'p' ? "Select this probe" : "Show this analysis in the Results tab";
+                l.buttons.push_back(b);
+            }
         Button d = textButton({l.props.x1 - (s.propsFloat ? 58 : 72), l.props.y1 - 30, l.props.x1 - 8, l.props.y1 - 8}, Act::DetachProps,
                               s.propsFloat ? "Dock" : "Undock", "");
         d.tip = s.propsFloat ? "Put the properties back beside the drawing" : "Move the properties into a window of their own (another monitor)";
