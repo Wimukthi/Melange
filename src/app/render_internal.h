@@ -142,6 +142,11 @@ void drawSpectrum(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const
 /// two, and the values at the mouse.
 void drawXY(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const std::vector<Curve>& curves,
             const std::vector<Channel>& chans, const std::vector<TraceView>& views);
+/// The colour of the scope's curve k: its trace colour; a reference's near white, tinted by its channel's (render_cursors.cpp).
+/// drawRefBoxes: each reference's box in the channel bar (render_math.cpp).
+uint32_t curveColour(const std::vector<Channel>& chans, size_t k);
+void drawRefBoxes(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const std::vector<Curve>& curves,
+                  const std::vector<Channel>& chans, const std::vector<TraceView>& views);
 /// The height of the scope's measurement table: a heading and a row per measurement; 0 without any.
 inline float measureTableH(const UiState& s) {
     return s.measures.empty() ? 0.0f : (static_cast<float>(s.measures.size()) + 1) * theme::kMeasureRowH + 6;

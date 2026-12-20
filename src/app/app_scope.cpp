@@ -114,6 +114,8 @@ void App::channelMenu(const std::string& id, float x, float y) {
                       item("Measurements of " + id + "\xE2\x80\xA6", "meas:src|" + id),
                       item("Math and FFT\xE2\x80\xA6", "math:page|"),
                       item("XY mode\xE2\x80\xA6", "xy:page|"),
+                      item("Save as a reference trace", "ref:save|" + id, false, ui.refs.size() < kMaxRefs),
+                      item("Reference traces\xE2\x80\xA6", "ref:menu|"),
                       item("Voltage cursors on " + id, ui.cursors.volts && ui.cursors.source == id ? "cur:volts" : "cur:src|" + id, ui.cursors.volts && ui.cursors.source == id),
                       item("Select the probe", cmdOf(id, "select", "")) };
     ui.menu.open = true;

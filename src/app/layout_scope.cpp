@@ -74,6 +74,14 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine
         glow.on = s.prefs.afterglow > 0;
         glow.tip = "Afterglow: earlier screens fade out behind the newest, as on an analog scope, so jitter, noise and rare glitches show";
         if (room && last.x1 == xy.r.x1 && fits(glow.r)) l.buttons.push_back(glow), last = glow.r;
+        Button ref;   // Act::Math with key "ref": the reference traces' menu
+        ref.label = "Ref";
+        ref.r = {last.x1 + 4, last.y0, last.x1 + 44, last.y1};
+        ref.act = Act::Math;
+        ref.key = "ref";
+        ref.on = !s.refs.empty();
+        ref.tip = "Reference traces: save a channel's screen as Ref A to D and compare later ones with it";
+        if (room && last.x1 == glow.r.x1 && fits(ref.r)) l.buttons.push_back(ref), last = ref.r;
         if (room && e.real()) {   // Real mode: the tolerance ghosts
             Button gh;
             gh.label = "Ghosts";
@@ -112,7 +120,7 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine
     const float y0 = l.plot.y1 + 5, y1 = y0 + theme::kChannelBarH - 6;
     const float gap = 6;
     const float avail = l.plot.w();
-    const size_t boxes = ids.size() + (s.math.op != ScopeMath::Op::Off ? 1 : 0);   // the math channel's box after the probes'
+    const size_t boxes = ids.size() + (s.math.op != ScopeMath::Op::Off ? 1 : 0) + s.refs.size();   // math's box after the probes', then the references'
     const float w = std::clamp((avail - gap * static_cast<float>(boxes - 1)) / static_cast<float>(boxes), 54.0f, 190.0f);
     float x = l.plot.x0;
     for (const std::string& id : ids) {
@@ -142,6 +150,21 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine
         box.tip = "The math channel: click for what it computes";
         l.buttons.push_back(dot);
         l.buttons.push_back(box);
+        x += w + gap;
+    }
+    for (const ScopeRef& r : s.refs) {   // each reference's box: its menu; the dot shows or hides it
+        if (x + w > l.plot.x1 + 1) break;
+        Button dot, box;
+        dot.r = {x + 3, y0 + 2, x + 19, y1 - 2};
+        dot.act = box.act = Act::Math;
+        dot.key = "refdot|" + r.name;
+        dot.tip = "Show or hide " + r.name;
+        box.r = {x, y0, x + w, y1};
+        box.key = "refbox|" + r.name;
+        box.tip = r.name + ": " + r.probe + " as it was when saved; click for the references' menu";
+        l.buttons.push_back(dot);
+        l.buttons.push_back(box);
+        x += w + gap;
     }
 }
 

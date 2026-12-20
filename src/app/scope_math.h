@@ -8,6 +8,7 @@
 
 #include "../core/fourier.h"
 #include "engine_channels.h"
+#include "ui_parts.h"
 
 namespace ohm {
 
@@ -43,6 +44,13 @@ void xyInputs(const ScopeXY& xy, const std::vector<Curve>& curves, int& x, int& 
 /// The points XY mode draws: at each slice of the x curve, its middle and the y curve's (interpolated unless both share
 /// the slices), in their order in time.
 std::vector<std::pair<double, double>> xyPoints(const Curve& x, const Curve& y);
+
+/// The references as curves after the `probed` ones (curves, chans and views grow): each x scaled from its time base to
+/// perDiv, its channel marked ref, its scale its channel's present one when that is among the probed curves.
+void appendRefs(const std::vector<ScopeRef>& refs, double perDiv, size_t probed, std::vector<Curve>& curves,
+                std::vector<Channel>& chans, std::vector<TraceView>& views);
+/// "Ref A (P1)"; the name itself when there is no such reference.
+std::string refLabel(const std::vector<ScopeRef>& refs, const std::string& name);
 
 /// The window's name for the menu and the pane: "Hann", "Flat top".
 const char* windowName(int w);

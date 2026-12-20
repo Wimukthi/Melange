@@ -23,6 +23,11 @@ void drawTab(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r, const wchar_t* 
 
 }  // namespace
 
+uint32_t curveColour(const std::vector<Channel>& chans, size_t k) {
+    if (k < chans.size() && chans[k].ref) return theme::mix(0xFFEDEDEDu, theme::traceColor(chans[k].refOf), 0.3);   // near white, as bench scopes' REF
+    return theme::traceColor(static_cast<int>(k));
+}
+
 void drawCursors(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Engine& g,
                  const std::vector<Curve>& curves, const std::vector<Channel>& chans, const std::vector<TraceView>& views) {
     const ScopeCursors& c = s.cursors;
@@ -51,7 +56,7 @@ void drawCursors(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
         }
     }
     if (c.volts && r.source >= 0) {
-        const uint32_t col = theme::traceColor(r.source);
+        const uint32_t col = curveColour(chans, static_cast<size_t>(r.source));
         const double ys[2] = {c.y1, c.y2};
         for (int i = 0; i < 2; ++i) {
             const float y = plot.y0 + plot.h() / 2 - static_cast<float>(ys[i]) * divH;
@@ -78,7 +83,7 @@ void drawCursors(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
     rt.FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x0, y0, x1, y1), 4, 4), sc.brush(rt, (theme::mix(theme::kPlot, theme::kPlotText, 0.12f) & 0x00FFFFFFu) | 0xE6000000u));
     rt.DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x0 + 0.5f, y0 + 0.5f, x1 - 0.5f, y1 - 0.5f), 4, 4), sc.brush(rt, theme::kPlotGrid), 1.0f);
     for (size_t i = 0; i < text.size(); ++i)
-        drawText(rt, sc, text[i], x0 + 7, y0 + 4 + lineH * static_cast<float>(i), lines[i].second < 0 ? theme::kText : theme::traceColor(lines[i].second),
+        drawText(rt, sc, text[i], x0 + 7, y0 + 4 + lineH * static_cast<float>(i), lines[i].second < 0 ? theme::kText : curveColour(chans, static_cast<size_t>(lines[i].second)),
                  theme::kFontTiny, x1 - x0 - 10);
 }
 

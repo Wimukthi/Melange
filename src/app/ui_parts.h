@@ -4,6 +4,7 @@
 #include <vector>
 #include "editor.h"
 #include "engine.h"
+#include "engine_channels.h"
 
 namespace ohm {
 
@@ -28,6 +29,20 @@ struct ScopeGlow {
     double clock = 0;                           ///< seconds the scope has run unpaused
     double lastAnim = -1, lastTime = -1, perDiv = 0;   ///< the last tick's UiState::animation, circuit time, time base
 };
+
+/// A reference trace: a channel's screen saved to compare later ones with, as bench scopes' REF.  Kept while the program
+/// runs, across circuits; drawn on its channel's present scale when that channel is there, else on the scale it had.
+struct ScopeRef {
+    std::string name;                           ///< "Ref A" .. "Ref D"
+    std::string probe;                          ///< the channel it was saved from
+    Curve curve;                                ///< x in divisions of perDiv
+    double perDiv = 0;                          ///< seconds per division of the screen it came from
+    Channel chan;                               ///< the channel's settings then ...
+    TraceView view;                             ///< ... and its scale
+    int colourOf = 0;                           ///< the curve index whose colour it takes
+    bool shown = true;
+};
+inline constexpr size_t kMaxRefs = 4;
 
 struct Rc {
     float x0 = 0, y0 = 0, x1 = 0, y1 = 0;

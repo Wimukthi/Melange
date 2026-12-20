@@ -258,6 +258,8 @@ void App::runMenu(int index) {
     // The viewer.
     } else if (c.rfind("meas:", 0) == 0) {
         measureCommand(*this, c);
+    } else if (c.rfind("ref:", 0) == 0) {
+        refCommand(c);
     } else if (c.rfind("glow:", 0) == 0) {
         glowCommand(c);
     } else if (c.rfind("xy:", 0) == 0) {

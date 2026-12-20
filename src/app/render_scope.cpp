@@ -48,7 +48,7 @@ void drawChannelBar(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         while (k < curves.size() && curves[k].probe != b.key) ++k;
         const bool found = k < curves.size();
         const Channel ch = found ? chans[k] : Channel{};
-        const uint32_t col = theme::traceColor(found ? static_cast<int>(k) : order);
+        const uint32_t col = found ? curveColour(chans, k) : theme::traceColor(order);
         const bool hover = b.r.has(s.mouseX, s.mouseY);
         const D2D1_ROUNDED_RECT box = D2D1::RoundedRect(D2D1::RectF(b.r.x0 + 0.5f, b.r.y0 + 0.5f, b.r.x1 - 0.5f, b.r.y1 - 0.5f), 4, 4);
         rt.FillRoundedRectangle(box, sc.brush(rt, theme::mix(theme::kPlot, col, ch.shown ? (hover ? 0.22f : 0.13f) : (hover ? 0.08f : 0.03f))));
@@ -137,9 +137,14 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         chans.push_back(mch);
         views.push_back(traceView(withMath.back(), mch));
     }
+    if (!s.refs.empty()) {   // the references after them
+        if (withMath.empty()) withMath = probed;
+        appendRefs(s.refs, perDiv, probed.size(), withMath, chans, views);
+    }
     const std::vector<Curve>& curves = withMath.empty() ? probed : withMath;
     drawChannelBar(rt, sc, s, l, curves, chans, views);
     drawMathBox(rt, sc, s, l, e, curves, chans, views);
+    drawRefBoxes(rt, sc, s, l, curves, chans, views);
     if (l.fft.h() > 0) drawSpectrum(rt, sc, s, l, e, probed, chans, perDiv);
     bool any = false;
     for (size_t k = 0; k < curves.size(); ++k)
@@ -176,7 +181,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
                 const auto yFor = [&](double v) {
                     return plot.y0 + plot.h() / 2 - static_cast<float>(view.y(v) * (plot.h() / 8.0));
                 };
-                ID2D1SolidColorBrush* ink = sc.brush(rt, theme::traceColor(static_cast<int>(k)));
+                ID2D1SolidColorBrush* ink = sc.brush(rt, curveColour(chans, k));
                 const auto shape = [&](const std::vector<Curve::Point>& pts) {   // the hi line out, the lo line back
                     ComPtr<ID2D1PathGeometry> g;
                     ComPtr<ID2D1GeometrySink> sk;
@@ -197,10 +202,10 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
                             if (old.probe != c.probe || f <= 0) continue;
                             const uint32_t alpha = static_cast<uint32_t>(0x70 * f * f) << 24;
                             if (const ComPtr<ID2D1PathGeometry> og = shape(old.points))
-                                rt.DrawGeometry(og.Get(), sc.brush(rt, (theme::traceColor(static_cast<int>(k)) & 0x00FFFFFFu) | alpha), 1.2f, stroke.Get());
+                                rt.DrawGeometry(og.Get(), sc.brush(rt, (curveColour(chans, k) & 0x00FFFFFFu) | alpha), 1.2f, stroke.Get());
                         }
                 // Real mode's tolerance ghosts first, faint, so the real trace runs through the spread they show.
-                ID2D1SolidColorBrush* ghostInk = sc.brush(rt, (theme::traceColor(static_cast<int>(k)) & 0x00FFFFFFu) | 0x60000000u);
+                ID2D1SolidColorBrush* ghostInk = sc.brush(rt, (curveColour(chans, k) & 0x00FFFFFFu) | 0x60000000u);
                 for (const std::vector<Curve::Point>& gp : c.ghosts)
                     if (const ComPtr<ID2D1PathGeometry> gg = shape(gp); gg && stroke) rt.DrawGeometry(gg.Get(), ghostInk, 1.0f, stroke.Get());
                 const ComPtr<ID2D1PathGeometry> geo = shape(c.points);
@@ -208,13 +213,14 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
                 rt.FillGeometry(geo.Get(), ink);
                 const float width = static_cast<float>(s.prefs.traceWidth);
                 if (stroke && s.prefs.glow != 0)
-                    for (const float spread : { 9.0f, 5.0f }) rt.DrawGeometry(geo.Get(), sc.brush(rt, (theme::traceColor(static_cast<int>(k)) & 0x00FFFFFFu) | 0x26000000u), width + spread, stroke.Get());
+                    for (const float spread : { 9.0f, 5.0f }) rt.DrawGeometry(geo.Get(), sc.brush(rt, (curveColour(chans, k) & 0x00FFFFFFu) | 0x26000000u), width + spread, stroke.Get());
                 if (stroke) rt.DrawGeometry(geo.Get(), ink, width, stroke.Get());
                 // The trace's marker at the left edge, where its zero is; drag it to move the trace.  Off the screen: an
                 // arrow at the top or bottom edge.
                 const float zy = plot.y0 + plot.h() / 2 - static_cast<float>(view.zeroY() * (plot.h() / 8.0));
                 const float big = s.chanDrag == c.probe ? 2.0f : 0.0f;
-                if (zy < plot.y0 + 4)
+                if (chans[k].ref) {   // a reference has no marker to drag
+                } else if (zy < plot.y0 + 4)
                     fillTriangle(rt, {plot.x0 + 1, plot.y0 + 9}, {plot.x0 + 6, plot.y0 + 1}, {plot.x0 + 11, plot.y0 + 9}, ink);
                 else if (zy > plot.y1 - 4)
                     fillTriangle(rt, {plot.x0 + 1, plot.y1 - 9}, {plot.x0 + 6, plot.y1 - 1}, {plot.x0 + 11, plot.y1 - 9}, ink);
@@ -244,13 +250,13 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         if (!chans[k].shown) continue;
         const Curve& c = curves[k];
         const Measurement m = shownMeasurement(c, views[k]);
-        const uint32_t col = theme::traceColor(static_cast<int>(k));
+        const uint32_t col = curveColour(chans, k);
         const double pp = m.max - m.min;
         const double noise = std::max(1e-9, 1e-5 * pp);
         const auto shown = [&](double v) { return std::abs(v) < noise ? 0.0 : v; };
         const char* u = unitOf(chans[k]);
         const std::wstring vdiv = num(views[k].vpd, u) + L"/div";
-        const std::wstring name = wide(chans[k].math ? "M = " + mathLabel(s.math, e.probeIds()) : traceName(c.probe, chans[k]));
+        const std::wstring name = wide(chans[k].math ? "M = " + mathLabel(s.math, e.probeIds()) : chans[k].ref ? refLabel(s.refs, c.probe) : traceName(c.probe, chans[k]));
         if (compact) {
             drawText(rt, sc, name + L"   " + vdiv + L"   p-p " + num(pp, u), colX, ry, col, theme::kFontSmall, colW);
             ry += lineH;
@@ -296,7 +302,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         drawText(rt, sc, head, tx, ty, theme::kPlotText, theme::kFontTiny, maxW + 10);
         for (size_t k = 0; k < rows.size(); ++k)
             drawText(rt, sc, rows[k], tx, ty + hh * static_cast<float>(k + 1),
-                     theme::traceColor(rowCol[k]), theme::kFontTiny, maxW + 10);
+                     curveColour(chans, static_cast<size_t>(rowCol[k])), theme::kFontTiny, maxW + 10);
     }
 }
 

@@ -144,6 +144,33 @@ std::vector<std::pair<double, double>> xyPoints(const Curve& x, const Curve& y) 
     return out;
 }
 
+void appendRefs(const std::vector<ScopeRef>& refs, double perDiv, size_t probed, std::vector<Curve>& curves,
+                std::vector<Channel>& chans, std::vector<TraceView>& views) {
+    for (const ScopeRef& r : refs) {
+        Curve c = r.curve;
+        c.probe = r.name;
+        const double k = perDiv > 0 && r.perDiv > 0 ? r.perDiv / perDiv : 1.0;
+        for (Curve::Point& p : c.points) p.x *= k;
+        for (std::vector<Curve::Point>& g : c.ghosts) g.clear();
+        Channel ch = r.chan;
+        ch.ref = true;
+        ch.refOf = r.colourOf;
+        ch.shown = r.shown;
+        TraceView v = r.view;
+        for (size_t j = 0; j < probed && j < curves.size() && j < views.size(); ++j)
+            if (curves[j].probe == r.probe) v = views[j];
+        curves.push_back(std::move(c));
+        chans.push_back(ch);
+        views.push_back(v);
+    }
+}
+
+std::string refLabel(const std::vector<ScopeRef>& refs, const std::string& name) {
+    for (const ScopeRef& r : refs)
+        if (r.name == name) return r.name + " (" + r.probe + ")";
+    return name;
+}
+
 const char* windowName(int w) {
     static const char* names[] = {"Rectangular", "Hann", "Hamming", "Blackman", "Blackman-Harris", "Flat top"};
     return names[std::clamp(w, 0, 5)];

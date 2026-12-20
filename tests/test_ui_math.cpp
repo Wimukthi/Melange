@@ -308,3 +308,49 @@ TEST(afterglow) {   // screens kept while new and within the persistence; paused
     for (const SettingDef& d : settingDefs()) listed = listed || std::string(d.key) == "afterglow";
     CHECK(listed);                                     // in the Settings dialog and Melange.ini
 }
+
+TEST(reference_traces) {   // saved as Ref A..D, at most four; drawn after the probes on the present time base; their menu
+    Person p;
+    p.a.openExample("rc-charge");
+    Engine& g = p.a.eng;
+    g.setRunning(true);
+    for (int i = 0; i < 3; ++i) { g.simulate(g.secondsPerDiv() * 10.7); p.a.tick(0.05); }
+    CHECK(p.a.saveRef("P1"));
+    CHECK(!p.a.saveRef("P9"));                          // no such channel
+    std::vector<ScopeRef>& refs = p.a.ui.refs;
+    CHECK(refs.size() == 1);
+    EQ(refs[0].name, "Ref A");
+    EQ(refs[0].probe, "P1");
+    CHECK(!refs[0].curve.points.empty());
+    // As the scope draws it: after the probe's curve, marked, its x in the present time base's divisions.
+    std::vector<Curve> curves = p.a.scopeCurves();
+    const size_t probed = curves.size();
+    std::vector<Channel> chans(probed);
+    std::vector<TraceView> views(probed);
+    for (size_t k = 0; k < probed; ++k) views[k] = traceView(curves[k], chans[k]);
+    appendRefs(refs, refs[0].perDiv * 2, probed, curves, chans, views);
+    CHECK(curves.size() == probed + 1 && chans.back().ref);
+    EQ(curves.back().probe, "Ref A");
+    NEAR(curves.back().points.back().x, refs[0].curve.points.back().x / 2, 1e-9);
+    EQ(refLabel(refs, "Ref A"), "Ref A (P1)");
+    // The channel menu saves; the box's dot hides; the box opens the menu; four at most; Clear all.
+    CHECK(p.press(Act::Channel, "P1") && p.menu("Save as a reference trace"));
+    CHECK(refs.size() == 2);
+    EQ(refs[1].name, "Ref B");
+    CHECK(p.press(Act::Math, "refdot|Ref A"));
+    CHECK(!refs[0].shown);
+    CHECK(p.press(Act::Math, "refbox|Ref B") && p.menu("Show Ref A (P1)"));
+    CHECK(refs[0].shown);
+    CHECK(p.press(Act::Math, "refbox|Ref B") && p.menu("Clear Ref A"));
+    CHECK(refs.size() == 1);
+    EQ(refs[0].name, "Ref B");
+    CHECK(p.a.saveRef("P1"));
+    EQ(refs[0].name, "Ref A");                         // the free name, kept in order
+    CHECK(p.a.saveRef("P1") && p.a.saveRef("P1"));
+    CHECK(refs.size() == 4 && !p.a.saveRef("P1"));
+    // Kept across circuits, until cleared.
+    p.a.openExample("rlc-ringing");
+    CHECK(refs.size() == 4);
+    CHECK(p.press(Act::Math, "refbox|Ref A") && p.menu("Clear all references"));
+    CHECK(refs.empty());
+}

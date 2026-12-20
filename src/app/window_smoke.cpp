@@ -238,7 +238,7 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
     bool undock = false, simulate = false;   // simulate: the AC sweep
     double settle = 0;                        // seconds to run after the example opens
     std::vector<std::pair<float, float>> clicks;
-    std::string example, file;
+    std::string example, file, refFrom;
     std::vector<std::string> docks;
     std::string hoverPanel;   // --dock-hover scope X Y: the drop markers as while the scope's window is dragged there
     float hoverX = 0, hoverY = 0;
@@ -253,6 +253,7 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
         else if (args[i] == L"--cursors") app_.ui.cursors.time = app_.ui.cursors.volts = true, app_.ui.cursors.x1 = 2.5, app_.ui.cursors.x2 = 5;   // both pairs on
         else if (args[i] == L"--example" && i + 1 < args.size()) example = toUtf8(args[++i]);
         else if (args[i] == L"--file" && i + 1 < args.size()) file = toUtf8(args[++i]);   // a circuit file instead
+        else if (args[i] == L"--ref-from" && i + 1 < args.size()) refFrom = toUtf8(args[++i]), settle = 1;   // its P1 as Ref A first
         else if (args[i] == L"--scheme" && i + 1 < args.size()) app_.ui.prefs.scheme = toUtf8(args[++i]);
     }
     if (out.empty()) return report(L"--window-shot needs an output path");
@@ -292,6 +293,12 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
     }
     syncFloats();
     pump(1.0);
+    if (!refFrom.empty()) {
+        if (!app_.load(refFrom)) return report(L"the reference file does not load");
+        app_.eng.setRunning(true);
+        for (int i = 0; i < 3; ++i) app_.eng.simulate(app_.eng.secondsPerDiv() * 10.7), app_.tick(0.05);
+        if (!app_.saveRef("P1")) return report(L"no P1 to save as a reference");
+    }
     if (!example.empty()) app_.openExample(example);
     if (!file.empty() && !app_.load(file)) return report(L"the file does not load");
     for (int i = 0; settle > 0 && i < 48; ++i) {   // the afterglow: screens as a fast sweep shows them, 48 in 2.4 s

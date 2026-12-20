@@ -49,6 +49,32 @@ void drawMathBox(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
     drawText(rt, sc, w, r.x0 + 22, cy - th / 2, col, theme::kFontSmall, r.x1 - r.x0 - 26, DWRITE_FONT_WEIGHT_SEMI_BOLD);
 }
 
+void drawRefBoxes(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const std::vector<Curve>& curves,
+                  const std::vector<Channel>& chans, const std::vector<TraceView>& views) {
+    for (const Button& b : l.buttons) {
+        if (b.act != Act::Math || b.key.rfind("refbox|", 0) != 0) continue;
+        const std::string name = b.key.substr(7);
+        size_t k = 0;
+        while (k < curves.size() && !(chans[k].ref && curves[k].probe == name)) ++k;
+        if (k == curves.size()) continue;
+        const bool shown = chans[k].shown, hover = b.r.has(s.mouseX, s.mouseY);
+        const uint32_t col = curveColour(chans, k);
+        const Rc& r = b.r;
+        const D2D1_ROUNDED_RECT rr = D2D1::RoundedRect(D2D1::RectF(r.x0 + 0.5f, r.y0 + 0.5f, r.x1 - 0.5f, r.y1 - 0.5f), 4, 4);
+        rt.FillRoundedRectangle(rr, sc.brush(rt, theme::mix(theme::kPlot, col, shown ? (hover ? 0.18f : 0.09f) : (hover ? 0.07f : 0.03f))));
+        rt.DrawRoundedRectangle(rr, sc.brush(rt, shown ? col : theme::kPlotGrid), 1.0f);
+        const float cy = 0.5f * (r.y0 + r.y1);
+        // The dot shows or hides it: a ring, the reference's mark.
+        rt.DrawEllipse(D2D1::Ellipse({r.x0 + 11, cy}, 4.0f, 4.0f), sc.brush(rt, shown ? col : theme::kPlotText), 1.6f);
+        std::string text = refLabel(s.refs, name);
+        if (r.w() > 150) text += "  " + vdivText(views[k], unitOf(chans[k]));
+        float tw = 0, th = 0;
+        const std::wstring w = wide(text);
+        textSize(sc, w, theme::kFontSmall, DWRITE_FONT_WEIGHT_SEMI_BOLD, tw, th);
+        drawText(rt, sc, w, r.x0 + 22, cy - th / 2, shown ? col : theme::kPlotText, theme::kFontSmall, r.x1 - r.x0 - 26, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+    }
+}
+
 void drawSpectrum(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
                   const std::vector<Curve>& curves, const std::vector<Channel>& chans, double perDiv) {
     const Rc& r = l.fft;

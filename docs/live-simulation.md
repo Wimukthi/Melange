@@ -230,6 +230,24 @@ The glow is made of whole screens, so it shows most when the screens come quickl
 the scope's header) or in Normal trigger mode with a steady signal. Pausing the scope holds the glow as it is, and a
 new time base, a restart or another circuit clears it.
 
+### Reference traces
+
+A **reference trace** is a channel's screen saved to compare later ones with, like the REF memories of a bench scope.
+Save one, change the circuit (a resistor, a part's model, Real mode) and the new trace runs over the old, so you see at
+a glance what the change did.
+
+To save one, open a channel's menu (click its box below the scope) and choose **Save as a reference trace**, or use the
+**Ref** button in the scope's header when it fits. Up to four are kept, **Ref A** to **Ref D**. Each is drawn near
+white, tinted by the channel it came from, and has its own box in the channel bar: the ring in the box shows or hides it,
+and the box opens the references' menu (save another, show or hide, **Clear Ref A**, **Clear all references**).
+
+![Reference traces: Ref A, saved with R1 at 10 ohms, rings on where the live trace with 40 ohms has settled](images/scope-reference.png)
+
+A reference keeps its time: when the time base changes, it is stretched to match, so its edges stay where they
+happened. It takes its channel's present scale and position when that channel is on the scope, so moving the channel
+moves its reference with it. The measurement table reads references like any channel. They are
+kept while Melange runs, also when another circuit is opened, until you clear them.
+
 ### Memory
 
 The scope keeps the last **20 screens** of every probe. Pause it (or let Single stop it) and the whole memory stays with

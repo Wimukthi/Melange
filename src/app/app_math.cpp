@@ -144,6 +144,14 @@ void App::mathPress(const Button& b) {
         else cursorMenu(b.r.x0, b.r.y1 + 2);
         return;
     }
+    if (b.key.rfind("refdot|", 0) == 0) {
+        refCommand("ref:show|" + b.key.substr(7));
+        return;
+    }
+    if (b.key == "ref" || b.key.rfind("refbox|", 0) == 0) {   // the header's Ref button, a reference's box
+        refMenu(b.r.x0, b.r.y1 + 2);
+        return;
+    }
     if (b.key == "glow") {   // the header's Afterglow button
         glowMenu(b.r.x0, b.r.y1 + 2);
         return;
