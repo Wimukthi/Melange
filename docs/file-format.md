@@ -108,6 +108,17 @@ Only what differs from the default is written, and without a line the trigger is
 edge, automatic level, Auto mode, at the left edge. `slope` is 0 rising, 1 falling, 2 either; `level` in volts (left out:
 automatic); `mode` 0 Auto, 1 Normal, 2 Single, 3 Roll; `pos` from 0 (the left edge) to 1 (the right edge).
 
+## Scope measurements
+
+```text
+measure rise P1
+measure delay P1 P2
+```
+
+One line per measurement, at most eight: the kind, then the probe (delay and phase: two probes). The kinds are `max`,
+`min`, `pkpk`, `top`, `base`, `amp`, `mean`, `cmean`, `rms`, `crms`, `acrms`, `freq`, `period`, `pwidth`, `nwidth`,
+`duty`, `nduty`, `rise`, `fall`, `over`, `pre`, `edges`, `delay` and `phase`.
+
 ## Real mode
 
 ```text

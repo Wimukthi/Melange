@@ -42,26 +42,6 @@ bool sameComponent(const Component& a, const Component& b) {
 
 }  // namespace
 
-double stepTimeBase(double v, int steps) {
-    // The 1-2-5 ladder from 100 ns to 1 s per division; a value off the ladder snaps to its
-    // nearest step first.
-    static const double kLadder[] = {1e-7, 2e-7, 5e-7, 1e-6, 2e-6, 5e-6, 1e-5, 2e-5, 5e-5, 1e-4,
-                                     2e-4, 5e-4, 1e-3, 2e-3, 5e-3, 1e-2, 2e-2, 5e-2, 1e-1, 2e-1,
-                                     5e-1, 1e0};
-    constexpr int kN = static_cast<int>(sizeof(kLadder) / sizeof(kLadder[0]));
-    int idx = 0;
-    if (v > 0) {
-        double best = 1e300;
-        for (int i = 0; i < kN; ++i) {
-            const double d = std::abs(std::log(v / kLadder[static_cast<size_t>(i)]));
-            if (d < best) {
-                best = d;
-                idx = i;
-            }
-        }
-    }
-    return kLadder[static_cast<size_t>(std::clamp(idx + steps, 0, kN - 1))];
-}
 
 std::string baseNameOf(const std::string& path) {
     const std::u8string name = fromUtf8(path).filename().u8string();
@@ -192,6 +172,7 @@ bool App::tick(double wall) {
     if (wall > 0) {
         eng.advance(wall);
         scopeTick();
+        measureTick(*this);
         if (eng.running() && eng.error().empty()) {
             ui.animation += wall;
             redraw = true;
@@ -263,6 +244,7 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     // A new document brings its own time base; the old engine's must not survive into it.
     eng.setSecondsPerDiv(ed.doc().secondsPerDiv);
     setTrigger(ed.doc().trigger);
+    setMeasures(*this, ed.doc().measures);
     dirtyPicture_ = true;
 }
 
@@ -315,6 +297,15 @@ void App::press(const Button& b, float, float) {
             break;
         case Act::Single:
             armSingle();
+            break;
+        case Act::Measure:
+            measureMenu(*this, b.r.x0, b.r.y1 + 2, "");
+            break;
+        case Act::MeasureRemove:
+            measureCommand(*this, "meas:remove|" + b.key);
+            break;
+        case Act::MeasureReset:
+            measureCommand(*this, "meas:reset");
             break;
         case Act::PaletteGroup:
             togglePaletteGroup(ui.prefs, b.key);
@@ -523,6 +514,9 @@ void App::command(Act a) {
         case Act::ChannelShow:
         case Act::Trigger:
         case Act::Single:
+        case Act::Measure:
+        case Act::MeasureRemove:
+        case Act::MeasureReset:
         case Act::Dialog:
         case Act::CloseDialog:
         case Act::Splitter:

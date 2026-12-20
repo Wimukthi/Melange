@@ -64,6 +64,18 @@ std::string formatTrigger(const ScopeTrigger& t);
 /// Reads them back; throws CircuitError naming what is wrong.
 ScopeTrigger parseTrigger(const std::vector<std::string>& tokens);
 
+/// One of the scope's automatic measurements ("measure KIND PROBE [PROBE2]" in the file).
+struct ScopeMeasure {
+    std::string kind;               ///< one of measureKinds(): "rise", "freq", ...
+    std::string probe;              ///< the channel it measures
+    std::string probe2;             ///< the second channel of delay and phase, else ""
+    bool operator==(const ScopeMeasure&) const = default;
+};
+/// The keys of the measurements, in the order the Measure menu lists them; delay and phase take two probes.
+const std::vector<std::string>& measureKinds();
+inline bool measureTakesTwo(const std::string& kind) { return kind == "delay" || kind == "phase"; }
+inline constexpr size_t kMaxMeasures = 8;
+
 struct Schematic {
     std::string title;
     std::string description;        ///< what the circuit shows and what to try ("description" line, only when not empty)
@@ -72,6 +84,7 @@ struct Schematic {
     double dt = 1e-6;               ///< simulation step
     double secondsPerDiv = 1e-3;    ///< scope time base
     ScopeTrigger trigger;
+    std::vector<ScopeMeasure> measures;   ///< the scope's measurements, at most kMaxMeasures
     std::vector<Subcircuit> subckts;  ///< the definitions its X parts name, carried in the file so that it stands alone
     std::vector<Sheet> sheets;        ///< what its blocks hold ("sheet" lines: the parts and wires after one are that sheet's)
     std::vector<Analysis> analyses;   ///< the analyses the Simulate menu runs (sch_analysis.h), "analysis" lines in the file

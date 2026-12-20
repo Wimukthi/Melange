@@ -263,7 +263,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
     if (s.tab == Tab::Scope) {
         const float headerH = theme::kScopeHeaderH;
         const float colW = theme::scopeReadoutWidth(sh.w());
-        l.plot = {sh.x0 + 6, sh.y0 + headerH, sh.x1 - colW - 6, sh.y1 - 6 - theme::kChannelBarH};
+        l.plot = {sh.x0 + 6, sh.y0 + headerH, sh.x1 - colW - 6, sh.y1 - 6 - theme::kChannelBarH - measureTableH(s)};
         layoutChannels(l, s, e, g);
     } else if (s.tab == Tab::Messages) {
         const Rc cb = place(54);

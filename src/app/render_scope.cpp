@@ -201,6 +201,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     }
     rt.PopAxisAlignedClip();
     drawTrigger(rt, sc, s, l, g, st, curves, chans, views);   // also the paused scope's memory strip
+    drawMeasures(rt, sc, s, l, g, e, curves);
 
     // One block per probe: the name and the volts per division in the trace colour, then the
     // measurements in kText.  When the blocks do not fit into the height, one line per probe with

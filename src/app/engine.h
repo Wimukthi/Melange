@@ -26,6 +26,7 @@ struct ScopeState {
     bool triggered = false;
     double level = 0;
     double edge = 0;                ///< when the edge was, simulated seconds (when triggered)
+    double t0 = 0;                  ///< when the screen starts
     std::string source;             ///< the probe it looked at ("" when there is none)
 };
 

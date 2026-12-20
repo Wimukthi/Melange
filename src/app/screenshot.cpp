@@ -1,5 +1,4 @@
-// src/app/screenshot.cpp - the --screenshot mode of SPEC.md: parse the options strictly, render one
-// frame offscreen into a WIC bitmap with a software render target, write the PNG, never show a window.
+// src/app/screenshot.cpp - --screenshot (SPEC.md): strict options, one frame rendered offscreen into a PNG, no window.
 #include "../core/sch_deck.h"
 #include "app.h"
 #include "beside.h"
@@ -146,7 +145,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             need(sheet);
         } else if (a == L"--source") {   // the waveform editor of the source chosen with --select
             source = true;
-        } else if (a == L"--menu") {   // the context menu of the part chosen with --select (else of the empty sheet), open beside it
+        } else if (a == L"--menu") {   // the context menu of the --select part (else of the sheet)
             menu = true;
         } else if (a == L"--select") {
             need(selectId);
@@ -222,6 +221,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         g.setRunning(true);
         const double spDiv = sch.secondsPerDiv > 0 ? sch.secondsPerDiv : 1e-3;
         g.simulate(runSeconds > 0 ? runSeconds : 25.0 * spDiv);
+        const std::vector<ScopeStats> stats = sampleMeasures(g, sch.measures, 10);
 
         UiState ui;
         ui.w = static_cast<float>(sizeW);
@@ -232,6 +232,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         ui.animation = 0.0;
         ui.tab = tab == L"bode" ? Tab::Bode : tab == L"results" ? Tab::Results : tab == L"messages" ? Tab::Messages : Tab::Scope;
         ui.checks = circuitChecks(sch, g);
+        ui.measures = sch.measures;
+        ui.measureStats = stats;
         std::vector<SimRun> runs;
         if (ui.tab == Tab::Results) {   // the chosen analysis (added when the circuit has none of that type), run here
             Schematic withRun = ed.doc();
@@ -322,7 +324,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         }
 
         // Vectors, not a picture of the window: an .svg or .pdf, or a printer.
-        const bool vectors = outPath.size() > 4 && (outPath.substr(outPath.size() - 4) == L".svg" || outPath.substr(outPath.size() - 4) == L".pdf");
+        const std::wstring ext = outPath.size() > 4 ? outPath.substr(outPath.size() - 4) : L"";
+        const bool vectors = ext == L".svg" || ext == L".pdf";
         if (vectors || !printer.empty()) {
             const Picture pic = plot ? plotPicture(ui, ed, g, bode, runs) : circuitPicture(ui, ed, g);
             if (pic.shapes.empty()) return report(L"there is nothing to draw");

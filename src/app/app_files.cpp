@@ -37,6 +37,7 @@ bool writeCircuit(App& a, const std::string& target) {
     Schematic s = a.ed.whole();
     s.secondsPerDiv = a.eng.secondsPerDiv();  // the document keeps the chosen time base
     s.trigger = a.eng.trigger();              // and trigger
+    s.measures = a.ui.measures;               // and measurements
     const std::string text = saveSchematic(s);
     const std::string tmpPath = target + ".tmp";
     const fs::path tmp = fromUtf8(tmpPath);

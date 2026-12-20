@@ -22,6 +22,13 @@ inline Pt snapPt(Vec v) {
 double stepTimeBase(double v, int steps);
 
 /// Pause or resume the scope; the caller asks for a new picture.
+// The scope's measurements (app_measure.cpp).
+std::string measureSource(const App& a);                     ///< the channel the Measure menu adds to (the first probe by default)
+void measureMenu(App& a, float x, float y, const std::string& page);   ///< page "", "amp", "time" or "two"
+void measureCommand(App& a, const std::string& cmd);         ///< a menu item or button "meas:..."
+void setMeasures(App& a, const std::vector<ScopeMeasure>& m); ///< a document's, statistics cleared
+void measureTick(App& a);                                    ///< after each advance: counts a new screen's values
+
 /// Pausing keeps the whole memory (UiState::memory) to zoom and pan through, starting at the screen shown.
 inline void freezeScope(App& a) {
     a.ui.scopePaused = true;

@@ -163,6 +163,7 @@ std::vector<Curve> Engine::scope(ScopeState* state) const {
     if (state != nullptr) *state = ScopeState{};
     if (!I.sim || !I.err.empty() || I.probes.empty() || I.probes[0].count == 0) return {};
     const double t0 = Impl::screenStart(I, state), screen = 10.0 * I.spDiv;
+    if (state != nullptr) state->t0 = t0;
     return curvesOf(Impl::captureOf(I, t0, t0 + screen, t0), t0, screen);
 }
 

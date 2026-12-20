@@ -3,6 +3,7 @@
 #include "sch_file.h"
 #include "sch_analysis.h"
 
+#include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <string>
@@ -296,6 +297,12 @@ Schematic loadSchematic(const std::string& text) {
             } catch (const CircuitError& e) {
                 fail(ln, e.what());
             }
+        } else if (key == "measure") {
+            const auto& kinds = measureKinds();
+            if (t.size() < 3 || std::find(kinds.begin(), kinds.end(), t[1]) == kinds.end()) fail(ln, "measure takes a kind (max, rise, freq, ...) and a probe");
+            if (t.size() != (measureTakesTwo(t[1]) ? 4u : 3u)) fail(ln, t[1] + (measureTakesTwo(t[1]) ? " measures two probes" : " measures one probe"));
+            if (s.measures.size() >= kMaxMeasures) fail(ln, "at most 8 measurements");
+            s.measures.push_back({t[1], unescape(t[2], true, ln), t.size() == 4 ? unescape(t[3], true, ln) : std::string()});
         } else if (key == "real") {
             if (t.size() != 2 || (t[1] != "on" && t[1] != "off")) fail(ln, "real is on or off");
             s.real = t[1] == "on";

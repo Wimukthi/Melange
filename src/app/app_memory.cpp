@@ -22,6 +22,27 @@ double step125(double v, int steps) {
 
 }  // namespace
 
+double stepTimeBase(double v, int steps) {
+    // The 1-2-5 ladder from 100 ns to 1 s per division; a value off the ladder snaps to its
+    // nearest step first.
+    static const double kLadder[] = {1e-7, 2e-7, 5e-7, 1e-6, 2e-6, 5e-6, 1e-5, 2e-5, 5e-5, 1e-4,
+                                     2e-4, 5e-4, 1e-3, 2e-3, 5e-3, 1e-2, 2e-2, 5e-2, 1e-1, 2e-1,
+                                     5e-1, 1e0};
+    constexpr int kN = static_cast<int>(sizeof(kLadder) / sizeof(kLadder[0]));
+    int idx = 0;
+    if (v > 0) {
+        double best = 1e300;
+        for (int i = 0; i < kN; ++i) {
+            const double d = std::abs(std::log(v / kLadder[static_cast<size_t>(i)]));
+            if (d < best) {
+                best = d;
+                idx = i;
+            }
+        }
+    }
+    return kLadder[static_cast<size_t>(std::clamp(idx + steps, 0, kN - 1))];
+}
+
 void App::setView(double t0, double span) {
     const ScopeCapture& m = ui.memory;
     const double whole = m.end - m.first;

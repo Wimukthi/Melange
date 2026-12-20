@@ -86,6 +86,38 @@ The automatic level is the middle of what the source did recently. Beside the Si
 doing: **Trig'd**, **Auto** (running untriggered), **Waiting**, **Armed**, **Stopped** or **Roll**. The trigger is saved
 with the circuit, as the time base is.
 
+### Measurements
+
+The **Measure** button in the scope's header (also **Measurements of P1…** in a channel's menu) adds automatic
+measurements, up to eight. Each gets a row in a table under the channel bar: its value on the screen now and, since it
+was added, the **mean, minimum, maximum, standard deviation** and how many screens it has counted.
+
+![Frequency, duty cycle, rise and fall time and peak-to-peak of an astable multivibrator, with their statistics](images/scope-measure.png)
+
+The menu opens on the channel to measure (**Measure P1**, **Measure P2**...) and three pages:
+
+| Page | Measurements |
+|---|---|
+| **Amplitude** | Maximum, Minimum, Peak-to-peak, Top, Base, Amplitude, Mean, Cycle mean, RMS, Cycle RMS, AC RMS |
+| **Time** | Frequency, Period, +Width, -Width, +Duty, -Duty, Rise time, Fall time, Overshoot, Preshoot, Rising edges |
+| **Between two channels** | Delay and Phase from one channel to another |
+
+Choose one again to remove it, or press its **×** in the table; **Reset** starts the statistics again.
+
+How they are measured, as on a bench scope:
+
+- **Top** and **base** are the flat top and bottom of a pulse (the most common high and low values); a signal without
+  flat parts, such as a sine, uses its maximum and minimum. **Amplitude** is top minus base.
+- The time measurements use the crossings of the middle between base and top, with 10 % hysteresis so that noise does
+  not count as an edge. **Rise** and **fall time** go from 10 % to 90 % of the way, averaged over the edges on the screen.
+- **Cycle mean** and **cycle RMS** use whole cycles only, so they don't change with where the screen happens to cut
+  the signal.
+- **Phase** is the delay as a part of the first channel's period, 0 to 360°.
+- A measurement the screen doesn't show (no edge, less than a cycle) reads `--`. Times are as fine as the screen's
+  2000 points; for a fast edge, use a faster time base or zoom into a paused scope (the table measures what is shown).
+
+The measurements are saved with the circuit.
+
 ### Memory
 
 The scope keeps the last **20 screens** of every probe. Pause it (or let Single stop it) and the whole memory stays with

@@ -64,4 +64,10 @@ ScopeTrigger parseTrigger(const std::vector<std::string>& tokens) {
     return t;
 }
 
+const std::vector<std::string>& measureKinds() {
+    static const std::vector<std::string> k = {"max", "min", "pkpk", "top", "base", "amp", "mean", "cmean", "rms", "crms", "acrms", "freq",
+                                               "period", "pwidth", "nwidth", "duty", "nduty", "rise", "fall", "over", "pre", "edges", "delay", "phase"};
+    return k;
+}
+
 }  // namespace ohm

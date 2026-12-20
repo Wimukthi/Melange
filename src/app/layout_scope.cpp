@@ -32,6 +32,39 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine
         single.on = s.singleArmed;
         single.tip = "Capture one screen at the next edge, then stop";
         l.buttons.push_back(single);
+        Button meas;   // after the state Single shows
+        meas.label = s.measures.empty() ? "Measure" : "Measure " + std::to_string(s.measures.size());
+        meas.r = {single.r.x1 + 72, single.r.y0, single.r.x1 + 72 + (s.measures.empty() ? 70.0f : 84.0f), single.r.y1};
+        meas.act = Act::Measure;
+        meas.tip = "Measure the signals: rise time, frequency, RMS, duty cycle, delay and more, with statistics";
+        bool room = meas.r.x1 < l.scope.x1 - 8;
+        for (const Button& o : l.buttons) room = room && (o.act == Act::Splitter || o.r.x1 <= meas.r.x0 || o.r.x0 >= meas.r.x1 || o.r.y1 <= meas.r.y0 || o.r.y0 >= meas.r.y1);
+        if (room) l.buttons.push_back(meas);   // else in each channel's menu
+    }
+    if (!s.measures.empty()) {   // the measurement table: a remove button at the end of each row, Reset in the heading
+        const float y = l.plot.y1 + theme::kChannelBarH, x1 = l.scope.x1 - 8;
+        Button reset;
+        reset.label = "Reset";
+        reset.r = {x1 - 104, y + 1, x1 - 54, y + theme::kMeasureRowH};
+        reset.act = Act::MeasureReset;
+        reset.tip = "Start the statistics again";
+        l.buttons.push_back(reset);
+        Button all;
+        all.label = "Add";
+        all.r = {x1 - 48, y + 1, x1, y + theme::kMeasureRowH};
+        all.act = Act::Measure;
+        all.tip = "Add or remove measurements";
+        l.buttons.push_back(all);
+        for (size_t i = 0; i < s.measures.size(); ++i) {
+            Button x;
+            x.label = "\xC3\x97";
+            const float ry = y + theme::kMeasureRowH * static_cast<float>(i + 1);
+            x.r = {x1 - 18, ry + 1, x1, ry + theme::kMeasureRowH};
+            x.act = Act::MeasureRemove;
+            x.key = std::to_string(i);
+            x.tip = "Remove this measurement";
+            l.buttons.push_back(x);
+        }
     }
     const float y0 = l.plot.y1 + 5, y1 = y0 + theme::kChannelBarH - 6;
     const float gap = 6;

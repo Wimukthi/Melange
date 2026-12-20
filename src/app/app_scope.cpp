@@ -111,6 +111,7 @@ void App::channelMenu(const std::string& id, float x, float y) {
                       item("Invert", cmdOf(id, "invert", ch.invert ? "no" : "yes"), ch.invert),
                       item("Reset position", cmdOf(id, "pos", "0"), false, ch.pos != 0, "Double-click marker"),
                       MenuItem{},
+                      item("Measurements of " + id + "\xE2\x80\xA6", "meas:src|" + id),
                       item("Select the probe", cmdOf(id, "select", "")) };
     ui.menu.open = true;
     ui.menu.hot = -1;
