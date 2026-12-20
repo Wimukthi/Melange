@@ -217,6 +217,7 @@ bool Window::paint() {
     syncFloats();
     paintFloat(0);
     paintFloat(1);
+    paintFloat(2);
     return ok;
 }
 

@@ -135,7 +135,15 @@ std::vector<DockMarker> dockMarkers(const UiState& s, Surface p) {
 
 Dock dockTargetAt(const UiState& s, Surface p, float x, float y) {
     for (const DockMarker& k : dockMarkers(s, p))
-        if (Rc{k.r.x0 - 4, k.r.y0 - 4, k.r.x1 + 4, k.r.y1 + 4}.has(x, y)) return k.side;
+        if (Rc{k.r.x0 - 6, k.r.y0 - 6, k.r.x1 + 6, k.r.y1 + 6}.has(x, y)) return k.side;
+    // Or near an edge of the window, below the toolbar and above the status bar: the strip along it docks there too.
+    const float w = std::max(s.w, 480.0f), h = std::max(s.h, 360.0f), y0 = theme::kToolbarH, y1 = h - theme::kStatusH;
+    constexpr float strip = 72;
+    if (x < 0 || x >= w || y < y0 || y >= y1) return Dock::Float;
+    if (x < strip) return Dock::Left;
+    if (x >= w - strip) return Dock::Right;
+    if (dockAllowed(p, Dock::Top) && y < y0 + strip) return Dock::Top;
+    if (dockAllowed(p, Dock::Bottom) && y >= y1 - strip) return Dock::Bottom;
     return Dock::Float;
 }
 

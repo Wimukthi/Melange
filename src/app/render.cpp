@@ -306,7 +306,12 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     }
     std::wstring status;
     uint32_t statusColor = theme::kDim;
-    if (!s.message.empty()) {
+    if (s.dockDrag != Surface::Main) {   // a panel's window is being moved
+        status = s.dockTarget == Dock::Float ? std::wstring(L"Move it onto a marker or to an edge of the window to dock it there; let go elsewhere to keep it in its window")
+                                             : L"Let go to dock it " + std::wstring(s.dockTarget == Dock::Left ? L"on the left" : s.dockTarget == Dock::Right ? L"on the right"
+                                                                                    : s.dockTarget == Dock::Top ? L"on top" : L"below the drawing");
+        statusColor = theme::kAccent;
+    } else if (!s.message.empty()) {
         status = wide(s.message);
         statusColor = s.messageIsError ? theme::kError : theme::kText;
     } else {

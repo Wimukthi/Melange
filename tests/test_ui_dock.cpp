@@ -79,6 +79,12 @@ TEST(dock_markers_and_drop) {
     CHECK(left != nullptr);
     p.a.dockHover(Surface::Props, 800, 120);   // nowhere: the markers show, no place
     CHECK(p.a.ui.dockDrag == Surface::Props && p.a.ui.dockTarget == Dock::Float);
+    p.a.dockHover(Surface::Props, 1580, 200);   // the strip along an edge docks there too
+    CHECK(p.a.ui.dockTarget == Dock::Right);
+    p.a.dockHover(Surface::Props, 800, 960);   // not below: the properties go only left or right
+    CHECK(p.a.ui.dockTarget == Dock::Float);
+    p.a.dockHover(Surface::Props, 1580, 20);   // over the toolbar: nothing
+    CHECK(p.a.ui.dockTarget == Dock::Float);
     const Rc preview = left->preview;
     p.a.dockHover(Surface::Props, (left->r.x0 + left->r.x1) / 2, (left->r.y0 + left->r.y1) / 2);
     CHECK(p.a.ui.dockTarget == Dock::Left);

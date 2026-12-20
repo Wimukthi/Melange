@@ -261,7 +261,7 @@ bool Window::floatMoved(int k, bool done, const POINT* at) {
     if (!f.moving) {   // see-through while it moves, so that the markers below it show
         f.moving = true;
         SetWindowLongPtrW(f.hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
-        SetLayeredWindowAttributes(f.hwnd, 0, 170, LWA_ALPHA);
+        SetLayeredWindowAttributes(f.hwnd, 0, 110, LWA_ALPHA);
     }
     POINT c = {};
     if (at != nullptr) c = *at;

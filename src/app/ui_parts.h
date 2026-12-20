@@ -78,7 +78,7 @@ DockGeom dockGeom(const UiState& s);
 /// While panel p's window is dragged: a marker for each side it may go to, and where p would then be.
 struct DockMarker { Dock side; Rc r, preview; };
 std::vector<DockMarker> dockMarkers(const UiState& s, Surface p);
-Dock dockTargetAt(const UiState& s, Surface p, float x, float y);   ///< the marker there; Float for none
+Dock dockTargetAt(const UiState& s, Surface p, float x, float y);   ///< the marker there, or the strip along an edge; Float for none
 
 /// One line of the message panel: an error, a warning or a note of a run, of reading a file or the library, or of the
 /// checks of the circuit.  `source` says which ("Circuit", "Run", "File", "Library").
