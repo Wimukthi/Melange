@@ -39,6 +39,7 @@ const std::vector<SettingDef>& settingDefs() {
         { "wireWidth", "Drawing", "Wire thickness", "The thickness of the wires, in pixels", K::Number, {}, 1, 6, 0.5, "", &Settings::wireWidth },
         { "traceWidth", "Drawing", "Trace thickness", "The thickness of the traces of every graph, in pixels", K::Number, {}, 0.5, 5, 0.25, "", &Settings::traceWidth },
         { "glow", "Drawing", "Glowing traces", "A soft glow around the scope's traces, as on a real screen", K::Toggle, {}, 0, 1, 1, "", &Settings::glow },
+        { "afterglow", "Drawing", "Scope afterglow", "Earlier screens of the scope fade out behind the newest, as on an analog scope: jitter, noise and rare glitches show", K::Choice, { "Off", "Short (0.3 s)", "Medium (1 s)", "Long (3 s)", "Very long (10 s)" }, 0, 4, 1, "", &Settings::afterglow },
         { "voltageColours", "Drawing", "Wires show their voltage", "While the circuit runs, a wire's colour says how high its voltage is", K::Toggle, {}, 0, 1, 1, "", &Settings::voltageColours },
         { "dots", "Drawing", "Moving current dots", "While the circuit runs, dots move with the current", K::Toggle, {}, 0, 1, 1, "", &Settings::dots },
         { "dotSpeed", "Drawing", "Speed of the dots", "1 is the usual speed", K::Number, {}, 0.1, 5, 0.1, "", &Settings::dotSpeed },

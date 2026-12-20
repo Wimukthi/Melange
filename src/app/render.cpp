@@ -216,7 +216,7 @@ void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
             drawSignalRow(rt, sc, b, hover, s.view);
         } else if (b.act == Act::Field) {
             drawFieldRow(rt, sc, b, e, s, hover);
-        } else if (b.act == Act::Channel || b.act == Act::ChannelShow || (b.act == Act::Math && !b.key.empty())) {
+        } else if (b.act == Act::Channel || b.act == Act::ChannelShow || (b.act == Act::Math && !b.key.empty() && b.key != "glow")) {
             // the scope draws its channel bar (render_scope.cpp), the math box too (render_math.cpp)
         } else {
             drawPlainButton(rt, sc, b, hover, l.toolbar.has(b.r.x0, b.r.y0));

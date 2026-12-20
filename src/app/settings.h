@@ -14,6 +14,7 @@ struct Settings {
     // Drawing
     double grid = 0;                            ///< 0 dots, 1 lines, 2 crosses, 3 none
     double wireWidth = 2, traceWidth = 1.5;
+    double afterglow = 0;                       ///< 0 off, then 0.3, 1, 3 or 10 seconds (afterglowSeconds)
     double glow = 0, dots = 1, dotSpeed = 1, voltageColours = 1, showNames = 1, showValues = 1;
     double paletteSize = 0;                     ///< 0 normal, 1 compact, 2 icons only (three columns, no names)
     double exportColours = 0;                   ///< of exported and printed pictures: 0 for paper, 1 as on the screen
@@ -32,6 +33,13 @@ struct Settings {
     double updateLast = 0;                      ///< seconds since 1970
     bool operator==(const Settings&) const = default;
 };
+
+/// The afterglow's persistence in seconds, 0 for none.
+inline double afterglowSeconds(const Settings& s) {
+    static const double kSeconds[] = {0, 0.3, 1, 3, 10};
+    const int i = s.afterglow < 0 ? 0 : s.afterglow > 4 ? 4 : static_cast<int>(s.afterglow);
+    return kSeconds[i];
+}
 
 /// One setting: a row of the dialog and a line of the file.
 struct SettingDef {

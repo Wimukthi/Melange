@@ -189,6 +189,16 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
                     sk->Close();
                     return g;
                 };
+                // The afterglow: this probe in the earlier screens, the oldest faintest.
+                if (const double persist = afterglowSeconds(s.prefs); persist > 0 && stroke)
+                    for (const ScopeGlow::Screen& gs : s.glow.screens)
+                        for (const Curve& old : gs.curves) {
+                            const double f = 1 - (s.glow.clock - gs.at) / persist;
+                            if (old.probe != c.probe || f <= 0) continue;
+                            const uint32_t alpha = static_cast<uint32_t>(0x70 * f * f) << 24;
+                            if (const ComPtr<ID2D1PathGeometry> og = shape(old.points))
+                                rt.DrawGeometry(og.Get(), sc.brush(rt, (theme::traceColor(static_cast<int>(k)) & 0x00FFFFFFu) | alpha), 1.2f, stroke.Get());
+                        }
                 // Real mode's tolerance ghosts first, faint, so the real trace runs through the spread they show.
                 ID2D1SolidColorBrush* ghostInk = sc.brush(rt, (theme::traceColor(static_cast<int>(k)) & 0x00FFFFFFu) | 0x60000000u);
                 for (const std::vector<Curve::Point>& gp : c.ghosts)

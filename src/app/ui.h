@@ -20,7 +20,7 @@ enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, W
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
                  Overview, DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, MakeSheet, GoSheet, Settings, About, Dialog, PaletteGroup,
                  Channel, ChannelShow, RealMode, Trigger, Single, Measure, MeasureRemove, MeasureReset, Ghosts, PanelGrip, DetachPalette, ResetPanels, Cursors, Math, XY };   ///< PickMessage: key: its row in messageList
-/// Act::Channel: the scope channel of probe `key` (a click or right click: its menu; the wheel: volts/div); Act::ChannelShow: shows or hides it.
+/// Act::Channel: probe `key`'s channel (click: its menu; wheel: volts/div); Act::ChannelShow: shows or hides it.
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
 inline constexpr int kAnalysisEdit = 1 << 20;
@@ -66,7 +66,7 @@ struct Viewer {
     bool boxing = false;                        ///< a box zoom is being dragged, from (bx0, by0) to (bx1, by1)
     float bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;
     int listTop = 0;                            ///< the first signal row shown in the list (the wheel scrolls it)
-    bool probing = false;                       ///< clicks on the schematic add voltages and currents to the active pane
+    bool probing = false;                       ///< schematic clicks add signals to the active pane
     std::vector<MathTrace> maths;               ///< added to every new run of the same analysis
 };
 
@@ -104,6 +104,7 @@ struct UiState {
     ScopeCursors cursors;                       ///< the scope's X and Y cursors
     ScopeMath math;                             ///< its math channel (saved)
     ScopeXY xy;                                 ///< its XY mode (saved)
+    ScopeGlow glow;
     double viewT0 = 0, viewSpan = 0;            ///< paused: the window shown (zoomed and panned with the mouse)
     float mouseX = -1, mouseY = -1;             ///< -1: not over the window
     bool wireStarted = false, wireHorizontalFirst = true, wireBus = false;   ///< wireBus: the wire tool draws buses

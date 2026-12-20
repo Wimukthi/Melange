@@ -259,3 +259,52 @@ TEST(xy_mouse) {   // the XY button's menu turns it on; across and up from their
     p.a.openExample("rc-charge");
     CHECK(!p.a.ui.xy.on);
 }
+
+TEST(afterglow) {   // screens kept while new and within the persistence; paused it holds; a new time base starts again
+    Person p;
+    p.a.openExample("rc-charge");
+    Engine& g = p.a.eng;
+    g.setRunning(true);
+    const auto screens = [&](int n) {
+        for (int i = 0; i < n; ++i) { g.simulate(g.secondsPerDiv() * 10.7); p.a.tick(0.05); }
+    };
+    screens(10);
+    CHECK(p.a.ui.glow.screens.empty());               // off by default
+    p.a.ui.prefs.afterglow = 2;                        // 1 s
+    NEAR(afterglowSeconds(p.a.ui.prefs), 1, 0);
+    screens(40);
+    const ScopeGlow& gl = p.a.ui.glow;
+    CHECK(gl.screens.size() >= 15 && gl.screens.size() <= 22);   // a screen each 0.05 s, the last second of them
+    if (!gl.screens.empty()) {
+        CHECK(gl.clock - gl.screens.front().at <= 1.0 + 1e-9);
+        CHECK(!gl.screens.back().curves.empty() && gl.screens.back().curves[0].points.size() <= 500);
+    }
+    // Paused: the glow's clock stops, nothing is added or dropped.
+    p.a.ui.scopePaused = true;
+    const size_t n = gl.screens.size();
+    const double clock = gl.clock;
+    screens(10);
+    CHECK(gl.screens.size() == n);
+    NEAR(gl.clock, clock, 0);
+    p.a.ui.scopePaused = false;
+    // A new time base starts it again.
+    g.setSecondsPerDiv(g.secondsPerDiv() * 2);
+    p.a.tick(0.05);
+    CHECK(gl.screens.size() <= 1);
+    // The header's Afterglow button: its menu sets the setting; Clear empties it.
+    screens(10);
+    const Button* b = p.button(Act::Math, "glow");
+    CHECK(b != nullptr && b->on);
+    CHECK(p.press(Act::Math, "glow") && p.menu("Long afterglow (3 s)"));
+    NEAR(p.a.ui.prefs.afterglow, 3, 0);
+    screens(5);
+    CHECK(!gl.screens.empty());
+    CHECK(p.press(Act::Math, "glow") && p.menu("Clear the afterglow"));
+    CHECK(gl.screens.empty());
+    CHECK(p.press(Act::Math, "glow") && p.menu("No afterglow"));
+    screens(5);
+    CHECK(gl.screens.empty() && !p.button(Act::Math, "glow")->on);
+    bool listed = false;
+    for (const SettingDef& d : settingDefs()) listed = listed || std::string(d.key) == "afterglow";
+    CHECK(listed);                                     // in the Settings dialog and Melange.ini
+}

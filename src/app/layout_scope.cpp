@@ -66,6 +66,14 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine
         xy.on = s.xy.on;
         xy.tip = "XY mode: one channel across and another up, for Lissajous figures, phase and transfer curves";
         if (room && last.x1 == math.r.x1 && fits(xy.r)) l.buttons.push_back(xy), last = xy.r;
+        Button glow;   // Act::Math with key "glow": the afterglow's menu
+        glow.label = "Afterglow";
+        glow.r = {last.x1 + 4, last.y0, last.x1 + 80, last.y1};
+        glow.act = Act::Math;
+        glow.key = "glow";
+        glow.on = s.prefs.afterglow > 0;
+        glow.tip = "Afterglow: earlier screens fade out behind the newest, as on an analog scope, so jitter, noise and rare glitches show";
+        if (room && last.x1 == xy.r.x1 && fits(glow.r)) l.buttons.push_back(glow), last = glow.r;
         if (room && e.real()) {   // Real mode: the tolerance ghosts
             Button gh;
             gh.label = "Ghosts";

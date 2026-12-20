@@ -28,18 +28,35 @@ void drawXY(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLay
     rt.PushAxisAlignedClip(D2D1::RectF(plot.x0, plot.y0, plot.x1, plot.y1), D2D1_ANTIALIAS_MODE_ALIASED);
     ComPtr<ID2D1Factory> fac;
     rt.GetFactory(fac.GetAddressOf());
-    ComPtr<ID2D1PathGeometry> geo;
-    ComPtr<ID2D1GeometrySink> sink;
-    if (pts.size() > 1 && fac && SUCCEEDED(fac->CreatePathGeometry(&geo)) && SUCCEEDED(geo->Open(&sink))) {
-        sink->BeginFigure(at(pts[0].first, pts[0].second), D2D1_FIGURE_BEGIN_HOLLOW);
-        for (size_t i = 1; i < pts.size(); ++i)
-            if (pts[i].second == pts[i].second) sink->AddLine(at(pts[i].first, pts[i].second));
+    const auto pathOf = [&](const std::vector<std::pair<double, double>>& p) {
+        ComPtr<ID2D1PathGeometry> geo;
+        ComPtr<ID2D1GeometrySink> sink;
+        if (p.size() < 2 || !fac || FAILED(fac->CreatePathGeometry(&geo)) || FAILED(geo->Open(&sink))) return ComPtr<ID2D1PathGeometry>();
+        sink->BeginFigure(at(p[0].first, p[0].second), D2D1_FIGURE_BEGIN_HOLLOW);
+        for (size_t i = 1; i < p.size(); ++i)
+            if (p[i].second == p[i].second) sink->AddLine(at(p[i].first, p[i].second));
         sink->EndFigure(D2D1_FIGURE_END_OPEN);
         sink->Close();
-        ComPtr<ID2D1StrokeStyle> round;
-        const D2D1_STROKE_STYLE_PROPERTIES sp = D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND,
-                                                                            D2D1_LINE_JOIN_ROUND, 10.0f, D2D1_DASH_STYLE_SOLID, 0.0f);
-        if (FAILED(fac->CreateStrokeStyle(&sp, nullptr, 0, &round))) round.Reset();
+        return geo;
+    };
+    ComPtr<ID2D1StrokeStyle> round;
+    const D2D1_STROKE_STYLE_PROPERTIES sp = D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND,
+                                                                        D2D1_LINE_JOIN_ROUND, 10.0f, D2D1_DASH_STYLE_SOLID, 0.0f);
+    if (fac && FAILED(fac->CreateStrokeStyle(&sp, nullptr, 0, &round))) round.Reset();
+    // The afterglow: the figure of each earlier screen, the oldest faintest.
+    if (const double persist = afterglowSeconds(s.prefs); persist > 0)
+        for (const ScopeGlow::Screen& gs : s.glow.screens) {
+            const double f = 1 - (s.glow.clock - gs.at) / persist;
+            const Curve *ox = nullptr, *oy = nullptr;
+            for (const Curve& c : gs.curves) {
+                if (c.probe == curves[static_cast<size_t>(ix)].probe) ox = &c;
+                if (c.probe == curves[static_cast<size_t>(iy)].probe) oy = &c;
+            }
+            if (f <= 0 || ox == nullptr || oy == nullptr) continue;
+            if (const ComPtr<ID2D1PathGeometry> og = pathOf(xyPoints(*ox, *oy)))
+                rt.DrawGeometry(og.Get(), sc.brush(rt, (col & 0x00FFFFFFu) | (static_cast<uint32_t>(0x70 * f * f) << 24)), 1.2f, round.Get());
+        }
+    if (const ComPtr<ID2D1PathGeometry> geo = pathOf(pts)) {
         const float width = static_cast<float>(s.prefs.traceWidth);
         if (s.prefs.glow != 0)
             for (const float spread : {9.0f, 5.0f}) rt.DrawGeometry(geo.Get(), sc.brush(rt, (col & 0x00FFFFFFu) | 0x26000000u), width + spread, round.Get());

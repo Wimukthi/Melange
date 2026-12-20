@@ -32,6 +32,7 @@ void App::setTrigger(const ScopeTrigger& t) {
 }
 
 void App::scopeTick() {
+    glowTick(*this);
     const ScopeTrigger& t = eng.trigger();
     if (t.mode == ScopeTrigger::Mode::Auto || t.mode == ScopeTrigger::Mode::Roll || ui.scopePaused) return;
     if (t.mode == ScopeTrigger::Mode::Single && !ui.singleArmed) return;

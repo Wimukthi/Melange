@@ -144,6 +144,10 @@ void App::mathPress(const Button& b) {
         else cursorMenu(b.r.x0, b.r.y1 + 2);
         return;
     }
+    if (b.key == "glow") {   // the header's Afterglow button
+        glowMenu(b.r.x0, b.r.y1 + 2);
+        return;
+    }
     if (b.key == "off") {
         ui.math.op = ScopeMath::Op::Off;
             dirtyPicture_ = true;

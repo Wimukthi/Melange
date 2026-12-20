@@ -212,6 +212,24 @@ What to use it for:
 
 The trigger's markers, the cursors and the channel markers rest in XY mode, since they measure time.
 
+### Afterglow
+
+On an analog scope the screen's phosphor keeps glowing for a moment after the beam has passed. **Afterglow** does the
+same: each earlier screen stays behind the newest one and fades out. A signal that repeats exactly looks the same as
+without it, but anything that changes from screen to screen shows: jitter as a widened edge, noise as a band, a slow
+drift as a fan of traces, and a rare glitch as a faint trace you would otherwise miss.
+
+The **Afterglow** button in the scope's header chooses how long the screens last: **Short** (0.3 s), **Medium** (1 s),
+**Long** (3 s) or **Very long** (10 s); **No afterglow** turns it off and **Clear the afterglow** starts it fresh. It
+works in XY mode too, where it leaves the earlier figures behind. The choice is a setting (**Settings → Drawing →
+Scope afterglow**), so it stays the next time Melange starts.
+
+![Afterglow: the second sine drifts against the trigger and leaves a fading fan of its earlier screens](images/scope-afterglow.png)
+
+The glow is made of whole screens, so it shows most when the screens come quickly: at the faster run speeds (**+** in
+the scope's header) or in Normal trigger mode with a steady signal. Pausing the scope holds the glow as it is, and a
+new time base, a restart or another circuit clears it.
+
 ### Memory
 
 The scope keeps the last **20 screens** of every probe. Pause it (or let Single stop it) and the whole memory stays with

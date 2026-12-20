@@ -30,6 +30,8 @@ void setMeasures(App& a, const std::vector<ScopeMeasure>& m); ///< a document's,
 void stressTick(App& a);                                     ///< Real mode: messages for parts over their rating or burnt (app_stress.cpp)
 bool replaceBurnt(App& a, const std::string& id);            ///< a new part for a burnt one; false when it is not burnt
 std::string stressText(const PartStress& s);                 ///< "0.9 W where it is rated 250 mW"
+/// The afterglow: keeps the screen shown when it is new, drops the faded ones (app_glow.cpp).
+void glowTick(App& a);
 void measureTick(App& a);                                    ///< after each advance: counts a new screen's values
 
 /// Pausing keeps the whole memory (UiState::memory) to zoom and pan through, starting at the screen shown.

@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include "editor.h"
+#include "engine.h"
 
 namespace ohm {
 
@@ -14,6 +15,18 @@ struct ScopeCursors {
     double y1 = 2, y2 = -2;                     ///< divisions up from the middle line, -4 to 4
     std::string source;                         ///< the channel the voltage lines read ("" the first one shown)
     int drag = 0;                               ///< the line being dragged: 1 X1, 2 X2, 3 Y1, 4 Y2
+};
+
+/// The scope's afterglow: the screens shown lately, thinned, each fading out over the persistence the settings choose
+/// (Settings::afterglow) behind the newest, as on an analog scope's phosphor.  Kept by glowTick (app_glow.cpp).
+struct ScopeGlow {
+    struct Screen {
+        std::vector<Curve> curves;              ///< at most 500 slices each, x in divisions
+        double at = 0;                          ///< glow clock when it was shown
+    };
+    std::vector<Screen> screens;                ///< oldest first
+    double clock = 0;                           ///< seconds the scope has run unpaused
+    double lastAnim = -1, lastTime = -1, perDiv = 0;   ///< the last tick's UiState::animation, circuit time, time base
 };
 
 struct Rc {
