@@ -84,6 +84,7 @@ std::string saveSchematic(const Schematic& s) {
     out += "dt " + fmtDouble(s.dt) + "\n";
     out += "div " + fmtDouble(s.secondsPerDiv) + "\n";
     if (const std::string t = formatTrigger(s.trigger); !t.empty()) out += "trigger " + t + "\n";
+    if (const std::string m = formatMath(s.math); !m.empty()) out += "math " + m + "\n";
     for (const ScopeMeasure& m : s.measures)
         out += "measure " + m.kind + " " + escape(m.probe, true) + (m.probe2.empty() ? "" : " " + escape(m.probe2, true)) + "\n";
     if (s.real) out += "real on\n";

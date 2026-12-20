@@ -31,6 +31,18 @@ for args in (['--screenshot', str(out / 'x.png'), '--example', 'nope'], ['--scre
         r = subprocess.run([str(exe), *args], capture_output=True, timeout=20)
         if r.returncode == 0: bad += 1; print('FAIL: exit code 0 for', args[2:] or args)
     except subprocess.TimeoutExpired: bad += 1; print('FAIL: hangs (or shows a window) for', args[2:] or args)
+# The scope's FFT pane: the crossover's three tones, its math line added to a copy of the example.
+src = next(root.glob('examples/*/*-crossover.ohm')).read_text(encoding='utf-8').replace('\ndiv ', '\nmath op=fft a=P4\ndiv ', 1)
+(out / 'fft.ohm').write_text(src, encoding='utf-8')
+f = out / 'fft.png'
+if f.exists(): f.unlink()
+try:
+    r = subprocess.run([str(exe), '--screenshot', str(f), '--file', str(out / 'fft.ohm')], capture_output=True, timeout=60)
+    if r.returncode: raise AssertionError(f'exit code {r.returncode}: {r.stderr.decode(errors="replace")[:300]}')
+    gw, gh, size = png(f)
+    assert size > 4000, 'the picture is almost empty'
+    print('ok  ', f.name)
+except Exception as e: bad += 1; print('FAIL', f.name, e)
 f = out / 'smoke.png'
 if f.exists(): f.unlink()
 try:

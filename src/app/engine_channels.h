@@ -20,9 +20,11 @@ struct Channel {
     Coupling coupling = Coupling::DC;
     bool invert = false;
     std::string of;                 ///< a current probe: the part whose current it shows (in amps); "" for its net's voltage
+    std::string unit;               ///< the scope's math trace: its unit ("V²", "W", "" for a ratio); unused for a probe
+    bool math = false;
 };
-/// "A" for a current probe, else "V".
-inline const char* unitOf(const Channel& c) { return c.of.empty() ? "V" : "A"; }
+/// "A" for a current probe, else "V"; the math trace's own.
+inline const char* unitOf(const Channel& c) { return c.math ? c.unit.c_str() : c.of.empty() ? "V" : "A"; }
 /// The name a trace goes by: "P1", or "P2 I(R1)" for a current probe.
 inline std::string traceName(const std::string& probe, const Channel& c) { return c.of.empty() ? probe : probe + " I(" + c.of + ")"; }
 

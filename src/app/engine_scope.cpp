@@ -23,6 +23,57 @@ void Engine::setTrigger(const ScopeTrigger& t) {
 }
 const ScopeTrigger& Engine::trigger() const { return p->trig; }
 
+void measureCurve(Curve& curve, double t0, double perDiv) {
+    if (curve.points.empty()) return;
+    double lo = std::numeric_limits<double>::max(), hi = -lo, sum = 0;
+    for (const Curve::Point& pt : curve.points) {
+        lo = std::min(lo, pt.lo);
+        hi = std::max(hi, pt.hi);
+        sum += 0.5 * (pt.lo + pt.hi);
+    }
+    curve.m.min = lo;
+    curve.m.max = hi;
+    curve.m.mean = sum / static_cast<double>(curve.points.size());
+    // The frequency: rising crossings of the middle level with 10 % hysteresis, interpolated.
+    const double vspan = hi - lo;
+    const double mid = 0.5 * (lo + hi);
+    const double hyst = 0.1 * vspan;
+    bool armed = 0.5 * (curve.points.front().lo + curve.points.front().hi) < mid;
+    double first = 0, last = 0;
+    int count = 0;
+    for (size_t i = 1; i < curve.points.size(); ++i) {
+        const double v0 = 0.5 * (curve.points[i - 1].lo + curve.points[i - 1].hi);
+        const double v1 = 0.5 * (curve.points[i].lo + curve.points[i].hi);
+        if (v0 < mid && v1 >= mid && armed) {
+            const double tc = t0 + (curve.points[i - 1].x + (mid - v0) / (v1 - v0) * (curve.points[i].x - curve.points[i - 1].x)) * perDiv;
+            if (count == 0) first = tc;
+            last = tc;
+            ++count;
+            armed = false;
+        }
+        if (v1 < mid - hyst) armed = true;
+    }
+    if (count >= 2 && last > first) {
+        curve.m.freq = static_cast<double>(count - 1) / (last - first);
+        curve.m.hasFreq = true;
+    }
+    // The 1-2-5 step that shows the curve in at most 7 divisions, around 0 when it fits.  Not finer than
+    // 1 uV or 1 uA a division, nor than a ten-thousandth of its level: a flat line stays flat, not numerical noise.
+    double vpd = 1;
+    if (vspan > 0) {
+        const double fitSpan = std::max({vspan, 7e-6, 1e-4 * std::max(std::abs(lo), std::abs(hi))});
+        const double e = std::pow(10.0, std::floor(std::log10(fitSpan / 7.0)));
+        vpd = 10.0 * e;
+        for (const double s : {1.0, 2.0, 5.0})
+            if (fitSpan / (s * e) <= 7.0) {
+                vpd = s * e;
+                break;
+            }
+    }
+    curve.voltsPerDiv = vpd;
+    curve.centre = std::max(std::abs(lo), std::abs(hi)) <= 3.5 * vpd ? 0.0 : 0.5 * (lo + hi);
+}
+
 std::vector<Curve> curvesOf(const ScopeCapture& cap, double t0, double span) {
     std::vector<Curve> out;
     const double perDiv = span / 10.0;
@@ -51,55 +102,7 @@ std::vector<Curve> curvesOf(const ScopeCapture& cap, double t0, double span) {
         curve.points = thin(cap.data[k]);
         if (k < cap.ghosts.size())
             for (const std::vector<Curve::Point>& g : cap.ghosts[k]) curve.ghosts.push_back(thin(g));
-        if (!curve.points.empty()) {
-            double lo = std::numeric_limits<double>::max(), hi = -lo, sum = 0;
-            for (const Curve::Point& pt : curve.points) {
-                lo = std::min(lo, pt.lo);
-                hi = std::max(hi, pt.hi);
-                sum += 0.5 * (pt.lo + pt.hi);
-            }
-            curve.m.min = lo;
-            curve.m.max = hi;
-            curve.m.mean = sum / static_cast<double>(curve.points.size());
-            // The frequency: rising crossings of the middle level with 10 % hysteresis, interpolated.
-            const double vspan = hi - lo;
-            const double mid = 0.5 * (lo + hi);
-            const double hyst = 0.1 * vspan;
-            bool armed = 0.5 * (curve.points.front().lo + curve.points.front().hi) < mid;
-            double first = 0, last = 0;
-            int count = 0;
-            for (size_t i = 1; i < curve.points.size(); ++i) {
-                const double v0 = 0.5 * (curve.points[i - 1].lo + curve.points[i - 1].hi);
-                const double v1 = 0.5 * (curve.points[i].lo + curve.points[i].hi);
-                if (v0 < mid && v1 >= mid && armed) {
-                    const double tc = t0 + (curve.points[i - 1].x + (mid - v0) / (v1 - v0) * (curve.points[i].x - curve.points[i - 1].x)) * perDiv;
-                    if (count == 0) first = tc;
-                    last = tc;
-                    ++count;
-                    armed = false;
-                }
-                if (v1 < mid - hyst) armed = true;
-            }
-            if (count >= 2 && last > first) {
-                curve.m.freq = static_cast<double>(count - 1) / (last - first);
-                curve.m.hasFreq = true;
-            }
-            // The 1-2-5 step that shows the curve in at most 7 divisions, around 0 when it fits.  Not finer than
-            // 1 uV or 1 uA a division, nor than a ten-thousandth of its level: a flat line stays flat, not numerical noise.
-            double vpd = 1;
-            if (vspan > 0) {
-                const double fitSpan = std::max({vspan, 7e-6, 1e-4 * std::max(std::abs(lo), std::abs(hi))});
-                const double e = std::pow(10.0, std::floor(std::log10(fitSpan / 7.0)));
-                vpd = 10.0 * e;
-                for (const double s : {1.0, 2.0, 5.0})
-                    if (fitSpan / (s * e) <= 7.0) {
-                        vpd = s * e;
-                        break;
-                    }
-            }
-            curve.voltsPerDiv = vpd;
-            curve.centre = std::max(std::abs(lo), std::abs(hi)) <= 3.5 * vpd ? 0.0 : 0.5 * (lo + hi);
-        }
+        measureCurve(curve, t0, perDiv);
         out.push_back(std::move(curve));
     }
     return out;

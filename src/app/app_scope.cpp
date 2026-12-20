@@ -112,6 +112,7 @@ void App::channelMenu(const std::string& id, float x, float y) {
                       item("Reset position", cmdOf(id, "pos", "0"), false, ch.pos != 0, "Double-click marker"),
                       MenuItem{},
                       item("Measurements of " + id + "\xE2\x80\xA6", "meas:src|" + id),
+                      item("Math and FFT\xE2\x80\xA6", "math:page|"),
                       item("Voltage cursors on " + id, ui.cursors.volts && ui.cursors.source == id ? "cur:volts" : "cur:src|" + id, ui.cursors.volts && ui.cursors.source == id),
                       item("Select the probe", cmdOf(id, "select", "")) };
     ui.menu.open = true;

@@ -144,7 +144,7 @@ void App::startBode() {
 
 bool App::takeJobs() {
     const auto j = bodeJob_.take();
-    if (!j || j->cancelled()) return false;   // only the newest job is in the slot; a cancelled one was replaced
+    if (!j || j->cancelled()) return false;   // the newest job only; a cancelled one was replaced
     if (j->ok()) {
         bode = std::move(j->result());
     } else {
@@ -188,7 +188,7 @@ bool App::tick(double wall) {
         }
         refreshChecks();
     }
-    // A message disappears after four seconds, an error about something the user typed or opened after eight;
+    // A message goes after four seconds, an error about something the user typed or opened after eight;
     // an error of the circuit stays until it is solved.
     if (!ui.message.empty() && (!ui.messageIsError || ui.message != eng.error())) {
         messageAge += wall;
@@ -243,10 +243,11 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     syncView();
     fitView(ui, ed, eng);  // every new document, also an example, fits the view
     sync();
-    // A new document brings its own time base; the old engine's must not survive into it.
+    // The document's own time base, trigger, measurements and math.
     eng.setSecondsPerDiv(ed.doc().secondsPerDiv);
     setTrigger(ed.doc().trigger);
     setMeasures(*this, ed.doc().measures);
+    ui.math = ed.doc().math;
     dirtyPicture_ = true;
 }
 
@@ -303,7 +304,8 @@ void App::press(const Button& b, float, float) {
         case Act::Measure:
             measureMenu(*this, b.r.x0, b.r.y1 + 2, "");
             break;
-        case Act::Cursors: cursorMenu(b.r.x0, b.r.y1 + 2); break;
+        case Act::Cursors:
+        case Act::Math: mathPress(b); break;
         case Act::MeasureRemove:
             measureCommand(*this, "meas:remove|" + b.key);
             break;
@@ -530,6 +532,7 @@ void App::command(Act a) {
         case Act::MeasureRemove:
         case Act::MeasureReset:
         case Act::Cursors:
+        case Act::Math:
         case Act::Dialog:
         case Act::CloseDialog:
         case Act::Splitter:

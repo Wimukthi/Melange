@@ -9,6 +9,7 @@
 #include "palette.h"
 
 #include <algorithm>
+#include <cmath>
 #include <map>
 #include <string>
 #include <utility>
@@ -260,6 +261,10 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         const float headerH = headH;
         const float colW = theme::scopeReadoutWidth(sh.w());
         l.plot = {sh.x0 + 6, sh.y0 + headerH, sh.x1 - colW - 6, sh.y1 - 6 - theme::kChannelBarH - measureTableH(s)};
+        if (s.math.op == ScopeMath::Op::FFT && l.plot.h() > 160) {   // the spectrum's pane on top, its axis labels between
+            l.fft = {l.plot.x0, l.plot.y0, l.plot.x1, l.plot.y0 + std::floor(l.plot.h() * 0.45f)};
+            l.plot.y0 = l.fft.y1 + 18;
+        }
         layoutChannels(l, s, e, g);
     } else if (s.tab == Tab::Messages) {
         const Rc cb = place(54);

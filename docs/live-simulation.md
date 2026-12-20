@@ -145,6 +145,47 @@ drag on a line moves the line, a drag anywhere else pans the memory. **Put the c
 first places and **Hide the cursors** turns both pairs off. They are a way of looking, so they are not saved with the
 circuit.
 
+### Math and FFT
+
+The **Math** button in the scope's header (also **Math and FFT…** in a channel's menu) adds one computed channel.
+It is saved with the circuit.
+
+| Choose | Shows |
+|---|---|
+| **P1 + P2**, **P1 − P2** | the sum or difference as a trace **M**: the voltage across a part between two probes, or a differential signal |
+| **P1 × P2** | the product: with a voltage probe and a current probe, the power in watts |
+| **P1 ÷ P2** | the ratio: a voltage over a current gives ohms, two voltages a gain |
+| **FFT of P1** | the spectrum of the channel: which frequencies it holds, and how strong each is |
+
+**First signal** and **Second signal** choose the channels (at first the first two probes). The trace M has its own box
+in the channel bar, in its own colour, and its own scale; the readouts, the cursors and the mouse read it like any other
+trace. A click on the box opens the Math menu, and the square at its left turns the math off.
+
+![The spectrum of the crossover's output: its three tones at 150 Hz, 1 kHz and 8 kHz](images/scope-fft.png)
+
+The FFT gets its own pane above the traces:
+
+- **Up and down**: the level in dBV (the RMS voltage: 0 dBV is 1 V RMS, a 1 V peak sine is −3 dBV), 20 dB per
+  division down from the top line. A current probe's spectrum is in dBA.
+- **Across**: the frequency in decades (10 Hz, 100 Hz, 1 kHz...) from the lowest step to the highest. Turn off **FFT
+  frequencies in decades** for a linear axis from 0.
+- The strongest frequency is marked with its value, and the mouse reads the level at any frequency.
+- The heading gives the window and **Δf**, the step between frequencies. Δf is one over the time on the screen: for finer
+  steps, choose a slower time base.
+
+The FFT reads what the screen shows, so a paused scope's zoomed window gets its own spectrum. The **FFT window** shapes
+the screen's ends so that a tone that doesn't fit a whole number of times doesn't smear out:
+
+| Window | For |
+|---|---|
+| **Hann** | most signals (the default) |
+| **Rectangular** | the sharpest peaks, when the signal repeats exactly on the screen |
+| **Hamming**, **Blackman** | between the two |
+| **Blackman-Harris** | small tones next to big ones |
+| **Flat top** | reading a tone's true level |
+
+![The difference of the class-AB amplifier's output and input as the trace M](images/scope-math.png)
+
 ### Memory
 
 The scope keeps the last **20 screens** of every probe. Pause it (or let Single stop it) and the whole memory stays with

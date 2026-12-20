@@ -19,7 +19,7 @@ enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, W
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
                  Overview, DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, MakeSheet, GoSheet, Settings, About, Dialog, PaletteGroup,
-                 Channel, ChannelShow, RealMode, Trigger, Single, Measure, MeasureRemove, MeasureReset, Ghosts, PanelGrip, DetachPalette, ResetPanels, Cursors };   ///< PickMessage: key: the row's index in messageList
+                 Channel, ChannelShow, RealMode, Trigger, Single, Measure, MeasureRemove, MeasureReset, Ghosts, PanelGrip, DetachPalette, ResetPanels, Cursors, Math };   ///< PickMessage: key: its row in messageList
 /// Act::Channel: the scope channel of probe `key` (a click or right click: its menu; the wheel: volts/div); Act::ChannelShow: shows or hides it.
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
@@ -102,6 +102,7 @@ struct UiState {
     std::vector<Curve> frozen;                  ///< what the paused scope shows: the window below of the memory
     ScopeCapture memory;                        ///< paused: everything the scope kept
     ScopeCursors cursors;                       ///< the scope's X and Y cursors
+    ScopeMath math;                             ///< its math channel (saved with the file)
     double viewT0 = 0, viewSpan = 0;            ///< paused: the window shown (zoomed and panned with the mouse)
     float mouseX = -1, mouseY = -1;             ///< -1: not over the window
     bool wireStarted = false, wireHorizontalFirst = true, wireBus = false;   ///< wireBus: the wire tool draws buses
@@ -111,14 +112,14 @@ struct UiState {
     int editPart = -1;                          ///< the field being typed into (the window shows an edit box there)
     std::string editKey;
     EditHelp edit;
-    double still = 0;                           ///< seconds the mouse has rested; after kTipDelay its button's tip shows
+    double still = 0;                           ///< seconds the mouse has rested (tips after kTipDelay)
     std::string message;                        ///< shown in the status bar, red when messageIsError
     bool messageIsError = false;
     double animation = 0;                       ///< seconds, for the moving current dots
     std::string fileName;                       ///< "" for an unnamed document
-    int analysis = -1;                          ///< the analysis of the document the Results tab shows and the panel edits
-    bool analysesRunning = false;               ///< an analysis of the Simulate menu is running (the App keeps this current)
-    Viewer view;                                ///< the Results tab's plot of the shown run (the App keeps it in step)
+    int analysis = -1;                          ///< the analysis the Results tab shows
+    bool analysesRunning = false;               ///< an analysis of the Simulate menu runs
+    Viewer view;                                ///< the Results tab's plot of the shown run
     ContextMenu menu;
     Settings prefs;                             ///< what the person has set
     SettingsDialog settings;
@@ -169,10 +170,11 @@ struct UiLayout {
     Rc toolbar, palette, canvas, props, scope, status;
     Rc paletteList;                             ///< the palette below its header: its groups, scrolled
     float scopeHead = 0;                        ///< the scope's header: one row, two when it is narrow
+    Rc fft;                                     ///< the FFT's pane above the plot (empty without)
     Rc plot;                                    ///< the 10 x 8 grid inside the scope panel, or the Bode plot, or the result
     Rc list;                                    ///< Results tab: the column of the document's analyses
     Rc signals;                                 ///< Results tab: the rows of the shown run's signals in that column
-    std::vector<Button> buttons;                ///< toolbar, palette (with symbols), property fields, scope controls and the splitter
+    std::vector<Button> buttons;                ///< every control of the window
     float paletteTotal = 0;                     ///< the height of the whole palette, which may not fit
 };
 /// The one place that decides positions.  Drawing and clicking both use it, so they always agree.

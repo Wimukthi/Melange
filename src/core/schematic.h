@@ -64,6 +64,24 @@ std::string formatTrigger(const ScopeTrigger& t);
 /// Reads them back; throws CircuitError naming what is wrong.
 ScopeTrigger parseTrigger(const std::vector<std::string>& tokens);
 
+/// The scope's math channel ("math" line in the file, absent when off): two probes combined point by point and drawn as
+/// a trace M, or the spectrum (FFT) of one shown in a pane of its own above the traces.
+struct ScopeMath {
+    enum class Op { Off, Add, Sub, Mul, Div, FFT };
+    Op op = Op::Off;
+    std::string a, b;               ///< the probes ("" or one not there: the first and the second shown)
+    int window = 1;                 ///< the FFT's window, as fourier.h's Window: 0 rectangular, 1 Hann, 2 Hamming, 3 Blackman,
+                                    ///< 4 Blackman-Harris, 5 flat top
+    bool logFreq = true;            ///< the FFT's frequency axis in decades, else linear from 0
+    bool operator==(const ScopeMath&) const = default;
+};
+/// "op=fft a=P1 window=5": the op always, the rest when it differs from the default; "" when off.
+std::string formatMath(const ScopeMath& m);
+/// Reads them back; throws CircuitError naming what is wrong.
+ScopeMath parseMath(const std::vector<std::string>& tokens);
+/// The op's key in the file: "add", "sub", "mul", "div", "fft" ("" for Off).
+const char* mathOpKey(ScopeMath::Op op);
+
 /// One of the scope's automatic measurements ("measure KIND PROBE [PROBE2]" in the file).
 struct ScopeMeasure {
     std::string kind;               ///< one of measureKinds(): "rise", "freq", ...
@@ -85,6 +103,7 @@ struct Schematic {
     double secondsPerDiv = 1e-3;    ///< scope time base
     ScopeTrigger trigger;
     std::vector<ScopeMeasure> measures;   ///< the scope's measurements, at most kMaxMeasures
+    ScopeMath math;                   ///< the scope's math channel
     std::vector<Subcircuit> subckts;  ///< the definitions its X parts name, carried in the file so that it stands alone
     std::vector<Sheet> sheets;        ///< what its blocks hold ("sheet" lines: the parts and wires after one are that sheet's)
     std::vector<Analysis> analyses;   ///< the analyses the Simulate menu runs (sch_analysis.h), "analysis" lines in the file

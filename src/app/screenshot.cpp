@@ -143,9 +143,9 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             need(sets.emplace_back());
         } else if (a == L"--sheet") {   // into the sheet of this block (X1, or X1.X2)
             need(sheet);
-        } else if (a == L"--source") {   // the waveform editor of the source chosen with --select
+        } else if (a == L"--source") {   // the --select source's waveform editor
             source = true;
-        } else if (a == L"--menu") {   // the context menu of the --select part (else of the sheet)
+        } else if (a == L"--menu") {   // the --select part's menu (else the sheet's)
             menu = true;
         } else if (a == L"--select") {
             need(selectId);
@@ -234,6 +234,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         ui.checks = circuitChecks(sch, g);
         ui.measures = sch.measures;
         ui.measureStats = stats;
+        ui.math = sch.math;
         ui.cursors.time = ui.cursors.volts = cursors;
         std::vector<SimRun> runs;
         if (ui.tab == Tab::Results) {   // the chosen analysis (added when there is none of that type), run

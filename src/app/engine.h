@@ -41,6 +41,8 @@ struct ScopeCapture {
 };
 /// The curves of the window [t0, t0 + span) of a capture, measured, x in divisions (span / 10 each).
 std::vector<Curve> curvesOf(const ScopeCapture& c, double t0, double span);
+/// A curve's measurement, automatic volts per division and centre from its points (x: divisions of perDiv from t0).
+void measureCurve(Curve& c, double t0, double perDiv);
 
 /// Real mode: a rated part's load against its rating (lib/Real parts.ini): average power, peak voltage or average
 /// current, whichever is nearest its limit.  Averages and peaks are over about half a screen of circuit time.

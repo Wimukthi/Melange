@@ -18,7 +18,7 @@ double read(const std::string& key, const std::string& text) {
     double v = 0;
     const auto r = std::from_chars(text.data(), text.data() + text.size(), v);
     if (r.ec != std::errc() || r.ptr != text.data() + text.size() || !std::isfinite(v))
-        throw CircuitError("the trigger's " + key + " is not a number: " + text);
+        throw CircuitError(key + " is not a number: " + text);
     return v;
 }
 
@@ -62,6 +62,58 @@ ScopeTrigger parseTrigger(const std::vector<std::string>& tokens) {
         }
     }
     return t;
+}
+
+const char* mathOpKey(ScopeMath::Op op) {
+    switch (op) {
+        case ScopeMath::Op::Add: return "add";
+        case ScopeMath::Op::Sub: return "sub";
+        case ScopeMath::Op::Mul: return "mul";
+        case ScopeMath::Op::Div: return "div";
+        case ScopeMath::Op::FFT: return "fft";
+        case ScopeMath::Op::Off: break;
+    }
+    return "";
+}
+
+std::string formatMath(const ScopeMath& m) {
+    if (m.op == ScopeMath::Op::Off) return "";
+    const ScopeMath d;
+    std::string s = std::string("op=") + mathOpKey(m.op);
+    if (!m.a.empty()) s += " a=" + m.a;
+    if (!m.b.empty()) s += " b=" + m.b;
+    if (m.window != d.window) s += " window=" + std::to_string(m.window);
+    if (m.logFreq != d.logFreq) s += m.logFreq ? " log=1" : " log=0";
+    return s;
+}
+
+ScopeMath parseMath(const std::vector<std::string>& tokens) {
+    ScopeMath m;
+    bool op = false;
+    for (const std::string& tok : tokens) {
+        const size_t eq = tok.find('=');
+        if (eq == std::string::npos || eq == 0) throw CircuitError("expected key=value: " + tok);
+        const std::string key = tok.substr(0, eq), val = tok.substr(eq + 1);
+        if (key == "op") {
+            for (const ScopeMath::Op o : {ScopeMath::Op::Add, ScopeMath::Op::Sub, ScopeMath::Op::Mul, ScopeMath::Op::Div, ScopeMath::Op::FFT})
+                if (val == mathOpKey(o)) m.op = o, op = true;
+            if (!op) throw CircuitError("the math op is add, sub, mul, div or fft: " + val);
+        } else if (key == "a" || key == "b") {
+            if (val.empty()) throw CircuitError("the math's " + key + " is empty");
+            (key == "a" ? m.a : m.b) = val;
+        } else if (key == "window") {
+            const double v = read(key, val);
+            if (v != std::floor(v) || v < 0 || v > 5) throw CircuitError("the math's window is 0 to 5");
+            m.window = static_cast<int>(v);
+        } else if (key == "log") {
+            if (val != "0" && val != "1") throw CircuitError("the math's log is 0 or 1");
+            m.logFreq = val == "1";
+        } else {
+            throw CircuitError("the math has no setting named " + key);
+        }
+    }
+    if (!op) throw CircuitError("the math line needs op=");
+    return m;
 }
 
 const std::vector<std::string>& measureKinds() {

@@ -1,0 +1,197 @@
+// tests/test_ui_math.cpp - the scope's math channel: its line in the file, the arithmetic of two curves with their units,
+// the FFT of a known sine (frequency and level), and the Math menu, the math box and the FFT pane as a person uses them.
+#include "../src/app/app.h"
+#include "../src/app/scope_math.h"
+#include "../src/core/sch_file.h"
+#include "check.h"
+#include <cmath>
+using namespace ohm;
+namespace {
+struct Quiet : Host {
+    std::string askOpen() override { return {}; }
+    std::string askSaveAs(const std::string&) override { return {}; }
+    Answer askUnsaved(const std::string&) override { return Answer::Discard; }
+    void showEdit(const Rc&, const std::string&) override {}
+    void hideEdit() override {}
+};
+struct Person {
+    Quiet h; App a{h};
+    Person() { a.resize(1600, 1000); }
+    void click(float x, float y, MouseButton b = MouseButton::Left) { a.mouseMove(x, y, {}); a.mouseDown(b, x, y, {}); a.mouseUp(b, x, y, {}); }
+    const Button* button(Act act, const std::string& key = "") {
+        static UiLayout l; l = a.layout();
+        for (const Button& b : l.buttons) if (b.act == act && b.key == key) return &b;
+        return nullptr;
+    }
+    bool press(Act act, const std::string& key = "") {
+        const Button* b = button(act, key);
+        if (b == nullptr) return false;
+        const Rc r = b->r;
+        click((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2);
+        return true;
+    }
+    bool menu(const std::string& label) {
+        const MenuGeom g = menuGeom(a.ui);
+        for (size_t i = 0; i < a.ui.menu.items.size() && i < g.rows.size(); ++i)
+            if (a.ui.menu.items[i].label == label) { const Rc r = g.rows[i]; click((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2); return true; }
+        return false;
+    }
+};
+Curve curveOf(const std::string& probe, double (*f)(double), int n = 2001) {   // x in divisions 0 .. 10
+    Curve c;
+    c.probe = probe;
+    for (int i = 0; i < n; ++i) {
+        const double x = 10.0 * i / (n - 1), v = f(x);
+        c.points.push_back({x, v - 0.01, v + 0.01});
+    }
+    return c;
+}
+}  // namespace
+
+TEST(math_file) {   // only when on; the op always, the rest when not the default; nonsense refused with its line
+    ScopeMath m;
+    EQ(formatMath(m), "");
+    m.op = ScopeMath::Op::FFT; m.a = "P2"; m.window = 5; m.logFreq = false;
+    EQ(formatMath(m), "op=fft a=P2 window=5 log=0");
+    m = ScopeMath{}; m.op = ScopeMath::Op::Sub; m.a = "P1"; m.b = "P3";
+    EQ(formatMath(m), "op=sub a=P1 b=P3");
+    const std::string head = "Melange 2\ntitle t\ndt 1e-05\ndiv 0.001\n";
+    const Schematic s = loadSchematic(head + "math " + formatMath(m) + "\nend\n");
+    CHECK(s.math == m);
+    CHECK(loadSchematic(saveSchematic(s)).math == m);
+    CHECK(saveSchematic(Schematic{}).find("math") == std::string::npos);
+    for (const char* bad : { "op=pow", "a=P1", "op=add a=", "op=fft window=6", "op=fft window=1.5", "op=fft log=2", "op=add colour=1", "op" }) {
+        bool threw = false;
+        try { (void)loadSchematic(head + "math " + bad + "\nend\n"); } catch (const CircuitError&) { threw = true; }
+        CHECK_MSG(threw, bad);
+    }
+}
+
+TEST(math_arithmetic) {   // point by point, b where a is; + and - keep the extremes; units follow the op
+    const Curve a = curveOf("P1", [](double x) { return x; });
+    const Curve b = curveOf("P2", [](double) { return 2.0; });
+    const std::vector<Curve> curves{a, b};
+    std::vector<Channel> chans(2);
+    int ia = 0, ib = 0;
+    ScopeMath m;
+    mathInputs(m, curves, ia, ib);
+    CHECK(ia == 0 && ib == 1);                       // none chosen: the first two
+    m.a = "P2"; m.b = "nope";
+    mathInputs(m, curves, ia, ib);
+    CHECK(ia == 1 && ib == 0);
+    mathInputs(m, {a}, ia, ib);
+    CHECK(ia == 0 && ib == 0);                       // one curve: with itself
+    m = ScopeMath{};
+    Curve out;
+    Channel ch;
+    CHECK(!mathCurve(m, curves, chans, 1e-3, out, ch));   // off
+    m.op = ScopeMath::Op::Sub;
+    CHECK(mathCurve(m, curves, chans, 1e-3, out, ch));
+    CHECK(out.probe == "M" && ch.math && out.points.size() == a.points.size());
+    NEAR(out.points[1000].lo, 5 - 0.01 - 2.01, 1e-9);   // a.lo - b.hi
+    NEAR(out.points[1000].hi, 5 + 0.01 - 1.99, 1e-9);
+    NEAR(out.m.max, 10.01 - 1.99, 1e-9);
+    EQ(unitOf(ch), "V");
+    m.op = ScopeMath::Op::Add;
+    CHECK(mathCurve(m, curves, chans, 1e-3, out, ch));
+    NEAR(out.points[0].lo, -0.01 + 1.99, 1e-9);
+    m.op = ScopeMath::Op::Mul;
+    CHECK(mathCurve(m, curves, chans, 1e-3, out, ch));
+    NEAR(out.points[1000].lo, 10, 1e-9);
+    EQ(unitOf(ch), "V\xC2\xB2");
+    chans[1].of = "R1";                               // a current: volts times amps are watts, volts over amps ohms
+    CHECK(mathCurve(m, curves, chans, 1e-3, out, ch));
+    EQ(unitOf(ch), "W");
+    m.op = ScopeMath::Op::Div;
+    CHECK(mathCurve(m, curves, chans, 1e-3, out, ch));
+    EQ(unitOf(ch), "\xCE\xA9");
+    NEAR(out.points[1000].lo, 2.5, 1e-9);
+    m.a = "P2"; m.b = "P1";                           // 2 / x: the points where x is 0 are left out
+    CHECK(mathCurve(m, curves, chans, 1e-3, out, ch));
+    CHECK(out.points.size() == a.points.size() - 1);
+    EQ(mathUnit(ScopeMath::Op::Div, "V", "V"), "");
+    EQ(mathUnit(ScopeMath::Op::Add, "V", "A"), "");
+    // b on other x positions: interpolated at a's.
+    const Curve c = curveOf("P3", [](double x) { return 3 * x; }, 501);
+    m = ScopeMath{}; m.op = ScopeMath::Op::Sub; m.a = "P1"; m.b = "P3";
+    CHECK(mathCurve(m, {a, c}, {Channel{}, Channel{}}, 1e-3, out, ch));
+    NEAR(0.5 * (out.points[333].lo + out.points[333].hi), -2 * a.points[333].x, 1e-6);
+    // The names the menu and the box give it.
+    const std::vector<std::string> ids{"P1", "P2"};
+    m = ScopeMath{}; m.op = ScopeMath::Op::Sub;
+    EQ(mathLabel(m, ids), "P1 \xE2\x88\x92 P2");
+    m.a = "P2";
+    EQ(mathLabel(m, ids), "P2 \xE2\x88\x92 P1");
+    m.op = ScopeMath::Op::FFT;
+    EQ(mathLabel(m, ids), "FFT of P2");
+    m.op = ScopeMath::Op::Off;
+    EQ(mathLabel(m, ids), "");
+}
+
+TEST(math_spectrum) {   // a 1 V sine at 1 kHz on 1 ms/div plus 0.5 V DC: its bin, -3.01 dBV, and the DC bin
+    const Curve s = curveOf("P1", [](double x) { return 0.5 + std::sin(2 * 3.14159265358979 * x); });   // a cycle a division
+    ScopeMath m;
+    m.op = ScopeMath::Op::FFT;
+    m.window = 5;                                     // flat top: the true amplitude between bins
+    ScopeSpectrum sp;
+    CHECK(scopeSpectrum(m, {s}, 1e-3, sp));
+    CHECK(sp.source == 0 && sp.peak > 0);
+    if (sp.peak <= 0) return;
+    NEAR(sp.s.freq[static_cast<size_t>(sp.peak)], 1000, sp.s.binWidth);
+    NEAR(sp.db[static_cast<size_t>(sp.peak)], 20 * std::log10(1 / std::sqrt(2.0)), 0.1);
+    NEAR(sp.db[0], 20 * std::log10(0.5), 0.5);
+    NEAR(sp.top, 0, 0);                               // -3 dB rounds up to the 0 dB line
+    NEAR(sp.s.binWidth, 100, 1);                      // a screen of 10 ms
+    m.window = 1;                                     // Hann: the same peak
+    CHECK(scopeSpectrum(m, {s}, 1e-3, sp));
+    NEAR(sp.s.freq[static_cast<size_t>(sp.peak)], 1000, sp.s.binWidth);
+    m.op = ScopeMath::Op::Add;
+    CHECK(!scopeSpectrum(m, {s}, 1e-3, sp));          // only for FFT
+    m.op = ScopeMath::Op::FFT;
+    CHECK(!scopeSpectrum(m, {}, 1e-3, sp));
+    EQ(windowName(4), "Blackman-Harris");
+}
+
+TEST(math_mouse) {   // the Math button's menu; the math box; the FFT pane above the plot; saved with the file
+    Person p;
+    p.a.openExample("crossover");
+    p.a.eng.setRunning(true);
+    for (int i = 0; i < 30; ++i) p.a.tick(0.03);
+    const Rc plot0 = p.a.layout().plot;
+    CHECK(p.press(Act::Math));
+    CHECK(p.a.ui.menu.open && p.menu("P1 + P2"));
+    CHECK(p.a.ui.math.op == ScopeMath::Op::Add);
+    CHECK(p.button(Act::Math) != nullptr && p.button(Act::Math)->on);
+    CHECK(p.button(Act::Math, "box") != nullptr && p.button(Act::Math, "off") != nullptr);
+    // The second signal from its page.
+    CHECK(p.press(Act::Math) && p.menu("Second signal: P2\xE2\x80\xA6"));
+    CHECK(p.a.ui.menu.open && p.menu("Second signal: P3"));
+    EQ(p.a.ui.math.b, "P3");
+    // The box opens the same menu: the spectrum of P1 instead.
+    CHECK(p.press(Act::Math, "box"));
+    CHECK(p.menu("FFT of P1 (its spectrum)"));
+    CHECK(p.a.ui.math.op == ScopeMath::Op::FFT);
+    const UiLayout l = p.a.layout();
+    CHECK(l.fft.h() > 100 && l.fft.y0 == plot0.y0 && l.plot.y0 > l.fft.y1 && l.plot.y1 == plot0.y1);
+    CHECK(p.press(Act::Math) && p.menu("FFT window: Hann\xE2\x80\xA6"));
+    CHECK(p.menu("Flat top (truest amplitudes)"));
+    CHECK(p.a.ui.math.window == 5);
+    CHECK(p.press(Act::Math) && p.menu("FFT frequencies in decades"));
+    CHECK(!p.a.ui.math.logFreq);
+    // Saved with the circuit, and read back with it.
+    Schematic s = p.a.ed.whole();
+    s.math = p.a.ui.math;
+    CHECK(loadSchematic(saveSchematic(s)).math == p.a.ui.math);
+    // The dot turns it off; the pane goes.
+    CHECK(p.press(Act::Math, "off"));
+    CHECK(p.a.ui.math.op == ScopeMath::Op::Off);
+    CHECK(p.a.layout().fft.h() == 0);
+    // A channel's menu leads there too.
+    CHECK(p.press(Act::Channel, "P1"));
+    CHECK(p.menu("Math and FFT\xE2\x80\xA6"));
+    CHECK(p.a.ui.menu.open && p.menu("P1 \xC3\x97 P3"));
+    CHECK(p.a.ui.math.op == ScopeMath::Op::Mul);
+    // A document brings its own.
+    p.a.openExample("rc-charge");
+    CHECK(p.a.ui.math.op == ScopeMath::Op::Off);
+}

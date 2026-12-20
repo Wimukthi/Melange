@@ -258,6 +258,8 @@ void App::runMenu(int index) {
     // The viewer.
     } else if (c.rfind("meas:", 0) == 0) {
         measureCommand(*this, c);
+    } else if (c.rfind("math:", 0) == 0) {
+        mathCommand(c);
     } else if (c.rfind("cur:", 0) == 0) {
         cursorCommand(c);
     } else if (c.rfind("trig:", 0) == 0) {

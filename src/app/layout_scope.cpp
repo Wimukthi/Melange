@@ -52,6 +52,13 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine
         cur.on = s.cursors.time || s.cursors.volts;
         cur.tip = "Cursors: two time lines and two voltage lines to drag over the traces; the box reads the times, the gaps and the values";
         if (room && fits(cur.r)) l.buttons.push_back(cur), last = cur.r;   // else "Voltage cursors" in each channel's menu
+        Button math;
+        math.label = "Math";
+        math.r = {last.x1 + 4, last.y0, last.x1 + 52, last.y1};
+        math.act = Act::Math;
+        math.on = s.math.op != ScopeMath::Op::Off;
+        math.tip = "Math: add, subtract, multiply or divide two channels, or show a channel's spectrum (FFT)";
+        if (room && last.x1 == cur.r.x1 && fits(math.r)) l.buttons.push_back(math), last = math.r;   // else in each channel's menu
         if (room && e.real()) {   // Real mode: the tolerance ghosts
             Button gh;
             gh.label = "Ghosts";
@@ -90,7 +97,8 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine
     const float y0 = l.plot.y1 + 5, y1 = y0 + theme::kChannelBarH - 6;
     const float gap = 6;
     const float avail = l.plot.w();
-    const float w = std::clamp((avail - gap * static_cast<float>(ids.size() - 1)) / static_cast<float>(ids.size()), 54.0f, 190.0f);
+    const size_t boxes = ids.size() + (s.math.op != ScopeMath::Op::Off ? 1 : 0);   // the math channel's box after the probes'
+    const float w = std::clamp((avail - gap * static_cast<float>(boxes - 1)) / static_cast<float>(boxes), 54.0f, 190.0f);
     float x = l.plot.x0;
     for (const std::string& id : ids) {
         if (x + w > l.plot.x1 + 1) break;   // more probes than room: the rest keep their settings, unseen here
@@ -107,6 +115,18 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine
         l.buttons.push_back(dot);   // first, so that a click on the dot is the dot's
         l.buttons.push_back(box);
         x += w + gap;
+    }
+    if (s.math.op != ScopeMath::Op::Off && x + w <= l.plot.x1 + 1) {   // the math channel's box: its menu; the dot turns it off
+        Button dot, box;
+        dot.r = {x + 3, y0 + 2, x + 19, y1 - 2};
+        dot.act = box.act = Act::Math;
+        dot.key = "off";
+        dot.tip = "Turn the math off";
+        box.r = {x, y0, x + w, y1};
+        box.key = "box";
+        box.tip = "The math channel: click for what it computes";
+        l.buttons.push_back(dot);
+        l.buttons.push_back(box);
     }
 }
 

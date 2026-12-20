@@ -280,8 +280,7 @@ Schematic loadSchematic(const std::string& text) {
             if (p.rot < 0 || p.rot > 7) fail(ln, "rot must be 0 to 7");
             if (oldFormat) oldPartParams(t, *ti, p.comp, ln);
             else newPartParams(t, *ti, p.comp, ln);
-            // The pin count is checked here; the netlist computes the node names later.  An X part's pins are its
-            // definition's, once every line is read.
+            // The pin count; the netlist names the nodes later.  An X part's pins are its definition's, read later.
             p.comp.nodes = ti->pins;
             if (ti->name == "X") {
                 if (p.comp.subckt.empty()) fail(ln, "a subcircuit part needs subckt=NAME");
@@ -291,9 +290,11 @@ Schematic loadSchematic(const std::string& text) {
                 if (!error.empty()) fail(ln, error);
             }
             parts().push_back(std::move(p));
-        } else if (key == "trigger") {
+        } else if (key == "trigger" || key == "math") {
             try {
-                s.trigger = parseTrigger(std::vector<std::string>(t.begin() + 1, t.end()));
+                const std::vector<std::string> kv(t.begin() + 1, t.end());
+                if (key == "math") s.math = parseMath(kv);
+                else s.trigger = parseTrigger(kv);
             } catch (const CircuitError& e) {
                 fail(ln, e.what());
             }

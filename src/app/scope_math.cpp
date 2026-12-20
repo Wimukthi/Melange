@@ -1,0 +1,133 @@
+// src/app/scope_math.cpp - the scope's math trace and FFT.  See scope_math.h.
+#include "scope_math.h"
+
+#include "scope_cursors.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace ohm {
+
+void mathInputs(const ScopeMath& m, const std::vector<Curve>& curves, int& a, int& b) {
+    a = b = -1;
+    for (size_t k = 0; k < curves.size(); ++k) {
+        if (curves[k].probe == m.a) a = static_cast<int>(k);
+        if (curves[k].probe == m.b) b = static_cast<int>(k);
+    }
+    if (curves.empty()) return;
+    if (a < 0) a = 0;
+    if (b < 0) b = curves.size() > 1 ? (a == 0 ? 1 : 0) : 0;
+}
+
+std::string mathLabel(const ScopeMath& m, const std::vector<std::string>& probes) {
+    if (m.op == ScopeMath::Op::Off) return "";
+    const auto pick = [&](const std::string& want, size_t fallback) {
+        if (std::find(probes.begin(), probes.end(), want) != probes.end()) return want;
+        return probes.empty() ? std::string("?") : probes[std::min(fallback, probes.size() - 1)];
+    };
+    const std::string a = pick(m.a, 0);
+    std::string b = pick(m.b, a == (probes.empty() ? "" : probes[0]) ? 1 : 0);
+    switch (m.op) {
+        case ScopeMath::Op::Add: return a + " + " + b;
+        case ScopeMath::Op::Sub: return a + " \xE2\x88\x92 " + b;
+        case ScopeMath::Op::Mul: return a + " \xC3\x97 " + b;
+        case ScopeMath::Op::Div: return a + " \xC3\xB7 " + b;
+        case ScopeMath::Op::FFT: return "FFT of " + a;
+        case ScopeMath::Op::Off: break;
+    }
+    return "";
+}
+
+std::string mathUnit(ScopeMath::Op op, const std::string& ua, const std::string& ub) {
+    switch (op) {
+        case ScopeMath::Op::Add:
+        case ScopeMath::Op::Sub: return ua == ub ? ua : std::string();
+        case ScopeMath::Op::Mul:
+            if (ua != ub) return "W";
+            return ua == "A" ? "A\xC2\xB2" : "V\xC2\xB2";
+        case ScopeMath::Op::Div:
+            if (ua == ub) return "";
+            return ua == "V" ? "\xCE\xA9" : "S";
+        default: return ua;
+    }
+}
+
+bool mathCurve(const ScopeMath& m, const std::vector<Curve>& curves, const std::vector<Channel>& chans, double perDiv,
+               Curve& out, Channel& chan) {
+    if (m.op == ScopeMath::Op::Off || m.op == ScopeMath::Op::FFT) return false;
+    int ia = -1, ib = -1;
+    mathInputs(m, curves, ia, ib);
+    if (ia < 0 || curves[static_cast<size_t>(ia)].points.empty() || curves[static_cast<size_t>(ib)].points.empty()) return false;
+    const Curve& a = curves[static_cast<size_t>(ia)];
+    const Curve& b = curves[static_cast<size_t>(ib)];
+    out = Curve{};
+    out.probe = "M";
+    out.points.reserve(a.points.size());
+    double bigB = 0;
+    for (const Curve::Point& p : b.points) bigB = std::max({bigB, std::abs(p.lo), std::abs(p.hi)});
+    for (size_t i = 0; i < a.points.size(); ++i) {
+        const Curve::Point& p = a.points[i];
+        // The same slices when both come from one capture; else b at a's time.
+        const bool same = i < b.points.size() && b.points[i].x == p.x;
+        const double bl = same ? b.points[i].lo : valueAtDiv(b, p.x), bh = same ? b.points[i].hi : bl;
+        const double am = 0.5 * (p.lo + p.hi), bm = 0.5 * (bl + bh);
+        Curve::Point q{p.x, 0, 0};
+        switch (m.op) {
+            case ScopeMath::Op::Add: q.lo = p.lo + bl, q.hi = p.hi + bh; break;
+            case ScopeMath::Op::Sub: q.lo = p.lo - bh, q.hi = p.hi - bl; break;
+            case ScopeMath::Op::Mul: q.lo = q.hi = am * bm; break;
+            case ScopeMath::Op::Div:
+                if (std::abs(bm) <= 1e-6 * bigB || bm == 0) continue;
+                q.lo = q.hi = am / bm;
+                break;
+            default: break;
+        }
+        if (!std::isfinite(q.lo) || !std::isfinite(q.hi)) continue;
+        out.points.push_back(q);
+    }
+    if (out.points.empty()) return false;
+    measureCurve(out, 0, perDiv);
+    chan = Channel{};
+    chan.math = true;
+    const auto unitAt = [&](int k) { return static_cast<size_t>(k) < chans.size() ? std::string(unitOf(chans[static_cast<size_t>(k)])) : std::string("V"); };
+    chan.unit = mathUnit(m.op, unitAt(ia), unitAt(ib));
+    return true;
+}
+
+bool scopeSpectrum(const ScopeMath& m, const std::vector<Curve>& curves, double perDiv, ScopeSpectrum& out) {
+    out = ScopeSpectrum{};
+    if (m.op != ScopeMath::Op::FFT || perDiv <= 0) return false;
+    int ia = -1, ib = -1;
+    mathInputs(m, curves, ia, ib);
+    if (ia < 0 || curves[static_cast<size_t>(ia)].points.size() < 16) return false;
+    const Curve& c = curves[static_cast<size_t>(ia)];
+    std::vector<double> x, y;
+    x.reserve(c.points.size());
+    y.reserve(c.points.size());
+    for (const Curve::Point& p : c.points) {
+        const double t = p.x * perDiv;
+        if (!x.empty() && t <= x.back()) continue;
+        x.push_back(t);
+        y.push_back(0.5 * (p.lo + p.hi));
+    }
+    if (x.size() < 16) return false;
+    out.source = ia;
+    out.s = spectrum(x, y, x.front(), x.back(), static_cast<Window>(std::clamp(m.window, 0, 5)));
+    if (out.s.mag.size() < 3) return false;
+    out.db.resize(out.s.mag.size());
+    double best = -1e300;
+    for (size_t i = 0; i < out.s.mag.size(); ++i) {
+        const double rms = i == 0 ? std::abs(out.s.mag[i]) : out.s.mag[i] / std::sqrt(2.0);   // DC is its own RMS
+        out.db[i] = rms > 1e-10 ? 20 * std::log10(rms) : -200.0;
+        if (i > 0 && out.db[i] > best) best = out.db[i], out.peak = static_cast<int>(i);
+    }
+    out.top = std::ceil(std::max(best, -180.0) / 20.0) * 20.0;
+    return true;
+}
+
+const char* windowName(int w) {
+    static const char* names[] = {"Rectangular", "Hann", "Hamming", "Blackman", "Blackman-Harris", "Flat top"};
+    return names[std::clamp(w, 0, 5)];
+}
+
+}  // namespace ohm

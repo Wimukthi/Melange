@@ -4,6 +4,7 @@
 
 #include "engine_channels.h"
 #include "scope_cursors.h"
+#include "scope_math.h"
 
 #include <algorithm>
 #include <cmath>
@@ -115,17 +116,31 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     const std::vector<Curve> live = g.scope(&st);
     const bool waiting = !s.scopePaused && g.trigger().mode == ScopeTrigger::Mode::Normal && !st.triggered;
     static const std::vector<Curve> none;
-    const std::vector<Curve>& curves = s.scopePaused ? s.frozen : !waiting ? live : s.held.empty() ? none : s.held;
+    const std::vector<Curve>& probed = s.scopePaused ? s.frozen : !waiting ? live : s.held.empty() ? none : s.held;
     // Each curve as its channel shows it; a marker being dragged shows its new place at once.
     const Schematic& whole = e.whole();
-    std::vector<Channel> chans(curves.size());
-    std::vector<TraceView> views(curves.size());
-    for (size_t k = 0; k < curves.size(); ++k) {
-        chans[k] = channelFor(whole, curves[k].probe);
-        if (s.chanDrag == curves[k].probe) chans[k].pos = s.chanDragPos;
-        views[k] = traceView(curves[k], chans[k]);
+    std::vector<Channel> chans(probed.size());
+    std::vector<TraceView> views(probed.size());
+    for (size_t k = 0; k < probed.size(); ++k) {
+        chans[k] = channelFor(whole, probed[k].probe);
+        if (s.chanDrag == probed[k].probe) chans[k].pos = s.chanDragPos;
+        views[k] = traceView(probed[k], chans[k]);
     }
+    // The math trace M after the probes' curves; the FFT in its pane above.
+    const double perDiv = zoomed ? s.viewSpan / 10 : g.secondsPerDiv();
+    std::vector<Curve> withMath;
+    Curve mc;
+    Channel mch;
+    if (mathCurve(s.math, probed, chans, perDiv, mc, mch)) {
+        withMath = probed;
+        withMath.push_back(std::move(mc));
+        chans.push_back(mch);
+        views.push_back(traceView(withMath.back(), mch));
+    }
+    const std::vector<Curve>& curves = withMath.empty() ? probed : withMath;
     drawChannelBar(rt, sc, s, l, curves, chans, views);
+    drawMathBox(rt, sc, s, l, e, curves, chans, views);
+    if (l.fft.h() > 0) drawSpectrum(rt, sc, s, l, e, probed, chans, perDiv);
     bool any = false;
     for (size_t k = 0; k < curves.size(); ++k)
         if (!curves[k].points.empty() && chans[k].shown) any = true;
@@ -221,7 +236,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         const auto shown = [&](double v) { return std::abs(v) < noise ? 0.0 : v; };
         const char* u = unitOf(chans[k]);
         const std::wstring vdiv = num(views[k].vpd, u) + L"/div";
-        const std::wstring name = wide(traceName(c.probe, chans[k]));
+        const std::wstring name = wide(chans[k].math ? "M = " + mathLabel(s.math, e.probeIds()) : traceName(c.probe, chans[k]));
         if (compact) {
             drawText(rt, sc, name + L"   " + vdiv + L"   p-p " + num(pp, u), colX, ry, col, theme::kFontSmall, colW);
             ry += lineH;

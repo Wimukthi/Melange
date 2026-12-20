@@ -1,0 +1,42 @@
+// src/app/scope_math.h - the scope's math channel (core ScopeMath): two shown curves combined point by point into the
+// trace M, or the spectrum of one, as bench scopes' Math and FFT keys give them.  No Windows headers: the menu is
+// app_math.cpp, the drawing render_math.cpp.
+#pragma once
+#include <string>
+#include <vector>
+
+#include "../core/fourier.h"
+#include "engine_channels.h"
+
+namespace ohm {
+
+/// The curves the math reads: its a and b when they are there, else the first and the second curve (b the first when
+/// there is only one).  -1 when there is no curve.
+void mathInputs(const ScopeMath& m, const std::vector<Curve>& curves, int& a, int& b);
+
+/// What the math shows, for its menu and its box: "P1 + P2", "P1 × P2", "FFT of P1"; "" when off.
+std::string mathLabel(const ScopeMath& m, const std::vector<std::string>& probes);
+
+/// The unit of a + b and a - b (a's when both are the same, else ""), a × b (V², W, A²) and a ÷ b (Ω, S, "" for a ratio).
+std::string mathUnit(ScopeMath::Op op, const std::string& unitA, const std::string& unitB);
+
+/// The trace M of an arithmetic op: at each of a's points, b interpolated there; + and - keep the slices' extremes,
+/// × and ÷ use their middles (÷ skips points where b is within a millionth of its largest value of 0).  Measured and
+/// scaled as the probes' curves are.  False when off, FFT, or without curves.
+bool mathCurve(const ScopeMath& m, const std::vector<Curve>& curves, const std::vector<Channel>& chans, double perDiv,
+               Curve& out, Channel& chan);
+
+/// The FFT of the shown curve a (its slices' middles over the screen of 10 divisions of perDiv seconds).
+struct ScopeSpectrum {
+    int source = -1;                ///< the curve
+    Spectrum s;
+    std::vector<double> db;         ///< each bin as dBV RMS (dBA for a current), floored at -200
+    int peak = -1;                  ///< the strongest bin above DC
+    double top = 0;                 ///< the top line's dB: the peak rounded up to 20 dB; the pane shows 5 x 20 dB below it
+};
+bool scopeSpectrum(const ScopeMath& m, const std::vector<Curve>& curves, double perDiv, ScopeSpectrum& out);
+
+/// The window's name for the menu and the pane: "Hann", "Flat top".
+const char* windowName(int w);
+
+}  // namespace ohm
