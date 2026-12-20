@@ -6,6 +6,16 @@
 
 namespace ohm {
 
+/// The scope's cursors, as on a bench scope: two time lines (X1, X2) and two voltage lines (Y1, Y2) on one channel.
+/// Not saved: they are a way of looking.
+struct ScopeCursors {
+    bool time = false, volts = false;           ///< which pair is shown
+    double x1 = 3, x2 = 7;                      ///< divisions from the screen's left edge, 0 to 10
+    double y1 = 2, y2 = -2;                     ///< divisions up from the middle line, -4 to 4
+    std::string source;                         ///< the channel the voltage lines read ("" the first one shown)
+    int drag = 0;                               ///< the line being dragged: 1 X1, 2 X2, 3 Y1, 4 Y2
+};
+
 struct Rc {
     float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
     bool has(float x, float y) const { return x >= x0 && x < x1 && y >= y0 && y < y1; }

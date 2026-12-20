@@ -1,4 +1,4 @@
-// src/app/ui.h - the state of the window and where everything is.  Shared by the drawing code, the mouse handling and the screenshots.
+// src/app/ui.h - the state of the window and where everything is.  Shared by drawing, mouse handling and screenshots.
 // All screen positions are in device-independent pixels (1/96 inch), origin at the top left of the window's client area.
 #pragma once
 #include <string>
@@ -19,7 +19,7 @@ enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, W
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
                  Overview, DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, MakeSheet, GoSheet, Settings, About, Dialog, PaletteGroup,
-                 Channel, ChannelShow, RealMode, Trigger, Single, Measure, MeasureRemove, MeasureReset, Ghosts, PanelGrip, DetachPalette, ResetPanels };   ///< PickMessage: key: the row's index in messageList
+                 Channel, ChannelShow, RealMode, Trigger, Single, Measure, MeasureRemove, MeasureReset, Ghosts, PanelGrip, DetachPalette, ResetPanels, Cursors };   ///< PickMessage: key: the row's index in messageList
 /// Act::Channel: the scope channel of probe `key` (a click or right click: its menu; the wheel: volts/div); Act::ChannelShow: shows or hides it.
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
@@ -84,13 +84,13 @@ struct UiState {
     Finder finder;
     bool sourceOpen = false;                    ///< the waveform editor of the selected source (sourcePart) is open
     Tab tab = Tab::Scope;
-    std::vector<LogEntry> checks;               ///< what is wrong with the circuit now (the engine's error, the netlist's warnings)
+    std::vector<LogEntry> checks;               ///< what is wrong with the circuit now
     std::vector<LogEntry> log;                  ///< what happened, oldest first, at most 500
     int logScroll = 0;                          ///< Messages tab: the first row shown
     float paletteScroll = 0;                    ///< pixels of the palette scrolled away at its top
     bool scopePaused = false;
     std::vector<Curve> held;                    ///< Normal trigger mode: the last triggered screen, shown until the next
-    bool singleArmed = false;                   ///< Single mode: waiting for its edge (then the screen freezes) ...
+    bool singleArmed = false;                   ///< Single mode: waiting for its edge ...
     double armedAt = 0;                         ///< ... one after this simulated time
     int trigDrag = 0;                           ///< a trigger marker dragged: 1 the level, 2 the position
     std::vector<ScopeMeasure> measures;         ///< the scope's measurements (saved with the file) ...
@@ -101,6 +101,7 @@ struct UiState {
     double chanDragPos = 0;                     ///< ... and the offset in divisions it has now (kept on release)
     std::vector<Curve> frozen;                  ///< what the paused scope shows: the window below of the memory
     ScopeCapture memory;                        ///< paused: everything the scope kept
+    ScopeCursors cursors;                       ///< the scope's X and Y cursors
     double viewT0 = 0, viewSpan = 0;            ///< paused: the window shown (zoomed and panned with the mouse)
     float mouseX = -1, mouseY = -1;             ///< -1: not over the window
     bool wireStarted = false, wireHorizontalFirst = true, wireBus = false;   ///< wireBus: the wire tool draws buses

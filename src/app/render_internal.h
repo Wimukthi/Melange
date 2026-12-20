@@ -130,6 +130,9 @@ struct TraceView;
 /// The trigger's markers and state on the scope (render_trigger.cpp); the channels and views are the curves'.
 void drawTrigger(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Engine& g, const ScopeState& st,
                  const std::vector<Curve>& curves, const std::vector<Channel>& chans, const std::vector<TraceView>& views);
+/// The scope's cursors: their dashed lines with a tab each, and the readout at the plot's top left (render_cursors.cpp).
+void drawCursors(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Engine& g,
+                 const std::vector<Curve>& curves, const std::vector<Channel>& chans, const std::vector<TraceView>& views);
 /// The height of the scope's measurement table: a heading and a row per measurement; 0 without any.
 inline float measureTableH(const UiState& s) {
     return s.measures.empty() ? 0.0f : (static_cast<float>(s.measures.size()) + 1) * theme::kMeasureRowH + 6;

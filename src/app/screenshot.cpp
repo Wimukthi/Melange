@@ -1,4 +1,4 @@
-// src/app/screenshot.cpp - --screenshot (SPEC.md): strict options, one frame rendered offscreen into a PNG, no window.
+// src/app/screenshot.cpp - --screenshot (SPEC.md): strict options, one frame offscreen into a PNG, no window.
 #include "../core/sch_deck.h"
 #include "app.h"
 #include "beside.h"
@@ -126,9 +126,9 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             need(simulate);
             plot = true;
             if (err.empty()) tab = L"results";
-        } else if (a == L"--printer") {   // prints on it, into the output path when the printer makes files
+        } else if (a == L"--printer") {   // prints on it, into the output path when it makes files
             need(printer);
-        } else if (a == L"--cursors") {   // the Results tab's viewer with its two cursors on
+        } else if (a == L"--cursors") {   // the cursors on: the scope's, or the Results viewer's
             cursors = true;
         } else if (a == L"--find") {   // the part search, with this text
             need(find);
@@ -234,8 +234,9 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         ui.checks = circuitChecks(sch, g);
         ui.measures = sch.measures;
         ui.measureStats = stats;
+        ui.cursors.time = ui.cursors.volts = cursors;
         std::vector<SimRun> runs;
-        if (ui.tab == Tab::Results) {   // the chosen analysis (added when the circuit has none of that type), run here
+        if (ui.tab == Tab::Results) {   // the chosen analysis (added when there is none of that type), run
             Schematic withRun = ed.doc();
             int chosen = withRun.analyses.empty() ? -1 : 0;
             if (!simulate.empty()) {

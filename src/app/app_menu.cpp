@@ -258,6 +258,8 @@ void App::runMenu(int index) {
     // The viewer.
     } else if (c.rfind("meas:", 0) == 0) {
         measureCommand(*this, c);
+    } else if (c.rfind("cur:", 0) == 0) {
+        cursorCommand(c);
     } else if (c.rfind("trig:", 0) == 0) {
         triggerCommand(c);
     } else if (c.rfind("ch:", 0) == 0) {
@@ -294,6 +296,7 @@ Cursor App::cursor() const {
         case DragKind::Probe: return Cursor::Cross;
         case DragKind::ViewBox: return Cursor::Cross;
         case DragKind::ViewCursor: return Cursor::SizeWE;
+        case DragKind::ScopeCursor: return ui.cursors.drag <= 2 ? Cursor::SizeWE : Cursor::SizeNS;
         case DragKind::None: break;
     }
     if (ui.mouseX < 0 || ui.mouseY < 0) return Cursor::Arrow;
@@ -305,6 +308,7 @@ Cursor App::cursor() const {
         if (b.act == Act::PanelGrip) return Cursor::Move;
         break;
     }
+    if (const int k = cursorAt(ui.mouseX, ui.mouseY)) return k <= 2 ? Cursor::SizeWE : Cursor::SizeNS;
     if (l.toolbar.has(ui.mouseX, ui.mouseY) || l.palette.has(ui.mouseX, ui.mouseY) ||
         l.props.has(ui.mouseX, ui.mouseY) || l.scope.has(ui.mouseX, ui.mouseY) ||
         l.status.has(ui.mouseX, ui.mouseY))

@@ -88,6 +88,7 @@ bool App::scopeDragMove(float x, float y) {
         case DragKind::TrigLevel:
         case DragKind::TrigPos: triggerMove(x, y); return true;
         case DragKind::ScopePan: memoryMove(x); return true;
+        case DragKind::ScopeCursor: cursorMove(x, y); return true;
         default: return false;
     }
 }
@@ -98,9 +99,10 @@ bool App::scopeDragUp() {
         scopeUp();
         return true;
     }
-    if (drag_ != DragKind::TrigLevel && drag_ != DragKind::TrigPos && drag_ != DragKind::ScopePan) return false;
+    if (drag_ != DragKind::TrigLevel && drag_ != DragKind::TrigPos && drag_ != DragKind::ScopePan && drag_ != DragKind::ScopeCursor) return false;
     drag_ = DragKind::None;
     ui.trigDrag = 0;
+    ui.cursors.drag = 0;
     dirtyPicture_ = true;
     return true;
 }

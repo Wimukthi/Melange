@@ -37,19 +37,29 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine
         meas.r = {single.r.x1 + 72, single.r.y0, single.r.x1 + 72 + (s.measures.empty() ? 70.0f : 84.0f), single.r.y1};
         meas.act = Act::Measure;
         meas.tip = "Measure the signals: rise time, frequency, RMS, duty cycle, delay and more, with statistics";
-        bool room = meas.r.x1 < l.scope.x1 - 8;
-        for (const Button& o : l.buttons) room = room && (o.act == Act::Splitter || o.r.x1 <= meas.r.x0 || o.r.x0 >= meas.r.x1 || o.r.y1 <= meas.r.y0 || o.r.y0 >= meas.r.y1);
+        const auto fits = [&](const Rc& r) {   // inside the header and clear of the buttons already there
+            bool ok = r.x1 < l.scope.x1 - 8;
+            for (const Button& o : l.buttons) ok = ok && (o.act == Act::Splitter || o.r.x1 <= r.x0 || o.r.x0 >= r.x1 || o.r.y1 <= r.y0 || o.r.y0 >= r.y1);
+            return ok;
+        };
+        const bool room = fits(meas.r);
         if (room) l.buttons.push_back(meas);   // else in each channel's menu
+        Rc last = meas.r;
+        Button cur;
+        cur.label = "Cursors";
+        cur.r = {meas.r.x1 + 4, meas.r.y0, meas.r.x1 + 66, meas.r.y1};
+        cur.act = Act::Cursors;
+        cur.on = s.cursors.time || s.cursors.volts;
+        cur.tip = "Cursors: two time lines and two voltage lines to drag over the traces; the box reads the times, the gaps and the values";
+        if (room && fits(cur.r)) l.buttons.push_back(cur), last = cur.r;   // else "Voltage cursors" in each channel's menu
         if (room && e.real()) {   // Real mode: the tolerance ghosts
             Button gh;
             gh.label = "Ghosts";
-            gh.r = {meas.r.x1 + 4, meas.r.y0, meas.r.x1 + 54, meas.r.y1};
+            gh.r = {last.x1 + 4, last.y0, last.x1 + 54, last.y1};
             gh.act = Act::Ghosts;
             gh.on = e.doc().ghosts;
             gh.tip = "Show the spread of real builds: 8 faint traces of the circuit with every R, C and L somewhere in its tolerance";
-            bool fits = gh.r.x1 < l.scope.x1 - 8;
-            for (const Button& o : l.buttons) fits = fits && (o.act == Act::Splitter || o.r.x1 <= gh.r.x0 || o.r.x0 >= gh.r.x1 || o.r.y1 <= gh.r.y0 || o.r.y0 >= gh.r.y1);
-            if (fits) l.buttons.push_back(gh);
+            if (fits(gh.r)) l.buttons.push_back(gh);
         }
     }
     if (!s.measures.empty()) {   // the measurement table: a remove button at the end of each row, Reset in the heading

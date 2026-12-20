@@ -303,6 +303,7 @@ void App::press(const Button& b, float, float) {
         case Act::Measure:
             measureMenu(*this, b.r.x0, b.r.y1 + 2, "");
             break;
+        case Act::Cursors: cursorMenu(b.r.x0, b.r.y1 + 2); break;
         case Act::MeasureRemove:
             measureCommand(*this, "meas:remove|" + b.key);
             break;
@@ -528,6 +529,7 @@ void App::command(Act a) {
         case Act::Measure:
         case Act::MeasureRemove:
         case Act::MeasureReset:
+        case Act::Cursors:
         case Act::Dialog:
         case Act::CloseDialog:
         case Act::Splitter:

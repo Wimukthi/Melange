@@ -248,6 +248,7 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
         else if (args[i] == L"--dock" && i + 1 < args.size()) docks.push_back(toUtf8(args[++i]));   // "scope:left": a panel on a side
         else if (args[i] == L"--click" && i + 2 < args.size()) clicks.emplace_back(std::stof(args[i + 1]), std::stof(args[i + 2])), i += 2;
         else if (args[i] == L"--simulate") simulate = true;
+        else if (args[i] == L"--cursors") app_.ui.cursors.time = app_.ui.cursors.volts = true, app_.ui.cursors.x1 = 2.5, app_.ui.cursors.x2 = 5;   // both pairs on
         else if (args[i] == L"--example" && i + 1 < args.size()) example = toUtf8(args[++i]);
         else if (args[i] == L"--scheme" && i + 1 < args.size()) app_.ui.prefs.scheme = toUtf8(args[++i]);
     }

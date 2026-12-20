@@ -93,7 +93,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
         return;
     }
     if (ui.tab == Tab::Results && l.plot.has(x, y) && viewDown(b, x, y, m)) return;
-    if (scopeDown(b, x, y) || triggerDown(b, x, y) || memoryDown(b, x, y)) return;
+    if (scopeDown(b, x, y) || triggerDown(b, x, y) || cursorDown(b, x, y) || memoryDown(b, x, y)) return;
     if (b == MouseButton::Left && !m.space && l.canvas.has(x, y) && probeDown(x, y)) return;
 
     if (!l.canvas.has(x, y)) return;  // the scope and the status bar take no drawing clicks

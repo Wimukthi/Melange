@@ -118,6 +118,33 @@ How they are measured, as on a bench scope:
 
 The measurements are saved with the circuit.
 
+### Cursors
+
+For a number the automatic measurements don't give, such as the time between two particular peaks or the height of one
+step, use the cursors. The **Cursors** button in the scope's header turns them on:
+
+- **Time cursors** are two dashed vertical lines, **X1** and **X2** (their tabs are at the bottom of the plot).
+- **Voltage cursors** are two dashed horizontal lines, **Y1** and **Y2**, in the colour of the channel they measure
+  (their tabs are at the right). The menu chooses the channel (**Voltage cursors on P2**), and so does a channel's own
+  menu.
+
+Drag a line anywhere along its length; the mouse pointer turns into a double arrow over one. The box at the top left of
+the plot reads:
+
+| Line | Reads |
+|---|---|
+| **X1**, **X2** | each line's time, counted from the trigger point (in Roll mode from the newest data, so earlier times are negative) |
+| **ΔX**, **1/ΔX** | the time from X1 to X2, and the frequency of a cycle that long |
+| **P1  10.35 V → 10.1 V  Δ −258 mV** | every channel's value at X1 and at X2, and the change between them |
+| **Y1**, **Y2**, **ΔY** | the values of the voltage lines on their channel, and the difference |
+
+![The time and voltage cursors on the ringing of an RLC circuit, with their readout at the top left](images/scope-cursors.png)
+
+The cursors stay where they are on the screen while the traces move under them, and they work on a paused scope too: a
+drag on a line moves the line, a drag anywhere else pans the memory. **Put the cursors back** returns them to their
+first places and **Hide the cursors** turns both pairs off. They are a way of looking, so they are not saved with the
+circuit.
+
 ### Memory
 
 The scope keeps the last **20 screens** of every probe. Pause it (or let Single stop it) and the whole memory stays with

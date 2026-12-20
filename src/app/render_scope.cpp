@@ -3,6 +3,7 @@
 #include "render_internal.h"
 
 #include "engine_channels.h"
+#include "scope_cursors.h"
 
 #include <algorithm>
 #include <cmath>
@@ -32,20 +33,6 @@ void fillTriangle(ID2D1RenderTarget& rt, const D2D1_POINT_2F& a, const D2D1_POIN
     sink->EndFigure(D2D1_FIGURE_END_CLOSED);
     sink->Close();
     rt.FillGeometry(geo.Get(), ink);
-}
-
-/// The voltage a curve shows at a position in divisions, interpolated.  NaN when there is none.
-double valueAtDiv(const Curve& c, double xdiv) {
-    if (c.points.empty()) return std::nan("");
-    const auto mid = [](const Curve::Point& p) { return 0.5 * (p.lo + p.hi); };
-    for (size_t i = 1; i < c.points.size(); ++i) {
-        if (c.points[i].x >= xdiv) {
-            const double span = c.points[i].x - c.points[i - 1].x;
-            const double u = span > 0 ? (xdiv - c.points[i - 1].x) / span : 0.0;
-            return mid(c.points[i - 1]) + u * (mid(c.points[i]) - mid(c.points[i - 1]));
-        }
-    }
-    return mid(c.points.back());
 }
 
 /// The channel bar: per probe a box in its colour with the dot that shows or hides it, its name, volts per division,
@@ -210,6 +197,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     rt.PopAxisAlignedClip();
     drawTrigger(rt, sc, s, l, g, st, curves, chans, views);   // also the paused scope's memory strip
     drawMeasures(rt, sc, s, l, g, e, curves);
+    drawCursors(rt, sc, s, l, g, curves, chans, views);
 
     // One block per probe: the name and the volts per division in the trace colour, then the
     // measurements in kText.  When the blocks do not fit into the height, one line per probe with

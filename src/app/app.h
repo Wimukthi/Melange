@@ -92,10 +92,13 @@ public:
     const std::vector<Curve>& scopeCurves();    ///< what the scope shows now (the frozen screen while paused, Normal's held one)
     void setTrigger(const ScopeTrigger& t);     ///< into the engine (kept with the time base: saved with the file, not undone)
     bool triggerMarks(float& levelY, float& posX); ///< where the level and position markers are drawn; false without a signal
+    int cursorAt(float x, float y) const;       ///< the scope cursor line within 5 px: 1 X1, 2 X2, 3 Y1, 4 Y2; 0 none
+    void cursorMenu(float x, float y);
+    void cursorCommand(const std::string& cmd); ///< a menu item "cur:time", "cur:volts", "cur:src|P1", "cur:home", "cur:off"
 
 private:
     Host& host_;
-    enum class DragKind { None, Maybe, Move, Box, Pan, Splitter, Probe, Channel, TrigLevel, TrigPos, ScopePan, Grip, ViewMaybe, ViewBox, ViewPan, ViewCursor } drag_ = DragKind::None;
+    enum class DragKind { None, Maybe, Move, Box, Pan, Splitter, Probe, Channel, TrigLevel, TrigPos, ScopePan, ScopeCursor, Grip, ViewMaybe, ViewBox, ViewPan, ViewCursor } drag_ = DragKind::None;
     MouseButton dragButton_ = MouseButton::Left;
     float downX_ = 0, downY_ = 0;               ///< where the button went down
     double panX_ = 0, panY_ = 0;                ///< the origin at that time
@@ -160,6 +163,8 @@ private:
     bool triggerDown(MouseButton b, float x, float y);
     void triggerMove(float x, float y);
     bool triggerDouble(float x, float y);
+    bool cursorDown(MouseButton b, float x, float y);   // the scope's cursors (app_cursors.cpp)
+    void cursorMove(float x, float y);
     // A paused scope's memory (app_memory.cpp).
     void setView(double t0, double span);       ///< the window of the memory shown
     bool memoryWheel(float x, float y, int steps);
