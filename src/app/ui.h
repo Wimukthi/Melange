@@ -19,7 +19,7 @@ enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, W
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
                  Overview, DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, MakeSheet, GoSheet, Settings, About, Dialog, PaletteGroup,
-                 Channel, ChannelShow, RealMode, Trigger, Single, Measure, MeasureRemove, MeasureReset };   ///< PickMessage: key is the row's index in messageList   ///< Detach*: the panel into its own window, or back
+                 Channel, ChannelShow, RealMode, Trigger, Single, Measure, MeasureRemove, MeasureReset, Ghosts };   ///< PickMessage: key is the row's index in messageList   ///< Detach*: the panel into its own window, or back
 /// Act::Channel: the scope channel of probe `key` (a click or right click: its menu; the wheel: volts/div); Act::ChannelShow: shows or hides it.
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).

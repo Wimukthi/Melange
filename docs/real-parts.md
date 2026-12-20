@@ -49,7 +49,23 @@ to its value work as before. A change of value also moves the numbers that depen
 with its capacitance. An exported SPICE netlist of a circuit in Real mode contains the added parts, named after their
 part (`C1#esr`).
 
-The kinds also carry a tolerance (`tol`), for a later step: the spread a real build would have.
+## Tolerance ghosts
+
+No two real resistors or capacitors are the same: a 1 % resistor is somewhere within 1 % of its value, an electrolytic
+within 20 %. With **Ghosts** on (the button above the scope in Real mode, or **Simulate › Tolerance ghosts**), Melange
+runs eight more builds of the circuit beside the real one, each with every resistor, capacitor and inductor somewhere
+within its kind's tolerance (`tol`), and draws their traces faintly behind the real trace. The band they make is the
+spread a batch of real boards would have: a filter's corner, an oscillator's frequency, a timer's delay.
+
+![An RC circuit with an electrolytic capacitor: eight faint traces around the real one show its 20 % spread](images/real-ghosts.png)
+
+- The values are spread evenly over the tolerance, and the spreads are the same at every Restart, so a picture repeats.
+- Changing a part's value moves every build with it; each keeps its own offset from the value.
+- The ghosts follow the trigger and memory of the real trace, also on a stopped scope.
+- Each build is a whole simulation, so the circuit runs slower with them on.
+- A part whose kind has no `tol` (the Ideal kinds) doesn't spread. The setting is saved with the circuit.
+
+The example **Tolerance spread** shows it.
 
 ## Ratings and magic smoke
 

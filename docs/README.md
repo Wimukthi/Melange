@@ -17,7 +17,7 @@ A native Windows circuit simulator: draw a circuit, press Run, and watch it work
 ## Reference
 
 - **[Parts and libraries](parts.md)**: every part type and its settings, the library files, your own models.
-- **[Real parts](real-parts.md)**: Real mode, with capacitors' ESR and ESL, inductors' winding resistance, sources' internal resistance, and ratings: overloaded parts glow and burn out.
+- **[Real parts](real-parts.md)**: Real mode, with capacitors' ESR and ESL, inductors' winding resistance, sources' internal resistance, ratings (overloaded parts glow and burn out) and tolerance ghosts on the scope.
 - **[Import and export](import-export.md)**: KiCad, LTspice and SPICE files in; SPICE, PDF, SVG and print out.
 - **[Settings and colour schemes](settings.md)**: every setting and where it is kept.
 - **[Keyboard and mouse](shortcuts.md)**: every shortcut.

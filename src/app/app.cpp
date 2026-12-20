@@ -357,6 +357,12 @@ void App::command(Act a) {
             ui.messageIsError = false;
             sync();
             break;
+        case Act::Ghosts:   // only in Real mode: the parts' tolerances come from their real kinds
+            ed.setGhosts(!ed.doc().ghosts);
+            if (ed.doc().ghosts && !ed.real()) ed.setReal(true);
+            say(ed.doc().ghosts ? "Tolerance ghosts: the scope also shows 8 builds with every R, C and L somewhere in its tolerance" : "No tolerance ghosts", false);
+            sync();
+            break;
         case Act::Restart:
             wantRun_ = true;
             restartEngine();

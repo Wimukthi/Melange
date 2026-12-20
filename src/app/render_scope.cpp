@@ -172,16 +172,24 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
                 return plot.y0 + plot.h() / 2 - static_cast<float>(view.y(v) * (plot.h() / 8.0));
             };
             ID2D1SolidColorBrush* ink = sc.brush(rt, theme::traceColor(static_cast<int>(k)));
-            ComPtr<ID2D1PathGeometry> geo;
-            if (FAILED(fac->CreatePathGeometry(&geo))) continue;
-            ComPtr<ID2D1GeometrySink> sink;
-            if (FAILED(geo->Open(&sink))) continue;
-            sink->SetFillMode(D2D1_FILL_MODE_WINDING);
-            sink->BeginFigure({xFor(c.points.front()), yFor(c.points.front().hi)}, D2D1_FIGURE_BEGIN_FILLED);
-            for (size_t i = 1; i < c.points.size(); ++i) sink->AddLine({xFor(c.points[i]), yFor(c.points[i].hi)});
-            for (size_t i = c.points.size(); i-- > 0;) sink->AddLine({xFor(c.points[i]), yFor(c.points[i].lo)});
-            sink->EndFigure(D2D1_FIGURE_END_CLOSED);
-            sink->Close();
+            const auto shape = [&](const std::vector<Curve::Point>& pts) {   // the hi line out, the lo line back
+                ComPtr<ID2D1PathGeometry> g;
+                ComPtr<ID2D1GeometrySink> sk;
+                if (pts.empty() || FAILED(fac->CreatePathGeometry(&g)) || FAILED(g->Open(&sk))) return ComPtr<ID2D1PathGeometry>();
+                sk->SetFillMode(D2D1_FILL_MODE_WINDING);
+                sk->BeginFigure({xFor(pts.front()), yFor(pts.front().hi)}, D2D1_FIGURE_BEGIN_FILLED);
+                for (size_t i = 1; i < pts.size(); ++i) sk->AddLine({xFor(pts[i]), yFor(pts[i].hi)});
+                for (size_t i = pts.size(); i-- > 0;) sk->AddLine({xFor(pts[i]), yFor(pts[i].lo)});
+                sk->EndFigure(D2D1_FIGURE_END_CLOSED);
+                sk->Close();
+                return g;
+            };
+            // Real mode's tolerance ghosts first, faint, so the real trace runs through the spread they show.
+            ID2D1SolidColorBrush* ghostInk = sc.brush(rt, (theme::traceColor(static_cast<int>(k)) & 0x00FFFFFFu) | 0x60000000u);
+            for (const std::vector<Curve::Point>& gp : c.ghosts)
+                if (const ComPtr<ID2D1PathGeometry> gg = shape(gp); gg && stroke) rt.DrawGeometry(gg.Get(), ghostInk, 1.0f, stroke.Get());
+            const ComPtr<ID2D1PathGeometry> geo = shape(c.points);
+            if (!geo) continue;
             rt.FillGeometry(geo.Get(), ink);
             const float width = static_cast<float>(s.prefs.traceWidth);
             if (stroke && s.prefs.glow != 0)

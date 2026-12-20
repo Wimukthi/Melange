@@ -18,6 +18,7 @@ void Engine::restart(const Schematic& s) {
     I.net = {};
     I.view = {};
     I.probes.clear();
+    I.ghosts.clear();
     I.realKinds.clear();
     I.components.clear();
     I.compIndex.clear();
@@ -47,6 +48,7 @@ void Engine::restart(const Schematic& s) {
             I.probes.push_back(std::move(pr));
         }
         I.rateParts();
+        I.makeGhosts(s);
         I.sample();  // the initial state belongs to the first slice too
     } catch (const CircuitError& e) {
         I.err = e.what();
@@ -78,6 +80,7 @@ void Engine::update(const Component& whole) {
                 burnt = true;
             }
         if (!burnt) Impl::updateOne(I, changed);
+        I.updateGhosts(changed);
     }
 }
 

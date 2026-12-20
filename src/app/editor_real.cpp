@@ -115,4 +115,13 @@ void Editor::setReal(bool on) {
 
 bool Editor::real() const { return p->doc.real; }
 
+void Editor::setGhosts(bool on) {
+    Impl& I = *p;
+    if (I.doc.ghosts == on) return;
+    I.preEdit = I.doc;
+    I.doc.ghosts = on;
+    ++I.structureRev;
+    I.pushUndo();
+}
+
 }  // namespace ohm

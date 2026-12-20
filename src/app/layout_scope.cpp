@@ -40,6 +40,17 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine
         bool room = meas.r.x1 < l.scope.x1 - 8;
         for (const Button& o : l.buttons) room = room && (o.act == Act::Splitter || o.r.x1 <= meas.r.x0 || o.r.x0 >= meas.r.x1 || o.r.y1 <= meas.r.y0 || o.r.y0 >= meas.r.y1);
         if (room) l.buttons.push_back(meas);   // else in each channel's menu
+        if (room && e.real()) {   // Real mode: the tolerance ghosts
+            Button gh;
+            gh.label = "Ghosts";
+            gh.r = {meas.r.x1 + 4, meas.r.y0, meas.r.x1 + 54, meas.r.y1};
+            gh.act = Act::Ghosts;
+            gh.on = e.doc().ghosts;
+            gh.tip = "Show the spread of real builds: 8 faint traces of the circuit with every R, C and L somewhere in its tolerance";
+            bool fits = gh.r.x1 < l.scope.x1 - 8;
+            for (const Button& o : l.buttons) fits = fits && (o.act == Act::Splitter || o.r.x1 <= gh.r.x0 || o.r.x0 >= gh.r.x1 || o.r.y1 <= gh.r.y0 || o.r.y0 >= gh.r.y1);
+            if (fits) l.buttons.push_back(gh);
+        }
     }
     if (!s.measures.empty()) {   // the measurement table: a remove button at the end of each row, Reset in the heading
         const float y = l.plot.y1 + theme::kChannelBarH, x1 = l.scope.x1 - 8;

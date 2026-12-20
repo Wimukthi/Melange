@@ -303,9 +303,9 @@ Schematic loadSchematic(const std::string& text) {
             if (t.size() != (measureTakesTwo(t[1]) ? 4u : 3u)) fail(ln, t[1] + (measureTakesTwo(t[1]) ? " measures two probes" : " measures one probe"));
             if (s.measures.size() >= kMaxMeasures) fail(ln, "at most 8 measurements");
             s.measures.push_back({t[1], unescape(t[2], true, ln), t.size() == 4 ? unescape(t[3], true, ln) : std::string()});
-        } else if (key == "real") {
-            if (t.size() != 2 || (t[1] != "on" && t[1] != "off")) fail(ln, "real is on or off");
-            s.real = t[1] == "on";
+        } else if (key == "real" || key == "ghosts") {
+            if (t.size() != 2 || (t[1] != "on" && t[1] != "off")) fail(ln, key + " is on or off");
+            (key == "real" ? s.real : s.ghosts) = t[1] == "on";
         } else if (key == "realkind") {
             const size_t sp = line.find(' ');
             std::vector<std::string> why;

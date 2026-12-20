@@ -170,6 +170,7 @@ void Window::buildMenu() {
     AppendMenuW(sim, MF_STRING, kCmdSimCancel, L"Cancel");
     AppendMenuW(sim, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(sim, MF_STRING, kCmdReal, L"Ideal or real parts");
+    AppendMenuW(sim, MF_STRING, kCmdGhosts, L"Tolerance ghosts on the scope (Real mode)");
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(sim), L"&Simulate");
 
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(examplesMenu()), L"E&xamples");
@@ -278,7 +279,8 @@ void Window::menuCommand(int id) {
             app_.command(Act::CancelAnalysis);
             break;
         case kCmdReal:
-            app_.command(Act::RealMode);
+        case kCmdGhosts:
+            app_.command(id == kCmdReal ? Act::RealMode : Act::Ghosts);
             break;
         case kCmdKeys:
             MessageBoxW(hwnd_, kKeysText, L"Melange keys", MB_OK | MB_ICONINFORMATION);

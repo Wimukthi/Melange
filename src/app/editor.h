@@ -106,6 +106,7 @@ public:
     void stepField(int part, const std::string& key, int steps);///< mouse wheel, by the ParamDef's Wheel rule
     void setReal(bool on);                                      ///< Real mode on or off (Schematic::real); one undo step
     bool real() const;
+    void setGhosts(bool on);                                    ///< tolerance ghosts on or off (Schematic::ghosts); one undo step
     void toggleSwitch(int part);                                ///< flips "closed" of a Switch; one undo step
     /// Annotation: every part whose id is its prefix and a number gets the next number of its prefix in reading order
     /// (by rows top to bottom, then left to right); other names stay, and no new id takes one of them.  The parts and

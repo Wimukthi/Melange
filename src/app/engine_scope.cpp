@@ -26,20 +26,28 @@ std::vector<Curve> curvesOf(const ScopeCapture& cap, double t0, double span) {
     for (size_t k = 0; k < cap.probes.size() && k < cap.data.size(); ++k) {
         Curve curve;
         curve.probe = cap.probes[k];
-        const std::vector<Curve::Point>& d = cap.data[k];
-        const auto from = std::lower_bound(d.begin(), d.end(), t0, [](const Curve::Point& p, double t) { return p.x < t; });
-        const auto to = std::lower_bound(from, d.end(), t0 + span, [](const Curve::Point& p, double t) { return p.x < t; });
-        const size_t n = static_cast<size_t>(to - from);
-        const size_t stride = n > 2000 ? (n + 1999) / 2000 : 1;   // at most 2000 points, each the extremes of its group
-        for (size_t j = 0; j < n; j += stride) {
-            Curve::Point pt{std::clamp((from[static_cast<std::ptrdiff_t>(j)].x - t0) / perDiv, 0.0, 10.0), from[static_cast<std::ptrdiff_t>(j)].lo,
-                            from[static_cast<std::ptrdiff_t>(j)].hi};
-            for (size_t q = j + 1; q < std::min(n, j + stride); ++q) {
-                pt.lo = std::min(pt.lo, from[static_cast<std::ptrdiff_t>(q)].lo);
-                pt.hi = std::max(pt.hi, from[static_cast<std::ptrdiff_t>(q)].hi);
+        // The window's slices, at most 2000 points, each the extremes of its group, x in divisions.
+        const auto thin = [&](const std::vector<Curve::Point>& d) {
+            std::vector<Curve::Point> out;
+            const auto from = std::lower_bound(d.begin(), d.end(), t0, [](const Curve::Point& p, double t) { return p.x < t; });
+            const auto to = std::lower_bound(from, d.end(), t0 + span, [](const Curve::Point& p, double t) { return p.x < t; });
+            const size_t n = static_cast<size_t>(to - from);
+            const size_t stride = n > 2000 ? (n + 1999) / 2000 : 1;
+            out.reserve(n / stride + 1);
+            for (size_t j = 0; j < n; j += stride) {
+                Curve::Point pt{std::clamp((from[static_cast<std::ptrdiff_t>(j)].x - t0) / perDiv, 0.0, 10.0), from[static_cast<std::ptrdiff_t>(j)].lo,
+                                from[static_cast<std::ptrdiff_t>(j)].hi};
+                for (size_t q = j + 1; q < std::min(n, j + stride); ++q) {
+                    pt.lo = std::min(pt.lo, from[static_cast<std::ptrdiff_t>(q)].lo);
+                    pt.hi = std::max(pt.hi, from[static_cast<std::ptrdiff_t>(q)].hi);
+                }
+                out.push_back(pt);
             }
-            curve.points.push_back(pt);
-        }
+            return out;
+        };
+        curve.points = thin(cap.data[k]);
+        if (k < cap.ghosts.size())
+            for (const std::vector<Curve::Point>& g : cap.ghosts[k]) curve.ghosts.push_back(thin(g));
         if (!curve.points.empty()) {
             double lo = std::numeric_limits<double>::max(), hi = -lo, sum = 0;
             for (const Curve::Point& pt : curve.points) {
@@ -156,6 +164,17 @@ ScopeCapture Engine::Impl::captureOf(const Impl& I, double from, double to, doub
         const int b = r.lower(from), e = r.lower(to);
         d.reserve(static_cast<size_t>(std::max(0, e - b)));
         for (int i = b; i < e; ++i) d.push_back({r[i].t, r[i].lo, r[i].hi});
+        // The same probe in each tolerance ghost that still runs (its ring is filled slice for slice with this one).
+        std::vector<std::vector<Curve::Point>>& gs = cap.ghosts.emplace_back();
+        const size_t k = cap.data.size() - 1;
+        for (const Ghost& g : I.ghosts) {
+            if (!g.sim || k >= g.probes.size()) continue;
+            const Ring gr{g.probes[k]};
+            std::vector<Curve::Point>& gd = gs.emplace_back();
+            const int gb = gr.lower(from), ge = gr.lower(to);
+            gd.reserve(static_cast<size_t>(std::max(0, ge - gb)));
+            for (int i = gb; i < ge; ++i) gd.push_back({gr[i].t, gr[i].lo, gr[i].hi});
+        }
     }
     return cap;
 }

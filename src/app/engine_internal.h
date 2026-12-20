@@ -44,6 +44,17 @@ struct Engine::Impl {
     };
     std::vector<Probe> probes;
 
+    /// Real mode's tolerance ghosts (engine_ghosts.cpp): the circuit again with each R, C and L value somewhere in its
+    /// tolerance, stepped with the main one; its probes fill rings of their own.  A ghost that fails is dropped (sim null).
+    struct Ghost {
+        std::unique_ptr<Simulator> sim;
+        std::vector<Probe> probes;
+        std::map<std::string, double> factor;   // id -> its value's factor
+    };
+    std::vector<Ghost> ghosts;
+    void makeGhosts(const Schematic& s);         // restart: kGhosts ghosts when s.real and s.ghosts
+    void updateGhosts(const Component& changed); // a value changed: the ghosts follow, with their factors
+
     /// Real mode: a part with a rating, watched at every slice (engine_stress.cpp).
     struct Rated {
         PartStress s;                        // s.id: the simulator's id
@@ -89,16 +100,22 @@ struct Engine::Impl {
     void setSliceWidth() { sliceW = std::max(spDiv * 10.0 / kSlicesPerScreen, dt); }
 
     void sample() {
-        for (Probe& pr : probes) {
+        sampleInto(*sim, probes);
+        for (Ghost& g : ghosts)
+            if (g.sim) sampleInto(*g.sim, g.probes);
+    }
+
+    static void sampleInto(const Simulator& from, std::vector<Probe>& list) {
+        for (Probe& pr : list) {
             double v = 0;
             if (!pr.part.empty()) {
                 try {
-                    v = sim->current(pr.part);
+                    v = from.current(pr.part);
                 } catch (const CircuitError&) {
                     v = 0;   // a part that is gone: the circuit checks say so
                 }
             } else if (!pr.ground && pr.node) {
-                v = sim->voltage(*pr.node);
+                v = from.voltage(*pr.node);
             }
             pr.last = v;
             if (!pr.curValid) {
@@ -112,7 +129,15 @@ struct Engine::Impl {
     }
 
     void pushSlice() {
-        for (Probe& pr : probes) {
+        pushInto(probes);
+        for (Ghost& g : ghosts)
+            if (g.sim) pushInto(g.probes);
+        curSliceT += sliceW;
+        if (!rated.empty()) rate();
+    }
+
+    void pushInto(std::vector<Probe>& list) const {
+        for (Probe& pr : list) {
             const EngineSlice s{curSliceT, pr.curValid ? pr.curLo : pr.last, pr.curValid ? pr.curHi : pr.last};
             if (pr.count < kRingSize) {
                 pr.ring[static_cast<size_t>((pr.head + pr.count) % kRingSize)] = s;
@@ -123,8 +148,6 @@ struct Engine::Impl {
             }
             pr.curValid = false;
         }
-        curSliceT += sliceW;
-        if (!rated.empty()) rate();
     }
 
     /// Close the slices that the simulation time has passed.
@@ -144,6 +167,14 @@ struct Engine::Impl {
                 err = e.what();
                 running = false;
                 break;
+            }
+            for (Ghost& g : ghosts) {
+                if (!g.sim) continue;
+                try {
+                    g.sim->step();
+                } catch (const CircuitError&) {
+                    g.sim.reset();   // this spread does not run: the others carry on
+                }
             }
             sample();
             closeSlices();

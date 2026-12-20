@@ -19,6 +19,7 @@ struct Curve {
     Measurement m;                  ///< over the shown part
     double voltsPerDiv = 1;         ///< automatic: the 1-2-5 step that shows the curve in at most 7 divisions ...
     double centre = 0;              ///< ... around this voltage (0 when the curve fits around 0 with the same step)
+    std::vector<std::vector<Point>> ghosts;   ///< Real mode's tolerance ghosts: the same probe in each spread circuit
 };
 
 /// What scope() found: whether an edge triggered the screen, at which voltage of which probe.
@@ -34,6 +35,7 @@ struct ScopeState {
 struct ScopeCapture {
     std::vector<std::string> probes;
     std::vector<std::vector<Curve::Point>> data;
+    std::vector<std::vector<std::vector<Curve::Point>>> ghosts;   ///< per probe: each tolerance ghost's slices (may be empty)
     double first = 0, end = 0;      ///< the time the memory covers
     double t0 = 0, span = 0;        ///< the screen scope() showed: triggered as the trigger says
 };

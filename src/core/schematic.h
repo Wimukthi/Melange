@@ -89,6 +89,7 @@ struct Schematic {
     std::vector<Sheet> sheets;        ///< what its blocks hold ("sheet" lines: the parts and wires after one are that sheet's)
     std::vector<Analysis> analyses;   ///< the analyses the Simulate menu runs (sch_analysis.h), "analysis" lines in the file
     bool real = false;                ///< Real mode: R C L V I are built as real parts (real.h); "real on" in the file
+    bool ghosts = false;              ///< Real mode: the scope also shows circuits with values spread by their tolerance; "ghosts on"
     std::vector<RealKind> realKinds;  ///< the real kinds it uses, carried in the file ("realkind" lines) like subckts
 };
 
