@@ -47,16 +47,21 @@ void drawBodePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
     }
     const double lLo = std::log10(fLo), lHi = std::log10(fHi);
     double dbLo = 1e30, dbHi = -1e30, phLo = 1e30, phHi = -1e30;
+    // Only finite values count: a probe the source cannot reach (a multiplier at rest, say) is -infinity dB.
     for (const auto& kv : b.db)
-        for (double v : kv.second) {
-            dbLo = std::min(dbLo, v);
-            dbHi = std::max(dbHi, v);
-        }
+        for (double v : kv.second)
+            if (std::isfinite(v)) dbLo = std::min(dbLo, v), dbHi = std::max(dbHi, v);
     for (const auto& kv : b.phaseDeg)
-        for (double v : kv.second) {
-            phLo = std::min(phLo, v);
-            phHi = std::max(phHi, v);
-        }
+        for (double v : kv.second)
+            if (std::isfinite(v)) phLo = std::min(phLo, v), phHi = std::max(phHi, v);
+    if (!(dbHi >= dbLo) || !std::isfinite(lLo) || !std::isfinite(lHi) || lHi <= lLo) {
+        drawText(rt, sc, L"No signal from " + wide(b.source) + L" reaches the probes in a small-signal sweep around the operating point "
+                         L"(a multiplier or a switch at rest blocks it). The scope shows what the circuit does.",
+                 plot.x0 + 12, plot.y0 + plot.h() / 2 - 8, theme::kDim, theme::kFontSmall, plot.w() - 24);
+        return;
+    }
+    dbLo = std::max(dbLo, dbHi - 240);   // the plot's depth: 240 dB at most
+    if (!(phHi >= phLo)) phLo = -180, phHi = 180;
     if (dbHi - dbLo < 20) {
         const double m = (dbHi + dbLo) / 2;
         dbLo = m - 10;
@@ -76,9 +81,11 @@ void drawBodePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
         return plot.x0 + static_cast<float>((std::log10(f) - lLo) / (lHi - lLo) * plot.w());
     };
     const auto yDb = [&](double v) {
+        v = std::isfinite(v) ? std::clamp(v, dbLo, dbHi) : dbLo;
         return plot.y1 - static_cast<float>((v - dbLo) / (dbHi - dbLo) * plot.h());
     };
     const auto yDeg = [&](double v) {
+        v = std::isfinite(v) ? std::clamp(v, phLo, phHi) : (phLo + phHi) / 2;
         return plot.y1 - static_cast<float>((v - phLo) / (phHi - phLo) * plot.h());
     };
 
@@ -121,15 +128,22 @@ void drawBodePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
         D2D1_DASH_STYLE_DASH, 0.0f);
     if (fac && FAILED(fac->CreateStrokeStyle(&sp, nullptr, 0, &dash))) dash.Reset();
 
-    // Gain solid, phase dashed, and the -3 dB point when there is one.
+    // Gain solid, phase dashed, and the -3 dB point when there is one.  A probe no signal reaches is not drawn: it is
+    // named in the corner instead.
+    std::wstring dead;
     for (const auto& kv : b.db) {
         const uint32_t col = probeColor(e, kv.first);
         const std::vector<double>& db = kv.second;
+        if (std::none_of(db.begin(), db.end(), [](double v) { return std::isfinite(v); })) {
+            dead += (dead.empty() ? L"" : L", ") + wide(kv.first);
+            continue;
+        }
         std::vector<D2D1_POINT_2F> pts;
         pts.reserve(db.size());
         for (size_t i = 0; i < db.size() && i < b.freqs.size(); ++i) pts.push_back({xFor(b.freqs[i]), yDb(db[i])});
         ID2D1SolidColorBrush* gainInk = sc.brush(rt, col);
-        for (size_t i = 0; i + 1 < pts.size(); ++i) rt.DrawLine(pts[i], pts[i + 1], gainInk, 0.5f + static_cast<float>(s.prefs.traceWidth));
+        for (size_t i = 0; i + 1 < pts.size(); ++i)
+            if (std::isfinite(db[i]) && std::isfinite(db[i + 1])) rt.DrawLine(pts[i], pts[i + 1], gainInk, 0.5f + static_cast<float>(s.prefs.traceWidth));
 
         const auto it = b.phaseDeg.find(kv.first);
         if (it != b.phaseDeg.end() && it->second.size() >= 2 && dash) {
@@ -157,6 +171,9 @@ void drawBodePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
             }
         }
     }
+    if (!dead.empty())
+        drawText(rt, sc, L"No signal from " + wide(b.source) + L" reaches " + dead + L" (a multiplier or a switch at rest blocks it)",
+                 plot.x0 + 10, plot.y0 + 6, theme::kDim, theme::kFontSmall, plot.w() - 20);
 }
 
 }  // namespace ohm

@@ -36,7 +36,7 @@ void App::startEdit(int part, const std::string& key) {
 
 void App::startMath() {
     for (const Button& b : layoutUi(ui, ed, eng).buttons)
-        if (b.act == Act::AddMath) {
+        if (b.act == Act::AddMath || (b.act == Act::Math && b.key.rfind("vmore:", 0) == 0)) {   // or at More, holding it
             openEdit(kMathEdit, "math", b.r, "", mathHelp(ui.view));
             return;
         }

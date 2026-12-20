@@ -5,6 +5,7 @@
 
 #include "render_internal.h"
 #include "scope_math.h"
+#include "viewer.h"
 
 #include <algorithm>
 
@@ -174,16 +175,18 @@ void App::mathPress(const Button& b) {
         dirtyPicture_ = true;
         return;
     }
-    if (b.key.rfind("more:", 0) == 0) {   // the tools that did not fit in the header
+    if (b.key.rfind("more:", 0) == 0 || b.key.rfind("vmore:", 0) == 0) {   // the tools that did not fit: the scope's, the viewer's
+        const bool viewer = b.key[0] == 'v';
         ui.menu = ContextMenu{};
         ui.menu.x = b.r.x0;
         ui.menu.y = b.r.y1 + 2;
-        const std::vector<Button> tools = scopeTools(ui, ed);
-        for (size_t k = static_cast<size_t>(std::atoi(b.key.c_str() + 5)); k < tools.size(); ++k) {
+        const std::vector<Button> tools = viewer ? viewerTools(ui) : scopeTools(ui, ed);
+        for (size_t k = static_cast<size_t>(std::atoi(b.key.c_str() + (viewer ? 6 : 5))); k < tools.size(); ++k) {
             MenuItem it;
-            it.label = tools[k].label + "\xE2\x80\xA6";
-            it.cmd = "tool:" + std::to_string(k);
+            it.label = tools[k].label + (viewer ? "" : "\xE2\x80\xA6");
+            it.cmd = (viewer ? "vtool:" : "tool:") + std::to_string(k);
             it.checked = tools[k].on;
+            it.enabled = tools[k].enabled;
             ui.menu.items.push_back(it);
         }
         ui.menu.open = true;

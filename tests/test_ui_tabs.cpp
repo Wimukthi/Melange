@@ -218,3 +218,27 @@ TEST(tabs_saved_and_reset) {
     p.a.command(Act::ResetPanels);
     CHECK(p.a.ui.docks.moved == 0 && !p.a.ui.docks.present(Surface::Tabs));
 }
+
+TEST(tabs_viewer_tools_stay_inside) {   // Results beside the scope: the viewer's tools inside its panel, the rest in More
+    Person p;
+    p.a.moveTab(Tab::Results, true);
+    p.a.command(Act::RunAnalysis);
+    p.a.waitForJobs();
+    for (const float w : {1600.0f, 1300.0f, 1100.0f}) {
+        p.a.resize(w, 1000);
+        const UiLayout l2 = p.a.enterSecond();
+        p.a.leaveSecond();
+        const Rc panel = dockGeom(p.a.ui).tabs;
+        size_t inside = 0;
+        const Button* more = nullptr;
+        for (const Button& b : l2.buttons) {
+            const bool tool = b.act == Act::ViewFit || b.act == Act::ViewCursors || b.act == Act::ViewLogX || b.act == Act::ViewLogY ||
+                              b.act == Act::AddPane || b.act == Act::RemovePane || b.act == Act::ViewProbe || b.act == Act::AddMath ||
+                              b.act == Act::ExportCsv || b.act == Act::ViewPart || (b.act == Act::Math && b.key.rfind("vmore:", 0) == 0);
+            if (!tool) continue;
+            CHECK(b.r.x0 >= panel.x0 && b.r.x1 <= panel.x1);
+            if (b.act == Act::Math) more = &b; else ++inside;
+        }
+        CHECK(more != nullptr ? static_cast<size_t>(std::atoi(more->key.c_str() + 6)) == inside : inside >= 9);
+    }
+}

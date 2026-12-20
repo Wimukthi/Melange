@@ -13,7 +13,7 @@ def png(p):
     assert bits == 8 and ctype in (2, 6), f'bit depth {bits}, colour type {ctype}'
     return w, h, len(zlib.compress(zlib.decompress(idat)[::7]))
 shots = [('rc-charge', [], 1600, 1000), ('ce-amp', ['--select', 'Q1'], 1600, 1000), ('bridge', [], 1600, 1000), ('inverting-amp', [], 1600, 1000), ('half-wave', [], 1600, 1000), ('rlc-ringing', [], 1600, 1000),
-         ('astable', ['--select', 'C1'], 1600, 1000), ('buck', ['--select', 'V2'], 1600, 1000), ('sallen-key', ['--tab', 'bode'], 1600, 1000), ('diode-clipper', ['--size', '1100x700'], 1100, 700), ('ce-amp', ['--scale', '1.5', '--size', '1600x1000'], 2400, 1500), ('rlc-ringing', ['--cursors'], 1600, 1000)]
+         ('astable', ['--select', 'C1'], 1600, 1000), ('buck', ['--select', 'V2'], 1600, 1000), ('sallen-key', ['--tab', 'bode'], 1600, 1000), ('diode-clipper', ['--size', '1100x700'], 1100, 700), ('ce-amp', ['--scale', '1.5', '--size', '1600x1000'], 2400, 1500), ('rlc-ringing', ['--cursors'], 1600, 1000), ('pll', ['--tab', 'bode'], 1600, 1000)]
 bad = 0
 for n, (key, extra, w, h) in enumerate(shots):
     f = out / f'{n:02}-{key}.png'

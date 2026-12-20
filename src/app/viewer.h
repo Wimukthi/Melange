@@ -79,6 +79,8 @@ void setCursors(Viewer& v, const Dataset& d, bool on);
 /// The Results tab's part of the layout: the viewer's buttons in the strip on top of l.plot and, from y = listY
 /// down in l.list, one row per signal of the shown run (ToggleTrace, on when the active pane shows it), l.signals.
 void layoutViewer(UiLayout& l, const UiState& s, float listY);
+/// The strip's tools in order (widths in r); those that do not fit go into its More menu.
+std::vector<Button> viewerTools(const UiState& s);
 
 /// Adds the computed trace to the run's data as a signal named m.name (nothing when there is one).  A difference
 /// keeps the unit and, for AC, is complex; an expression reads each v(x) as the signal V(x), i(x) as I(x) (any

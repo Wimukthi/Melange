@@ -277,9 +277,10 @@ void App::runMenu(int index) {
         } else {
             simulate(static_cast<Analysis::Type>(std::atoi(w.c_str())));
         }
-    } else if (c.rfind("tool:", 0) == 0) {   // a scope tool from More's menu: as its button, its menu where this one was
-        const std::vector<Button> tools = scopeTools(ui, ed);
-        const size_t k = static_cast<size_t>(std::atoi(c.c_str() + 5));
+    } else if (c.rfind("tool:", 0) == 0 || c.rfind("vtool:", 0) == 0) {   // a tool from a More menu: as its button
+        const bool viewer = c[0] == 'v';
+        const std::vector<Button> tools = viewer ? viewerTools(ui) : scopeTools(ui, ed);
+        const size_t k = static_cast<size_t>(std::atoi(c.c_str() + (viewer ? 6 : 5)));
         if (k < tools.size()) {
             Button b = tools[k];
             b.r = {m.x, m.y - 20, m.x + 60, m.y - 2};
