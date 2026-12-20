@@ -170,6 +170,9 @@ public:
     double current(const std::string& id) const;                  ///< the sign rules of Solution; throws CircuitError for an unknown id
     void update(const Component& changed);                        ///< same id, type and nodes, new parameters; the state carries on
     void setTemperature(const std::string& id, double celsius);  ///< one part's own temperature (self-heating); throws CircuitError for an unknown id
+    /// Transient noise: at every step each part's noise currents (thermal 4kT/R, shot 2qI, as the noise analysis has
+    /// them at the present point) as Gaussian random currents, white up to half the step rate.  The seed makes it repeat.
+    void setNoise(bool on, unsigned seed = 1);
 private:
     struct Impl;
     std::unique_ptr<Impl> p;

@@ -231,6 +231,7 @@ public:
     std::vector<std::string> unknownNames;          ///< for messages: "node out", "the current of V1"
     std::shared_ptr<Digital> digital;               ///< the events of the gates and flip-flops; null without any
     std::vector<double> now, prev, prev2;           ///< the device state, see Load
+    std::vector<double> noiseRhs;                   ///< transient noise: currents into each unknown for this step (empty: none)
 private:
     int nodes_ = 0, outer_ = 0, dim_ = 0;
     std::unique_ptr<Pattern> pattern_;

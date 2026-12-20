@@ -126,6 +126,8 @@ void System::load(const Pass& p, const std::vector<double>& x, bool& limited) {
     l.prev2 = prev2.data();
     l.limited = false;
     for (std::unique_ptr<Device>& d : devices) d->load(l);
+    if (!noiseRhs.empty() && p.mode == Pass::Mode::Transient)
+        for (size_t k = 0; k < noiseRhs.size(); ++k) rhs_[k] += noiseRhs[k];
     limited = l.limited;
 }
 

@@ -30,6 +30,7 @@ void Engine::restart(const Schematic& s) {
         I.view = sheetView(I.net, I.prefix);
         I.sim = std::make_unique<Simulator>(I.net.circuit, s.dt);
         I.realKinds = s.real ? s.realKinds : std::vector<RealKind>{};
+        if (s.real) I.sim->setNoise(true, 1);   // real parts are noisy: thermal and shot noise at their true levels
         I.dt = s.dt;
         I.spDiv = s.secondsPerDiv > 0 ? s.secondsPerDiv : 1e-3;
         I.setSliceWidth();

@@ -39,6 +39,7 @@ void Engine::Impl::makeGhosts(const Schematic& s) {
         if (!any) return;   // nothing has a tolerance: every ghost would be the real run
         try {
             ghost.sim = std::make_unique<Simulator>(c, dt);
+            ghost.sim->setNoise(true, 2u + static_cast<unsigned>(g));   // each build its own noise
         } catch (const CircuitError&) {
             continue;
         }

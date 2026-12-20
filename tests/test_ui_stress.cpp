@@ -213,3 +213,51 @@ TEST(self_heating_cooks) {   // within its power rating, but 1 W at 200 degC/W i
     std::vector<PartStress> ev = eng.takeStressEvents();
     CHECK(!ev.empty() && ev.back().burnt && stressText(ev.back()).find("where it survives 155") != std::string::npos);
 }
+
+TEST(noise_thermal_and_shot) {   // the live simulation's noise against 4kTR and 2qI over the band 0 .. 1/(2 dt)
+    const double k = 1.380649e-23, q = 1.602176634e-19, T = 300.15, dt = 1e-6;
+    // A 1 MOhm resistor with 1 nF across: the capacitor's voltage noise is sqrt(kT/C) whatever R is (kT/C noise).
+    {
+        Circuit c;
+        Component r; r.id = "R1"; r.type = "R"; r.nodes = { "a", "0" }; r.set("value", 1e6);
+        Component cap; cap.id = "C1"; cap.type = "C"; cap.nodes = { "a", "0" }; cap.set("value", 1e-9);
+        c.components = { r, cap };
+        Simulator sim(c, dt);
+        sim.setNoise(true, 7);
+        double sum = 0, sum2 = 0;
+        const int n = 200000;
+        for (int i = 0; i < 5000; ++i) sim.step();   // settle (RC = 1 ms)
+        for (int i = 0; i < n; ++i) { sim.step(); const double v = sim.voltage("a"); sum += v; sum2 += v * v; }
+        const double rms = std::sqrt(sum2 / n - (sum / n) * (sum / n)), want = std::sqrt(k * T / 1e-9);
+        CHECK_MSG(std::abs(rms / want - 1) < 0.1, std::to_string(rms) + " " + std::to_string(want));
+    }
+    // 1 mA from a current source through a diode into ground, the diode bypassed by a capacitor big enough to make the
+    // band the RC sets (not the step) decide: v noise = sqrt(2 q I * r_d^2 / (4 r_d C)) with r_d = n Vt / I.
+    {
+        Circuit c;
+        Component i1; i1.id = "I1"; i1.type = "I"; i1.nodes = { "0", "a" }; i1.set("offset", 1e-3);
+        Component d; d.id = "D1"; d.type = "D"; d.nodes = { "a", "0" }; d.set("is", 1e-14).set("n", 1);
+        Component cap; cap.id = "C1"; cap.type = "C"; cap.nodes = { "a", "0" }; cap.set("value", 1e-6);
+        c.components = { i1, d, cap };
+        Simulator sim(c, dt);
+        sim.setNoise(true, 9);
+        for (int i = 0; i < 20000; ++i) sim.step();
+        double sum = 0, sum2 = 0;
+        const int n = 200000;
+        const double v0 = sim.voltage("a");   // around it: the squares of 0.6 V would drown the microvolts
+        for (int i = 0; i < n; ++i) { sim.step(); const double v = sim.voltage("a") - v0; sum += v; sum2 += v * v; }
+        const double rms = std::sqrt(sum2 / n - (sum / n) * (sum / n));
+        const double rd = k * T / q / 1e-3, want = std::sqrt(2 * q * 1e-3 * rd * rd / (4 * rd * 1e-6));
+        CHECK_MSG(std::abs(rms / want - 1) < 0.15, std::to_string(rms * 1e6) + " uV, want " + std::to_string(want * 1e6));
+    }
+    // Off: no noise at all; the same seed: the same noise.
+    Circuit c;
+    Component r; r.id = "R1"; r.type = "R"; r.nodes = { "a", "0" }; r.set("value", 1e3);
+    Component cap; cap.id = "C1"; cap.type = "C"; cap.nodes = { "a", "0" }; cap.set("value", 1e-9);
+    c.components = { r, cap };
+    Simulator quiet(c, dt), a(c, dt), b(c, dt);
+    a.setNoise(true, 3);
+    b.setNoise(true, 3);
+    for (int i = 0; i < 100; ++i) { quiet.step(); a.step(); b.step(); }
+    CHECK(quiet.voltage("a") == 0 && a.voltage("a") != 0 && a.voltage("a") == b.voltage("a"));
+}

@@ -6,6 +6,7 @@
 
 #include <cmath>
 #include <memory>
+#include <random>
 #include <string>
 #include <utility>
 #include <vector>
@@ -23,6 +24,25 @@ struct Simulator::Impl {
     sim::StepControl ctl;
     std::vector<double> keepX, keepNow, keepPrev;
     sim::LogicState keepLogic;   ///< the point step() started from, for a step that fails for good
+    bool noise = false;
+    std::mt19937 rng;
+    std::normal_distribution<double> gauss{0.0, 1.0};
+    std::vector<sim::NoiseSource> sources;   ///< reused: no allocation per step once it has grown
+
+    /// This step's noise currents: each source's power spectral density over the band 0 .. 1/(2 dt).
+    void drawNoise() {
+        std::vector<double>& rhs = st.sys.noiseRhs;
+        std::fill(rhs.begin(), rhs.end(), 0.0);
+        sources.clear();
+        const double nyquist = 0.5 / dt;
+        for (const std::unique_ptr<sim::Device>& d : st.sys.devices) d->noise(st.x.data(), nyquist, sources);
+        for (const sim::NoiseSource& s : sources) {
+            if (!(s.psd > 0) || !std::isfinite(s.psd)) continue;
+            const double i = std::sqrt(s.psd * nyquist) * gauss(rng);
+            if (s.a >= 0) rhs[static_cast<size_t>(s.a)] -= i;
+            if (s.b >= 0) rhs[static_cast<size_t>(s.b)] += i;
+        }
+    }
 };
 
 Simulator::Simulator(const Circuit& c, double dt) : p(std::make_unique<Impl>(c, dt)) {}
@@ -38,6 +58,7 @@ void Simulator::step() {
     p->keepPrev = st.sys.prev;
     if (st.sys.digital) p->keepLogic = st.sys.digital->state;
     const double t0 = st.time;
+    if (p->noise) p->drawNoise();
     try {
         p->ctl.advance(st, static_cast<double>(st.stepCount + 1) * p->dt);   // no sum of small numbers
     } catch (const CircuitError&) {
@@ -97,6 +118,13 @@ void Simulator::update(const Component& changed) {
     d.read();
     if (st.sys.digital) st.sys.digital->reread(st.time);
     p->ctl.restart(st);   // the history starts again with a short backward Euler step
+}
+
+void Simulator::setNoise(bool on, unsigned seed) {
+    p->noise = on;
+    p->rng.seed(seed);
+    p->gauss.reset();
+    p->st.sys.noiseRhs.assign(on ? static_cast<size_t>(p->st.sys.dim()) : 0, 0.0);
 }
 
 void Simulator::setTemperature(const std::string& id, double celsius) {

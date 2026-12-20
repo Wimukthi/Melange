@@ -70,6 +70,25 @@ the circuit's temperature, and its temperature shows under it once it is 5 degre
 
 The example **Thermal runaway** shows it.
 
+## Noise
+
+Real parts are noisy, and in Real mode the live simulation is too: every resistor has its thermal noise (4kT/R, at its
+own temperature, so a hot resistor is noisier), every diode and transistor junction its shot noise (2qI), MOSFET
+channels their thermal noise: the same sources, with the same formulas, as the [noise analysis](analyses.md). At every
+time step each source becomes a random current of the right size.
+
+![A 20 uV sine through 100 kOhm into a gain of 1001: the resistor's own noise half buries it](images/real-noise.png)
+
+- The noise is white up to half the step rate, 1 / (2 x the time step): a smaller step lets more of it through, as a
+  wider bandwidth does on the bench. Flicker (1/f) noise is left out of the live view.
+- It is tiny in most circuits, as it is on the bench: a 1 kOhm resistor makes about 1 uV over 50 kHz. It shows where it
+  matters: in high-gain amplifiers, with high source resistances, on a scope set to microvolts.
+- It repeats: the same circuit gives the same noise after every Restart. Each tolerance ghost has its own.
+- Ideal mode has no noise.
+
+The example **Noise floor** shows it. Tested against kT/C (an RC's noise voltage, whatever R is) and a diode's shot
+noise.
+
 ## Tolerance ghosts
 
 No two real resistors or capacitors are the same: a 1 % resistor is somewhere within 1 % of its value, an electrolytic

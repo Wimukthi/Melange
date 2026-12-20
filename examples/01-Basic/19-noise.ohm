@@ -1,0 +1,28 @@
+Melange 2
+title Noise floor
+description Real mode adds the noise real parts make: every resistor's thermal noise and every junction's shot noise, at their true levels. Here a 20 uV sine comes through a 100 kOhm source resistance into an amplifier with a gain of 1001. The resistor alone makes about 9 uV of noise over the 50 kHz the simulation covers, so the sine at the output (P1) is half buried. Make R1 1 kOhm and the noise falls tenfold; switch to Ideal and it is gone.
+dt 1e-05
+div 0.0005
+real on
+part V1 V 0 6 1 amplitude=2e-05 freq=1000 offset=0 wave=1
+part R1 R 8 4 0 value=100000
+part RF R 15 -4 0 value=1000000
+part RG R 9 -1 0 value=1000
+part U1 OpAmp 16 0 0
+ground GND1 0 10 0
+ground GND2 5 1 0
+probe P1 23 0 0
+probe P2 16 4 0
+wire 0 4 6 4
+wire 10 4 13 4
+wire 13 4 13 1
+wire 13 4 16 4
+wire 0 8 0 10
+wire 13 -4 13 -1
+wire 17 -4 19 -4
+wire 19 -4 19 0
+wire 19 0 23 0
+wire 11 -1 13 -1
+wire 7 -1 5 -1
+wire 5 -1 5 1
+end
