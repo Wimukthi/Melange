@@ -155,6 +155,8 @@ void Window::buildMenu() {
     AppendMenuW(view, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(view, MF_STRING, kCmdUndockScope, L"Scope in its own window");
     AppendMenuW(view, MF_STRING, kCmdUndockProps, L"Properties in their own window");
+    AppendMenuW(view, MF_STRING, kCmdUndockPalette, L"Parts in their own window");
+    AppendMenuW(view, MF_STRING, kCmdResetPanels, L"Reset the panels");
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(view), L"&View");
 
     const HMENU sim = CreatePopupMenu();
@@ -269,7 +271,12 @@ void Window::menuCommand(int id) {
             break;
         case kCmdUndockScope:
         case kCmdUndockProps:
-            app_.command(id == kCmdUndockScope ? Act::DetachScope : Act::DetachProps);
+        case kCmdUndockPalette:
+            app_.command(id == kCmdUndockScope ? Act::DetachScope : id == kCmdUndockProps ? Act::DetachProps : Act::DetachPalette);
+            syncFloats();
+            break;
+        case kCmdResetPanels:
+            app_.command(Act::ResetPanels);
             syncFloats();
             break;
         case kCmdSimRun:

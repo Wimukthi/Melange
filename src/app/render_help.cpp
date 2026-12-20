@@ -45,8 +45,8 @@ void tipBox(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const std::
             x = b.r.x0;
             y = b.r.y1 + 4;
         }
-    } else if (b.r.x1 <= theme::kPaletteW + 1 && b.r.y0 >= theme::kToolbarH) {   // the palette
-        x = theme::kPaletteW + 6;
+    } else if (const Rc pr = dockGeom(s).palette; pr.has(b.r.x0 + 1, b.r.y0 + 1) && b.r.y0 >= pr.y0 + theme::kPanelHeadH) {   // the palette: beside it
+        x = s.docks.palette.side == Dock::Right ? pr.x0 - w - 6 : pr.x1 + 6;
         y = b.r.y0 + 8;
     } else if (y + h > area.y1 - 4) {
         y = b.r.y0 - h - 6;

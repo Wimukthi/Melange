@@ -1,10 +1,12 @@
 // src/app/layout_saved.cpp - the window layout kept between runs, as text:
-//   Melange layout 1
+//   Melange layout 2
 //   main X Y W H MAXIMIZED
 //   share 0.35
-//   scope FLOATING X Y W H
-//   props FLOATING X Y W H
-// Lines it does not know are skipped, so a later version can add some.
+//   palette SIDE HOME WIDTH ORDER X Y W H        (and scope, props: where it is, and the place of its window, also while
+//                                               docked)
+// Version 1 had "scope FLOATING X Y W H" and "props FLOATING X Y W H"; they are still read.  Lines it does not know
+// are skipped, so a later version can add some.  Each line's first word is a key of its own: Melange.ini keeps them
+// as the keys of its [window] section.
 #include "ui.h"
 
 #include <algorithm>
@@ -27,16 +29,21 @@ bool readPlace(std::istringstream& in, SavedLayout::Place& p) {
     return true;
 }
 
+int indexOf(Surface p) { return p == Surface::Palette ? 0 : p == Surface::Scope ? 1 : 2; }
+
 }  // namespace
 
 std::string formatLayout(const SavedLayout& l) {
-    std::ostringstream share;
-    share << l.scopeShare;
-    return "Melange layout 1\n"
-           "main " + place(l.main) + " " + (l.maximized ? "1" : "0") + "\n"
-           "share " + share.str() + "\n"
-           "scope " + (l.scopeFloat ? "1 " : "0 ") + place(l.scope) + "\n"
-           "props " + (l.propsFloat ? "1 " : "0 ") + place(l.props) + "\n";
+    std::ostringstream out;
+    out << "Melange layout 2\n"
+        << "main " << place(l.main) << " " << (l.maximized ? "1" : "0") << "\n"
+        << "share " << l.scopeShare << "\n";
+    for (const Surface p : kPanels) {
+        const PanelPlace& pl = l.docks.of(p);
+        out << panelName(p) << " " << dockName(pl.side) << " " << dockName(pl.home) << " " << static_cast<int>(pl.width) << " "
+            << pl.order << " " << place(l.places[indexOf(p)]) << "\n";
+    }
+    return out.str();
 }
 
 bool parseLayout(const std::string& text, SavedLayout& out) {
@@ -44,7 +51,7 @@ bool parseLayout(const std::string& text, SavedLayout& out) {
     std::string line;
     if (!std::getline(lines, line)) return false;
     if (!line.empty() && line.back() == '\r') line.pop_back();
-    if (line != "Melange layout 1") return false;
+    if (line != "Melange layout 1" && line != "Melange layout 2") return false;
     SavedLayout l;
     while (std::getline(lines, line)) {
         std::istringstream in(line);
@@ -58,9 +65,26 @@ bool parseLayout(const std::string& text, SavedLayout& out) {
             float v = 0;
             if (!(in >> v) || !(v >= 0.15f && v <= 0.7f)) return false;
             l.scopeShare = v;
-        } else if (key == "scope" || key == "props") {
-            if (!(in >> flag) || !readPlace(in, key == "scope" ? l.scope : l.props)) return false;
-            (key == "scope" ? l.scopeFloat : l.propsFloat) = flag != 0;
+        } else if (key == "palette" || key == "scope" || key == "props") {
+            const Surface p = key == "palette" ? Surface::Palette : key == "scope" ? Surface::Scope : Surface::Props;
+            std::string side, home;
+            if (!(in >> side)) return false;
+            if (Dock d; !dockOf(side, d)) {   // version 1: FLOATING X Y W H
+                std::istringstream v1(line.substr(line.find(side, key.size())));
+                if (key == "palette" || !(v1 >> flag) || !readPlace(v1, l.places[indexOf(p)])) return false;
+                if (flag != 0) l.docks.of(p).side = Dock::Float;
+                continue;
+            }
+            int width = 0, order = 0;
+            if (!(in >> home >> width >> order)) return false;
+            PanelPlace& pl = l.docks.of(p);
+            Dock s = pl.side, h = pl.home;
+            if (!dockOf(side, s) || !dockOf(home, h) || !dockAllowed(p, s) || h == Dock::Float || !dockAllowed(p, h)) return false;
+            if (width < 0 || width > 10000 || order < 0 || order > 1000 || !readPlace(in, l.places[indexOf(p)])) return false;
+            pl.side = s;
+            pl.home = h;
+            pl.width = std::max(static_cast<float>(width), minWidth(p));
+            pl.order = order;
         }
     }
     out = l;

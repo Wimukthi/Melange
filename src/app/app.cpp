@@ -336,6 +336,7 @@ void App::press(const Button& b, float, float) {
             command(b.act);
             break;
         case Act::Splitter:
+        case Act::PanelGrip:
             break;  // the drag does the work
         default:
             command(b.act);
@@ -358,7 +359,7 @@ void App::command(Act a) {
             ui.messageIsError = false;
             sync();
             break;
-        case Act::Ghosts:   // only in Real mode: the parts' tolerances come from their real kinds
+        case Act::Ghosts:   // Real mode only: the tolerances come from the real kinds
             ed.setGhosts(!ed.doc().ghosts);
             if (ed.doc().ghosts && !ed.real()) ed.setReal(true);
             say(ed.doc().ghosts ? "Tolerance ghosts: the scope also shows 8 builds with every R, C and L somewhere in its tolerance" : "No tolerance ghosts", false);
@@ -455,7 +456,9 @@ void App::command(Act a) {
         }
         case Act::DetachScope:
         case Act::DetachProps:
-            detach(a == Act::DetachScope ? Surface::Scope : Surface::Props);
+        case Act::DetachPalette:
+        case Act::ResetPanels:
+            panelCommand(a);
             break;
         case Act::FindPart:
             openFinder(-1);
@@ -528,6 +531,7 @@ void App::command(Act a) {
         case Act::Dialog:
         case Act::CloseDialog:
         case Act::Splitter:
+        case Act::PanelGrip:
         case Act::None:
             break;
     }

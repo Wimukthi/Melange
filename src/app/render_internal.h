@@ -150,6 +150,12 @@ void drawAnnotation(ID2D1RenderTarget& rt, StyleCache& sc, Part::Type type, cons
 /// The moving dots of the current through the two-terminal parts of a running simulation (render_marks.cpp).
 void drawCurrentDots(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Schematic& sch, const Engine& g);
 
+/// Docking (render_dock.cpp): a docked panel's background with its edge lines, the palette's header, the six dots of
+/// a panel's grip, and the drop markers with the place under the mouse while a panel's window is dragged.
+void drawPanelBack(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Rc& r, Surface p);
+void drawPaletteHead(ID2D1RenderTarget& rt, StyleCache& sc, const UiLayout& l);
+void drawGrip(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
+void drawDockMarkers(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 /// The properties panel's title, or the help when nothing is selected (render_props.cpp).
 void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g);
 /// A row of the overview (overview.h): a check (b.on; b.kind "e" an error, "w" a warning: a dot of its colour), a probe with its

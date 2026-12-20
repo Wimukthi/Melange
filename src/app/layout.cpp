@@ -62,38 +62,32 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
     const float w = std::max(s.w, 480.0f), h = std::max(s.h, 360.0f);
     l.toolbar = {0, 0, w, theme::kToolbarH};
     l.status = {0, h - theme::kStatusH, w, h};
-    l.palette = {0, theme::kToolbarH, theme::kPaletteW, h - theme::kStatusH};
-    l.props = s.propsFloat ? surfaceRect(s, Surface::Props) : Rc{w - theme::kPropsW, theme::kToolbarH, w, h - theme::kStatusH};
-
-    // The area between palette and properties, split by the splitter into canvas and scope; a detached scope leaves
-    // all of it to the canvas, and detached properties give their column to it.
-    const float mx0 = theme::kPaletteW, mx1 = s.propsFloat ? w : w - theme::kPropsW;
-    const float midY0 = theme::kToolbarH, midY1 = h - theme::kStatusH;
-    const float share = std::clamp(s.scopeShare, 0.15f, 0.7f);
-    float scopeH = std::clamp(share * (midY1 - midY0), 70.0f, (midY1 - midY0) - 40.0f);
-    const float splitY = midY1 - scopeH;
-    if (s.scopeFloat) {
-        l.scope = surfaceRect(s, Surface::Scope);
-        l.canvas = {mx0, midY0, mx1, midY1};
-    } else {
-        l.scope = {mx0, splitY, mx1, midY1};
-        l.canvas = {mx0, midY0, mx1, splitY - theme::kSplitterH / 2};
-        if (l.canvas.h() < 40) l.canvas = {mx0, midY0, mx1, midY0 + 40};
-    }
+    // The panels around the drawing, or in windows of their own (layout_dock.cpp).
+    const DockGeom dg = dockGeom(s);
+    l.palette = dg.palette;
+    l.props = dg.props;
+    l.scope = dg.scope;
+    l.canvas = dg.canvas;
+    l.paletteList = {l.palette.x0, l.palette.y0 + theme::kPanelHeadH, l.palette.x1, l.palette.y1};
+    const bool scopeFloat = s.docks.floating(Surface::Scope), propsFloat = s.docks.floating(Surface::Props);
 
     // The scope controls, right-aligned in the scope header.  "+" gives more seconds per
     // division, "-" less; their tips and the status bar explain them.
     const Rc& sh = l.scope;
-    const float hdrY = sh.y0 + 1, hdrH = theme::kScopeHeaderH - 2;
+    // A narrow scope (docked left or right) has two rows in its header: the time base and the trigger above, the tabs below.
+    const float headH = sh.w() < 900 ? 2 * theme::kScopeHeaderH : theme::kScopeHeaderH;
+    l.scopeHead = headH;
+    const float hdrY = sh.y0 + headH - theme::kScopeHeaderH + 1, hdrH = theme::kScopeHeaderH - 2;
     float x = sh.x1 - 8;
     auto place = [&](float width) {
         x -= width;
         return Rc{x, hdrY, x + width, hdrY + hdrH};
     };
     {
-        const Rc d = place(s.scopeFloat ? 50.0f : 64.0f);
-        l.buttons.push_back(textButton(d, Act::DetachScope, s.scopeFloat ? "Dock" : "Undock", ""));
-        l.buttons.back().tip = s.scopeFloat ? "Put this panel back below the drawing" : "Move this panel into a window of its own (another monitor)";
+        const Rc d = place(scopeFloat ? 50.0f : 64.0f);
+        l.buttons.push_back(textButton(d, Act::DetachScope, scopeFloat ? "Dock" : "Undock", ""));
+        l.buttons.back().tip = scopeFloat ? "Put this panel back where it was docked (or drag its header onto a marker)"
+                                          : "Move this panel into a window of its own (or drag its header)";
         place(6);
         int bad = 0;
         for (const LogEntry& m : s.checks) bad += m.kind != LogEntry::Kind::Info;
@@ -129,7 +123,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         l.buttons.push_back(textButton(r, Act::RunAnalysis, "Run", "", chosen));
         l.buttons.back().tip = "Run the chosen analysis";
         // The column of analyses, one row each.
-        l.list = {sh.x0 + 6, sh.y0 + theme::kScopeHeaderH + 4, sh.x0 + 236, sh.y1 - 6};
+        l.list = {sh.x0 + 6, sh.y0 + headH + 4, sh.x0 + 236, sh.y1 - 6};
         float y = l.list.y0;
         // With a plot shown the analyses leave room below them for its signals.
         const float lastY = !viewerShown(s.view) ? l.list.y1 : std::max(l.list.y0 + 52, l.list.y0 + l.list.h() * 0.4f);
@@ -157,12 +151,13 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         l.buttons.back().tip = "Less time per division";
     }
 
-    // The splitter handle.
-    if (!s.scopeFloat) {
+    // The splitters: one at the inner edge of each side that has panels.
+    for (const DockGeom::Split& sp : dg.splits) {
         Button b;
-        b.r = {mx0, splitY - theme::kSplitterH / 2, mx1, splitY + theme::kSplitterH / 2};
+        b.r = sp.r;
         b.act = Act::Splitter;
-        b.tip = "Drag to resize the scope";
+        b.key = dockName(sp.side);
+        b.tip = sp.side == Dock::Top || sp.side == Dock::Bottom ? "Drag to resize the scope" : "Drag to resize the panels on this side";
         l.buttons.push_back(b);
     }
 
@@ -252,16 +247,17 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
                         : r.key[0] == 'm' ? "Show where it is" : r.key[0] == 'p' ? "Select this probe" : "Show this analysis in the Results tab";
                 l.buttons.push_back(b);
             }
-        Button d = textButton({l.props.x1 - (s.propsFloat ? 58 : 72), l.props.y1 - 30, l.props.x1 - 8, l.props.y1 - 8}, Act::DetachProps,
-                              s.propsFloat ? "Dock" : "Undock", "");
-        d.tip = s.propsFloat ? "Put the properties back beside the drawing" : "Move the properties into a window of their own (another monitor)";
+        Button d = textButton({l.props.x1 - (propsFloat ? 58 : 72), l.props.y1 - 30, l.props.x1 - 8, l.props.y1 - 8}, Act::DetachProps,
+                              propsFloat ? "Dock" : "Undock", "");
+        d.tip = propsFloat ? "Put the properties back where they were docked (or drag their header onto a marker)"
+                           : "Move the properties into a window of their own (or drag their header)";
         l.buttons.push_back(d);
     }
 
     // The plot: the 10 x 8 grid fills the scope panel except the readouts' column on the right
     // and a small margin; the divisions need not be square.  Or the Bode plot.
     if (s.tab == Tab::Scope) {
-        const float headerH = theme::kScopeHeaderH;
+        const float headerH = headH;
         const float colW = theme::scopeReadoutWidth(sh.w());
         l.plot = {sh.x0 + 6, sh.y0 + headerH, sh.x1 - colW - 6, sh.y1 - 6 - theme::kChannelBarH - measureTableH(s)};
         layoutChannels(l, s, e, g);
@@ -269,14 +265,25 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         const Rc cb = place(54);
         l.buttons.push_back(textButton(cb, Act::ClearMessages, "Clear", "", !s.log.empty()));
         l.buttons.back().tip = "Forget the log (what is wrong with the circuit now stays)";
-        l.plot = {sh.x0 + 6, sh.y0 + theme::kScopeHeaderH + 4, sh.x1 - 6, sh.y1 - 6};
+        l.plot = {sh.x0 + 6, sh.y0 + headH + 4, sh.x1 - 6, sh.y1 - 6};
         layoutMessages(l, s, e);
     } else if (s.tab == Tab::Results) {
-        l.plot = {l.list.x1 + 8, sh.y0 + theme::kScopeHeaderH + 4, sh.x1 - 8, sh.y1 - 6};
+        l.plot = {l.list.x1 + 8, sh.y0 + headH + 4, sh.x1 - 8, sh.y1 - 6};
         layoutViewer(l, s, signalsY);
     } else {
-        l.plot = {sh.x0 + theme::kBodeMarginL, sh.y0 + theme::kBodeMarginT,
+        l.plot = {sh.x0 + theme::kBodeMarginL, sh.y0 + headH - theme::kScopeHeaderH + theme::kBodeMarginT,
                   sh.x1 - theme::kBodeMarginR, sh.y1 - theme::kBodeMarginB};
+    }
+
+    // Last, so that every button over them comes first: the panels' headers, which drag the panels about.
+    for (const Surface p : kPanels) {
+        const Rc r = p == Surface::Palette ? l.palette : p == Surface::Scope ? l.scope : l.props;
+        Button b;
+        b.r = {r.x0, r.y0, r.x1, r.y0 + (p == Surface::Scope ? headH : theme::kPanelHeadH)};
+        b.act = Act::PanelGrip;
+        b.key = panelName(p);
+        b.tip = "Drag to move this panel: onto a marker to dock it there, anywhere else for a window of its own";
+        l.buttons.push_back(b);
     }
     return l;
 }

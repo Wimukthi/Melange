@@ -19,7 +19,7 @@ enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, W
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
                  Overview, DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, MakeSheet, GoSheet, Settings, About, Dialog, PaletteGroup,
-                 Channel, ChannelShow, RealMode, Trigger, Single, Measure, MeasureRemove, MeasureReset, Ghosts };   ///< PickMessage: key is the row's index in messageList   ///< Detach*: the panel into its own window, or back
+                 Channel, ChannelShow, RealMode, Trigger, Single, Measure, MeasureRemove, MeasureReset, Ghosts, PanelGrip, DetachPalette, ResetPanels };   ///< PickMessage: key: the row's index in messageList
 /// Act::Channel: the scope channel of probe `key` (a click or right click: its menu; the wheel: volts/div); Act::ChannelShow: shows or hides it.
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
@@ -92,11 +92,11 @@ struct UiState {
     std::vector<Curve> held;                    ///< Normal trigger mode: the last triggered screen, shown until the next
     bool singleArmed = false;                   ///< Single mode: waiting for its edge (then the screen freezes) ...
     double armedAt = 0;                         ///< ... one after this simulated time
-    int trigDrag = 0;
+    int trigDrag = 0;                           ///< a trigger marker dragged: 1 the level, 2 the position
     std::vector<ScopeMeasure> measures;         ///< the scope's measurements (saved with the file) ...
     std::vector<ScopeStats> measureStats;     ///< ... and their statistics, one each
     std::string measureSource;                  ///< the channel the Measure menu adds to
-    double measureT0 = -1;                      ///< the screen whose measurements were last counted                           ///< a trigger marker being dragged: 1 the level, 2 the position
+    double measureT0 = -1;                      ///< the screen whose measurements were last counted
     std::string chanDrag;                       ///< the probe whose trace marker is being dragged ("" for none) ...
     double chanDragPos = 0;                     ///< ... and the offset in divisions it has now (kept on release)
     std::vector<Curve> frozen;                  ///< what the paused scope shows: the window below of the memory
@@ -123,9 +123,10 @@ struct UiState {
     SettingsDialog settings;
     bool aboutOpen = false;
     UpdateState update;
-    bool scopeFloat = false, propsFloat = false;   ///< the panel is in a window of its own
-    float scopeFW = 900, scopeFH = 420;            ///< the size of each such window's client area
-    float propsFW = 280, propsFH = 640;
+    Docks docks;                                ///< where the palette, the scope and the properties are
+    Surface dockDrag = Surface::Main;           ///< the panel whose window is dragged (Main: none) ...
+    Dock dockTarget = Dock::Float;              ///< ... and the marker under the mouse (Float: none)
+    Dock splitDrag = Dock::Float;               ///< the side whose splitter is dragged
 
     Vec toGrid(float x, float y) const { return {(x - originX) / zoom, (y - originY) / zoom}; }
     float sx(double gx) const { return static_cast<float>(originX + gx * zoom); }
@@ -165,6 +166,8 @@ const SimRun* shownRun(const UiState& s, const std::vector<SimRun>& runs);
 
 struct UiLayout {
     Rc toolbar, palette, canvas, props, scope, status;
+    Rc paletteList;                             ///< the palette below its header: its groups, scrolled
+    float scopeHead = 0;                        ///< the scope's header: one row, two when it is narrow
     Rc plot;                                    ///< the 10 x 8 grid inside the scope panel, or the Bode plot, or the result
     Rc list;                                    ///< Results tab: the column of the document's analyses
     Rc signals;                                 ///< Results tab: the rows of the shown run's signals in that column
@@ -179,10 +182,6 @@ void fitView(UiState& s, const Editor& e, const Engine& g);
 
 /// The node of every wire of the schematic in this netlist of it ("" when unknown).
 std::vector<std::string> wireNodesOf(const Schematic& sch, const Netlist& net);
-
-/// The area of a surface in the shared coordinates, and the surface a point lies on.
-Rc surfaceRect(const UiState& s, Surface which);
-Surface surfaceAt(const UiState& s, float x, float y);
 
 /// The message panel's rows: the checks of the circuit as it is now, then the log, newest first.
 std::vector<LogEntry> messageList(const UiState& s);
@@ -201,8 +200,8 @@ struct SavedLayout {
     Place main;
     bool maximized = false;
     float scopeShare = 0.35f;
-    bool scopeFloat = false, propsFloat = false;
-    Place scope, props;                         ///< the last place of each panel's window, also while docked
+    Docks docks;
+    Place places[3];                            ///< the last place of each panel's window (kPanels order), also while docked
 };
 std::string formatLayout(const SavedLayout& l);
 bool parseLayout(const std::string& text, SavedLayout& l);   ///< false: not a layout of this program; l is then unchanged

@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include "../core/jobs.h"
+#include "host.h"
 #include "ui.h"
 
 namespace ohm {
@@ -12,33 +13,6 @@ namespace ohm {
 enum class MouseButton { Left, Right, Middle };
 struct Mods { bool ctrl = false, shift = false, space = false; };   ///< space: the space bar is held down
 enum class Cursor { Arrow, Cross, Hand, Move, SizeNS, SizeWE };
-
-struct Picture;   // picture.h
-
-/// What App needs from the window.  Paths are UTF-8.
-class Host {
-public:
-    enum class Answer { Save, Discard, Cancel };
-    enum class Printed { Done, Cancelled, Failed };
-    virtual ~Host() = default;
-    virtual std::string askOpen() = 0;                                  ///< the open dialog; "" = cancelled
-    virtual std::string askSaveAs(const std::string& suggested) = 0;    ///< the save dialog; "" = cancelled
-    virtual std::string askExport(const std::string&) { return {}; }    ///< the save dialog for a SPICE netlist (.cir); "" = cancelled
-    virtual std::string askCsv(const std::string&) { return {}; }       ///< the save dialog for CSV (.csv); "" = cancelled
-    virtual std::string askPicture(const std::string&) { return {}; }   ///< the save dialog for a picture (.pdf or .svg); "" = cancelled
-    virtual Printed print(const Picture&) { return Printed::Cancelled; }   ///< the print dialog, then one page
-    virtual Answer askUnsaved(const std::string& name) = 0;             ///< "Save the changes to ...?"
-    virtual void showEdit(const Rc& r, const std::string& text) = 0;    ///< an edit box over a property value, all text selected, with the focus
-    virtual void hideEdit() = 0;
-    virtual void typeEdit(const std::string&, bool) {}                  ///< text into the open edit box: in place of all of it, or at the caret
-    virtual void endEdit() {}                                           ///< as if Enter were pressed in it
-    virtual void settingsChanged() {}                                   ///< a setting changed: write the file, colour the window
-    virtual bool saveScheme(const std::string&, const std::string&) { return false; }   ///< a colour scheme's name and file text
-    virtual void checkUpdates() {}
-    virtual void installUpdate() {}
-    virtual void openLink(const std::string&) {}
-    virtual void wake() {}                                              ///< from a worker thread: call tick soon (a job is done)
-};
 
 class App {
 public:
@@ -58,7 +32,10 @@ public:
     // Events.  Positions in device-independent pixels.  The window captures the mouse while a button is down.
     void resize(float w, float h);              ///< the first call with a real size fits the view, later ones keep the middle of the canvas where it is
     void resizeSurface(Surface which, float w, float h);   ///< a detached panel's window has this client size now
-    void detach(Surface which);                 ///< the scope or the properties into a window of their own, or back; the drawing keeps its middle
+    void detach(Surface which);                 ///< a panel into a window of its own, or back to its side (app_dock.cpp)
+    void dock(Surface p, Dock side);            ///< a panel to a side, or into a window of its own; the drawing keeps its middle
+    void dockHover(Surface p, float x, float y);   ///< p's window is dragged, the mouse at (x, y) of the main window: the markers show
+    void dockDrop();                            ///< it was let go: docked at the marker under the mouse; else it stays in its window
     void mouseDown(MouseButton b, float x, float y, Mods m);
     void mouseMove(float x, float y, Mods m);
     void mouseUp(MouseButton b, float x, float y, Mods m);
@@ -94,14 +71,14 @@ public:
     bool printPicture(bool plot);
     /// The Results tab's CSV button: what the waveform viewer shows (viewer.h viewerCsv).  False when cancelled or it failed.
     bool exportCsv();
-    bool mayClose();
+    bool mayClose();                            ///< asks when there are unsaved changes; false: stay open
 
     // Analyses (the Simulate menu and the Results tab).  They run on the job pool; the window never waits for them.
     /// The document's first analysis of this type (added with defaultAnalysis when it has none, one undo step) is
     /// chosen, the Results tab opens and the analysis starts.
     void simulate(Analysis::Type t);
     void runAnalysis(int i);                    ///< starts analysis i of the document as it is now
-    void cancelAnalyses();                      ///< every running one; each ends as cancelled                            ///< asks when there are unsaved changes; false: stay open
+    void cancelAnalyses();                      ///< every running one; each ends as cancelled
     void openSettings(const std::string& page = "");   ///< at this page, or the one it was left at
     void openAbout();
     void redraw() { dirtyPicture_ = true; }
@@ -118,7 +95,7 @@ public:
 
 private:
     Host& host_;
-    enum class DragKind { None, Maybe, Move, Box, Pan, Splitter, Probe, Channel, TrigLevel, TrigPos, ScopePan, ViewMaybe, ViewBox, ViewPan, ViewCursor } drag_ = DragKind::None;
+    enum class DragKind { None, Maybe, Move, Box, Pan, Splitter, Probe, Channel, TrigLevel, TrigPos, ScopePan, Grip, ViewMaybe, ViewBox, ViewPan, ViewCursor } drag_ = DragKind::None;
     MouseButton dragButton_ = MouseButton::Left;
     float downX_ = 0, downY_ = 0;               ///< where the button went down
     double panX_ = 0, panY_ = 0;                ///< the origin at that time
@@ -197,6 +174,9 @@ private:
     double chanFrom_ = 0;                       ///< the marker's position when its drag started
     Viewer viewFrom_;                           ///< the view when a pan started
     int viewPane_ = -1, viewCursor_ = 0;        ///< the pane of the drag; the cursor dragged (1 A, 2 B)
+    void splitTo(float x, float y);             ///< the panels (app_dock.cpp)
+    void gripTravelled();
+    void panelCommand(Act a);                   ///< Detach*, ResetPanels
     bool viewSpace_ = false;                    ///< the space bar was down at the press: a left drag pans
     // Probing the schematic for the viewer (app_probe.cpp).
     bool probeDown(float x, float y);           ///< true: a probe press on the canvas (probe mode in the Results tab)

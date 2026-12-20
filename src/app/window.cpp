@@ -223,6 +223,10 @@ bool Window::paint() {
 LRESULT Window::onMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     LRESULT dark = 0;
     if (updateMessage(msg, lp)) return 0;
+    if (msg == kPanelMove || msg == kPanelDrop) {
+        panelMessage(msg, static_cast<int>(wp));
+        return 0;
+    }
     if (darkMenuMessage(hwnd, msg, wp, lp, dark)) return dark;
     if (inputMessage(hwnd, msg, wp, lp, 0, dark)) return dark;
     switch (msg) {

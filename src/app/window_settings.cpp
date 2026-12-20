@@ -136,7 +136,7 @@ void Window::themeChanged() {
     darkenMenus();
     if (old != nullptr) DestroyMenu(old);
     if (oldBrush != nullptr) DeleteObject(oldBrush);
-    for (const HWND w : { hwnd_, floats_[0].hwnd, floats_[1].hwnd }) {
+    for (const HWND w : { hwnd_, floats_[0].hwnd, floats_[1].hwnd, floats_[2].hwnd }) {
         darkTitle(w);
         if (w != nullptr) SetWindowPos(w, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }

@@ -82,6 +82,11 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
         if (!bt.r.has(x, y)) continue;
         if (bt.act == Act::Splitter) {
             drag_ = DragKind::Splitter;
+            if (!dockOf(bt.key, ui.splitDrag)) ui.splitDrag = Dock::Bottom;
+            return;
+        }
+        if (bt.act == Act::PanelGrip) {   // the panel moves once the mouse has travelled
+            drag_ = b == MouseButton::Left ? DragKind::Grip : DragKind::None;
             return;
         }
         if (bt.enabled && b == MouseButton::Left) press(bt, x, y);
@@ -187,12 +192,12 @@ void App::mouseMove(float x, float y, Mods m) {
         return;
     }
     if (scopeDragMove(x, y)) return;
-    if (drag_ == DragKind::Splitter) {
-        // The splitter follows the mouse: the scope panel resizes.
-        const UiLayout l = layoutUi(ui, ed, eng);
-        const float midH = l.scope.y1 - theme::kToolbarH;
-        ui.scopeShare = std::clamp((l.scope.y1 - y) / midH, 0.15f, 0.7f);
-        dirtyPicture_ = true;
+    if (drag_ == DragKind::Splitter) {   // the splitter follows the mouse: the panels of its side resize
+        splitTo(x, y);
+        return;
+    }
+    if (drag_ == DragKind::Grip) {
+        if (travelled(downX_, downY_, x, y)) gripTravelled();
         return;
     }
     if (drag_ == DragKind::Maybe && travelled(downX_, downY_, x, y)) {
@@ -310,6 +315,7 @@ void App::mouseUp(MouseButton b, float x, float y, Mods m) {
         default:
             break;
     }
+    ui.splitDrag = Dock::Float;
     drag_ = DragKind::None;
 }
 
@@ -375,7 +381,7 @@ void App::wheel(float x, float y, double notches, Mods m) {
     }
     if (drag_ != DragKind::None) return;  // nothing changes while a button is down
     if (l.palette.has(x, y)) {   // the palette scrolls, about a row a notch
-        ui.paletteScroll = std::clamp(ui.paletteScroll - static_cast<float>(notches) * 44, 0.0f, std::max(0.0f, l.paletteTotal - l.palette.h()));
+        ui.paletteScroll = std::clamp(ui.paletteScroll - static_cast<float>(notches) * 44, 0.0f, std::max(0.0f, l.paletteTotal - l.paletteList.h()));
         dirtyPicture_ = true;
         return;
     }
@@ -424,6 +430,7 @@ void App::captureLost() {
     ui.chanDrag.clear();
     ui.trigDrag = 0;
     ui.view.boxing = false;
+    ui.splitDrag = Dock::Float;
     drag_ = DragKind::None;
     dirtyPicture_ = true;
 }

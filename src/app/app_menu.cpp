@@ -281,38 +281,13 @@ void App::runMenu(int index) {
     }
 }
 
-void App::resizeSurface(Surface which, float w, float h) {
-    if (!(w > 0) || !(h > 0)) return;
-    if (which == Surface::Scope) {
-        ui.scopeFW = w;
-        ui.scopeFH = h;
-    } else if (which == Surface::Props) {
-        ui.propsFW = w;
-        ui.propsFH = h;
-    }
-    ui.menu.open = false;
-    dirtyPicture_ = true;
-}
-
-void App::detach(Surface which) {
-    if (which == Surface::Main) return;
-    if (ui.editPart >= 0) editCancelled();
-    ui.menu.open = false;
-    const Rc before = layoutUi(ui, ed, eng).canvas;
-    bool& flag = which == Surface::Scope ? ui.scopeFloat : ui.propsFloat;
-    flag = !flag;
-    const Rc after = layoutUi(ui, ed, eng).canvas;
-    ui.originX += static_cast<double>((after.x0 + after.x1) - (before.x0 + before.x1)) / 2;
-    ui.originY += static_cast<double>((after.y0 + after.y1) - (before.y0 + before.y1)) / 2;
-    dirtyPicture_ = true;
-}
-
 Cursor App::cursor() const {
     switch (drag_) {
         case DragKind::Pan: return Cursor::Hand;
         case DragKind::Move: return Cursor::Move;
         case DragKind::Box: return Cursor::Cross;
-        case DragKind::Splitter: return Cursor::SizeNS;
+        case DragKind::Splitter: return ui.splitDrag == Dock::Left || ui.splitDrag == Dock::Right ? Cursor::SizeWE : Cursor::SizeNS;
+        case DragKind::Grip: return Cursor::Move;
         case DragKind::Maybe:
         case DragKind::ViewMaybe: return Cursor::Arrow;
         case DragKind::ViewPan: return Cursor::Hand;
@@ -324,8 +299,12 @@ Cursor App::cursor() const {
     if (ui.mouseX < 0 || ui.mouseY < 0) return Cursor::Arrow;
     if (dialogOpen() || (ui.menu.open && menuGeom(ui).box.has(ui.mouseX, ui.mouseY))) return Cursor::Arrow;
     const UiLayout l = layoutUi(ui, ed, eng);
-    for (const Button& b : l.buttons)
-        if (b.act == Act::Splitter && b.r.has(ui.mouseX, ui.mouseY)) return Cursor::SizeNS;
+    for (const Button& b : l.buttons) {   // the first button under the mouse: a splitter, a panel's header to drag, or another
+        if (!b.r.has(ui.mouseX, ui.mouseY)) continue;
+        if (b.act == Act::Splitter) return b.r.w() > b.r.h() ? Cursor::SizeNS : Cursor::SizeWE;
+        if (b.act == Act::PanelGrip) return Cursor::Move;
+        break;
+    }
     if (l.toolbar.has(ui.mouseX, ui.mouseY) || l.palette.has(ui.mouseX, ui.mouseY) ||
         l.props.has(ui.mouseX, ui.mouseY) || l.scope.has(ui.mouseX, ui.mouseY) ||
         l.status.has(ui.mouseX, ui.mouseY))

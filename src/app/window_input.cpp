@@ -1,5 +1,5 @@
 // src/app/window_input.cpp - the mouse and the keys of the main window and of the detached panels' windows, passed on
-// to the App.  A detached panel's window adds its panel's offset (ui.h kScopeFloatX, kPropsFloatX) to x, so the App
+// to the App.  A detached panel's window adds its panel's offset (ui_parts.h kScopeFloatX and on) to x, so the App
 // sees one coordinate space.
 #include "window.h"
 
@@ -59,7 +59,7 @@ MouseButton buttonOf(UINT msg) {
 bool Window::inputMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, float ox, LRESULT& result) {
     const float s = static_cast<float>(GetDpiForWindow(hwnd)) / 96.0f;
     const float x = static_cast<float>(coordX(lp)) / s + ox, y = static_cast<float>(coordY(lp)) / s;
-    const unsigned bit = ox >= kPropsFloatX ? 4u : ox >= kScopeFloatX ? 2u : 1u;   // which window tracks the leave
+    const unsigned bit = ox >= kPaletteFloatX ? 8u : ox >= kPropsFloatX ? 4u : ox >= kScopeFloatX ? 2u : 1u;   // which window tracks the leave
     result = 0;
     switch (msg) {
         case WM_SETCURSOR:

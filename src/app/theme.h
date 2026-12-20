@@ -74,8 +74,7 @@ inline uint32_t bright() { return dark() ? 0xFFFFFFFFu : 0xFF000000u; }
 
 // Sizes in device-independent pixels.
 inline constexpr float kToolbarH = 44;    ///< the toolbar on top
-inline constexpr float kPaletteW = 150;   ///< the part palette on the left
-inline constexpr float kPropsW = 240;     ///< the properties on the right
+inline constexpr float kPanelHeadH = 26;  ///< the header of the palette and the properties, which drags them
 inline constexpr float kStatusH = 24;     ///< the status bar at the bottom
 inline constexpr float kSplitterH = 6;    ///< the strip above the scope that resizes it
 inline constexpr float kFieldRowH = 34;   ///< one row of the properties panel

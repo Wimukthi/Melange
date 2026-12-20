@@ -23,15 +23,17 @@ size_t chars(const std::string& s) {
 
 Rc surfaceRect(const UiState& s, Surface which) {
     switch (which) {
-        case Surface::Scope: return {kScopeFloatX, 0, kScopeFloatX + std::max(s.scopeFW, 320.0f), std::max(s.scopeFH, 160.0f)};
-        case Surface::Props: return {kPropsFloatX, 0, kPropsFloatX + std::max(s.propsFW, 200.0f), std::max(s.propsFH, 200.0f)};
+        case Surface::Scope: return {kScopeFloatX, 0, kScopeFloatX + std::max(s.docks.scope.fw, 320.0f), std::max(s.docks.scope.fh, 160.0f)};
+        case Surface::Props: return {kPropsFloatX, 0, kPropsFloatX + std::max(s.docks.props.fw, 200.0f), std::max(s.docks.props.fh, 200.0f)};
+        case Surface::Palette: return {kPaletteFloatX, 0, kPaletteFloatX + std::max(s.docks.palette.fw, 120.0f), std::max(s.docks.palette.fh, 200.0f)};
         default: return {0, 0, s.w, s.h};
     }
 }
 
 Surface surfaceAt(const UiState& s, float x, float) {
-    if (s.propsFloat && x >= kPropsFloatX) return Surface::Props;
-    if (s.scopeFloat && x >= kScopeFloatX && x < kPropsFloatX) return Surface::Scope;
+    if (s.docks.floating(Surface::Palette) && x >= kPaletteFloatX) return Surface::Palette;
+    if (s.docks.floating(Surface::Props) && x >= kPropsFloatX && x < kPaletteFloatX) return Surface::Props;
+    if (s.docks.floating(Surface::Scope) && x >= kScopeFloatX && x < kPropsFloatX) return Surface::Scope;
     return Surface::Main;
 }
 

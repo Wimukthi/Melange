@@ -1,0 +1,142 @@
+// src/app/layout_dock.cpp - where the docked panels go.  The panels docked left and right make full-height columns
+// between the toolbar and the status bar; panels sharing a column share its height evenly, in their order.  Between
+// the columns, the scope docked on top or below takes its share of the height (UiState::scopeShare), with the
+// splitter that resizes it; the drawing has the rest.  Each column has a splitter on its inner edge too.  While a
+// panel's window is dragged, markers show where it may go: a cross in the middle of the drawing and one at the middle
+// of each edge of the window, each with the place the panel would then take.
+#include "ui.h"
+
+#include "theme.h"
+
+#include <algorithm>
+
+namespace ohm {
+
+const char* panelName(Surface s) {
+    return s == Surface::Palette ? "palette" : s == Surface::Scope ? "scope" : s == Surface::Props ? "props" : "main";
+}
+
+const char* dockName(Dock d) {
+    switch (d) {
+        case Dock::Left: return "left";
+        case Dock::Right: return "right";
+        case Dock::Top: return "top";
+        case Dock::Bottom: return "bottom";
+        default: return "float";
+    }
+}
+
+bool dockOf(const std::string& name, Dock& d) {
+    for (const Dock k : {Dock::Left, Dock::Right, Dock::Top, Dock::Bottom, Dock::Float})
+        if (name == dockName(k)) {
+            d = k;
+            return true;
+        }
+    return false;
+}
+
+bool dockAllowed(Surface p, Dock d) {
+    if (p == Surface::Main) return false;
+    return p == Surface::Scope || d == Dock::Left || d == Dock::Right || d == Dock::Float;
+}
+
+float minWidth(Surface p) { return p == Surface::Palette ? 120.0f : p == Surface::Props ? 200.0f : 440.0f; }
+
+namespace {
+
+/// The layout with the panels as `docks` says (the rest of s as it is: no copy of the whole state for the markers).
+DockGeom geomOf(const UiState& s, const Docks& docks) {
+    DockGeom g;
+    const float w = std::max(s.w, 480.0f), h = std::max(s.h, 360.0f);
+    const float midY0 = theme::kToolbarH, midY1 = h - theme::kStatusH;
+    // The columns: their panels in order, the widest one's width.
+    float colW[2] = {0, 0};
+    std::vector<Surface> col[2];
+    for (const Surface p : kPanels) {
+        const PanelPlace& pl = docks.of(p);
+        if (pl.side != Dock::Left && pl.side != Dock::Right) continue;
+        const int c = pl.side == Dock::Right;
+        col[c].push_back(p);
+        colW[c] = std::max(colW[c], std::max(pl.width, minWidth(p)));
+    }
+    for (auto& c : col)
+        std::stable_sort(c.begin(), c.end(), [&](Surface a, Surface b) { return docks.of(a).order < docks.of(b).order; });
+    // The drawing keeps at least 200 pixels; the columns give way in proportion.
+    const float room = w - 200;
+    if (colW[0] + colW[1] > room) {
+        const float k = room / (colW[0] + colW[1]);
+        colW[0] *= k;
+        colW[1] *= k;
+    }
+    const float mx0 = colW[0], mx1 = w - colW[1];
+    for (int c = 0; c < 2; ++c) {
+        const float x0 = c == 0 ? 0 : mx1, x1 = c == 0 ? mx0 : w;
+        const float each = (midY1 - midY0) / static_cast<float>(std::max<size_t>(col[c].size(), 1));
+        for (size_t k = 0; k < col[c].size(); ++k) {
+            const Rc r{x0, midY0 + each * static_cast<float>(k), x1, midY0 + each * static_cast<float>(k + 1)};
+            (col[c][k] == Surface::Palette ? g.palette : col[c][k] == Surface::Scope ? g.scope : g.props) = r;
+        }
+        if (!col[c].empty())   // mostly over the drawing: the panel's own edge stays its own
+            g.splits.push_back({c == 0 ? Dock::Left : Dock::Right, c == 0 ? Rc{mx0 - 2, midY0, mx0 + 4, midY1} : Rc{mx1 - 4, midY0, mx1 + 2, midY1}});
+    }
+    // The scope on top or below, between the columns.
+    g.canvas = {mx0, midY0, mx1, midY1};
+    const Dock ss = docks.scope.side;
+    if (ss == Dock::Top || ss == Dock::Bottom) {
+        const float share = std::clamp(s.scopeShare, 0.15f, 0.7f);
+        const float scopeH = std::clamp(share * (midY1 - midY0), 70.0f, (midY1 - midY0) - 40.0f);
+        if (ss == Dock::Bottom) {
+            const float splitY = midY1 - scopeH;
+            g.scope = {mx0, splitY, mx1, midY1};
+            g.canvas = {mx0, midY0, mx1, splitY - theme::kSplitterH / 2};
+            if (g.canvas.h() < 40) g.canvas = {mx0, midY0, mx1, midY0 + 40};
+            g.splits.insert(g.splits.begin(), {Dock::Bottom, {mx0, splitY - theme::kSplitterH / 2, mx1, splitY + theme::kSplitterH / 2}});
+        } else {
+            const float splitY = midY0 + scopeH;
+            g.scope = {mx0, midY0, mx1, splitY};
+            g.canvas = {mx0, splitY + theme::kSplitterH / 2, mx1, midY1};
+            if (g.canvas.h() < 40) g.canvas = {mx0, midY1 - 40, mx1, midY1};
+            g.splits.insert(g.splits.begin(), {Dock::Top, {mx0, splitY - theme::kSplitterH / 2, mx1, splitY + theme::kSplitterH / 2}});
+        }
+    }
+    for (const Surface p : kPanels)
+        if (docks.floating(p)) (p == Surface::Palette ? g.palette : p == Surface::Scope ? g.scope : g.props) = surfaceRect(s, p);
+    return g;
+}
+
+}  // namespace
+
+DockGeom dockGeom(const UiState& s) { return geomOf(s, s.docks); }
+
+std::vector<DockMarker> dockMarkers(const UiState& s, Surface p) {
+    std::vector<DockMarker> out;
+    if (p == Surface::Main) return out;
+    const DockGeom g = dockGeom(s);
+    const float w = std::max(s.w, 480.0f), h = std::max(s.h, 360.0f);
+    const float cx = (g.canvas.x0 + g.canvas.x1) / 2, cy = (g.canvas.y0 + g.canvas.y1) / 2;
+    const float midY = (theme::kToolbarH + h - theme::kStatusH) / 2;
+    constexpr float m = 36, gap = 6;   // a marker's size, and the gap around the cross's middle
+    auto box = [&](float x, float y) { return Rc{x - m / 2, y - m / 2, x + m / 2, y + m / 2}; };
+    for (const Dock d : {Dock::Left, Dock::Top, Dock::Right, Dock::Bottom}) {
+        if (!dockAllowed(p, d)) continue;
+        Docks t = s.docks;   // where the panel would go: the layout with it there, after the panels already on that side
+        PanelPlace& pl = t.of(p);
+        pl.side = d;
+        pl.order = 1000;
+        const Rc preview = geomOf(s, t).of(p);
+        const float dx = d == Dock::Left ? -1.0f : d == Dock::Right ? 1.0f : 0.0f, dy = d == Dock::Top ? -1.0f : d == Dock::Bottom ? 1.0f : 0.0f;
+        out.push_back({d, box(cx + dx * (m + gap), cy + dy * (m + gap)), preview});
+        const float ex = d == Dock::Left ? m / 2 + 12 : d == Dock::Right ? w - m / 2 - 12 : w / 2;
+        const float ey = d == Dock::Top ? theme::kToolbarH + m / 2 + 12 : d == Dock::Bottom ? h - theme::kStatusH - m / 2 - 12 : midY;
+        out.push_back({d, box(ex, ey), preview});
+    }
+    return out;
+}
+
+Dock dockTargetAt(const UiState& s, Surface p, float x, float y) {
+    for (const DockMarker& k : dockMarkers(s, p))
+        if (Rc{k.r.x0 - 4, k.r.y0 - 4, k.r.x1 + 4, k.r.y1 + 4}.has(x, y)) return k.side;
+    return Dock::Float;
+}
+
+}  // namespace ohm

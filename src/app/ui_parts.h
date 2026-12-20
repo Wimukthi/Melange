@@ -31,12 +31,54 @@ struct ContextMenu {
     double atX = 0;                             ///< plot menus: the x value clicked
 };
 
-/// The surfaces the picture is drawn on: the main window, and the scope panel and the properties panel when each is in a
-/// window of its own.  All of them share one coordinate space: a detached panel lies far to the right of any main window
-/// (at kScopeFloatX or kPropsFloatX, from y 0), so its window adds that offset to its mouse positions and draws shifted
-/// back, and the layout, the clicks and the menus need nothing else.
-enum class Surface { Main, Scope, Props };
-inline constexpr float kScopeFloatX = 100000, kPropsFloatX = 200000;
+/// The surfaces the picture is drawn on: the main window, and the scope, the properties and the part palette when each
+/// is in a window of its own.  All of them share one coordinate space: a detached panel lies far to the right of any
+/// main window (at kScopeFloatX, kPropsFloatX or kPaletteFloatX, from y 0), so its window adds that offset to its mouse
+/// positions and draws shifted back, and the layout, the clicks and the menus need nothing else.
+enum class Surface { Main, Scope, Props, Palette };
+inline constexpr float kScopeFloatX = 100000, kPropsFloatX = 200000, kPaletteFloatX = 300000;
+inline constexpr Surface kPanels[3] = {Surface::Palette, Surface::Scope, Surface::Props};
+
+/// Where a panel is: on a side of the main window or in a window of its own (Float).  The palette and the properties
+/// go left or right; the scope goes on any side.
+enum class Dock { Left, Right, Top, Bottom, Float };
+struct PanelPlace {
+    Dock side = Dock::Left;
+    Dock home = Dock::Left;                     ///< the side it was last on: Dock (its button, closing its window) puts it back there
+    float width = 240;                          ///< docked left or right; on top or below, the scope's height is UiState::scopeShare
+    float fw = 300, fh = 600;                   ///< its window's client area while it floats
+    int order = 0;                              ///< panels on one side: the lower first (higher up, or further left)
+};
+struct Docks {
+    PanelPlace palette{Dock::Left, Dock::Left, 150, 220, 640, 0};
+    PanelPlace scope{Dock::Bottom, Dock::Bottom, 520, 900, 420, 0};
+    PanelPlace props{Dock::Right, Dock::Right, 240, 280, 640, 0};
+    PanelPlace& of(Surface s) { return s == Surface::Palette ? palette : s == Surface::Scope ? scope : props; }
+    const PanelPlace& of(Surface s) const { return s == Surface::Palette ? palette : s == Surface::Scope ? scope : props; }
+    bool floating(Surface s) const { return of(s).side == Dock::Float; }
+};
+const char* panelName(Surface s);               ///< "palette", "scope", "props" (layout_dock.cpp)
+const char* dockName(Dock d);                   ///< "left", "right", "top", "bottom", "float"
+bool dockOf(const std::string& name, Dock& d);  ///< false: not a name of dockName
+bool dockAllowed(Surface p, Dock d);
+float minWidth(Surface p);                      ///< of the panel docked left or right
+
+/// Where the panels and the drawing are in the main window.  A floating panel's rectangle is its window's (surfaceRect).
+struct DockGeom {
+    Rc palette, scope, props, canvas;
+    struct Split { Dock side; Rc r; };          ///< the strip at a side's inner edge that resizes the panels there
+    std::vector<Split> splits;
+    Rc of(Surface p) const { return p == Surface::Palette ? palette : p == Surface::Scope ? scope : p == Surface::Props ? props : canvas; }
+};
+struct UiState;
+/// The area of a surface in the shared coordinates, and the surface a point lies on (layout_menu.cpp).
+Rc surfaceRect(const UiState& s, Surface which);
+Surface surfaceAt(const UiState& s, float x, float y);
+DockGeom dockGeom(const UiState& s);
+/// While panel p's window is dragged: a marker for each side it may go to, and where p would then be.
+struct DockMarker { Dock side; Rc r, preview; };
+std::vector<DockMarker> dockMarkers(const UiState& s, Surface p);
+Dock dockTargetAt(const UiState& s, Surface p, float x, float y);   ///< the marker there; Float for none
 
 /// One line of the message panel: an error, a warning or a note of a run, of reading a file or the library, or of the
 /// checks of the circuit.  `source` says which ("Circuit", "Run", "File", "Library").

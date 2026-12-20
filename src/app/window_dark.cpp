@@ -348,8 +348,9 @@ bool Window::darkMenuMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT&
             set(kCmdDelete, sel);
             set(kCmdPaste, ed.canPaste());
             set(kCmdSimCancel, app_.ui.analysesRunning);
-            CheckMenuItem(m, kCmdUndockScope, MF_BYCOMMAND | (app_.ui.scopeFloat ? MF_CHECKED : MF_UNCHECKED));
-            CheckMenuItem(m, kCmdUndockProps, MF_BYCOMMAND | (app_.ui.propsFloat ? MF_CHECKED : MF_UNCHECKED));
+            CheckMenuItem(m, kCmdUndockScope, MF_BYCOMMAND | (app_.ui.docks.floating(Surface::Scope) ? MF_CHECKED : MF_UNCHECKED));
+            CheckMenuItem(m, kCmdUndockProps, MF_BYCOMMAND | (app_.ui.docks.floating(Surface::Props) ? MF_CHECKED : MF_UNCHECKED));
+            CheckMenuItem(m, kCmdUndockPalette, MF_BYCOMMAND | (app_.ui.docks.floating(Surface::Palette) ? MF_CHECKED : MF_UNCHECKED));
             EnumThreadWindows(GetCurrentThreadId(), darkFrameOf, 0);
             return false;
         }

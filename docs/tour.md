@@ -108,7 +108,7 @@ theme.
 |---|---|
 | **File** | New, Open, Save, Save as, Export SPICE netlist, Export circuit or plot as a picture, Print circuit or plot, Exit |
 | **Edit** | Undo, Redo, Copy, Paste, Duplicate, Select all, Rotate, Delete, Find a part, New sheet, Make a sheet of the selection, Renumber parts, Settings |
-| **View** | Fit, the Scope, Bode and Results tabs, Pause, scope and properties in their own windows |
+| **View** | Fit, the Scope, Bode and Results tabs, Pause, each panel in its own window, Reset the panels |
 | **Simulate** | Operating point, Transient, AC sweep, DC sweep, Noise, Transfer function, Sensitivity, run the chosen analysis, Cancel |
 | **Examples** | the example circuits by group, and your own in Documents\Melange\Examples |
 | **Help** | Keys (a list of the shortcuts), About Melange |
@@ -124,9 +124,20 @@ pane of the waveform viewer has its own menu for cursors, axes, panes and export
 
 The menu key or **Shift+F10** opens the menu from the keyboard.
 
-## Detachable panels
+## Docking panels
 
-Both the scope panel and the properties panel can be undocked into windows of their own (their **Undock** buttons or
-the View menu). The drawing takes the room they leave. Everything works the same there, including the keys and the
-context menus. **Dock**, the View entry or closing the window puts a panel back. Melange remembers the window layout
-between runs.
+The part palette, the scope and the properties can go anywhere. Pick a panel up by its header (the six dots at its
+left, or any empty part of the header) and drag it: it comes off into a window of its own under the mouse, and the main
+window shows drop markers: a cross in the middle of the drawing and one at each edge. Over a marker, a blue area shows
+where the panel will go; let go there and it docks. Let go anywhere else and it stays a window, for example on a
+second monitor. Dragging a panel's window by its title bar shows the markers too.
+
+![The parts palette dragged over the right-hand marker](images/docking.png)
+
+The palette and the properties dock on the left or the right; the scope also docks on top or below. Panels on the same
+side share it, one above the other. Drag the edge between a side and the drawing to resize it. A narrow scope puts its
+tabs on a second row of its header.
+
+**Undock**, **Dock**, the View menu or closing a panel's window also move a panel: Dock puts it back where it was last
+docked. **View > Reset the panels** puts everything back where it started. The drawing keeps its middle whatever
+moves, and Melange remembers the layout between runs.

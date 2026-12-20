@@ -1,8 +1,10 @@
-// src/app/window_float.cpp - the detached panels' windows: the scope (with Bode and Results) and the properties, each in a
-// window of its own, owned by the main window (they stay above it and go with it when it is minimised), free to move to
-// another monitor.  Each has its own render target and renderer; it draws its panel shifted to its origin (ui.h
-// Surface) and passes its mouse and keys on with the panel's offset.  Closing one docks the panel again.  The layout is
-// kept between runs in Melange.ini.
+// src/app/window_float.cpp - the detached panels' windows: the scope (with Bode and Results), the properties and the
+// part palette, each in a window of its own, owned by the main window (they stay above it and go with it when it is
+// minimised), free to move to another monitor.  Each has its own render target and renderer; it draws its panel
+// shifted to its origin (ui_parts.h Surface) and passes its mouse and keys on with the panel's offset.  Closing one
+// docks the panel again.  Dragging a panel's header tears it off into its window under the mouse and hands the drag to
+// the system's move loop; while a panel's window moves, its window is see-through and the main window shows the drop
+// markers; let go on one, the panel docks there.  The layout is kept between runs in Melange.ini.
 #include "window.h"
 
 #include "render_internal.h"  // Renderer
@@ -20,8 +22,12 @@ namespace {
 
 const wchar_t* kFloatClass = L"MelangeFloat";
 
-Surface surfaceOf(int k) { return k == 0 ? Surface::Scope : Surface::Props; }
-float offsetOf(int k) { return k == 0 ? kScopeFloatX : kPropsFloatX; }
+Surface surfaceOf(int k) { return k == 0 ? Surface::Scope : k == 1 ? Surface::Props : Surface::Palette; }
+int floatOf(Surface p) { return p == Surface::Scope ? 0 : p == Surface::Props ? 1 : 2; }
+float offsetOf(int k) { return k == 0 ? kScopeFloatX : k == 1 ? kPropsFloatX : kPaletteFloatX; }
+/// SavedLayout::places is in kPanels order: the palette, the scope, the properties.
+SavedLayout::Place& placeFor(SavedLayout& l, int k) { return l.places[k == 2 ? 0 : k + 1]; }
+const wchar_t* titleOf(int k) { return k == 0 ? L"Scope - Melange" : k == 1 ? L"Properties - Melange" : L"Parts - Melange"; }
 
 /// True when a good part of the rectangle is on a monitor that is there now (a second monitor may be gone).
 bool onScreen(const SavedLayout::Place& p) {
@@ -50,7 +56,9 @@ LRESULT CALLBACK Window::floatProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     }
     auto* self = reinterpret_cast<Window*>(GetWindowLongPtrW(h, GWLP_USERDATA));
     if (self == nullptr) return DefWindowProcW(h, msg, wp, lp);
-    const int k = h == self->floats_[1].hwnd ? 1 : 0;
+    int k = 0;
+    for (int i = 0; i < 3; ++i)
+        if (h == self->floats_[i].hwnd) k = i;
     return self->floatMessage(k, h, msg, wp, lp);
 }
 
@@ -88,10 +96,16 @@ LRESULT Window::floatMessage(int k, HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_GETMINMAXINFO: {
             auto* mm = reinterpret_cast<MINMAXINFO*>(lp);
             const float s = static_cast<float>(GetDpiForWindow(hwnd)) / 96.0f;
-            mm->ptMinTrackSize.x = static_cast<LONG>((k == 0 ? 360 : 220) * s);
+            mm->ptMinTrackSize.x = static_cast<LONG>((k == 0 ? 360 : k == 1 ? 220 : 150) * s);
             mm->ptMinTrackSize.y = static_cast<LONG>((k == 0 ? 200 : 240) * s);
             return 0;
         }
+        case WM_MOVING:
+            floatMoved(k, false);
+            break;
+        case WM_EXITSIZEMOVE:
+            floatMoved(k, true);
+            break;
         case WM_CLOSE:   // closing the window docks the panel
             app_.detach(surfaceOf(k));
             syncFloats();
@@ -120,33 +134,34 @@ void Window::syncFloats() {
         wc.lpszClassName = kFloatClass;
         registered = RegisterClassExW(&wc) != 0;
     }
-    for (int k = 0; k < 2; ++k) {
+    for (int k = 0; k < 3; ++k) {
         Float& f = floats_[k];
-        const bool want = k == 0 ? app_.ui.scopeFloat : app_.ui.propsFloat;
+        const bool want = app_.ui.docks.floating(surfaceOf(k));
         if (want && f.hwnd == nullptr) {
             // Its last place, when that is still on a monitor; else beside the main window's middle, at the panel's size.
             const UINT dpi = GetDpiForWindow(hwnd_);
             const float s = static_cast<float>(dpi) / 96.0f;
-            SavedLayout::Place p = k == 0 ? saved_.scope : saved_.props;
+            SavedLayout::Place p = placeFor(saved_, k);
             if (!onScreen(p)) {
                 RECT main = {};
                 GetWindowRect(hwnd_, &main);
-                RECT rc = {0, 0, static_cast<LONG>((k == 0 ? app_.ui.scopeFW : app_.ui.propsFW) * s),
-                           static_cast<LONG>((k == 0 ? app_.ui.scopeFH : app_.ui.propsFH) * s)};
+                const PanelPlace& pl = app_.ui.docks.of(surfaceOf(k));
+                RECT rc = {0, 0, static_cast<LONG>(pl.fw * s), static_cast<LONG>(pl.fh * s)};
                 AdjustWindowRectExForDpi(&rc, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi);
                 p.w = rc.right - rc.left;
                 p.h = rc.bottom - rc.top;
-                p.x = k == 0 ? (main.left + main.right - p.w) / 2 : main.right - p.w - 40;
+                p.x = k == 0 ? (main.left + main.right - p.w) / 2 : k == 1 ? main.right - p.w - 40 : main.left + 40;
                 p.y = k == 0 ? main.bottom - p.h - 60 : main.top + 120;
             }
-            f.hwnd = CreateWindowExW(0, kFloatClass, k == 0 ? L"Scope - Melange" : L"Properties - Melange", WS_OVERLAPPEDWINDOW, p.x, p.y, p.w, p.h,
+            f.hwnd = CreateWindowExW(0, kFloatClass, titleOf(k), WS_OVERLAPPEDWINDOW, p.x, p.y, p.w, p.h,
                                      hwnd_, nullptr, instance_, this);
             if (f.hwnd == nullptr) continue;
             darkTitle(f.hwnd);
             f.renderer = std::make_unique<Renderer>();
             ShowWindow(f.hwnd, keepLayout_ ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);   // the picture modes never take the focus
         } else if (!want && f.hwnd != nullptr) {
-            (k == 0 ? saved_.scope : saved_.props) = placeOf(f.hwnd);
+            placeFor(saved_, k) = placeOf(f.hwnd);
+            f.moving = false;
             if (edit_ != nullptr && GetParent(edit_) == f.hwnd) {   // the edit box lives on in the main window
                 ShowWindow(edit_, SW_HIDE);
                 SetParent(edit_, hwnd_);
@@ -185,9 +200,77 @@ void Window::paintFloat(int k) {
 }
 
 HWND Window::surfaceWindow(Surface which) const {
-    if (which == Surface::Scope && floats_[0].hwnd != nullptr) return floats_[0].hwnd;
-    if (which == Surface::Props && floats_[1].hwnd != nullptr) return floats_[1].hwnd;
-    return hwnd_;
+    if (which == Surface::Main) return hwnd_;
+    const HWND w = floats_[floatOf(which)].hwnd;
+    return w != nullptr ? w : hwnd_;
+}
+
+void Window::dragPanel(Surface p, float gx, float gy) {
+    if (p == Surface::Main || hwnd_ == nullptr) return;
+    const int k = floatOf(p);
+    if (!app_.ui.docks.floating(p)) {
+        // Torn off: its window, as big as the panel was, with the point that was grabbed under the mouse.
+        app_.dock(p, Dock::Float);
+        const UINT dpi = GetDpiForWindow(hwnd_);
+        const float s = static_cast<float>(dpi) / 96.0f;
+        const PanelPlace& pl = app_.ui.docks.of(p);
+        RECT rc = {0, 0, static_cast<LONG>(pl.fw * s), static_cast<LONG>(pl.fh * s)};
+        AdjustWindowRectExForDpi(&rc, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi);
+        POINT c = {};
+        GetCursorPos(&c);
+        placeFor(saved_, k) = {c.x - static_cast<int>(gx * s) + rc.left, c.y - static_cast<int>(gy * s) + rc.top, rc.right - rc.left, rc.bottom - rc.top};
+        syncFloats();
+        InvalidateRect(hwnd_, nullptr, FALSE);
+    }
+    PostMessageW(hwnd_, kPanelMove, static_cast<WPARAM>(k), 0);   // after the App has finished with this mouse message
+}
+
+void Window::panelMessage(UINT msg, int k) {
+    if (k < 0 || k > 2) return;
+    Float& f = floats_[k];
+    if (msg == kPanelDrop) {
+        app_.dockDrop();
+        syncFloats();
+        InvalidateRect(hwnd_, nullptr, FALSE);
+        return;
+    }
+    if (f.hwnd == nullptr || (GetKeyState(VK_LBUTTON) & 0x8000) == 0) return;   // already let go: the window stays where it is
+    // The window that had the press lets the mouse go, and the system moves the panel's window until the button is up.
+    if (GetCapture() != nullptr) {
+        selfReleased_ = true;
+        ReleaseCapture();
+        selfReleased_ = false;
+    }
+    POINT c = {};
+    GetCursorPos(&c);
+    SendMessageW(f.hwnd, WM_NCLBUTTONDOWN, HTCAPTION, MAKELPARAM(c.x, c.y));
+}
+
+bool Window::floatMoved(int k, bool done, const POINT* at) {
+    Float& f = floats_[k];
+    if (f.hwnd == nullptr) return false;
+    const LONG_PTR ex = GetWindowLongPtrW(f.hwnd, GWL_EXSTYLE);
+    if (done) {
+        if (!f.moving) return false;
+        f.moving = false;
+        SetWindowLongPtrW(f.hwnd, GWL_EXSTYLE, ex & ~static_cast<LONG_PTR>(WS_EX_LAYERED));
+        RedrawWindow(f.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME | RDW_ALLCHILDREN);
+        PostMessageW(hwnd_, kPanelDrop, static_cast<WPARAM>(k), 0);   // not inside the window's own message: docking destroys it
+        return true;
+    }
+    if (!f.moving) {   // see-through while it moves, so that the markers below it show
+        f.moving = true;
+        SetWindowLongPtrW(f.hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+        SetLayeredWindowAttributes(f.hwnd, 0, 170, LWA_ALPHA);
+    }
+    POINT c = {};
+    if (at != nullptr) c = *at;
+    else GetCursorPos(&c);
+    ScreenToClient(hwnd_, &c);
+    const float s = dpiScale();
+    app_.dockHover(surfaceOf(k), static_cast<float>(c.x) / s, static_cast<float>(c.y) / s);
+    InvalidateRect(hwnd_, nullptr, FALSE);
+    return true;
 }
 
 void Window::takeLayout(const std::string& text) {
@@ -195,8 +278,14 @@ void Window::takeLayout(const std::string& text) {
     if (!parseLayout(text, l)) return;
     saved_ = l;
     app_.ui.scopeShare = l.scopeShare;
-    app_.ui.scopeFloat = l.scopeFloat && onScreen(l.scope);
-    app_.ui.propsFloat = l.propsFloat && onScreen(l.props);
+    for (int k = 0; k < 3; ++k) {   // a window that was on a monitor that is gone now docks
+        PanelPlace& pl = app_.ui.docks.of(surfaceOf(k));
+        const PanelPlace fw = pl;
+        pl = l.docks.of(surfaceOf(k));
+        pl.fw = fw.fw;
+        pl.fh = fw.fh;
+        if (pl.side == Dock::Float && !onScreen(placeFor(saved_, k))) pl.side = pl.home;
+    }
 }
 
 bool Window::savedMain(RECT& r, bool& maximized) const {
@@ -220,10 +309,9 @@ SavedLayout Window::layoutNow() const {
         l.maximized = wp.showCmd == SW_SHOWMAXIMIZED || IsZoomed(hwnd_);
     }
     l.scopeShare = app_.ui.scopeShare;
-    l.scopeFloat = app_.ui.scopeFloat;
-    l.propsFloat = app_.ui.propsFloat;
-    if (floats_[0].hwnd != nullptr) l.scope = placeOf(floats_[0].hwnd);
-    if (floats_[1].hwnd != nullptr) l.props = placeOf(floats_[1].hwnd);
+    l.docks = app_.ui.docks;
+    for (int k = 0; k < 3; ++k)
+        if (floats_[k].hwnd != nullptr) placeFor(l, k) = placeOf(floats_[k].hwnd);
     return l;
 }
 

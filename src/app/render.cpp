@@ -196,11 +196,15 @@ void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
         if (b.act == Act::Splitter) {
             const float cy = b.r.y0 + b.r.h() / 2;
             const float cx = (b.r.x0 + b.r.x1) / 2;
-            rt.DrawLine({cx - 16, cy}, {cx + 16, cy}, sc.brush(rt, theme::kDim), 2.0f);
+            if (b.r.w() > b.r.h()) rt.DrawLine({cx - 16, cy}, {cx + 16, cy}, sc.brush(rt, theme::kDim), 2.0f);
+            else if (hover) rt.DrawLine({cx, cy - 16}, {cx, cy + 16}, sc.brush(rt, theme::kDim), 2.0f);
+        } else if (b.act == Act::PanelGrip) {
+            drawGrip(rt, sc, b, hover);
         } else if (isPaletteAct(b.act) || b.act == Act::PaletteGroup) {   // cut off where the palette scrolls
-            rt.PushAxisAlignedClip(D2D1::RectF(l.palette.x0, l.palette.y0, l.palette.x1, l.palette.y1), D2D1_ANTIALIAS_MODE_ALIASED);
-            if (b.act == Act::PaletteGroup) drawPaletteHeading(rt, sc, b, hover && l.palette.has(s.mouseX, s.mouseY));
-            else drawPaletteCell(rt, sc, b, hover && l.palette.has(s.mouseX, s.mouseY));
+            const Rc& pl = l.paletteList;
+            rt.PushAxisAlignedClip(D2D1::RectF(pl.x0, pl.y0, pl.x1, pl.y1), D2D1_ANTIALIAS_MODE_ALIASED);
+            if (b.act == Act::PaletteGroup) drawPaletteHeading(rt, sc, b, hover && pl.has(s.mouseX, s.mouseY));
+            else drawPaletteCell(rt, sc, b, hover && pl.has(s.mouseX, s.mouseY));
             rt.PopAxisAlignedClip();
         } else if (b.act == Act::PickMessage) {
             drawMessageRow(rt, sc, b, hover);
@@ -231,6 +235,8 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
         rt.FillRectangle(D2D1::RectF(a.x0, a.y0, a.x1, a.y1), sc.brush(rt, theme::kPanel));
         if (surface == Surface::Props) {
             drawPropsText(rt, sc, s, l, e, g);
+        } else if (surface == Surface::Palette) {
+            drawPaletteHead(rt, sc, l);
         } else if (s.tab == Tab::Scope) {
             drawScopePanel(rt, sc, s, l, e, g);
         } else if (s.tab == Tab::Bode) {
@@ -241,6 +247,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
             drawResultsPanel(rt, sc, s, l, e, runs);
         }
         drawButtons(rt, sc, s, l, e, surface);
+        if (surface == Surface::Palette) drawPaletteScroll(rt, sc, l, s);
         if (surfaceAt(s, s.edit.anchor.x0, s.edit.anchor.y0) == surface) drawEditCard(rt, sc, s);
         drawTip(rt, sc, s, l, surface);
         if (s.menu.open && surfaceAt(s, s.menu.x, s.menu.y) == surface) drawMenu(rt, sc, s);
@@ -252,9 +259,12 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     }
     rt.FillRectangle(D2D1::RectF(0, 0, s.w, s.h), sc.brush(rt, theme::kBg));
     panel(rt, sc, l.toolbar, 2);
-    panel(rt, sc, l.palette, 1);
-    if (!s.propsFloat) panel(rt, sc, l.props, 3);
-    if (!s.scopeFloat) panel(rt, sc, l.scope, 0);
+    const bool paletteHere = !s.docks.floating(Surface::Palette), scopeHere = !s.docks.floating(Surface::Scope),
+               propsHere = !s.docks.floating(Surface::Props);
+    if (paletteHere) drawPanelBack(rt, sc, s, l.palette, Surface::Palette);
+    if (propsHere) drawPanelBack(rt, sc, s, l.props, Surface::Props);
+    if (scopeHere) drawPanelBack(rt, sc, s, l.scope, Surface::Scope);
+    if (paletteHere) drawPaletteHead(rt, sc, l);
     panel(rt, sc, l.status, 0);
 
     // The drawing area, clipped to the canvas.
@@ -265,7 +275,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     drawToolHint(rt, sc, s, l.canvas);
     rt.PopAxisAlignedClip();
 
-    if (s.scopeFloat) {
+    if (!scopeHere) {
     } else if (s.tab == Tab::Scope) {
         drawScopePanel(rt, sc, s, l, e, g);
     } else if (s.tab == Tab::Bode) {
@@ -275,9 +285,9 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     } else {
         drawResultsPanel(rt, sc, s, l, e, runs);
     }
-    if (!s.propsFloat) drawPropsText(rt, sc, s, l, e, g);
+    if (propsHere) drawPropsText(rt, sc, s, l, e, g);
     drawButtons(rt, sc, s, l, e, Surface::Main);
-    drawPaletteScroll(rt, sc, l, s);
+    if (paletteHere) drawPaletteScroll(rt, sc, l, s);
 
     // The status bar: on the right, while there is a simulation, its time and step, or "stopped"
     // when it is not running.  On the left, the message, or the tip of the button under the mouse
@@ -319,6 +329,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     if (surfaceAt(s, s.edit.anchor.x0, s.edit.anchor.y0) == Surface::Main) drawEditCard(rt, sc, s);
     drawTip(rt, sc, s, l, Surface::Main);
     if (s.menu.open && surfaceAt(s, s.menu.x, s.menu.y) == Surface::Main) drawMenu(rt, sc, s);
+    drawDockMarkers(rt, sc, s);
     if (hold != nullptr) hold->release();
     const HRESULT end = rt.EndDraw();
     if (FAILED(end)) forget();

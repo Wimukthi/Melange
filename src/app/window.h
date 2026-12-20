@@ -49,6 +49,8 @@ enum MenuCmd {
     kCmdRenumber,
     kCmdUndockScope,
     kCmdUndockProps,
+    kCmdUndockPalette,
+    kCmdResetPanels,
     kCmdFind,
     kCmdMakeSheet,
     kCmdNewSheet,
@@ -99,6 +101,7 @@ public:
     void installUpdate() override;
     void openLink(const std::string& url) override;
     bool saveScheme(const std::string& name, const std::string& text) override;
+    void dragPanel(Surface p, float gx, float gy) override;   ///< window_float.cpp
 
 private:
     static bool registerClass(HINSTANCE instance);
@@ -142,16 +145,20 @@ private:
     HWND edit_ = nullptr;
     bool editHandled_ = false;  ///< editDone or editCancelled was already forwarded, exactly once
     bool selfReleased_ = false;  ///< the window released the mouse capture itself
-    unsigned tracking_ = 0;      ///< the windows (1 main, 2 scope, 4 properties) that asked for WM_MOUSELEAVE
+    unsigned tracking_ = 0;      ///< the windows (1 main, 2 scope, 4 properties, 8 palette) that asked for WM_MOUSELEAVE
     /// The mouse and keys of the main window (ox 0) or of a detached panel's (ox its offset) (window_input.cpp).
     bool inputMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, float ox, LRESULT& result);
-    // The detached panels' windows (window_float.cpp): 0 the scope, 1 the properties.
+    static constexpr UINT kPanelMove = WM_APP + 30, kPanelDrop = WM_APP + 31;   ///< wParam: the panel's window
+    // The detached panels' windows (window_float.cpp): 0 the scope, 1 the properties, 2 the palette.
     struct Float {
         HWND hwnd = nullptr;
         Microsoft::WRL::ComPtr<ID2D1HwndRenderTarget> target;
         std::unique_ptr<Renderer> renderer;
+        bool moving = false;           ///< moved with the mouse right now: the markers show in the main window
     };
-    Float floats_[2];
+    Float floats_[3];
+    bool floatMoved(int k, bool done, const POINT* at = nullptr);   ///< a panel's window moved (or stopped): the markers, the drop; at: the mouse (screen) for the pictures
+    void panelMessage(UINT msg, int k);  ///< the posted steps of a panel drag
     static LRESULT CALLBACK floatProc(HWND, UINT, WPARAM, LPARAM);
     LRESULT floatMessage(int k, HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
     void syncFloats();                 ///< opens and closes the panels' windows as app_.ui says

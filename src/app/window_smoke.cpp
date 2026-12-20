@@ -238,9 +238,14 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
     bool undock = false, simulate = false;   // simulate: the AC sweep
     std::vector<std::pair<float, float>> clicks;
     std::string example;
+    std::vector<std::string> docks;
+    std::string hoverPanel;   // --dock-hover scope X Y: the drop markers as while the scope's window is dragged there
+    float hoverX = 0, hoverY = 0;
     for (size_t i = 1; i < args.size(); ++i) {
         if (args[i] == L"--window-shot" && i + 1 < args.size()) out = args[++i];
         else if (args[i] == L"--undock") undock = true;
+        else if (args[i] == L"--dock-hover" && i + 3 < args.size()) hoverPanel = toUtf8(args[i + 1]), hoverX = std::stof(args[i + 2]), hoverY = std::stof(args[i + 3]), i += 3;
+        else if (args[i] == L"--dock" && i + 1 < args.size()) docks.push_back(toUtf8(args[++i]));   // "scope:left": a panel on a side
         else if (args[i] == L"--click" && i + 2 < args.size()) clicks.emplace_back(std::stof(args[i + 1]), std::stof(args[i + 2])), i += 2;
         else if (args[i] == L"--simulate") simulate = true;
         else if (args[i] == L"--example" && i + 1 < args.size()) example = toUtf8(args[++i]);
@@ -275,6 +280,13 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
         for (const Float& f : floats_)
             if (f.hwnd != nullptr) ShowWindow(f.hwnd, SW_SHOWNOACTIVATE);
     }
+    for (const std::string& d : docks) {   // "scope:left"
+        const size_t colon = d.find(':');
+        Dock side = Dock::Float;
+        for (const Surface p : kPanels)
+            if (colon != std::string::npos && d.substr(0, colon) == panelName(p) && dockOf(d.substr(colon + 1), side)) app_.dock(p, side);
+    }
+    syncFloats();
     pump(1.0);
     if (!example.empty()) app_.openExample(example);
     if (simulate) {
@@ -289,6 +301,19 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
         app_.ui.still = 0;
         pump(0.6);
     }
+    for (const Surface p : kPanels)   // as if its header were dragged there: torn off, its window moving, the mouse there
+        if (hoverPanel == panelName(p)) {
+            dragPanel(p, 40, 10);
+            pump(0.2);
+            POINT at = {static_cast<LONG>(hoverX * dpiScale()), static_cast<LONG>(hoverY * dpiScale())};
+            ClientToScreen(hwnd_, &at);
+            const int k = p == Surface::Scope ? 0 : p == Surface::Props ? 1 : 2;
+            floatMoved(k, false, &at);
+            pump(0.3);
+            if (!captureWindow(hwnd_, named(L"-moving"))) return report(L"the picture of the drag could not be written");
+            floatMoved(k, true);   // let go: docked at the marker there, or left in its window
+            pump(0.3);
+        }
     if (!captureWindow(hwnd_, out)) return report(L"the window picture could not be written");
     if (undock && (floats_[0].hwnd == nullptr || floats_[1].hwnd == nullptr || !captureWindow(floats_[0].hwnd, named(L"-scope")) ||
                    !captureWindow(floats_[1].hwnd, named(L"-props"))))

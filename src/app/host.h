@@ -1,0 +1,38 @@
+// src/app/host.h - what App needs from the window (and the tests' fake windows give it).  No Windows headers.
+#pragma once
+#include <string>
+#include "ui.h"
+
+namespace ohm {
+
+struct Picture;   // picture.h
+
+/// What App needs from the window.  Paths are UTF-8.
+class Host {
+public:
+    enum class Answer { Save, Discard, Cancel };
+    enum class Printed { Done, Cancelled, Failed };
+    virtual ~Host() = default;
+    virtual std::string askOpen() = 0;                                  ///< the open dialog; "" = cancelled
+    virtual std::string askSaveAs(const std::string& suggested) = 0;    ///< the save dialog; "" = cancelled
+    virtual std::string askExport(const std::string&) { return {}; }    ///< the save dialog for a SPICE netlist (.cir); "" = cancelled
+    virtual std::string askCsv(const std::string&) { return {}; }       ///< the save dialog for CSV (.csv); "" = cancelled
+    virtual std::string askPicture(const std::string&) { return {}; }   ///< the save dialog for a picture (.pdf or .svg); "" = cancelled
+    virtual Printed print(const Picture&) { return Printed::Cancelled; }   ///< the print dialog, then one page
+    virtual Answer askUnsaved(const std::string& name) = 0;             ///< "Save the changes to ...?"
+    virtual void showEdit(const Rc& r, const std::string& text) = 0;    ///< an edit box over a property value, all text selected, with the focus
+    virtual void hideEdit() = 0;
+    virtual void typeEdit(const std::string&, bool) {}                  ///< text into the open edit box: in place of all of it, or at the caret
+    virtual void endEdit() {}                                           ///< as if Enter were pressed in it
+    virtual void settingsChanged() {}                                   ///< a setting changed: write the file, colour the window
+    virtual bool saveScheme(const std::string&, const std::string&) { return false; }   ///< a colour scheme's name and file text
+    virtual void checkUpdates() {}
+    virtual void installUpdate() {}
+    virtual void openLink(const std::string&) {}
+    virtual void wake() {}                                              ///< from a worker thread: call tick soon (a job is done)
+    /// A panel's header was dragged: the window moves the panel's window with the mouse (making one for a docked panel,
+    /// with the point (gx, gy) of the panel under the mouse), the markers showing (App::dockHover, App::dockDrop).
+    virtual void dragPanel(Surface, float, float) {}
+};
+
+}  // namespace ohm

@@ -152,16 +152,17 @@ void layoutPalette(UiLayout& l, const UiState& s) {
     float total = 0;   // the whole height first: the scroll stays within it
     for (const PaletteGroup* gp : groups) total += d.heading + (paletteFolded(s.prefs, gp->title) ? 0 : d.cell * rows(*gp)) + 4;
     l.paletteTotal = total;
-    const float cellW = (theme::kPaletteW - (total > l.palette.h() ? 6.0f : 0.0f)) / static_cast<float>(d.columns);   // room for the scroll bar
-    const float scroll = std::clamp(s.paletteScroll, 0.0f, std::max(0.0f, total - l.palette.h()));
-    float y = l.palette.y0 - scroll;
-    const auto shown = [&](float y0, float y1) { return y1 > l.palette.y0 && y0 < l.palette.y1; };
+    const Rc& pl = l.paletteList;
+    const float cellW = (pl.w() - (total > pl.h() ? 6.0f : 0.0f)) / static_cast<float>(d.columns);   // room for the scroll bar
+    const float scroll = std::clamp(s.paletteScroll, 0.0f, std::max(0.0f, total - pl.h()));
+    float y = pl.y0 - scroll;
+    const auto shown = [&](float y0, float y1) { return y1 > pl.y0 && y0 < pl.y1; };
     for (const PaletteGroup* gp : groups) {
         const PaletteGroup& g = *gp;
         const bool folded = paletteFolded(s.prefs, g.title);
         if (shown(y, y + d.heading)) {
             Button b;
-            b.r = {l.palette.x0, y, l.palette.x1, y + d.heading};
+            b.r = {pl.x0, y, pl.x1, y + d.heading};
             b.act = Act::PaletteGroup;
             b.key = b.label = g.title;
             b.on = !folded;
@@ -172,7 +173,7 @@ void layoutPalette(UiLayout& l, const UiState& s) {
         if (!folded)
             for (size_t i = 0; i < g.entries.size(); ++i) {
                 const PaletteEntry& pe = g.entries[i];
-                const float x0 = l.palette.x0 + static_cast<float>(i % cols) * cellW, y0 = y + static_cast<float>(i / cols) * d.cell;
+                const float x0 = pl.x0 + static_cast<float>(i % cols) * cellW, y0 = y + static_cast<float>(i / cols) * d.cell;
                 if (!shown(y0, y0 + d.cell)) continue;
                 Button b;
                 b.r = {x0, y0, x0 + cellW, y0 + d.cell};
@@ -190,11 +191,12 @@ void layoutPalette(UiLayout& l, const UiState& s) {
 }
 
 void drawPaletteScroll(ID2D1RenderTarget& rt, StyleCache& sc, const UiLayout& l, const UiState& s) {
-    const float h = l.palette.h();
+    const Rc& pl = l.paletteList;
+    const float h = pl.h();
     if (l.paletteTotal <= h) return;
     const float scroll = std::clamp(s.paletteScroll, 0.0f, l.paletteTotal - h);
-    const float y0 = l.palette.y0 + h * scroll / l.paletteTotal, y1 = y0 + h * h / l.paletteTotal;
-    rt.FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(l.palette.x1 - 5, y0 + 2, l.palette.x1 - 2, y1 - 2), 1.5f, 1.5f),
+    const float y0 = pl.y0 + h * scroll / l.paletteTotal, y1 = y0 + h * h / l.paletteTotal;
+    rt.FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(pl.x1 - 5, y0 + 2, l.palette.x1 - 2, y1 - 2), 1.5f, 1.5f),
                             sc.brush(rt, theme::mix(theme::kPanel, theme::kText, 0.3)));
 }
 
