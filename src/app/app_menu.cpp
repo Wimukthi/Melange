@@ -261,6 +261,22 @@ void App::runMenu(int index) {
     // The viewer.
     } else if (c.rfind("meas:", 0) == 0) {
         measureCommand(*this, c);
+    } else if (c.rfind("an:", 0) == 0) {   // the Analyze menu
+        const std::string w = c.substr(3);
+        if (w == "spectrum") {
+            runSpectrum();
+        } else if (w == "bode") {
+            showTab(Tab::Bode);
+        } else if (w == "fft") {
+            Button b;
+            b.act = Act::Math;
+            b.key = "fft";
+            press(b, m.x, m.y);
+        } else if (w == "again") {
+            analysisCommand(Act::RunAnalysis);
+        } else {
+            simulate(static_cast<Analysis::Type>(std::atoi(w.c_str())));
+        }
     } else if (c.rfind("tool:", 0) == 0) {   // a scope tool from More's menu: as its button, its menu where this one was
         const std::vector<Button> tools = scopeTools(ui, ed);
         const size_t k = static_cast<size_t>(std::atoi(c.c_str() + 5));

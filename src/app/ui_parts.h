@@ -20,6 +20,14 @@ struct ScopeCursors {
 
 /// The scope's afterglow: the screens shown lately, thinned, each fading out over the persistence the settings choose
 /// (Settings::afterglow) behind the newest, as on an analog scope's phosphor.  Kept by glowTick (app_glow.cpp).
+/// The chosen analysis's settings as last seen (app_analysis.cpp): once it has run, a change runs it again by itself.
+/// spectrum: a transient run was started for Analyze > Spectrum, whose FFT follows when it is done.
+struct AutoRun {
+    int analysis = -1;
+    size_t count = 0;
+    std::string sig;
+    bool spectrum = false;
+};
 struct ScopeGlow {
     struct Screen {
         std::vector<Curve> curves;              ///< at most 500 slices each, x in divisions

@@ -396,7 +396,7 @@ TEST(scope_header_tools) {   // the tools in order of use; those that do not fit
     const auto keys = [&]() {
         std::string out;
         for (const Button& b : p.a.layout().buttons)
-            if (b.act == Act::Measure || b.act == Act::Cursors || b.act == Act::XY || (b.act == Act::Math && b.key.find('|') == std::string::npos && b.key != "off" && b.key != "box"))
+            if (b.act == Act::Measure || b.act == Act::Cursors || b.act == Act::XY || (b.act == Act::Math && b.key.find('|') == std::string::npos && b.key != "off" && b.key != "box" && b.key != "analyze"))
                 out += (b.act == Act::Measure ? "M" : b.act == Act::Cursors ? "C" : b.act == Act::XY ? "X" : b.key.empty() ? "m" : b.key.substr(0, 4)) + std::string(" ");
         return out;
     };

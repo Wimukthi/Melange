@@ -122,24 +122,24 @@ int runScreenshot(const std::vector<std::wstring>& args) {
                 if (v != L"scope" && v != L"bode" && v != L"results" && v != L"messages") err = L"--tab must be scope, bode, results or messages";
                 else tab = v;
             }
-        } else if (a == L"--simulate") {   // the Results tab with this analysis (op tran ac dc noise tf sens), run
+        } else if (a == L"--simulate") {   // the Results tab, this analysis run (or spectrum)
             need(simulate);
             plot = true;
             if (err.empty()) tab = L"results";
-        } else if (a == L"--printer") {   // prints on it, into the output path when it makes files
+        } else if (a == L"--printer") {
             need(printer);
-        } else if (a == L"--cursors") {   // the scope's or the viewer's cursors
+        } else if (a == L"--cursors") {
             cursors = true;
-        } else if (a == L"--find") {   // the part search, with this text
+        } else if (a == L"--find") {
             need(find);
             finder = true;
-        } else if (a == L"--settings") {   // the Settings dialog at this page
+        } else if (a == L"--settings") {
             need(settings);
         } else if (a == L"--about") {
             about = true;
-        } else if (a == L"--scheme") {     // a colour scheme of the folder schemes
+        } else if (a == L"--scheme") {
             need(scheme);
-        } else if (a == L"--set") {   // a setting, key=value
+        } else if (a == L"--set") {
             need(sets.emplace_back());
         } else if (a == L"--sheet") {   // into the sheet of this block (X1, or X1.X2)
             need(sheet);
@@ -209,7 +209,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
                     break;
                 }
             if (index < 0) return report(L"no part named " + selectId);
-            // A box of zero width at the part's centre selects exactly that part.
+            // A zero-width box at the part's centre selects just it.
             const Vec at{static_cast<double>(sch.parts[static_cast<size_t>(index)].pos.x),
                          static_cast<double>(sch.parts[static_cast<size_t>(index)].pos.y)};
             ed.selectBox(at, at, false);
@@ -240,6 +240,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         if (ui.tab == Tab::Results) {   // the chosen analysis (added if none of that type), run
             Schematic withRun = ed.doc();
             int chosen = withRun.analyses.empty() ? -1 : 0;
+            const bool fft = simulate == L"spectrum";
+            if (fft) simulate = L"tran";
             if (!simulate.empty()) {
                 chosen = -1;
                 for (Analysis::Type t : { Analysis::Type::OP, Analysis::Type::DC, Analysis::Type::AC, Analysis::Type::Tran, Analysis::Type::Noise,
@@ -265,6 +267,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
                 r.running = false;
                 try {
                     r.data = runSchematic(withRun, withRun.analyses[static_cast<size_t>(chosen)]);
+                    if (fft) r.data = transientSpectrum(r.data), r.type = Analysis::Type::AC, r.title = "Spectrum of " + r.title;
                 } catch (const CircuitError& e) {
                     r.error = e.what();
                 }
@@ -344,7 +347,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             return printed ? 0 : report(L"it could not be printed");
         }
 
-        // The WIC bitmap at the physical size, and the software render target at the scaled DPI.
+        // The WIC bitmap at the physical size, the software target at the scaled DPI.
         const uint32_t pixW = static_cast<uint32_t>(std::lround(sizeW * scale));
         const uint32_t pixH = static_cast<uint32_t>(std::lround(sizeH * scale));
         const float dpi = static_cast<float>(96.0 * scale);

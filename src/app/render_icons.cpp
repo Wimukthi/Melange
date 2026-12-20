@@ -100,6 +100,10 @@ void drawIcon(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, float x, f
                 p.arc(14, 8, 1.8f, 180, 360);
             }
             break;
+        case Act::Math:   // Analyze: a plot's axes with a response peaking and falling away
+            p.path({ { 2, 1.5f }, { 2, 14 }, { 15, 14 } }, 1.3f);
+            p.path({ { 3.5f, 11 }, { 6, 9.5f }, { 8, 5 }, { 9.5f, 3.5f }, { 11, 6 }, { 12.5f, 10 }, { 14.5f, 12 } });
+            break;
         case Act::FindPart:   // a magnifying glass
             p.arc(6.75f, 6.75f, 4.5f, 0, 360);
             p.path({ { 10, 10 }, { 14.5f, 14.5f } }, 2.0f);

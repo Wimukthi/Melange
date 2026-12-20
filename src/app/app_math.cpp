@@ -159,6 +159,10 @@ void App::mathPress(const Button& b) {
         moveTab(t, !ui.docks.swapped);
         return;
     }
+    if (b.key == "analyze") {   // the toolbar's Analyze button
+        analyzeMenu(b.r.x0, b.r.y1 + 2);
+        return;
+    }
     if (b.key == "fft") {   // one click: the spectrum of the math's channel, or of the first shown; again: closed
         if (ui.math.op == ScopeMath::Op::FFT) {
             ui.math.op = ScopeMath::Op::Off;

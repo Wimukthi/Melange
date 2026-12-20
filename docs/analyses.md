@@ -7,8 +7,15 @@ show a progress bar, and can be cancelled. Their results open in the **Results**
 
 ## Running an analysis
 
-Choose one from the **Simulate** menu. If the circuit has no analysis of that kind yet, Melange adds one with sensible
-settings, opens the Results tab and runs it.
+Click **Analyze** on the toolbar and choose one; each entry says in a few words what it shows. (The **Simulate** menu
+has the same list.) If the circuit has no analysis of that kind yet, Melange adds one with sensible settings, opens the
+Results tab and runs it at once.
+
+Its settings show in the properties panel. Once it has run, changing any of them runs it again by itself, so you can
+try another stop time or sweep range and see the result straight away; **Run** (or F5) runs it again unchanged.
+
+The Analyze menu also has **Spectrum (FFT)**, **Live spectrum on the scope** (the scope's FFT of the first probe, as
+it runs) and **Live Bode plot**.
 
 | Analysis | What it computes | Default when added |
 |---|---|---|
@@ -120,6 +127,16 @@ Time-domain simulation from the operating point (or, with *Start from* set to th
 capacitor's and inductor's `ic`). Settings: stop time, output step, largest step, and method (trapezoidal or
 Gear-2). The step is chosen by an estimate of the truncation error and lands exactly on every output point and every
 corner of a square, triangle, pulse or PWL source.
+
+### Spectrum (FFT)
+
+The frequencies inside a transient run: each signal's spectrum over the whole run (Hann window), in dB of its unit
+(dBV for a voltage), shown in decades as a run of its own titled "Spectrum of …". It uses the transient run on show,
+or the last one; if there is none yet, Melange runs the transient first. The frequency resolution is one over the
+run's length (20 ms gives 50 Hz), and the highest frequency is half of one over the output step. To get the time
+signals back, run the transient again.
+
+![The spectrum of the crossover's transient run: the 150 Hz, 1 kHz and 8 kHz tones in their bands](images/spectrum.png)
 
 ### AC sweep
 The circuit is linearised at its operating point and driven by one source. Linear, decade or octave sweeps. Setting an

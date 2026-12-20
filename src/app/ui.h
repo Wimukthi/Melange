@@ -105,6 +105,7 @@ struct UiState {
     ScopeXY xy;                                 ///< its XY mode (saved)
     ScopeGlow glow;
     std::vector<ScopeRef> refs;
+    AutoRun autoRun;
     double viewT0 = 0, viewSpan = 0;            ///< paused: the window shown (zoomed and panned with the mouse)
     float mouseX = -1, mouseY = -1;             ///< -1: not over the window
     bool wireStarted = false, wireHorizontalFirst = true, wireBus = false;   ///< wireBus: the wire tool draws buses
@@ -223,7 +224,7 @@ int menuStep(const ContextMenu& m, int from, int step);
 /// What the part search finds for a text: rows whose name or words hold every word of it, the best matches first.  With
 /// `picker`, only the models (or subcircuits) that component can take.
 std::vector<FinderRow> finderRows(const Library& lib, const Component* picker, const std::string& text, const std::vector<std::string>& sheets = {});
-struct FinderGeom { Rc box, input, foot; std::vector<Rc> rows; int top = 0, capacity = 0; };   ///< rows: the ones shown, from row `top`
+struct FinderGeom { Rc box, input, foot; std::vector<Rc> rows; int top = 0, capacity = 0; };   ///< from `top`
 FinderGeom finderGeom(const UiState& s);
 int finderRowAt(const UiState& s, float x, float y);   ///< -1 for none
 

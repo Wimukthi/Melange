@@ -184,7 +184,8 @@ void syncViewer(Viewer& v, const SimRun* run, const Schematic& doc) {
         p.part = YPart::Phase;
         v.panes.push_back(p);
     }
-    v.logX = logSpaced(d.x);
+    const bool spectrum = !complex && !d.signals.empty() && d.xUnit == "Hz" && d.signals.front().unit.rfind("dB", 0) == 0;
+    v.logX = logSpaced(d.x) || (spectrum && d.x.front() > 0);   // a spectrum's lines: in decades
     if (cursors) setCursors(v, d, true);
 }
 

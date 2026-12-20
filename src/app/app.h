@@ -25,7 +25,7 @@ public:
     UiState ui;
     Editor ed;
     Engine eng;
-    BodeData bode;                              ///< valid while Bode is shown; made again on the job pool after each change, taken by tick()
+    BodeData bode;                              ///< while Bode is shown; made on the job pool after each change
     std::vector<SimRun> runs;                   ///< the runs of the Simulate menu, oldest first, at most 30
     UiLayout layout() const { return layoutUi(ui, ed, eng); }
 
@@ -78,6 +78,8 @@ public:
     /// chosen, the Results tab opens and the analysis starts.
     void simulate(Analysis::Type t);
     void runAnalysis(int i);                    ///< starts analysis i of the document as it is now
+    void runSpectrum();                         ///< the FFT of the shown or last transient run, as a run (app_analysis.cpp)
+    void analyzeMenu(float x, float y);         ///< the toolbar's Analyze menu
     void cancelAnalyses();                      ///< every running one; each ends as cancelled
     void openSettings(const std::string& page = "");   ///< at this page, or the one it was left at
     void openAbout();
@@ -89,7 +91,7 @@ public:
     bool tick(double wall);
     Cursor cursor() const;
     void waitForJobs();                         ///< waits for the running jobs and takes their results (tests, screenshots)
-    const std::vector<Curve>& scopeCurves();    ///< what the scope shows now (the frozen screen while paused, Normal's held one)
+    const std::vector<Curve>& scopeCurves();    ///< what the scope shows now
     void setTrigger(const ScopeTrigger& t);     ///< into the engine (kept with the time base: saved with the file, not undone)
     bool triggerMarks(float& levelY, float& posX); ///< where the level and position markers are drawn; false without a signal
     int cursorAt(float x, float y) const;       ///< the scope cursor line within 5 px: 1 X1, 2 X2, 3 Y1, 4 Y2; 0 none
@@ -148,12 +150,12 @@ private:
     void press(const Button& b, float x, float y);
     void say(const std::string& text, bool error);
     void refreshChecks();                       ///< ui.checks in step with the engine (app_log.cpp)
-    void showMessage(int row);                  ///< a click on a row of the message panel: the part it names, selected and in view
+    void showMessage(int row);                  ///< a message's row clicked: the part it names, selected and in view
     void startBode();                           ///< a new Bode job for the document as it is now
     bool takeJobs();                            ///< results of finished jobs into the members; true when one changed
     bool takeRuns();                            ///< progress and the results of the analyses into runs; true when one changed
     void analysisCommand(Act a);                ///< TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis
-    void pressField(const std::string& key);    ///< a click on a row of the properties: a choice steps, anything else is typed
+    void pressField(const std::string& key);    ///< a properties row clicked: a choice steps, else typed
     // The waveform viewer (app_view.cpp).  Each returns true when the event was the viewer's.
     void syncView();                            ///< ui.view in step with the shown run
     void viewCommand(Act a, const std::string& key);
@@ -168,7 +170,7 @@ private:
     void channelPress(const Button& b);         ///< Act::Channel opens its menu, Act::ChannelShow shows or hides it
     void channelMenu(const std::string& probe, float x, float y);
     void channelCommand(const std::string& cmd);   ///< a menu item "ch:ID|key|text"
-    std::string markerAt(float x, float y, double& pos);   ///< the trace marker at the left edge of the plot there, "" for none
+    std::string markerAt(float x, float y, double& pos);   ///< the trace marker there, "" for none
     bool scopeDown(MouseButton b, float x, float y);
     void scopeMove(float y);
     void scopeUp();
@@ -204,7 +206,7 @@ private:
     bool viewSpace_ = false;                    ///< the space bar was down at the press: a left drag pans
     // Probing the schematic for the viewer (app_probe.cpp).
     bool probeDown(float x, float y);           ///< true: a probe press on the canvas (probe mode in the Results tab)
-    void probeUp(float x, float y);             ///< a click adds a voltage or a current, a drag between two nets their difference
+    void probeUp(float x, float y);             ///< a click adds a voltage or current, a drag a difference
     void addMathTrace(const MathTrace& m);      ///< into the run shown and the active pane; a red message when it cannot be
     std::string probeFrom_;                     ///< the voltage signal under the press ("" for none)
     /// Adds the voltage of `node` or the current of `part` of the run shown (or the signal `add`) to the active pane (app_probe.cpp).

@@ -142,6 +142,13 @@ tabs on a second row of its header.
 docked. **View > Reset the panels** puts everything back where it started. The drawing keeps its middle whatever
 moves, and Melange remembers the layout between runs.
 
+### Analyze
+
+**Analyze** on the toolbar lists what Melange can work out about the circuit, each with a few words of what it shows:
+a transient, an AC sweep, a DC sweep, the operating point, the spectrum (FFT) of a transient run, noise, the transfer
+function and sensitivity, and the live scope spectrum and Bode plot. Choosing one runs it at once and shows the result.
+Change any of its settings in the properties panel afterwards and it runs again by itself.
+
 ### Two tabs at once
 
 The scope panel's **Bode**, **Results** and **Messages** tabs can move into a second panel, so you can watch the scope

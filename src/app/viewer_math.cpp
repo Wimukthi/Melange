@@ -1,6 +1,7 @@
 // src/app/viewer_math.cpp - the waveform viewer's computed traces and probes (viewer.h): differences of two signals,
 // expressions of signals, and which signal of a run belongs to a node or a part of the schematic.
 #include "viewer.h"
+#include "../core/fourier.h"
 #include "../core/sim_expr.h"
 
 #include <algorithm>
@@ -25,6 +26,30 @@ const Signal* findAnyCase(const Dataset& d, const std::string& name) {
 }
 
 }  // namespace
+
+/// Each signal's spectrum over the whole run, Hann window, in dB of its unit, from the first bin above DC.
+Dataset transientSpectrum(const Dataset& t) {
+    Dataset d;
+    d.type = Analysis::Type::AC;
+    d.xName = "frequency";
+    d.xUnit = "Hz";
+    if (t.x.size() < 8) throw CircuitError("The transient run is too short for a spectrum");
+    for (const Signal& s : t.signals) {
+        const Spectrum sp = spectrum(t.x, s.re, t.x.front(), t.x.back());
+        if (d.x.empty()) d.x.assign(sp.freq.begin() + 1, sp.freq.end());
+        Signal o;
+        o.name = s.name;
+        o.unit = "dB" + s.unit;
+        for (size_t k = 1; k < sp.mag.size(); ++k) o.re.push_back(20 * std::log10(std::max(sp.mag[k], 1e-15)));
+        d.signals.push_back(std::move(o));
+    }
+    double top = -1e300;   // 140 dB below the strongest line: the rounding noise under it says nothing
+    for (const Signal& s : d.signals)
+        for (const double v : s.re) top = std::max(top, v);
+    for (Signal& s : d.signals)
+        for (double& v : s.re) v = std::max(v, top - 140);
+    return d;
+}
 
 void addMath(Dataset& d, const MathTrace& m) {
     if (m.name.empty()) throw CircuitError("A computed trace needs a name");

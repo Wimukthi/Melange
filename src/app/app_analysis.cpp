@@ -1,7 +1,10 @@
-// src/app/app_analysis.cpp - the Simulate menu and the Results tab: analyses run on the job pool with progress and
-// cancel, and the properties panel's rows, which edit a part or the chosen analysis.
+// src/app/app_analysis.cpp - the Simulate menu, the toolbar's Analyze menu and the Results tab: analyses run on the
+// job pool with progress and cancel; the chosen analysis runs again by itself once its settings change (AutoRun); the
+// spectrum (FFT) of a transient run is a run of its own; the properties panel's rows edit a part or the analysis.
 #include "app_internal.h"
 #include "../core/sch_analysis.h"
+#include "viewer.h"
+
 
 #include <algorithm>
 #include <cctype>
@@ -14,6 +17,15 @@ namespace ohm {
 
 namespace {
 
+
+bool isSpectrum(const SimRun& r) { return r.title.rfind("Spectrum of ", 0) == 0; }
+
+/// What the chosen analysis is: its type and every field, with how many analyses there are.
+std::string signature(const Editor& ed, int i) {
+    std::string s = std::to_string(static_cast<int>(ed.doc().analyses[static_cast<size_t>(i)].type));
+    for (const Field& f : ed.analysisFields(i)) s += "|" + f.key + "=" + f.text;
+    return s;
+}
 
 std::string seconds(double s) {
     char buf[32];
@@ -64,6 +76,7 @@ void App::runAnalysis(int i) {
     r.analysis = i;
     r.title = analysisSummary(a);
     r.type = a.type;
+    ui.autoRun = {i, ed.doc().analyses.size(), signature(ed, i), ui.autoRun.spectrum};
     Host* host = &host_;
     RunJob j;
     j.start = std::chrono::steady_clock::now();
@@ -87,8 +100,91 @@ void App::cancelAnalyses() {
     for (const RunJob& j : runJobs_) j.job.cancel();
 }
 
+void App::runSpectrum() {
+    const SimRun* from = nullptr;   // the shown transient run, else the last one that worked
+    if (const SimRun* s = shownRun(ui, runs); s != nullptr && s->type == Analysis::Type::Tran && !s->running && s->error.empty()) from = s;
+    for (auto it = runs.rbegin(); it != runs.rend() && from == nullptr; ++it)
+        if (it->type == Analysis::Type::Tran && !it->running && it->error.empty() && !it->cancelled) from = &*it;
+    if (from == nullptr) {   // none yet: a transient run first, its spectrum when it is done
+        ui.autoRun.spectrum = true;
+        simulate(Analysis::Type::Tran);
+        return;
+    }
+    SimRun r;
+    r.id = ++nextRunId_;
+    r.analysis = from->analysis;
+    r.title = "Spectrum of " + from->title;
+    r.type = Analysis::Type::AC;
+    ui.analysis = from->analysis;
+    Host* host = &host_;
+    RunJob j;
+    j.start = std::chrono::steady_clock::now();
+    j.job = submit<Dataset>(jobs_, [t = from->data](const RunControl&) { return transientSpectrum(t); }, [host] { host->wake(); });
+    runs.push_back(std::move(r));
+    runJobs_.push_back(std::move(j));
+    ui.view = {};   // its own axes: frequency
+    ui.analysesRunning = true;
+    showTab(Tab::Results);
+    ed.clearSelection();
+    say(runs.back().title + ": running", false);
+    dirtyPicture_ = true;
+}
+
+void App::analyzeMenu(float x, float y) {
+    ui.menu = ContextMenu{};
+    ui.menu.x = x;
+    ui.menu.y = y;
+    const auto add = [&](const char* label, const char* what, const std::string& cmd, bool checked = false) {
+        MenuItem it;
+        it.label = label;
+        it.shortcut = what;
+        it.cmd = cmd;
+        it.checked = checked;
+        ui.menu.items.push_back(it);
+    };
+    const auto type = [](Analysis::Type t) { return "an:" + std::to_string(static_cast<int>(t)); };
+    add("Transient", "voltages and currents over time", type(Analysis::Type::Tran));
+    add("AC sweep", "gain and phase against frequency", type(Analysis::Type::AC));
+    add("DC sweep", "a source stepped: transfer curves", type(Analysis::Type::DC));
+    add("Operating point", "the DC voltages and currents", type(Analysis::Type::OP));
+    add("Spectrum (FFT)", "the frequencies in a transient run", "an:spectrum");
+    add("Noise", "the noise at the output, by frequency", type(Analysis::Type::Noise));
+    add("Transfer function", "gain, input and output resistance", type(Analysis::Type::TF));
+    add("Sensitivity", "which parts matter most", type(Analysis::Type::Sens));
+    ui.menu.items.push_back({});
+    add("Live spectrum on the scope", "FFT of the first probe, as it runs", "an:fft", ui.math.op == ScopeMath::Op::FFT);
+    add("Live Bode plot", "follows every change", "an:bode", tabShown(ui, Tab::Bode));
+    const int n = static_cast<int>(ed.doc().analyses.size());
+    if (ui.analysis >= 0 && ui.analysis < n) {
+        ui.menu.items.push_back({});
+        MenuItem again;
+        again.label = "Run " + analysisSummary(ed.doc().analyses[static_cast<size_t>(ui.analysis)]) + " again";
+        again.shortcut = "F5";
+        again.cmd = "an:again";
+        ui.menu.items.push_back(again);
+    }
+    ui.menu.open = true;
+    ui.menu.hot = -1;
+    dirtyPicture_ = true;
+}
+
 bool App::takeRuns() {
-    bool changed = false, any = false;
+    // The chosen analysis's settings changed after it ran: it runs again (a run of it still going is cancelled).
+    if (const int i = ui.analysis; i >= 0 && i < static_cast<int>(ed.doc().analyses.size())) {
+        const std::string sig = signature(ed, i);
+        const size_t count = ed.doc().analyses.size();
+        if (ui.autoRun.analysis != i || ui.autoRun.count != count) {
+            ui.autoRun.analysis = i, ui.autoRun.count = count, ui.autoRun.sig = sig;
+        } else if (sig != ui.autoRun.sig) {
+            ui.autoRun.sig = sig;
+            if (shownRun(ui, runs) != nullptr) {
+                for (size_t k = 0; k < runs.size(); ++k)
+                    if (runs[k].analysis == i && runs[k].running) runJobs_[k].job.cancel();
+                runAnalysis(i);
+            }
+        }
+    }
+    bool changed = false, any = false, spectrumNow = false;
     for (size_t k = 0; k < runs.size(); ++k) {
         SimRun& r = runs[k];
         if (!r.running) continue;
@@ -113,7 +209,12 @@ bool App::takeRuns() {
         if (r.cancelled) say(r.title + ": cancelled", false);
         else if (!r.error.empty()) note(LogEntry::Kind::Error, "Run", r.title + ": " + r.error);
         else say(r.title + ": done in " + seconds(r.seconds), false);
+        if (r.type == Analysis::Type::Tran && ui.autoRun.spectrum && !isSpectrum(r)) {
+            ui.autoRun.spectrum = false;
+            spectrumNow = r.error.empty() && !r.cancelled;
+        }
     }
+    if (spectrumNow) runSpectrum();
     if (ui.analysesRunning != any) {
         ui.analysesRunning = any;
         changed = true;

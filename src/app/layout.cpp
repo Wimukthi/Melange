@@ -189,11 +189,14 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
     {
         float bx = 10;
         const float by = theme::kToolbarH / 2 - 15, bh = 30;
+        // Too narrow a window for the names: icons only, the name first in the tip.
+        constexpr int kChars = 64;   // the names' letters (Ideal or Real: 5), New ... Find part
+        const bool iconsOnly = 10 + 11 * 48 + 24 + charWidth(theme::kFont) * kChars + 34 > w;
         auto tb = [&](const char* label, Act act, const char* shortcut, const char* tip, bool enabled = true,
                       bool on = false) {
-            const float bw = 42 + charWidth(theme::kFont) * static_cast<float>(std::string(label).size());
-            l.buttons.push_back(textButton(Rc{bx, by, bx + bw, by + bh}, act, label, shortcut, enabled, on));
-            l.buttons.back().tip = tip;
+            const float bw = iconsOnly ? 34 : 42 + charWidth(theme::kFont) * static_cast<float>(std::string(label).size());
+            l.buttons.push_back(textButton(Rc{bx, by, bx + bw, by + bh}, act, iconsOnly ? "" : label, shortcut, enabled, on));
+            l.buttons.back().tip = iconsOnly ? std::string(label) + ": " + tip : tip;
             bx += bw + 6;
         };
         tb("New", Act::New, "Ctrl+N", "New circuit");
@@ -209,6 +212,8 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         tb(e.real() ? "Real" : "Ideal", Act::RealMode, "",
            e.real() ? "Real parts: their ESR, ESL, leakage and source resistance are in the simulation; click for ideal parts"
                     : "Ideal parts; click to simulate real ones, with their ESR, ESL, leakage and source resistance", true, e.real());
+        tb("Analyze", Act::Math, "", "Analyze the circuit: a transient, an AC sweep, a spectrum (FFT) and more; each runs at once and shows its result");
+        l.buttons.back().key = "analyze";
         bx += 8;
         tb("Fit", Act::Fit, "F", "Fit the view");
         tb("Find part", Act::FindPart, "Ctrl+F", "Search the parts and the library's models");

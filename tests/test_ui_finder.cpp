@@ -126,5 +126,5 @@ TEST(ui_toolbar_fits) {   // with its icons, still inside the smallest window, n
     Person p; p.a.resize(900, 600);
     const UiLayout l = p.a.layout(); float last = 0; int n = 0;
     for (const Button& b : l.buttons) if (l.toolbar.has(b.r.x0, b.r.y0)) { CHECK(b.r.x0 >= last && b.r.x1 <= 900); last = b.r.x1; ++n; }
-    CHECK(n == 10);   // with Ideal or Real
+    CHECK(n == 11);   // with Ideal or Real, and Analyze
 }

@@ -89,6 +89,11 @@ std::string voltageSignal(const Dataset& d, const Netlist& net, const std::strin
 /// The run's signal of a part's current: I(part), else the first I(part...) of a part with several; "" for none.
 std::string currentSignal(const Dataset& d, const std::string& part);
 
+/// The spectrum (FFT) of a transient run as a run of its own (Analyze > Spectrum): each signal's, Hann window, over
+/// the whole run, in dB of its unit ("dBV", at least 140 dB under
+/// the strongest line), x the frequency from the first bin above DC, shown in decades.  Throws CircuitError.
+Dataset transientSpectrum(const Dataset& t);
+
 /// What is shown as CSV: the x values within the x range, one column per trace of every pane (each once).
 std::string viewerCsv(const Viewer& v, const Dataset& d);
 
