@@ -60,6 +60,8 @@ void App::refMenu(float x, float y) {
                                      "ref:save|" + c.probe, false, !next.empty() && !c.points.empty()));
     if (!ui.refs.empty()) ui.menu.items.push_back(MenuItem{});
     for (const ScopeRef& r : ui.refs) ui.menu.items.push_back(item("Show " + r.name + " (" + r.probe + ")", "ref:show|" + r.name, r.shown));
+    for (const ScopeRef& r : ui.refs)
+        ui.menu.items.push_back(item("Voltage cursors on " + r.name, "cur:src|" + r.name, ui.cursors.volts && ui.cursors.source == r.name, r.shown));
     for (const ScopeRef& r : ui.refs) ui.menu.items.push_back(item("Clear " + r.name, "ref:clear|" + r.name));
     if (ui.refs.size() > 1) ui.menu.items.push_back(item("Clear all references", "ref:clear|"));
     if (ui.menu.items.empty()) ui.menu.items.push_back(item("No channel to save: add a probe", "", false, false));

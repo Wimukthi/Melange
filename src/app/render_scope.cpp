@@ -230,7 +230,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         }
         rt.PopAxisAlignedClip();
     }
-    if (!s.xy.on) drawTrigger(rt, sc, s, l, g, st, curves, chans, views);   // also the paused scope's memory strip
+    drawTrigger(rt, sc, s, l, g, st, curves, chans, views);   // XY mode: only the state beside Single
     drawMeasures(rt, sc, s, l, g, e, curves);
     if (!s.xy.on) drawCursors(rt, sc, s, l, g, curves, chans, views);
 

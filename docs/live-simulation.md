@@ -210,7 +210,7 @@ What to use it for:
 
 ![XY mode on the class-AB amplifier driven into clipping: the input across, the output up](images/scope-xy.png)
 
-The trigger's markers, the cursors and the channel markers rest in XY mode, since they measure time.
+The trigger's markers, the cursors and the channel markers rest in XY mode, since they measure time; the trigger's state beside **Single** (Trig'd, Waiting, Armed) still shows.
 
 ### Afterglow
 
@@ -245,7 +245,7 @@ and the box opens the references' menu (save another, show or hide, **Clear Ref 
 
 A reference keeps its time: when the time base changes, it is stretched to match, so its edges stay where they
 happened. It takes its channel's present scale and position when that channel is on the scope, so moving the channel
-moves its reference with it. The measurement table reads references like any channel. They are
+moves its reference with it. The measurement table reads references like any channel, and the voltage cursors can be put on one (**Voltage cursors on Ref A** in the Cursors menu or the references' menu). They are
 kept while Melange runs, also when another circuit is opened, until you clear them.
 
 ### Memory

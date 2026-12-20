@@ -77,9 +77,12 @@ void App::cursorMenu(float x, float y) {
                       item("Voltage cursors (Y1, Y2)", "cur:volts", c.volts),
                       MenuItem{} };
     const std::vector<std::string> ids = ed.probeIds();
-    const std::string src = std::find(ids.begin(), ids.end(), c.source) != ids.end() ? c.source : ids.empty() ? std::string() : ids.front();
+    const bool onRef = std::any_of(ui.refs.begin(), ui.refs.end(), [&](const ScopeRef& r) { return r.name == c.source; });
+    const std::string src = onRef || std::find(ids.begin(), ids.end(), c.source) != ids.end() ? c.source : ids.empty() ? std::string() : ids.front();
     for (const std::string& id : ids) ui.menu.items.push_back(item("Voltage cursors on " + id, "cur:src|" + id, c.volts && id == src));
-    if (!ids.empty()) ui.menu.items.push_back(MenuItem{});
+    for (const ScopeRef& r : ui.refs)   // the references too, read on their own scale
+        ui.menu.items.push_back(item("Voltage cursors on " + r.name + " (" + r.probe + ")", "cur:src|" + r.name, c.volts && c.source == r.name, r.shown));
+    if (!ids.empty() || !ui.refs.empty()) ui.menu.items.push_back(MenuItem{});
     ui.menu.items.push_back(item("Put the cursors back", "cur:home", false, c.time || c.volts));
     ui.menu.items.push_back(item("Hide the cursors", "cur:off", false, c.time || c.volts));
     ui.menu.open = true;

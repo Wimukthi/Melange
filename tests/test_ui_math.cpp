@@ -1,6 +1,7 @@
 // tests/test_ui_math.cpp - the scope's math channel: its line in the file, the arithmetic of two curves with their units,
 // the FFT of a known sine (frequency and level), and the Math menu, the math box and the FFT pane as a person uses them.
 #include "../src/app/app.h"
+#include "../src/app/scope_cursors.h"
 #include "../src/app/scope_math.h"
 #include "../src/core/sch_file.h"
 #include "check.h"
@@ -353,4 +354,32 @@ TEST(reference_traces) {   // saved as Ref A..D, at most four; drawn after the p
     CHECK(refs.size() == 4);
     CHECK(p.press(Act::Math, "refbox|Ref A") && p.menu("Clear all references"));
     CHECK(refs.empty());
+}
+
+TEST(cursors_on_a_reference) {   // the Cursors menu and the references' menu offer each reference; the reading follows it
+    Person p;
+    p.a.openExample("rc-charge");
+    Engine& g = p.a.eng;
+    g.setRunning(true);
+    for (int i = 0; i < 3; ++i) { g.simulate(g.secondsPerDiv() * 10.7); p.a.tick(0.05); }
+    CHECK(p.a.saveRef("P1"));
+    p.a.cursorMenu(100, 100);
+    bool listed = false;
+    for (const MenuItem& it : p.a.ui.menu.items) listed = listed || it.label == "Voltage cursors on Ref A (P1)";
+    CHECK(listed);
+    CHECK(p.menu("Voltage cursors on Ref A (P1)"));
+    EQ(p.a.ui.cursors.source, "Ref A");
+    CHECK(p.a.ui.cursors.volts);
+    std::vector<Curve> curves = p.a.scopeCurves();
+    const size_t probed = curves.size();
+    std::vector<Channel> chans(probed);
+    std::vector<TraceView> views(probed);
+    for (size_t k = 0; k < probed; ++k) views[k] = traceView(curves[k], chans[k]);
+    appendRefs(p.a.ui.refs, g.secondsPerDiv(), probed, curves, chans, views);
+    CHECK(cursorSource(p.a.ui.cursors, curves, chans) == static_cast<int>(probed));
+    // From the reference's box too; hidden, the reading falls back to a shown channel.
+    CHECK(p.press(Act::Math, "refbox|Ref A") && p.menu("Voltage cursors on Ref A"));
+    EQ(p.a.ui.cursors.source, "Ref A");
+    chans.back().shown = false;
+    CHECK(cursorSource(p.a.ui.cursors, curves, chans) == 0);
 }

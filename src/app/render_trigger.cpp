@@ -56,6 +56,7 @@ void drawTrigger(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
         else if (!curves.empty()) text = L"Auto";
         if (!text.empty()) drawText(rt, sc, text, b.r.x1 + 10, b.r.y0 + 2, col, theme::kFontSmall, 80.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     }
+    if (s.xy.on) return;   // XY mode: the state only, the markers measure time
     // The level marker, in the source's colour and on its scale (none in Roll mode: there is no trigger).
     const bool marks = t.mode != ScopeTrigger::Mode::Roll;
     for (size_t k = 0; k < curves.size() && marks; ++k) {
