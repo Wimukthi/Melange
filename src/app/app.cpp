@@ -132,7 +132,7 @@ void App::sync() {
         if (part.type == Part::Type::Component) known_[part.comp.id] = part.comp;
     if (reportEngineError(*this)) dirtyPicture_ = true;
     refreshChecks();
-    if (ui.tab == Tab::Bode) startBode();
+    if (tabShown(ui, Tab::Bode)) startBode();
     dirtyPicture_ = true;
 }
 
@@ -487,13 +487,8 @@ void App::command(Act a) {
             break;
         case Act::TabScope:
         case Act::TabBode:
-            ui.tab = a == Act::TabBode ? Tab::Bode : Tab::Scope;
-            if (ui.tab == Tab::Bode) startBode();
-            dirtyPicture_ = true;
-            break;
         case Act::TabMessages:
-            ui.tab = Tab::Messages;
-            dirtyPicture_ = true;
+            showTab(a == Act::TabBode ? Tab::Bode : a == Act::TabMessages ? Tab::Messages : Tab::Scope);
             break;
         case Act::ClearMessages:
             ui.log.clear();

@@ -197,12 +197,25 @@ bool Window::createTarget() {
     return SUCCEEDED(factory_->CreateHwndRenderTarget(props, hprops, &target_));
 }
 
+namespace {
+
+/// The second tabbed panel's part of the main window's frame (Renderer::draw).
+struct SecondPass final : PanelPass {
+    explicit SecondPass(App& a) : app(a) {}
+    UiLayout enter() override { return app.enterSecond(); }
+    void leave() override { app.leaveSecond(); }
+    App& app;
+};
+
+}  // namespace
+
 bool Window::paint() {
+    SecondPass second(app_);
     if (target_ == nullptr && !createTarget()) return false;
     // The simulation stands still while the frame reads it, and runs on while EndDraw waits for the display.
     std::optional<Engine::Hold> hold(std::in_place, app_.eng);
     const UiLayout l = app_.layout();
-    bool ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs, Surface::Main, &*hold);
+    bool ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs, Surface::Main, &*hold, &second);
     if (!ok) {
         // A lost target is created again and the frame drawn again.
         renderer_->forget();
@@ -210,7 +223,7 @@ bool Window::paint() {
         if (!createTarget()) return false;
         hold.reset();
         hold.emplace(app_.eng);
-        ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs, Surface::Main, &*hold);
+        ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs, Surface::Main, &*hold, &second);
     }
     // draw() ends with EndDraw, which presents the frame; with the default present option
     // that wait is for the display's refresh, so the frame rate is the display's.  The detached panels follow.
@@ -218,6 +231,7 @@ bool Window::paint() {
     paintFloat(0);
     paintFloat(1);
     paintFloat(2);
+    paintFloat(3);
     return ok;
 }
 

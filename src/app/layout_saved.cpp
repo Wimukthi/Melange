@@ -2,8 +2,9 @@
 //   Melange layout 2
 //   main X Y W H MAXIMIZED
 //   share 0.35
-//   palette SIDE HOME WIDTH ORDER X Y W H        (and scope, props: where it is, and the place of its window, also while
-//                                               docked)
+//   palette SIDE HOME WIDTH ORDER X Y W H        (and scope, props, tabs: where it is, and the place of its window, also
+//                                               while docked)
+//   moved MASK TAB                               the tabs in the second panel (Docks::moved) and the one it shows
 // Version 1 had "scope FLOATING X Y W H" and "props FLOATING X Y W H"; they are still read.  Lines it does not know
 // are skipped, so a later version can add some.  Each line's first word is a key of its own: Melange.ini keeps them
 // as the keys of its [window] section.
@@ -29,7 +30,7 @@ bool readPlace(std::istringstream& in, SavedLayout::Place& p) {
     return true;
 }
 
-int indexOf(Surface p) { return p == Surface::Palette ? 0 : p == Surface::Scope ? 1 : 2; }
+int indexOf(Surface p) { return p == Surface::Palette ? 0 : p == Surface::Scope ? 1 : p == Surface::Tabs ? 3 : 2; }
 
 }  // namespace
 
@@ -43,6 +44,7 @@ std::string formatLayout(const SavedLayout& l) {
         out << panelName(p) << " " << dockName(pl.side) << " " << dockName(pl.home) << " " << static_cast<int>(pl.width) << " "
             << pl.order << " " << place(l.places[indexOf(p)]) << "\n";
     }
+    out << "moved " << l.docks.moved << " " << static_cast<int>(l.docks.tab2) << "\n";
     return out.str();
 }
 
@@ -65,8 +67,14 @@ bool parseLayout(const std::string& text, SavedLayout& out) {
             float v = 0;
             if (!(in >> v) || !(v >= 0.15f && v <= 0.7f)) return false;
             l.scopeShare = v;
-        } else if (key == "palette" || key == "scope" || key == "props") {
-            const Surface p = key == "palette" ? Surface::Palette : key == "scope" ? Surface::Scope : Surface::Props;
+        } else if (key == "moved") {   // the Scope tab never moves; the shown one is one of them
+            unsigned mask = 0;
+            int t = 0;
+            if (!(in >> mask >> t) || (mask & ~0xEu) != 0 || (mask != 0 && (t < 1 || t > 3 || (mask & tabBit(static_cast<Tab>(t))) == 0))) return false;
+            l.docks.moved = mask;
+            if (mask != 0) l.docks.tab2 = static_cast<Tab>(t);
+        } else if (key == "palette" || key == "scope" || key == "props" || key == "tabs") {
+            const Surface p = key == "palette" ? Surface::Palette : key == "scope" ? Surface::Scope : key == "tabs" ? Surface::Tabs : Surface::Props;
             std::string side, home;
             if (!(in >> side)) return false;
             if (Dock d; !dockOf(side, d)) {   // version 1: FLOATING X Y W H

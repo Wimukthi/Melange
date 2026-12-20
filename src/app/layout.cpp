@@ -39,7 +39,7 @@ PanelTarget panelTarget(const UiState& s, const Editor& e) {
     PanelTarget t;
     const std::vector<int>& sel = e.selectedParts();
     if (sel.size() == 1) t.part = sel[0];
-    else if (sel.empty() && e.selectedWires().empty() && s.tab == Tab::Results && s.analysis >= 0 &&
+    else if (sel.empty() && e.selectedWires().empty() && tabShown(s, Tab::Results) && s.analysis >= 0 &&
              s.analysis < static_cast<int>(e.doc().analyses.size()))
         t.analysis = s.analysis;
     return t;
@@ -94,22 +94,33 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         for (const LogEntry& m : s.checks) bad += m.kind != LogEntry::Kind::Info;
         for (const LogEntry& m : s.log) bad += m.kind != LogEntry::Kind::Info;
         const std::string ml = bad > 0 ? "Messages " + std::to_string(std::min(bad, 999)) : "Messages";
-        const Rc mb = place(bad > 0 ? 100.0f : 76.0f);
-        l.buttons.push_back(textButton(mb, Act::TabMessages, ml.c_str(), ""));
-        l.buttons.back().on = s.tab == Tab::Messages;
-        l.buttons.back().tip = "Show the errors and warnings of the runs, the files, the library and the circuit";
-        const Rc r = place(62);
-        l.buttons.push_back(textButton(r, Act::TabResults, "Results", ""));
-        l.buttons.back().on = s.tab == Tab::Results;
-        l.buttons.back().tip = "Show the analyses and their results (Simulate menu)";
-        const Rc b = place(46);
-        l.buttons.push_back(textButton(b, Act::TabBode, "Bode", ""));
-        l.buttons.back().on = s.tab == Tab::Bode;
-        l.buttons.back().tip = "Show the Bode plot";
-        const Rc c = place(50);
-        l.buttons.push_back(textButton(c, Act::TabScope, "Scope", ""));
-        l.buttons.back().on = s.tab == Tab::Scope;
-        l.buttons.back().tip = "Show the scope";
+        // The tabs of this panel (Docks::moved: those in the other); drag one out, or right-click it, to move it.
+        const auto here = [&](Tab t) { return (s.docks.moved & tabBit(t)) == 0; };
+        const char* drag = s.docks.swapped ? "; drag it to the scope panel, or right-click, to move it back" : "; drag it out, or right-click, to give it a panel of its own";
+        if (here(Tab::Messages)) {
+            const Rc mb = place(bad > 0 ? 100.0f : 76.0f);
+            l.buttons.push_back(textButton(mb, Act::TabMessages, ml.c_str(), ""));
+            l.buttons.back().on = s.tab == Tab::Messages;
+            l.buttons.back().tip = std::string("Show the errors and warnings of the runs, the files, the library and the circuit") + drag;
+        }
+        if (here(Tab::Results)) {
+            const Rc r = place(62);
+            l.buttons.push_back(textButton(r, Act::TabResults, "Results", ""));
+            l.buttons.back().on = s.tab == Tab::Results;
+            l.buttons.back().tip = std::string("Show the analyses and their results (Simulate menu)") + drag;
+        }
+        if (here(Tab::Bode)) {
+            const Rc b = place(46);
+            l.buttons.push_back(textButton(b, Act::TabBode, "Bode", ""));
+            l.buttons.back().on = s.tab == Tab::Bode;
+            l.buttons.back().tip = std::string("Show the Bode plot") + drag;
+        }
+        if (here(Tab::Scope)) {
+            const Rc c = place(50);
+            l.buttons.push_back(textButton(c, Act::TabScope, "Scope", ""));
+            l.buttons.back().on = s.tab == Tab::Scope;
+            l.buttons.back().tip = "Show the scope";
+        }
     }
     float signalsY = 0;   // Results tab: where the list of the shown run's signals starts
     if (s.tab == Tab::Results) {
@@ -281,7 +292,8 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
     }
 
     // Last, so that every button over them comes first: the panels' headers, which drag the panels about.
-    for (const Surface p : kPanels) {
+    for (const Surface p : kPanels) {   // the second panel's is its own, laid out while it plays the scope panel
+        if (p == Surface::Tabs) continue;
         const Rc r = p == Surface::Palette ? l.palette : p == Surface::Scope ? l.scope : l.props;
         Button b;
         b.r = {r.x0, r.y0, r.x1, r.y0 + (p == Surface::Scope ? headH : theme::kPanelHeadH)};

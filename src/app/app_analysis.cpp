@@ -51,7 +51,7 @@ void App::simulate(Analysis::Type t) {
         if (ed.doc().analyses[k].type == t) found = static_cast<int>(k);
     if (found < 0) found = ed.addAnalysis(defaultAnalysis(t, ed.whole()));
     ui.analysis = found;
-    ui.tab = Tab::Results;
+    showTab(Tab::Results);
     ed.clearSelection();   // the properties show the analysis
     runAnalysis(found);
 }
@@ -125,7 +125,7 @@ void App::analysisCommand(Act a) {
     const int n = static_cast<int>(ed.doc().analyses.size());
     switch (a) {
         case Act::TabResults:
-            ui.tab = Tab::Results;
+            showTab(Tab::Results);
             if ((ui.analysis < 0 || ui.analysis >= n) && n > 0) ui.analysis = 0;
             break;
         case Act::RunAnalysis:

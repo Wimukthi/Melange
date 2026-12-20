@@ -32,6 +32,18 @@ bool replaceBurnt(App& a, const std::string& id);            ///< a new part for
 std::string stressText(const PartStress& s);                 ///< "0.9 W where it is rated 250 mW"
 /// The afterglow: keeps the screen shown when it is new, drops the faded ones (app_glow.cpp).
 void glowTick(App& a);
+/// For one mouse event: the second tabbed panel plays the scope panel when the event is its (app_second.cpp).
+class SecondGuard {
+public:
+    SecondGuard(App& a, float x, float y);
+    ~SecondGuard();
+    SecondGuard(const SecondGuard&) = delete;
+    SecondGuard& operator=(const SecondGuard&) = delete;
+    static void grip(App& a, Act act);   ///< a tab button pressed: a drag moves it
+private:
+    App& a_;
+    bool on_ = false;
+};
 void measureTick(App& a);                                    ///< after each advance: counts a new screen's values
 
 /// Pausing keeps the whole memory (UiState::memory) to zoom and pan through, starting at the screen shown.

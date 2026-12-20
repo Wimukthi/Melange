@@ -156,7 +156,7 @@ private:
         std::unique_ptr<Renderer> renderer;
         bool moving = false;           ///< moved with the mouse right now: the markers show in the main window
     };
-    Float floats_[3];
+    Float floats_[4];
     bool floatMoved(int k, bool done, const POINT* at = nullptr);   ///< a panel's window moved (or stopped): the markers, the drop; at: the mouse (screen) for the pictures
     void panelMessage(UINT msg, int k);  ///< the posted steps of a panel drag
     static LRESULT CALLBACK floatProc(HWND, UINT, WPARAM, LPARAM);

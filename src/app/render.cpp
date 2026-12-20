@@ -189,9 +189,9 @@ Renderer::~Renderer() = default;
 void Renderer::forget() { p->sc.forget(); }
 
 /// The buttons of one surface.  The one under the mouse is drawn a little lighter.
-void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, Surface surface) {
+void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, Surface surface, const Rc* within = nullptr) {
     for (const Button& b : l.buttons) {
-        if (surfaceAt(s, b.r.x0, b.r.y0) != surface) continue;
+        if (surfaceAt(s, b.r.x0, b.r.y0) != surface || (within != nullptr && !within->has(b.r.x0 + 1, b.r.y0 + 1))) continue;
         const bool hover = !s.menu.open && !s.finder.open && sourcePart(s, e) < 0 && s.mouseX >= 0 && s.mouseY >= 0 && b.r.has(s.mouseX, s.mouseY);
         if (b.act == Act::Splitter) {
             const float cy = b.r.y0 + b.r.h() / 2;
@@ -225,27 +225,26 @@ void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
 
 }
 
+/// The panel that plays the scope panel now: its tab's drawing.
+void drawTabPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g,
+                  const BodeData& bode, const std::vector<SimRun>& runs) {
+    if (s.tab == Tab::Scope) drawScopePanel(rt, sc, s, l, e, g);
+    else if (s.tab == Tab::Bode) drawBodePanel(rt, sc, s, l, e, bode);
+    else if (s.tab == Tab::Messages) drawMessagesPanel(rt, sc, s, l);
+    else drawResultsPanel(rt, sc, s, l, e, runs);
+}
+
 bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g,
-                    const BodeData& bode, const std::vector<SimRun>& runs, Surface surface, Engine::Hold* hold) {
+                    const BodeData& bode, const std::vector<SimRun>& runs, Surface surface, Engine::Hold* hold, PanelPass* second) {
     StyleCache& sc = p->sc;
     rt.BeginDraw();
     if (surface != Surface::Main) {   // a detached panel: only it, shifted to the window's origin
         const Rc a = surfaceRect(s, surface);
         rt.SetTransform(D2D1::Matrix3x2F::Translation(-a.x0, -a.y0));
         rt.FillRectangle(D2D1::RectF(a.x0, a.y0, a.x1, a.y1), sc.brush(rt, theme::kPanel));
-        if (surface == Surface::Props) {
-            drawPropsText(rt, sc, s, l, e, g);
-        } else if (surface == Surface::Palette) {
-            drawPaletteHead(rt, sc, l);
-        } else if (s.tab == Tab::Scope) {
-            drawScopePanel(rt, sc, s, l, e, g);
-        } else if (s.tab == Tab::Bode) {
-            drawBodePanel(rt, sc, s, l, e, bode);
-        } else if (s.tab == Tab::Messages) {
-            drawMessagesPanel(rt, sc, s, l);
-        } else {
-            drawResultsPanel(rt, sc, s, l, e, runs);
-        }
+        if (surface == Surface::Props) drawPropsText(rt, sc, s, l, e, g);
+        else if (surface == Surface::Palette) drawPaletteHead(rt, sc, l);
+        else drawTabPanel(rt, sc, s, l, e, g, bode, runs);
         drawButtons(rt, sc, s, l, e, surface);
         if (surface == Surface::Palette) drawPaletteScroll(rt, sc, l, s);
         if (surfaceAt(s, s.edit.anchor.x0, s.edit.anchor.y0) == surface) drawEditCard(rt, sc, s);
@@ -275,16 +274,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     drawToolHint(rt, sc, s, l.canvas);
     rt.PopAxisAlignedClip();
 
-    if (!scopeHere) {
-    } else if (s.tab == Tab::Scope) {
-        drawScopePanel(rt, sc, s, l, e, g);
-    } else if (s.tab == Tab::Bode) {
-        drawBodePanel(rt, sc, s, l, e, bode);
-    } else if (s.tab == Tab::Messages) {
-        drawMessagesPanel(rt, sc, s, l);
-    } else {
-        drawResultsPanel(rt, sc, s, l, e, runs);
-    }
+    if (scopeHere) drawTabPanel(rt, sc, s, l, e, g, bode, runs);
     if (propsHere) drawPropsText(rt, sc, s, l, e, g);
     drawButtons(rt, sc, s, l, e, Surface::Main);
     if (paletteHere) drawPaletteScroll(rt, sc, l, s);
@@ -327,6 +317,15 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
         drawText(rt, sc, status, l.status.x0 + 10, l.status.y0 + 4, statusColor, theme::kFontSmall,
                  l.status.w() - 20 - rightW - 12);
 
+    // The second tabbed panel, docked: drawn while it plays the scope panel (s is the App's state, swapped meanwhile).
+    if (second != nullptr && s.docks.present(Surface::Tabs) && !s.docks.floating(Surface::Tabs)) {
+        const UiLayout l2 = second->enter();
+        drawPanelBack(rt, sc, s, l2.scope, Surface::Scope);
+        drawTabPanel(rt, sc, s, l2, e, g, bode, runs);
+        drawButtons(rt, sc, s, l2, e, Surface::Main, &l2.scope);
+        if (l2.scope.has(s.mouseX, s.mouseY)) drawTip(rt, sc, s, l2, Surface::Main);
+        second->leave();
+    }
     drawSource(rt, sc, s, e);
     if (s.finder.open) drawFinder(rt, sc, s);
     if (s.settings.open) drawSettings(rt, sc, s);

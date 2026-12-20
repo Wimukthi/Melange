@@ -199,7 +199,7 @@ void App::dialogWheel(float x, float y, double notches) {
 }
 
 bool App::editPartAt(float x, float y) {
-    if (ui.view.probing && ui.tab == Tab::Results) return false;
+    if (ui.view.probing && tabShown(ui, Tab::Results)) return false;
     const Hit h = ed.hit(ui.toGrid(x, y));
     if (h.type != Hit::Type::Part && h.type != Hit::Type::Pin) return false;
     const Part& p = ed.doc().parts[static_cast<size_t>(h.index)];

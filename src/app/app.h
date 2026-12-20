@@ -1,4 +1,4 @@
-// src/app/app.h - everything the program does with mouse, keyboard, menus and files, without a window: the window only passes events on, and the tests do the same.  No Windows headers.
+// src/app/app.h - all the program does with mouse, keys, menus and files, without a window (it and the tests pass events on).
 #pragma once
 #include <chrono>
 #include <map>
@@ -25,17 +25,17 @@ public:
     UiState ui;
     Editor ed;
     Engine eng;
-    BodeData bode;                              ///< valid while ui.tab is Bode; computed again on the job pool after every change of the circuit, taken over by tick()
+    BodeData bode;                              ///< valid while Bode is shown; made again on the job pool after each change, taken by tick()
     std::vector<SimRun> runs;                   ///< the runs of the Simulate menu, oldest first, at most 30
     UiLayout layout() const { return layoutUi(ui, ed, eng); }
 
     // Events.  Positions in device-independent pixels.  The window captures the mouse while a button is down.
-    void resize(float w, float h);              ///< the first call with a real size fits the view, later ones keep the middle of the canvas where it is
+    void resize(float w, float h);              ///< the first real size fits the view; later ones keep the canvas's middle
     void resizeSurface(Surface which, float w, float h);   ///< a detached panel's window has this client size now
     void detach(Surface which);                 ///< a panel into a window of its own, or back to its side (app_dock.cpp)
     void dock(Surface p, Dock side);            ///< a panel to a side, or into a window of its own; the drawing keeps its middle
-    void dockHover(Surface p, float x, float y);   ///< p's window is dragged, the mouse at (x, y) of the main window: the markers show
-    void dockDrop();                            ///< it was let go: docked at the marker under the mouse; else it stays in its window
+    void dockHover(Surface p, float x, float y);   ///< p's window dragged to (x, y): the markers
+    void dockDrop();                            ///< let go: docked at the marker there, else it floats
     void mouseDown(MouseButton b, float x, float y, Mods m);
     void mouseMove(float x, float y, Mods m);
     void mouseUp(MouseButton b, float x, float y, Mods m);
@@ -44,13 +44,13 @@ public:
     void mouseLeave();
     void captureLost();                         ///< a drag in progress is cancelled
     /// A key went down.  Letters 'A'..'Z', digits, and the names below.  True when it was used.
-    enum : int { kEscape = 27, kEnter = 13, kSpace = 32, kDelete = 127, kLeft = 256, kRight, kUp, kDown, kPlus, kMinus, kF5, kMenu, kBackspace };   ///< kMenu: the menu key or Shift+F10
+    enum : int { kEscape = 27, kEnter = 13, kSpace = 32, kDelete = 127, kLeft = 256, kRight, kUp, kDown, kPlus, kMinus, kF5, kMenu, kBackspace };   ///< kMenu: menu key, Shift+F10
     bool key(int k, Mods m, bool repeat);
     void character(unsigned c);                 ///< typed text (a UTF-16 unit): goes to the part search; '/' opens it
-    void keyUp(int k);                          ///< the space bar pauses on release, only when no space-drag happened in between
-    void editTab(const std::string& text, int step);   ///< Tab in the edit box: takes the text over and goes to the next box (-1: the one before)
+    void keyUp(int k);                          ///< Space pauses on release, unless it dragged
+    void editTab(const std::string& text, int step);   ///< Tab in the edit box: to the next (-1: back)
     /// `stay` (Enter): the box stays open when the text cannot be used.
-    void editDone(const std::string& text, bool stay = false);     ///< Enter in the edit box, or it lost the focus.  Bad text: a red message, the old value stays
+    void editDone(const std::string& text, bool stay = false);     ///< Enter, or the box lost the focus; bad text: a red message
     void editCancelled();
     void command(Act a);                        ///< a toolbar button or a menu entry; not for PlaceKind and Field
 
@@ -59,8 +59,8 @@ public:
     void newFile();                             ///< asks about unsaved changes first, like the next two
     void openFile();
     void openExample(const std::string& key);
-    bool load(const std::string& path);         ///< without asking; a message and false when it cannot be read, then the old document stays
-    bool save();                                ///< false: cancelled or failed.  Writes a temporary file beside the target first, then replaces it
+    bool load(const std::string& path);         ///< without asking; false and a message when unreadable
+    bool save();                                ///< false: cancelled or failed; via a temporary file
     bool saveAs();
     /// The circuit as a SPICE netlist (spice.h writeSpice) with a .tran of the live simulation: its step, ten scope
     /// divisions, from the initial values.  False when cancelled or it failed (the status bar says why).
@@ -83,7 +83,7 @@ public:
     void openAbout();
     void redraw() { dirtyPicture_ = true; }
     const std::string& path() const { return path_; }   ///< the document's file, "" for none
-    std::string title() const;                  ///< "amp.ohm - Melange", "\xE2\x97\x8F amp.ohm - Melange" when changed, "Untitled - Melange", an example shows its name
+    std::string title() const;                  ///< "amp.ohm - Melange", a dot first when changed
 
     /// Once per frame: simulates, moves the dots.  `wall` is clamped to 0.1 s.  True when the picture must be drawn again.
     bool tick(double wall);
@@ -102,12 +102,21 @@ public:
     void refMenu(float x, float y);
     void refCommand(const std::string& cmd);    ///< "ref:save|P1", "ref:show|Ref A", "ref:clear|" (all)
     void glowMenu(float x, float y);            ///< app_glow.cpp
+    UiLayout enterSecond();                     ///< the second panel plays the scope one (app_second.cpp); leaveSecond ends it
+    void leaveSecond();
+    void moveTab(Tab t, bool out);              ///< out: into the second panel (made when there is none); else back
+    void showTab(Tab t);                        ///< in the panel that has it
+    void tabMenu(Tab t, float x, float y);
     void glowCommand(const std::string& cmd);   ///< "glow:set|2", "glow:clear"
     void mathPress(const Button& b);            ///< Act::Math (header button, math box, its dot: key "off"); Act::Cursors
     void cursorCommand(const std::string& cmd); ///< a menu item "cur:time", "cur:volts", "cur:src|P1", "cur:home", "cur:off"
 
 private:
+    friend class SecondGuard;
     Host& host_;
+    SecondBook second_;
+    void dragLater(Surface p, float gx, float gy);
+    void tabTravelled();
     enum class DragKind { None, Maybe, Move, Box, Pan, Splitter, Probe, Channel, TrigLevel, TrigPos, ScopePan, ScopeCursor, Grip, ViewMaybe, ViewBox, ViewPan, ViewCursor } drag_ = DragKind::None;
     MouseButton dragButton_ = MouseButton::Left;
     float downX_ = 0, downY_ = 0;               ///< where the button went down
@@ -126,7 +135,7 @@ private:
     void wireTo(Vec at);                        ///< a click of the wire tool
     int seenStructure_ = -1, seenValue_ = -1;   ///< the revisions the engine knows
     std::string path_, name_;                   ///< the file ("" for none) and the name to show
-    void sync();                                ///< after every change: restart the engine, or update() the changed components; new Bode data; keeps ui.message right
+    void sync();                                ///< after each change: restart or update() the engine; new Bode data; ui.message
     Picture pictureOf(bool plot);               ///< no shapes, and a message, when there is nothing (app_export.cpp)
     std::string baseName() const;               ///< the document's name without ".ohm"
     bool askFirst();                            ///< unsaved changes: true when it is fine to go on
@@ -155,7 +164,7 @@ private:
     bool viewDouble(float x, float y);
     // The scope's channels (app_scope.cpp).  The bool ones: true when the event was theirs.
     double shownVdiv(const std::string& probe); ///< the volts per division its trace has now, automatic or not
-    bool setChannel(const std::string& probe, const std::string& key, const std::string& text);   ///< a probe's channel field (Editor::setField), also in another sheet
+    bool setChannel(const std::string& probe, const std::string& key, const std::string& text);   ///< a probe's channel field, any sheet
     void channelPress(const Button& b);         ///< Act::Channel opens its menu, Act::ChannelShow shows or hides it
     void channelMenu(const std::string& probe, float x, float y);
     void channelCommand(const std::string& cmd);   ///< a menu item "ch:ID|key|text"
@@ -166,7 +175,7 @@ private:
     bool scopeDouble(float x, float y);
     bool scopeWheel(float x, float y, int steps);
     // The trigger (app_trigger.cpp).
-    void scopeTick();                           ///< after each advance: Normal mode keeps the last triggered screen, Single freezes on its edge
+    void scopeTick();                           ///< after each advance: Normal keeps the triggered screen, Single freezes
     void triggerMenu(float x, float y);
     void triggerCommand(const std::string& cmd);   ///< a menu item "trig:key|value"
     void armSingle();

@@ -1,5 +1,6 @@
 // src/app/app_input.cpp - the mouse: buttons, selection, moves, box selection, wires, placing,
-// panning and zooming.  Every button is found through layout().buttons and acts on the press.
+// panning and zooming.  Every button is found through layout().buttons and acts on the press.  SecondGuard: the
+// second tabbed panel plays the scope panel for the events that are its (app_second.cpp).
 #include "app_internal.h"
 #include "palette.h"
 #include "theme.h"
@@ -39,7 +40,8 @@ void App::wireTo(Vec g) {
 }
 
 void App::mouseDown(MouseButton b, float x, float y, Mods m) {
-    // One drag at a time: another button does not disturb it; the same button again means that its release got lost.
+    SecondGuard second(*this, x, y);
+    // One drag at a time; the same button again: its release got lost.
     if (drag_ != DragKind::None) {
         if (b != dragButton_) return;
         captureLost();
@@ -89,7 +91,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
             drag_ = b == MouseButton::Left ? DragKind::Grip : DragKind::None;
             return;
         }
-        if (bt.enabled && b == MouseButton::Left) press(bt, x, y);
+        if (bt.enabled && b == MouseButton::Left) press(bt, x, y), SecondGuard::grip(*this, bt.act);
         return;
     }
     if (ui.tab == Tab::Results && l.plot.has(x, y) && viewDown(b, x, y, m)) return;
@@ -103,7 +105,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
     if (b == MouseButton::Left && m.space) return;  // so does the left one with the space bar; it must not place or select anything
 
     if (b == MouseButton::Right) {
-        // In Select mode: select the part or wire under the mouse if needed; the release opens the context menu.
+        // Select mode: select what is under the mouse; the release opens the menu.
         // In Wire and Place mode the right button turns the corner or the ghost.
         if (ui.mode == Mode::Select) {
             const Hit h = ed.hit(g);
@@ -169,6 +171,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
 }
 
 void App::mouseMove(float x, float y, Mods m) {
+    SecondGuard second(*this, x, y);
     if (x != ui.mouseX || y != ui.mouseY) ui.still = 0;
     ui.mouseX = x;
     ui.mouseY = y;
@@ -244,6 +247,7 @@ void App::mouseMove(float x, float y, Mods m) {
 }
 
 void App::mouseUp(MouseButton b, float x, float y, Mods m) {
+    SecondGuard second(*this, x, y);
     ui.mouseX = x;
     ui.mouseY = y;
     if (colourDragged()) return;
@@ -272,8 +276,7 @@ void App::mouseUp(MouseButton b, float x, float y, Mods m) {
     }
     if (drag_ == DragKind::Maybe) {
         // A click: nothing travelled.  In Select mode a click on a part of a larger selection
-        // selects only that part; a click on empty canvas already cleared on the press.  A press
-        // that toggled (ctrl or shift) keeps what it toggled; on a part that was selected it takes it out.
+        // selects only that part (empty canvas cleared on the press); a Ctrl or Shift press keeps what it toggled.
         const bool canvas = b == MouseButton::Left && !m.space && l.canvas.has(downX_, downY_);
         if (canvas && boxAdd_ && wasSelected_ && ui.mode == Mode::Select) {
             ed.click(ui.toGrid(downX_, downY_), true);
@@ -320,6 +323,7 @@ void App::mouseUp(MouseButton b, float x, float y, Mods m) {
 }
 
 void App::doubleClick(float x, float y, Mods m) {
+    SecondGuard second(*this, x, y);
     ui.mouseX = x;
     ui.mouseY = y;
     if (swallowDouble_) {   // the first click of it chose a row of the part search
@@ -331,8 +335,7 @@ void App::doubleClick(float x, float y, Mods m) {
         mouseDown(MouseButton::Left, x, y, m);
         return;
     }
-    // A double click on a switch toggles it, also while running; on a source or a part with a model it opens its dialog.  Everywhere else it is simply the second of
-    // two quick clicks: the time base buttons, placing parts, drawing wires.
+    // A double click toggles a switch, opens a source's or a model's dialog; elsewhere it is a second click.
     const UiLayout l = layoutUi(ui, ed, eng);
     bool button = false;
     for (const Button& bt : l.buttons) button = button || bt.r.has(x, y);
@@ -355,6 +358,7 @@ void App::doubleClick(float x, float y, Mods m) {
 }
 
 void App::wheel(float x, float y, double notches, Mods m) {
+    SecondGuard second(*this, x, y);
     ui.mouseX = x;
     ui.mouseY = y;
     if (dialogOpen()) {

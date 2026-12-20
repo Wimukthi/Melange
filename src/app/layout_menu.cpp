@@ -23,7 +23,12 @@ size_t chars(const std::string& s) {
 
 Rc surfaceRect(const UiState& s, Surface which) {
     switch (which) {
-        case Surface::Scope: return {kScopeFloatX, 0, kScopeFloatX + std::max(s.docks.scope.fw, 320.0f), std::max(s.docks.scope.fh, 160.0f)};
+        case Surface::Scope:   // while swapped, the second panel's window plays the scope's, and the other way round
+        case Surface::Tabs: {
+            const float x = (which == Surface::Tabs) != s.docks.swapped ? kTabsFloatX : kScopeFloatX;
+            const PanelPlace& p = s.docks.of(which);
+            return {x, 0, x + std::max(p.fw, 320.0f), std::max(p.fh, 160.0f)};
+        }
         case Surface::Props: return {kPropsFloatX, 0, kPropsFloatX + std::max(s.docks.props.fw, 200.0f), std::max(s.docks.props.fh, 200.0f)};
         case Surface::Palette: return {kPaletteFloatX, 0, kPaletteFloatX + std::max(s.docks.palette.fw, 120.0f), std::max(s.docks.palette.fh, 200.0f)};
         default: return {0, 0, s.w, s.h};
@@ -31,9 +36,11 @@ Rc surfaceRect(const UiState& s, Surface which) {
 }
 
 Surface surfaceAt(const UiState& s, float x, float) {
+    if (x >= kTabsFloatX) return s.docks.swapped ? Surface::Scope : s.docks.floating(Surface::Tabs) ? Surface::Tabs : Surface::Main;
     if (s.docks.floating(Surface::Palette) && x >= kPaletteFloatX) return Surface::Palette;
     if (s.docks.floating(Surface::Props) && x >= kPropsFloatX && x < kPaletteFloatX) return Surface::Props;
-    if (s.docks.floating(Surface::Scope) && x >= kScopeFloatX && x < kPropsFloatX) return Surface::Scope;
+    if (x >= kScopeFloatX && x < kPropsFloatX)
+        return s.docks.swapped ? (s.docks.floating(Surface::Tabs) ? Surface::Tabs : Surface::Main) : s.docks.floating(Surface::Scope) ? Surface::Scope : Surface::Main;
     return Surface::Main;
 }
 

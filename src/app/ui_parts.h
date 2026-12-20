@@ -73,9 +73,12 @@ struct ContextMenu {
 /// is in a window of its own.  All of them share one coordinate space: a detached panel lies far to the right of any
 /// main window (at kScopeFloatX, kPropsFloatX or kPaletteFloatX, from y 0), so its window adds that offset to its mouse
 /// positions and draws shifted back, and the layout, the clicks and the menus need nothing else.
-enum class Surface { Main, Scope, Props, Palette };
-inline constexpr float kScopeFloatX = 100000, kPropsFloatX = 200000, kPaletteFloatX = 300000;
-inline constexpr Surface kPanels[3] = {Surface::Palette, Surface::Scope, Surface::Props};
+/// Tabs: the second tabbed panel, of the tabs moved out of the scope panel (Docks::moved); there only while it has one.
+enum class Surface { Main, Scope, Props, Palette, Tabs };
+inline constexpr float kScopeFloatX = 100000, kPropsFloatX = 200000, kPaletteFloatX = 300000, kTabsFloatX = 400000;
+inline constexpr Surface kPanels[4] = {Surface::Palette, Surface::Scope, Surface::Props, Surface::Tabs};
+enum class Tab { Scope, Bode, Results, Messages };
+inline constexpr unsigned tabBit(Tab t) { return 1u << static_cast<unsigned>(t); }
 
 /// Where a panel is: on a side of the main window or in a window of its own (Float).  The palette and the properties
 /// go left or right; the scope goes on any side.
@@ -91,11 +94,19 @@ struct Docks {
     PanelPlace palette{Dock::Left, Dock::Left, 150, 220, 640, 0};
     PanelPlace scope{Dock::Bottom, Dock::Bottom, 520, 900, 420, 0};
     PanelPlace props{Dock::Right, Dock::Right, 240, 280, 640, 0};
-    PanelPlace& of(Surface s) { return s == Surface::Palette ? palette : s == Surface::Scope ? scope : props; }
-    const PanelPlace& of(Surface s) const { return s == Surface::Palette ? palette : s == Surface::Scope ? scope : props; }
-    bool floating(Surface s) const { return of(s).side == Dock::Float; }
+    PanelPlace tabs{Dock::Right, Dock::Right, 460, 640, 460, 1};
+    /// The second panel (Surface::Tabs): tabBit of each tab moved there, none while there is no such panel; tab2 the
+    /// one it shows.  The Scope tab stays in the scope panel.  swapped: while the second panel is drawn or has the
+    /// mouse, it plays the scope panel (swapPanels): the tabs, the active tab and the places of the two change over.
+    unsigned moved = 0;
+    Tab tab2 = Tab::Results;
+    bool swapped = false;
+    PanelPlace& of(Surface s) { return s == Surface::Palette ? palette : s == Surface::Scope ? scope : s == Surface::Tabs ? tabs : props; }
+    const PanelPlace& of(Surface s) const { return s == Surface::Palette ? palette : s == Surface::Scope ? scope : s == Surface::Tabs ? tabs : props; }
+    bool present(Surface s) const { return s != Surface::Tabs || moved != 0; }
+    bool floating(Surface s) const { return of(s).side == Dock::Float && present(s); }
 };
-const char* panelName(Surface s);               ///< "palette", "scope", "props" (layout_dock.cpp)
+const char* panelName(Surface s);               ///< "palette", "scope", "props", "tabs" (layout_dock.cpp)
 const char* dockName(Dock d);                   ///< "left", "right", "top", "bottom", "float"
 bool dockOf(const std::string& name, Dock& d);  ///< false: not a name of dockName
 bool dockAllowed(Surface p, Dock d);
@@ -103,16 +114,38 @@ float minWidth(Surface p);                      ///< of the panel docked left or
 
 /// Where the panels and the drawing are in the main window.  A floating panel's rectangle is its window's (surfaceRect).
 struct DockGeom {
-    Rc palette, scope, props, canvas;
+    Rc palette, scope, props, tabs, canvas;
     struct Split { Dock side; Rc r; };          ///< the strip at a side's inner edge that resizes the panels there
     std::vector<Split> splits;
-    Rc of(Surface p) const { return p == Surface::Palette ? palette : p == Surface::Scope ? scope : p == Surface::Props ? props : canvas; }
+    Rc of(Surface p) const { return p == Surface::Palette ? palette : p == Surface::Scope ? scope : p == Surface::Props ? props : p == Surface::Tabs ? tabs : canvas; }
+    Rc& slot(Surface p) { return p == Surface::Palette ? palette : p == Surface::Scope ? scope : p == Surface::Tabs ? tabs : props; }
 };
 struct UiState;
 /// The area of a surface in the shared coordinates, and the surface a point lies on (layout_menu.cpp).
 Rc surfaceRect(const UiState& s, Surface which);
 Surface surfaceAt(const UiState& s, float x, float y);
 DockGeom dockGeom(const UiState& s);
+/// The second panel plays the scope panel, or stops (swapping twice is no change); tabShown: in either panel.
+void swapPanels(UiState& s);
+bool tabShown(const UiState& s, Tab t);
+struct UiLayout;
+/// The second panel's drawing in the main window: enter() lets it play the scope panel and gives its layout, leave() ends it.
+struct PanelPass {
+    virtual UiLayout enter() = 0;
+    virtual void leave() = 0;
+protected:
+    ~PanelPass() = default;
+};
+/// The App's notes on the second panel (app_second.cpp): whether the drag and the open menu began there; a tab pressed
+/// (grip: dragged, it moves; Scope for none); and what waits for the swap to end: a panel's drag, a tab to move.
+struct SecondBook {
+    bool drag = false, menu = false, out = false;
+    Tab grip = Tab::Scope, later = Tab::Scope;
+    Surface tear = Surface::Main;
+    float tx = 0, ty = 0;
+};
+/// The panel p is when the panels are not swapped (Scope and Tabs change over while they are).
+Surface realPanel(const UiState& s, Surface p);
 /// While panel p's window is dragged: a marker for each side it may go to, and where p would then be.
 struct DockMarker { Dock side; Rc r, preview; };
 std::vector<DockMarker> dockMarkers(const UiState& s, Surface p);

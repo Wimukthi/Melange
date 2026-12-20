@@ -59,7 +59,7 @@ MouseButton buttonOf(UINT msg) {
 bool Window::inputMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, float ox, LRESULT& result) {
     const float s = static_cast<float>(GetDpiForWindow(hwnd)) / 96.0f;
     const float x = static_cast<float>(coordX(lp)) / s + ox, y = static_cast<float>(coordY(lp)) / s;
-    const unsigned bit = ox >= kPaletteFloatX ? 8u : ox >= kPropsFloatX ? 4u : ox >= kScopeFloatX ? 2u : 1u;   // which window tracks the leave
+    const unsigned bit = ox >= kTabsFloatX ? 16u : ox >= kPaletteFloatX ? 8u : ox >= kPropsFloatX ? 4u : ox >= kScopeFloatX ? 2u : 1u;   // which window tracks the leave
     result = 0;
     switch (msg) {
         case WM_SETCURSOR:

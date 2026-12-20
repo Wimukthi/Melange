@@ -22,12 +22,13 @@ namespace {
 
 const wchar_t* kFloatClass = L"MelangeFloat";
 
-Surface surfaceOf(int k) { return k == 0 ? Surface::Scope : k == 1 ? Surface::Props : Surface::Palette; }
-int floatOf(Surface p) { return p == Surface::Scope ? 0 : p == Surface::Props ? 1 : 2; }
-float offsetOf(int k) { return k == 0 ? kScopeFloatX : k == 1 ? kPropsFloatX : kPaletteFloatX; }
-/// SavedLayout::places is in kPanels order: the palette, the scope, the properties.
-SavedLayout::Place& placeFor(SavedLayout& l, int k) { return l.places[k == 2 ? 0 : k + 1]; }
-const wchar_t* titleOf(int k) { return k == 0 ? L"Scope - Melange" : k == 1 ? L"Properties - Melange" : L"Parts - Melange"; }
+/// k: 0 the scope, 1 the properties, 2 the palette, 3 the second tabbed panel.
+Surface surfaceOf(int k) { return k == 0 ? Surface::Scope : k == 1 ? Surface::Props : k == 2 ? Surface::Palette : Surface::Tabs; }
+int floatOf(Surface p) { return p == Surface::Scope ? 0 : p == Surface::Props ? 1 : p == Surface::Palette ? 2 : 3; }
+float offsetOf(int k) { return k == 0 ? kScopeFloatX : k == 1 ? kPropsFloatX : k == 2 ? kPaletteFloatX : kTabsFloatX; }
+/// SavedLayout::places is in kPanels order: the palette, the scope, the properties, the second panel.
+SavedLayout::Place& placeFor(SavedLayout& l, int k) { return l.places[k == 2 ? 0 : k == 3 ? 3 : k + 1]; }
+const wchar_t* titleOf(int k) { return k == 0 ? L"Scope - Melange" : k == 1 ? L"Properties - Melange" : k == 2 ? L"Parts - Melange" : L"Results - Melange"; }
 
 /// True when a good part of the rectangle is on a monitor that is there now (a second monitor may be gone).
 bool onScreen(const SavedLayout::Place& p) {
@@ -57,7 +58,7 @@ LRESULT CALLBACK Window::floatProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     auto* self = reinterpret_cast<Window*>(GetWindowLongPtrW(h, GWLP_USERDATA));
     if (self == nullptr) return DefWindowProcW(h, msg, wp, lp);
     int k = 0;
-    for (int i = 0; i < 3; ++i)
+    for (int i = 0; i < 4; ++i)
         if (h == self->floats_[i].hwnd) k = i;
     return self->floatMessage(k, h, msg, wp, lp);
 }
@@ -96,8 +97,8 @@ LRESULT Window::floatMessage(int k, HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_GETMINMAXINFO: {
             auto* mm = reinterpret_cast<MINMAXINFO*>(lp);
             const float s = static_cast<float>(GetDpiForWindow(hwnd)) / 96.0f;
-            mm->ptMinTrackSize.x = static_cast<LONG>((k == 0 ? 360 : k == 1 ? 220 : 150) * s);
-            mm->ptMinTrackSize.y = static_cast<LONG>((k == 0 ? 200 : 240) * s);
+            mm->ptMinTrackSize.x = static_cast<LONG>((k == 0 || k == 3 ? 360 : k == 1 ? 220 : 150) * s);
+            mm->ptMinTrackSize.y = static_cast<LONG>((k == 0 || k == 3 ? 200 : 240) * s);
             return 0;
         }
         case WM_MOVING:
@@ -134,7 +135,7 @@ void Window::syncFloats() {
         wc.lpszClassName = kFloatClass;
         registered = RegisterClassExW(&wc) != 0;
     }
-    for (int k = 0; k < 3; ++k) {
+    for (int k = 0; k < 4; ++k) {
         Float& f = floats_[k];
         const bool want = app_.ui.docks.floating(surfaceOf(k));
         if (want && f.hwnd == nullptr) {
@@ -150,15 +151,21 @@ void Window::syncFloats() {
                 AdjustWindowRectExForDpi(&rc, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi);
                 p.w = rc.right - rc.left;
                 p.h = rc.bottom - rc.top;
-                p.x = k == 0 ? (main.left + main.right - p.w) / 2 : k == 1 ? main.right - p.w - 40 : main.left + 40;
-                p.y = k == 0 ? main.bottom - p.h - 60 : main.top + 120;
+                p.x = k == 0 ? (main.left + main.right - p.w) / 2 : k == 1 || k == 3 ? main.right - p.w - 40 : main.left + 40;
+                p.y = k == 0 ? main.bottom - p.h - 60 : k == 3 ? main.top + 200 : main.top + 120;
             }
-            f.hwnd = CreateWindowExW(0, kFloatClass, titleOf(k), WS_OVERLAPPEDWINDOW, p.x, p.y, p.w, p.h,
+            f.hwnd = CreateWindowExW(0, kFloatClass, k == 3 && app_.ui.docks.tab2 == Tab::Bode ? L"Bode - Melange" : k == 3 && app_.ui.docks.tab2 == Tab::Messages ? L"Messages - Melange" : titleOf(k), WS_OVERLAPPEDWINDOW, p.x, p.y, p.w, p.h,
                                      hwnd_, nullptr, instance_, this);
             if (f.hwnd == nullptr) continue;
             darkTitle(f.hwnd);
             f.renderer = std::make_unique<Renderer>();
             ShowWindow(f.hwnd, keepLayout_ ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);   // the picture modes never take the focus
+        } else if (want && k == 3) {   // the second panel's title: the tab it shows
+            const Tab t = app_.ui.docks.tab2;
+            const wchar_t* title = t == Tab::Bode ? L"Bode - Melange" : t == Tab::Messages ? L"Messages - Melange" : L"Results - Melange";
+            wchar_t now[64] = {};
+            GetWindowTextW(f.hwnd, now, 64);
+            if (wcscmp(now, title) != 0) SetWindowTextW(f.hwnd, title);
         } else if (!want && f.hwnd != nullptr) {
             placeFor(saved_, k) = placeOf(f.hwnd);
             f.moving = false;
@@ -192,8 +199,11 @@ void Window::paintFloat(int k) {
         if (factory_ == nullptr || FAILED(factory_->CreateHwndRenderTarget(props, hprops, &f.target))) return;
     }
     Engine::Hold hold(app_.eng);
-    const UiLayout l = app_.layout();
-    if (!f.renderer->draw(*f.target.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs, surfaceOf(k), &hold)) {
+    const bool second = k == 3;   // the second panel draws while it plays the scope panel
+    const UiLayout l = second ? app_.enterSecond() : app_.layout();
+    const bool ok = f.renderer->draw(*f.target.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs, second ? Surface::Scope : surfaceOf(k), &hold);
+    if (second) app_.leaveSecond();
+    if (!ok) {
         f.renderer->forget();
         f.target.Reset();
     }
@@ -226,7 +236,7 @@ void Window::dragPanel(Surface p, float gx, float gy) {
 }
 
 void Window::panelMessage(UINT msg, int k) {
-    if (k < 0 || k > 2) return;
+    if (k < 0 || k > 3) return;
     Float& f = floats_[k];
     if (msg == kPanelDrop) {
         app_.dockDrop();
@@ -278,7 +288,9 @@ void Window::takeLayout(const std::string& text) {
     if (!parseLayout(text, l)) return;
     saved_ = l;
     app_.ui.scopeShare = l.scopeShare;
-    for (int k = 0; k < 3; ++k) {   // a window that was on a monitor that is gone now docks
+    app_.ui.docks.moved = l.docks.moved;
+    app_.ui.docks.tab2 = l.docks.tab2;
+    for (int k = 0; k < 4; ++k) {   // a window that was on a monitor that is gone now docks
         PanelPlace& pl = app_.ui.docks.of(surfaceOf(k));
         const PanelPlace fw = pl;
         pl = l.docks.of(surfaceOf(k));
@@ -310,7 +322,7 @@ SavedLayout Window::layoutNow() const {
     }
     l.scopeShare = app_.ui.scopeShare;
     l.docks = app_.ui.docks;
-    for (int k = 0; k < 3; ++k)
+    for (int k = 0; k < 4; ++k)
         if (floats_[k].hwnd != nullptr) placeFor(l, k) = placeOf(floats_[k].hwnd);
     return l;
 }

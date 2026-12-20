@@ -13,7 +13,7 @@
 namespace ohm {
 
 const char* panelName(Surface s) {
-    return s == Surface::Palette ? "palette" : s == Surface::Scope ? "scope" : s == Surface::Props ? "props" : "main";
+    return s == Surface::Palette ? "palette" : s == Surface::Scope ? "scope" : s == Surface::Props ? "props" : s == Surface::Tabs ? "tabs" : "main";
 }
 
 const char* dockName(Dock d) {
@@ -40,7 +40,22 @@ bool dockAllowed(Surface p, Dock d) {
     return p == Surface::Scope || d == Dock::Left || d == Dock::Right || d == Dock::Float;
 }
 
-float minWidth(Surface p) { return p == Surface::Palette ? 120.0f : p == Surface::Props ? 200.0f : 440.0f; }
+float minWidth(Surface p) { return p == Surface::Palette ? 120.0f : p == Surface::Props ? 200.0f : 440.0f; }   // Tabs as Scope: swapping keeps the layout
+
+Surface realPanel(const UiState& s, Surface p) {
+    if (!s.docks.swapped) return p;
+    return p == Surface::Scope ? Surface::Tabs : p == Surface::Tabs ? Surface::Scope : p;
+}
+
+void swapPanels(UiState& s) {
+    Docks& d = s.docks;
+    std::swap(s.tab, d.tab2);
+    std::swap(d.scope, d.tabs);
+    d.moved = ~d.moved & 0xFu;
+    d.swapped = !d.swapped;
+}
+
+bool tabShown(const UiState& s, Tab t) { return s.tab == t || ((s.docks.moved & tabBit(t)) != 0 && s.docks.tab2 == t); }
 
 namespace {
 
@@ -54,13 +69,16 @@ DockGeom geomOf(const UiState& s, const Docks& docks) {
     std::vector<Surface> col[2];
     for (const Surface p : kPanels) {
         const PanelPlace& pl = docks.of(p);
-        if (pl.side != Dock::Left && pl.side != Dock::Right) continue;
+        if (!docks.present(p) || (pl.side != Dock::Left && pl.side != Dock::Right)) continue;
         const int c = pl.side == Dock::Right;
         col[c].push_back(p);
         colW[c] = std::max(colW[c], std::max(pl.width, minWidth(p)));
     }
     for (auto& c : col)
-        std::stable_sort(c.begin(), c.end(), [&](Surface a, Surface b) { return docks.of(a).order < docks.of(b).order; });
+        std::stable_sort(c.begin(), c.end(), [&](Surface a, Surface b) {   // ties: as unswapped, so swapping moves nothing
+            const int oa = docks.of(a).order, ob = docks.of(b).order;
+            return oa != ob ? oa < ob : static_cast<int>(realPanel(s, a)) < static_cast<int>(realPanel(s, b));
+        });
     // The drawing keeps at least 200 pixels; the columns give way in proportion.
     const float room = w - 200;
     if (colW[0] + colW[1] > room) {
@@ -74,33 +92,36 @@ DockGeom geomOf(const UiState& s, const Docks& docks) {
         const float each = (midY1 - midY0) / static_cast<float>(std::max<size_t>(col[c].size(), 1));
         for (size_t k = 0; k < col[c].size(); ++k) {
             const Rc r{x0, midY0 + each * static_cast<float>(k), x1, midY0 + each * static_cast<float>(k + 1)};
-            (col[c][k] == Surface::Palette ? g.palette : col[c][k] == Surface::Scope ? g.scope : g.props) = r;
+            g.slot(col[c][k]) = r;
         }
         if (!col[c].empty())   // mostly over the drawing: the panel's own edge stays its own
             g.splits.push_back({c == 0 ? Dock::Left : Dock::Right, c == 0 ? Rc{mx0 - 2, midY0, mx0 + 4, midY1} : Rc{mx1 - 4, midY0, mx1 + 2, midY1}});
     }
     // The scope on top or below, between the columns.
     g.canvas = {mx0, midY0, mx1, midY1};
-    const Dock ss = docks.scope.side;
+    Surface top = Surface::Main;   // the one panel on top or below: the scope (while swapped, Tabs)
+    for (const Surface p : kPanels)
+        if (docks.present(p) && (docks.of(p).side == Dock::Top || docks.of(p).side == Dock::Bottom)) top = p;
+    const Dock ss = top == Surface::Main ? Dock::Left : docks.of(top).side;
     if (ss == Dock::Top || ss == Dock::Bottom) {
         const float share = std::clamp(s.scopeShare, 0.15f, 0.7f);
         const float scopeH = std::clamp(share * (midY1 - midY0), 70.0f, (midY1 - midY0) - 40.0f);
         if (ss == Dock::Bottom) {
             const float splitY = midY1 - scopeH;
-            g.scope = {mx0, splitY, mx1, midY1};
+            g.slot(top) = {mx0, splitY, mx1, midY1};
             g.canvas = {mx0, midY0, mx1, splitY - theme::kSplitterH / 2};
             if (g.canvas.h() < 40) g.canvas = {mx0, midY0, mx1, midY0 + 40};
             g.splits.insert(g.splits.begin(), {Dock::Bottom, {mx0, splitY - theme::kSplitterH / 2, mx1, splitY + theme::kSplitterH / 2}});
         } else {
             const float splitY = midY0 + scopeH;
-            g.scope = {mx0, midY0, mx1, splitY};
+            g.slot(top) = {mx0, midY0, mx1, splitY};
             g.canvas = {mx0, splitY + theme::kSplitterH / 2, mx1, midY1};
             if (g.canvas.h() < 40) g.canvas = {mx0, midY1 - 40, mx1, midY1};
             g.splits.insert(g.splits.begin(), {Dock::Top, {mx0, splitY - theme::kSplitterH / 2, mx1, splitY + theme::kSplitterH / 2}});
         }
     }
     for (const Surface p : kPanels)
-        if (docks.floating(p)) (p == Surface::Palette ? g.palette : p == Surface::Scope ? g.scope : g.props) = surfaceRect(s, p);
+        if (docks.floating(p)) g.slot(p) = surfaceRect(s, p);
     return g;
 }
 

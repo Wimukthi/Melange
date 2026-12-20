@@ -43,7 +43,7 @@ std::string inner(const std::string& name) {
 }  // namespace
 
 bool App::probeDown(float x, float y) {
-    if (!ui.view.probing || ui.tab != Tab::Results) return false;
+    if (!ui.view.probing || !tabShown(ui, Tab::Results)) return false;
     syncView();
     const SimRun* run = shownRun(ui, runs);
     drag_ = DragKind::None;

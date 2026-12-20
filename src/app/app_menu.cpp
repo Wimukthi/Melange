@@ -44,6 +44,8 @@ void App::openMenu(float x, float y) {
             channelMenu(b.key, x, y);
             return;
         }
+        if (b.act == Act::TabBode || b.act == Act::TabResults || b.act == Act::TabMessages)
+            return tabMenu(b.act == Act::TabBode ? Tab::Bode : b.act == Act::TabResults ? Tab::Results : Tab::Messages, x, y);
         if (b.act != Act::ToggleTrace) return;   // other buttons have no menu
         syncView();
         Viewer& v = ui.view;
@@ -258,6 +260,8 @@ void App::runMenu(int index) {
     // The viewer.
     } else if (c.rfind("meas:", 0) == 0) {
         measureCommand(*this, c);
+    } else if (c.rfind("tab:", 0) == 0 && c.size() > 4) {   // "tab:out|2", "tab:back|2"
+        moveTab(static_cast<Tab>(c.back() - '0'), c.rfind("tab:out", 0) == 0);
     } else if (c.rfind("ref:", 0) == 0) {
         refCommand(c);
     } else if (c.rfind("glow:", 0) == 0) {
@@ -321,7 +325,7 @@ Cursor App::cursor() const {
         l.props.has(ui.mouseX, ui.mouseY) || l.scope.has(ui.mouseX, ui.mouseY) ||
         l.status.has(ui.mouseX, ui.mouseY))
         return Cursor::Arrow;
-    return ui.mode == Mode::Select && !(ui.view.probing && ui.tab == Tab::Results) ? Cursor::Arrow : Cursor::Cross;
+    return ui.mode == Mode::Select && !(ui.view.probing && tabShown(ui, Tab::Results)) ? Cursor::Arrow : Cursor::Cross;
 }
 
 }  // namespace ohm

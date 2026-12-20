@@ -141,3 +141,15 @@ tabs on a second row of its header.
 **Undock**, **Dock**, the View menu or closing a panel's window also move a panel: Dock puts it back where it was last
 docked. **View > Reset the panels** puts everything back where it started. The drawing keeps its middle whatever
 moves, and Melange remembers the layout between runs.
+
+### Two tabs at once
+
+The scope panel's **Bode**, **Results** and **Messages** tabs can move into a second panel, so you can watch the scope
+while a sweep's results or the Bode plot sit beside it. Drag a tab out of the header (or right-click it and choose
+**Move Results to a panel of its own**): the first tab you move makes the new panel and comes off under the mouse, so
+you can drop it on a marker or keep it as a window. More tabs dragged out, or moved from their menu, join it. The
+second panel docks on the left or the right or floats, like the properties, and its tabs work there as in the scope
+panel. Drag a tab out of the second panel, or choose **Move Results back to the scope panel**, to put it back; the
+second panel goes when its last tab leaves. The Scope tab always stays in the scope panel.
+
+![The scope below the drawing and the AC sweep's Results in a second panel on the right](images/second-panel.png)

@@ -239,7 +239,7 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
     double settle = 0;                        // seconds to run after the example opens
     std::vector<std::pair<float, float>> clicks;
     std::string example, file, refFrom;
-    std::vector<std::string> docks;
+    std::vector<std::string> docks, tabs;
     std::string hoverPanel;   // --dock-hover scope X Y: the drop markers as while the scope's window is dragged there
     float hoverX = 0, hoverY = 0;
     for (size_t i = 1; i < args.size(); ++i) {
@@ -247,6 +247,7 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
         else if (args[i] == L"--undock") undock = true;
         else if (args[i] == L"--dock-hover" && i + 3 < args.size()) hoverPanel = toUtf8(args[i + 1]), hoverX = std::stof(args[i + 2]), hoverY = std::stof(args[i + 3]), i += 3;
         else if (args[i] == L"--dock" && i + 1 < args.size()) docks.push_back(toUtf8(args[++i]));   // "scope:left": a panel on a side
+        else if (args[i] == L"--move-tab" && i + 1 < args.size()) tabs.push_back(toUtf8(args[++i]));   // "results"
         else if (args[i] == L"--click" && i + 2 < args.size()) clicks.emplace_back(std::stof(args[i + 1]), std::stof(args[i + 2])), i += 2;
         else if (args[i] == L"--simulate") simulate = true;
         else if (args[i] == L"--afterglow" && i + 1 < args.size()) app_.ui.prefs.afterglow = std::stod(args[++i]), settle = 1;   // 0 to 4: screens run first
@@ -285,7 +286,9 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
         for (const Float& f : floats_)
             if (f.hwnd != nullptr) ShowWindow(f.hwnd, SW_SHOWNOACTIVATE);
     }
-    for (const std::string& d : docks) {   // "scope:left"
+    for (const std::string& t : tabs)   // --move-tab results: into the second panel
+        app_.moveTab(t == "bode" ? Tab::Bode : t == "messages" ? Tab::Messages : Tab::Results, true);
+    for (const std::string& d : docks) {   // "scope:left", "tabs:float"
         const size_t colon = d.find(':');
         Dock side = Dock::Float;
         for (const Surface p : kPanels)
@@ -335,6 +338,7 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
     if (undock && (floats_[0].hwnd == nullptr || floats_[1].hwnd == nullptr || !captureWindow(floats_[0].hwnd, named(L"-scope")) ||
                    !captureWindow(floats_[1].hwnd, named(L"-props"))))
         return report(L"the pictures of the panels' windows could not be written");
+    if (floats_[3].hwnd != nullptr && !captureWindow(floats_[3].hwnd, named(L"-tabs"))) return report(L"the second panel's window picture could not be written");
     // The Edit menu open below its place on the bar (the window does not have the focus, so Alt cannot open it; the
     // drop-down is the same).  The timer takes the picture inside the menu's own loop and closes it.
     gShotPath = named(L"-menu");

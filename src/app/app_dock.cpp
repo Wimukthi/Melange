@@ -88,6 +88,10 @@ void App::splitTo(float x, float y) {
 
 /// The header of a panel was pressed at (downX_, downY_) and the mouse has travelled: the window takes the drag over.
 void App::gripTravelled() {
+    if (second_.grip != Tab::Scope) {   // a tab: to the other panel (app_second.cpp)
+        tabTravelled();
+        return;
+    }
     const UiLayout l = layoutUi(ui, ed, eng);
     for (const Button& b : l.buttons) {
         if (b.act != Act::PanelGrip || !b.r.has(downX_, downY_)) continue;
@@ -97,7 +101,7 @@ void App::gripTravelled() {
         if (p == Surface::Main) break;
         const Rc r = dockGeom(ui).of(p);
         drag_ = DragKind::None;
-        host_.dragPanel(p, downX_ - r.x0, downY_ - r.y0);
+        dragLater(realPanel(ui, p), downX_ - r.x0, downY_ - r.y0);   // the second panel's, when it plays the scope's
         return;
     }
     drag_ = DragKind::None;
@@ -108,6 +112,7 @@ void App::panelCommand(Act a) {
         detach(a == Act::DetachScope ? Surface::Scope : a == Act::DetachProps ? Surface::Props : Surface::Palette);
         return;
     }
+    ui.docks.moved = 0;   // every tab back in the scope panel
     for (const Surface p : kPanels) dock(p, Docks{}.of(p).side);
     const Docks fresh;
     for (const Surface p : kPanels) {

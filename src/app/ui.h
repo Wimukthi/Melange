@@ -14,7 +14,6 @@ struct ID2D1RenderTarget;
 namespace ohm {
 
 enum class Mode { Select, Wire, Place };
-enum class Tab { Scope, Bode, Results, Messages };
 enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, Wire, PlaceKind, PlaceGround, PlaceProbe, Field, TabScope, TabBode, Slower, Faster, Pause, Splitter,
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
@@ -206,7 +205,7 @@ struct SavedLayout {
     bool maximized = false;
     float scopeShare = 0.35f;
     Docks docks;
-    Place places[3];                            ///< the last place of each panel's window (kPanels order), also while docked
+    Place places[4];                            ///< the last place of each panel's window (kPanels order), also while docked
 };
 std::string formatLayout(const SavedLayout& l);
 bool parseLayout(const std::string& text, SavedLayout& l);   ///< false: not a layout of this program; l is then unchanged
@@ -268,7 +267,7 @@ inline constexpr double kTipDelay = 0.45;
 /// What the status bar says about the thing under the mouse ("R1  4.7kOhm   2.13 mA   10.0 V"), "" when nothing is there.
 std::string describeHover(const UiState& s, const Editor& e, const Engine& g);
 
-/// Draws one complete frame.  Keeps brushes, text formats and path geometries; call forget() when the render target was lost or changed.
+/// Draws one frame.  Keeps brushes, text formats and geometries; forget() when the render target was lost or changed.
 class Renderer {
 public:
     Renderer();
@@ -277,7 +276,7 @@ public:
     /// `surface`: what this target shows (the main window, or a detached panel's window, drawn shifted to its origin).
     /// `hold`: released once everything is drawn, before EndDraw waits for the display.
     bool draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g, const BodeData& bode,
-              const std::vector<SimRun>& runs = {}, Surface surface = Surface::Main, Engine::Hold* hold = nullptr);
+              const std::vector<SimRun>& runs = {}, Surface surface = Surface::Main, Engine::Hold* hold = nullptr, PanelPass* second = nullptr);
     void forget();
 private:
     struct Impl;
