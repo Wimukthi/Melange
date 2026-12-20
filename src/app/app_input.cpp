@@ -88,7 +88,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
         return;
     }
     if (ui.tab == Tab::Results && l.plot.has(x, y) && viewDown(b, x, y, m)) return;
-    if (scopeDown(b, x, y)) return;
+    if (scopeDown(b, x, y) || triggerDown(b, x, y)) return;
     if (b == MouseButton::Left && !m.space && l.canvas.has(x, y) && probeDown(x, y)) return;
 
     if (!l.canvas.has(x, y)) return;  // the scope and the status bar take no drawing clicks
@@ -190,6 +190,10 @@ void App::mouseMove(float x, float y, Mods m) {
         scopeMove(y);
         return;
     }
+    if (drag_ == DragKind::TrigLevel || drag_ == DragKind::TrigPos) {
+        triggerMove(x, y);
+        return;
+    }
     if (drag_ == DragKind::Splitter) {
         // The splitter follows the mouse: the scope panel resizes.
         const UiLayout l = layoutUi(ui, ed, eng);
@@ -266,6 +270,12 @@ void App::mouseUp(MouseButton b, float x, float y, Mods m) {
         scopeUp();
         return;
     }
+    if (drag_ == DragKind::TrigLevel || drag_ == DragKind::TrigPos) {
+        drag_ = DragKind::None;
+        ui.trigDrag = 0;
+        dirtyPicture_ = true;
+        return;
+    }
     const UiLayout l = layoutUi(ui, ed, eng);
     if (drag_ == DragKind::Maybe && b == MouseButton::Right) {
         drag_ = DragKind::None;
@@ -338,7 +348,7 @@ void App::doubleClick(float x, float y, Mods m) {
     bool button = false;
     for (const Button& bt : l.buttons) button = button || bt.r.has(x, y);
     if (!button && ui.tab == Tab::Results && l.plot.has(x, y) && viewDouble(x, y)) return;
-    if (!button && scopeDouble(x, y)) return;
+    if (!button && (scopeDouble(x, y) || triggerDouble(x, y))) return;
     const Hit h = !button && ui.mode == Mode::Select && ui.editPart < 0 && l.canvas.has(x, y) ? ed.hit(ui.toGrid(x, y)) : Hit{};
     if ((h.type == Hit::Type::Part || h.type == Hit::Type::Pin) && h.index >= 0 &&
         h.index < static_cast<int>(ed.doc().parts.size())) {
@@ -429,6 +439,7 @@ void App::captureLost() {
     if (drag_ == DragKind::Move) ed.cancelMove();
     if (drag_ == DragKind::Box) ui.boxing = false;
     ui.chanDrag.clear();
+    ui.trigDrag = 0;
     ui.view.boxing = false;
     drag_ = DragKind::None;
     dirtyPicture_ = true;

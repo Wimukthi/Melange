@@ -218,6 +218,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
 
         Engine g;
         g.restart(ed.whole());   // as the editor holds it: with the real kinds a file may lack
+        g.setTrigger(sch.trigger);
         g.setRunning(true);
         const double spDiv = sch.secondsPerDiv > 0 ? sch.secondsPerDiv : 1e-3;
         g.simulate(runSeconds > 0 ? runSeconds : 25.0 * spDiv);

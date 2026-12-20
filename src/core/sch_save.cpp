@@ -82,6 +82,7 @@ std::string saveSchematic(const Schematic& s) {
     if (!s.description.empty()) out += "description " + escape(s.description, false) + "\n";
     out += "dt " + fmtDouble(s.dt) + "\n";
     out += "div " + fmtDouble(s.secondsPerDiv) + "\n";
+    if (const std::string t = formatTrigger(s.trigger); !t.empty()) out += "trigger " + t + "\n";
     if (s.real) out += "real on\n";
     for (const RealKind& k : s.realKinds) out += "realkind " + escape(formatRealKind(k), false) + "\n";   // its text, one line
     for (const Subcircuit& sub : s.subckts) out += "subckt " + escape(sub.text, false) + "\n";   // the SPICE text, one line

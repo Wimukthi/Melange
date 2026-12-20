@@ -202,8 +202,9 @@ bool Editor::makeSheet(std::string& error) {
     block.comp.model = "sheet";
     block.comp.subckt = sheet.name;
     block.comp.id = ed::nextFreeId(before, Part::Type::Component, "X");
-    const Schematic one{ "", "", { block }, {}, 1, 1, {}, { sheet }, {} };
-    Schematic ready = one;
+    Schematic ready;
+    ready.parts = { block };
+    ready.sheets = { sheet };
     refreshBlocks(ready);
     block = ready.parts[0];
     const auto fits = [&](Pt at, bool roomy) {

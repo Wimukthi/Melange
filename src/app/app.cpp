@@ -191,6 +191,7 @@ bool App::tick(double wall) {
     dirtyPicture_ = false;
     if (wall > 0) {
         eng.advance(wall);
+        scopeTick();
         if (eng.running() && eng.error().empty()) {
             ui.animation += wall;
             redraw = true;
@@ -260,6 +261,7 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     sync();
     // A new document brings its own time base; the old engine's must not survive into it.
     eng.setSecondsPerDiv(ed.doc().secondsPerDiv);
+    setTrigger(ed.doc().trigger);
     dirtyPicture_ = true;
 }
 
@@ -306,6 +308,12 @@ void App::press(const Button& b, float, float) {
         case Act::Channel:
         case Act::ChannelShow:
             channelPress(b);
+            break;
+        case Act::Trigger:
+            triggerMenu(b.r.x0, b.r.y1 + 2);
+            break;
+        case Act::Single:
+            armSingle();
             break;
         case Act::PaletteGroup:
             togglePaletteGroup(ui.prefs, b.key);
@@ -512,6 +520,8 @@ void App::command(Act a) {
         case Act::GoSheet:
         case Act::Channel:
         case Act::ChannelShow:
+        case Act::Trigger:
+        case Act::Single:
         case Act::Dialog:
         case Act::CloseDialog:
         case Act::Splitter:

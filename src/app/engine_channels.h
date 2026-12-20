@@ -45,6 +45,8 @@ struct TraceView {
     double shown(double v) const { return flat ? 0.0 : sign * (v - shift); }
     double y(double v) const { return (shown(v) - centre) / vpd + pos; }
     double zeroY() const { return -centre / vpd + pos; }     ///< where the trace's marker sits
+    /// The voltage drawn at y divisions up (the shift when flat: every voltage is drawn there).
+    double value(double yDiv) const { return flat ? shift : ((yDiv - pos) * vpd + centre) / sign + shift; }
 };
 TraceView traceView(const Curve& c, const Channel& ch);
 

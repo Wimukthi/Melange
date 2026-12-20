@@ -43,8 +43,12 @@ std::vector<std::string> blocksOf(const std::string& id, std::string& own) {
 }  // namespace
 
 const std::vector<Curve>& App::scopeCurves() {
-    if (!ui.scopePaused) curves_ = eng.scope();
-    return ui.scopePaused ? ui.frozen : curves_;
+    if (ui.scopePaused) return ui.frozen;
+    ScopeState st;
+    curves_ = eng.scope(&st);
+    // Normal mode without an edge: the last triggered screen, as drawn.
+    if (eng.trigger().mode == ScopeTrigger::Mode::Normal && !st.triggered && !ui.held.empty()) return ui.held;
+    return curves_;
 }
 
 double App::shownVdiv(const std::string& id) {

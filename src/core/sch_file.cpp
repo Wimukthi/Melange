@@ -285,6 +285,12 @@ Schematic loadSchematic(const std::string& text) {
                 if (!error.empty()) fail(ln, error);
             }
             parts().push_back(std::move(p));
+        } else if (key == "trigger") {
+            try {
+                s.trigger = parseTrigger(std::vector<std::string>(t.begin() + 1, t.end()));
+            } catch (const CircuitError& e) {
+                fail(ln, e.what());
+            }
         } else if (key == "real") {
             if (t.size() != 2 || (t[1] != "on" && t[1] != "off")) fail(ln, "real is on or off");
             s.real = t[1] == "on";

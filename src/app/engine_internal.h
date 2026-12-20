@@ -26,6 +26,7 @@ struct Engine::Impl {
     std::unique_ptr<Simulator> sim;
     std::vector<Component> components;       // the running components, for update()
     std::map<std::string, int> compIndex;    // id -> index in components
+    ScopeTrigger trig;                       // the scope's trigger
     std::vector<RealKind> realKinds;         // Real mode: the circuit's kinds (update() changes a real part's own parts too)
     static void updateOne(Impl& I, const Component& changed);   // one running component's new values
 

@@ -26,7 +26,7 @@ Place a **probe** (key **T**) on any net; each probe gets its own colour and its
 |---|---|
 | Time base | the − and + buttons, or the wheel over the scope (1-2-5 steps) |
 | Volts per division | automatic for each trace, or fixed per channel (see below) |
-| Trigger | on the first probe's rising edge, so periodic signals stand still |
+| Trigger | on any probe's rising or falling edge, at an automatic or chosen level (see below) |
 | Readouts | min, max, peak-to-peak, mean and frequency of every trace |
 | Cursor readout | hover the scope to read time and voltage under the mouse |
 | Pause | the Pause button or **Space**: freezes the picture, the circuit keeps running |
@@ -48,6 +48,32 @@ The marker sits where the trace's 0 V is; when that is off the screen, it become
 **AC** coupling takes away the mean, **ground** shows a flat line at the trace's zero, and the readouts follow what the
 channel shows. The same settings are in the properties panel when a probe is selected. They are saved with the circuit
 and undone like any other change.
+
+### Trigger
+
+The trigger holds a periodic signal still: every screen starts at the same point of the waveform. The **Trig** button
+in the scope's header shows its source, edge and level (`Trig P1 ↓ 500mV`); a click opens its menu.
+
+![Triggered on the falling edge of P1 through 0.5 V, 30 % across the screen](images/scope-trigger.png)
+
+| Do | Does |
+|---|---|
+| Trig menu › Trigger on P1, P2... | the probe whose edges trigger |
+| Trig menu › Rising, Falling or Either edge | which way the signal must cross the level |
+| Drag the level marker (the triangle at the right edge, in the source's colour) | a level of your own, in fiftieths of a division; double-click it for the automatic level again |
+| Drag the position marker (the triangle on the top edge) | where the trigger sits across the screen: at the left edge you see what came after it, in the middle also what came before; double-click it to put it back |
+| Trig menu › Auto, Normal or Single | the mode, below |
+| **Single** button | capture one screen at the next edge, then stop |
+
+| Mode | What the scope does |
+|---|---|
+| **Auto** | triggers when it can; without an edge it still shows the newest signal, so you always see something |
+| **Normal** | shows only triggered screens: when the edges stop, the last one stays, and the plot says it is waiting |
+| **Single** | waits for the next edge, shows its screen and pauses the scope; press Single again for another, Pause to go on |
+
+The automatic level is the middle of what the source did recently. Beside the Single button the scope says what it is
+doing: **Trig'd**, **Auto** (running untriggered), **Waiting**, **Armed** or **Stopped**. The trigger is saved with the
+circuit, as the time base is.
 
 ## Seeing the circuit work
 

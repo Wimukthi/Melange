@@ -122,7 +122,12 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     }
     rt.DrawRectangle(D2D1::RectF(plot.x0 + 0.5f, plot.y0 + 0.5f, plot.x1 - 0.5f, plot.y1 - 0.5f), gridInk, 1.0f);
 
-    const std::vector<Curve>& curves = s.scopePaused ? s.frozen : g.scope();
+    // Paused or a Single capture: the frozen screen; Normal mode without an edge: the last triggered one.
+    ScopeState st;
+    const std::vector<Curve> live = g.scope(&st);
+    const bool waiting = !s.scopePaused && g.trigger().mode == ScopeTrigger::Mode::Normal && !st.triggered;
+    static const std::vector<Curve> none;
+    const std::vector<Curve>& curves = s.scopePaused ? s.frozen : !waiting ? live : s.held.empty() ? none : s.held;
     // Each curve as its channel shows it; a marker being dragged shows its new place at once.
     const Schematic& whole = e.whole();
     std::vector<Channel> chans(curves.size());
@@ -137,7 +142,8 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     for (size_t k = 0; k < curves.size(); ++k)
         if (!curves[k].points.empty() && chans[k].shown) any = true;
     if (!any) {
-        drawText(rt, sc, curves.empty() ? L"No signal yet.  Place a probe with T, then press Run." : L"Every channel is hidden: click a dot below to show one.", plot.x0 + 12,
+        drawText(rt, sc, waiting && !live.empty() ? L"Waiting for an edge of " + wide(st.source) + L" through the trigger level (Normal mode)."
+                         : curves.empty() ? L"No signal yet.  Place a probe with T, then press Run." : L"Every channel is hidden: click a dot below to show one.", plot.x0 + 12,
                  plot.y0 + plot.h() / 2 - 8, theme::kPlotText, theme::kFontSmall, plot.w() - 24);
         return;
     }
@@ -193,6 +199,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         }
     }
     rt.PopAxisAlignedClip();
+    drawTrigger(rt, sc, s, l, g, st, curves, chans, views);
 
     // One block per probe: the name and the volts per division in the trace colour, then the
     // measurements in kText.  When the blocks do not fit into the height, one line per probe with

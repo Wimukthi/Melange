@@ -34,7 +34,7 @@ It is meant for everyone from someone building their first LED circuit to an eng
 <td width="50%" valign="top">
 
 ### Live, like a bench
-- Oscilloscope with 10 × 8 divisions, per-probe colours, trigger, readouts of min, max, peak-to-peak, mean and frequency
+- Oscilloscope with 10 × 8 divisions, channels with their own volts/div, coupling and position, a trigger with source, edge, level, position and Auto/Normal/Single modes, readouts of min, max, peak-to-peak, mean and frequency
 - Edit values while the circuit runs; the simulation follows without restarting
 - Wires coloured by voltage, moving current dots, the value under the mouse
 - A Bode plot that updates in the background after every change

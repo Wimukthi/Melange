@@ -44,6 +44,24 @@ inline bool isAmp(const Component& c) { return c.type == "X" && c.model == "opam
 inline bool isOpAmp(const std::vector<std::string>& pins) { return pins == std::vector<std::string>{ "inp", "inn", "vcc", "vee", "out" }; }
 inline bool isPort(const Part& p) { return p.type == Part::Type::Label && p.comp.type == "port"; }
 
+/// The scope's trigger ("trigger" line in the file, only what differs from the default).
+struct ScopeTrigger {
+    enum class Slope { Rising, Falling, Either };
+    enum class Mode { Auto, Normal, Single };   ///< Auto: untriggered when there is no edge; Normal: the last triggered screen stays; Single: one capture, then stop
+    std::string source;             ///< the probe whose edge triggers ("" or one not there: the first)
+    Slope slope = Slope::Rising;
+    bool autoLevel = true;          ///< the middle of the source's range ...
+    double level = 0;               ///< ... else this voltage
+    Mode mode = Mode::Auto;
+    double pos = 0;                 ///< where the trigger sits across the screen, 0 (left edge) to 1 (right edge)
+
+    bool operator==(const ScopeTrigger&) const = default;
+};
+/// "source=P2 slope=1 level=2.5 mode=1 pos=0.5": the trigger's settings that differ from the default, "" for none.
+std::string formatTrigger(const ScopeTrigger& t);
+/// Reads them back; throws CircuitError naming what is wrong.
+ScopeTrigger parseTrigger(const std::vector<std::string>& tokens);
+
 struct Schematic {
     std::string title;
     std::string description;        ///< what the circuit shows and what to try ("description" line, only when not empty)
@@ -51,6 +69,7 @@ struct Schematic {
     std::vector<Wire> wires;
     double dt = 1e-6;               ///< simulation step
     double secondsPerDiv = 1e-3;    ///< scope time base
+    ScopeTrigger trigger;
     std::vector<Subcircuit> subckts;  ///< the definitions its X parts name, carried in the file so that it stands alone
     std::vector<Sheet> sheets;        ///< what its blocks hold ("sheet" lines: the parts and wires after one are that sheet's)
     std::vector<Analysis> analyses;   ///< the analyses the Simulate menu runs (sch_analysis.h), "analysis" lines in the file

@@ -1,16 +1,35 @@
 // src/app/layout_scope.cpp - the scope's channel bar under the plot: one box per probe, as bench scopes show their
 // channels.  The dot at its left shows or hides the trace; the box opens the channel's menu, the wheel over it steps the
-// volts per division.  The drawing (render_scope.cpp) writes into the boxes.
+// volts per division.  The drawing (render_scope.cpp) writes into the boxes.  In the header: the trigger button and
+// Single.
 #include "render_internal.h"
 
 #include <algorithm>
 
 namespace ohm {
 
-void layoutChannels(UiLayout& l, const UiState& s, const Editor& e) {
-    (void)s;
+void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine& g) {
     const std::vector<std::string> ids = e.probeIds();
     if (ids.empty()) return;
+    {   // The trigger: "P1 ↑ Auto", "P2 ↓ 2.5V"; then Single.
+        const ScopeTrigger& t = g.trigger();
+        const std::string src = std::find(ids.begin(), ids.end(), t.source) != ids.end() ? t.source : ids.front();
+        const char* slope = t.slope == ScopeTrigger::Slope::Rising ? "\xE2\x86\x91" : t.slope == ScopeTrigger::Slope::Falling ? "\xE2\x86\x93" : "\xE2\x86\x95";
+        Button tb;
+        tb.label = "Trig " + src + " " + slope + " " + (t.autoLevel ? std::string("Auto") : formatValue(t.level, "V"));
+        const float x0 = l.scope.x0 + 214, w = 22 + 6.6f * static_cast<float>(tb.label.size() - 2);
+        tb.r = {x0, l.scope.y0 + 1, x0 + w, l.scope.y0 + theme::kScopeHeaderH - 1};
+        tb.act = Act::Trigger;
+        tb.tip = "The trigger: its source, edge, level, mode and position (drag the T markers on the screen)";
+        l.buttons.push_back(tb);
+        Button single;
+        single.label = "Single";
+        single.r = {tb.r.x1 + 6, tb.r.y0, tb.r.x1 + 62, tb.r.y1};
+        single.act = Act::Single;
+        single.on = s.singleArmed;
+        single.tip = "Capture one screen at the next edge, then stop";
+        l.buttons.push_back(single);
+    }
     const float y0 = l.plot.y1 + 5, y1 = y0 + theme::kChannelBarH - 6;
     const float gap = 6;
     const float avail = l.plot.w();

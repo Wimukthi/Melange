@@ -125,7 +125,13 @@ void drawSignalRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool 
 /// "warning" or "info"; shortcut: the source; tip: what a click does), the panel's text, one row.
 void layoutMessages(UiLayout& l, const UiState& s, const Editor& e);
 /// The scope's channel bar below l.plot (layout_scope.cpp): an Act::ChannelShow dot and an Act::Channel box per probe.
-void layoutChannels(UiLayout& l, const UiState& s, const Editor& e);
+struct Channel;
+struct TraceView;
+/// The trigger's markers and state on the scope (render_trigger.cpp); the channels and views are the curves'.
+void drawTrigger(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Engine& g, const ScopeState& st,
+                 const std::vector<Curve>& curves, const std::vector<Channel>& chans, const std::vector<TraceView>& views);
+/// Also the header's trigger button (its source, slope and level) and Single.
+void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine& g);
 void drawMessagesPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l);
 void drawMessageRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
 

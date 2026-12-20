@@ -112,10 +112,13 @@ public:
     bool tick(double wall);
     Cursor cursor() const;
     void waitForJobs();                         ///< waits for the running jobs and takes their results (tests, screenshots)
+    const std::vector<Curve>& scopeCurves();    ///< what the scope shows now (the frozen screen while paused, Normal's held one)
+    void setTrigger(const ScopeTrigger& t);     ///< into the engine (kept with the time base: saved with the file, not undone)
+    bool triggerMarks(float& levelY, float& posX); ///< where the level and position markers are drawn; false without a signal
 
 private:
     Host& host_;
-    enum class DragKind { None, Maybe, Move, Box, Pan, Splitter, Probe, Channel, ViewMaybe, ViewBox, ViewPan, ViewCursor } drag_ = DragKind::None;
+    enum class DragKind { None, Maybe, Move, Box, Pan, Splitter, Probe, Channel, TrigLevel, TrigPos, ViewMaybe, ViewBox, ViewPan, ViewCursor } drag_ = DragKind::None;
     MouseButton dragButton_ = MouseButton::Left;
     float downX_ = 0, downY_ = 0;               ///< where the button went down
     double panX_ = 0, panY_ = 0;                ///< the origin at that time
@@ -161,7 +164,6 @@ private:
     bool viewWheel(float x, float y, double notches, Mods m);
     bool viewDouble(float x, float y);
     // The scope's channels (app_scope.cpp).  The bool ones: true when the event was theirs.
-    const std::vector<Curve>& scopeCurves();    ///< what the scope shows now (the frozen screen while paused)
     double shownVdiv(const std::string& probe); ///< the volts per division its trace has now, automatic or not
     bool setChannel(const std::string& probe, const std::string& key, const std::string& text);   ///< a probe's channel field (Editor::setField), also in another sheet
     void channelPress(const Button& b);         ///< Act::Channel opens its menu, Act::ChannelShow shows or hides it
@@ -173,6 +175,14 @@ private:
     void scopeUp();
     bool scopeDouble(float x, float y);
     bool scopeWheel(float x, float y, int steps);
+    // The trigger (app_trigger.cpp).
+    void scopeTick();                           ///< after each advance: Normal mode keeps the last triggered screen, Single freezes on its edge
+    void triggerMenu(float x, float y);
+    void triggerCommand(const std::string& cmd);   ///< a menu item "trig:key|value"
+    void armSingle();
+    bool triggerDown(MouseButton b, float x, float y);
+    void triggerMove(float x, float y);
+    bool triggerDouble(float x, float y);
     std::vector<Curve> curves_;                 ///< scopeCurves' copy while running
     double chanFrom_ = 0;                       ///< the marker's position when its drag started
     Viewer viewFrom_;                           ///< the view when a pan started

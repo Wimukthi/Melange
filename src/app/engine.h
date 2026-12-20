@@ -21,6 +21,14 @@ struct Curve {
     double centre = 0;              ///< ... around this voltage (0 when the curve fits around 0 with the same step)
 };
 
+/// What scope() found: whether an edge triggered the screen, at which voltage of which probe.
+struct ScopeState {
+    bool triggered = false;
+    double level = 0;
+    double edge = 0;                ///< when the edge was, simulated seconds (when triggered)
+    std::string source;             ///< the probe it looked at ("" when there is none)
+};
+
 class Engine {
 public:
     Engine();
@@ -49,8 +57,12 @@ public:
     double pinVoltage(const std::string& part, int pin) const;  ///< 0 when unknown
     double current(const std::string& part) const;              ///< 0 when unknown
 
-    /// The newest complete screen, triggered: the first probe's rising crossing of its middle level sits at the left edge.  Without such a crossing, or before one screen has passed: the newest data.
-    std::vector<Curve> scope() const;
+    /// The newest complete screen, triggered as setTrigger says: the newest edge of the source probe through the level
+    /// that still has its screen around it sits at `pos` across the screen.  Without one, or before one screen has
+    /// passed: the newest data (state->triggered false).  The mode is the caller's: scope() always gives the newest.
+    std::vector<Curve> scope(ScopeState* state = nullptr) const;
+    void setTrigger(const ScopeTrigger& t);                    ///< kept across restart(), as the time base
+    const ScopeTrigger& trigger() const;
 private:
     struct Impl;
     std::unique_ptr<Impl> p;

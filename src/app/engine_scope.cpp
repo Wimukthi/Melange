@@ -17,9 +17,13 @@ double midOf(const EngineSlice& s) { return 0.5 * (s.lo + s.hi); }
 
 }  // namespace
 
-std::vector<Curve> Engine::scope() const {
+void Engine::setTrigger(const ScopeTrigger& t) { p->trig = t; }
+const ScopeTrigger& Engine::trigger() const { return p->trig; }
+
+std::vector<Curve> Engine::scope(ScopeState* state) const {
     const Impl& I = *p;
     std::vector<Curve> out;
+    if (state != nullptr) *state = ScopeState{};
     if (!I.sim || !I.err.empty() || I.probes.empty()) return out;
     // The slices of every probe, in time order.
     std::vector<std::vector<EngineSlice>> data(I.probes.size());
@@ -33,29 +37,46 @@ std::vector<Curve> Engine::scope() const {
     const double screen = 10.0 * I.spDiv;
     const double tFirst = data[0].front().t;
     const double tEnd = data[0].back().t + I.sliceW;
-    double t0;
-    if (tEnd - tFirst < screen) {
-        t0 = tFirst;  // before one screen has passed: the newest data
-    } else {
-        // The trigger: the newest rising crossing of the first probe's middle level that still
-        // has a full screen of data after it.  Without such a crossing: the newest data.
+    // The source: the probe the trigger names, else the first.
+    size_t src = 0;
+    for (size_t k = 0; k < I.probes.size(); ++k)
+        if (I.probes[k].id == I.trig.source) src = k;
+    const std::vector<EngineSlice>& sd = data[src];
+    double level = I.trig.level;
+    if (I.trig.autoLevel) {   // the middle of what the source did in the history kept
         double lo = std::numeric_limits<double>::max(), hi = -lo;
-        for (const EngineSlice& s : data[0]) {
+        for (const EngineSlice& s : sd) {
             lo = std::min(lo, s.lo);
             hi = std::max(hi, s.hi);
         }
-        const double mid = 0.5 * (lo + hi);
-        t0 = tEnd - screen;
-        for (int i = static_cast<int>(data[0].size()) - 1; i >= 1; --i) {
-            const EngineSlice& s0 = data[0][static_cast<size_t>(i - 1)];
-            const EngineSlice& s1 = data[0][static_cast<size_t>(i)];
+        level = sd.empty() ? 0.0 : 0.5 * (lo + hi);
+    }
+    if (state != nullptr) {
+        state->level = level;
+        state->source = I.probes[src].id;
+    }
+    double t0 = tEnd - screen;
+    if (tEnd - tFirst < screen) {
+        t0 = tFirst;  // before one screen has passed: the newest data
+    } else {
+        // The newest edge through the level whose screen - `pos` of it before the edge, the rest after - is all kept.
+        const double before = I.trig.pos * screen;
+        const bool up = I.trig.slope != ScopeTrigger::Slope::Falling, down = I.trig.slope != ScopeTrigger::Slope::Rising;
+        for (int i = static_cast<int>(sd.size()) - 1; i >= 1; --i) {
+            const EngineSlice& s0 = sd[static_cast<size_t>(i - 1)];
+            const EngineSlice& s1 = sd[static_cast<size_t>(i)];
             const double v0 = midOf(s0), v1 = midOf(s1);
-            if (v0 < mid && v1 >= mid) {
-                const double tc = s0.t + (mid - v0) / (v1 - v0) * (s1.t - s0.t);
-                if (tc <= tEnd - screen) {
-                    t0 = tc;
+            if ((up && v0 < level && v1 >= level) || (down && v0 > level && v1 <= level)) {
+                const double tc = s0.t + (level - v0) / (v1 - v0) * (s1.t - s0.t);
+                if (tc - before + screen <= tEnd && tc - before >= tFirst) {
+                    t0 = tc - before;
+                    if (state != nullptr) {
+                        state->triggered = true;
+                        state->edge = tc;
+                    }
                     break;
                 }
+                if (tc - before < tFirst) break;   // older edges have even less history before them
             }
         }
     }

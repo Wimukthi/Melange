@@ -18,7 +18,7 @@ enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, W
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
                  Overview, DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, MakeSheet, GoSheet, Settings, About, Dialog, PaletteGroup,
-                 Channel, ChannelShow, RealMode };   ///< PickMessage: key is the row's index in messageList   ///< Detach*: the panel into its own window, or back
+                 Channel, ChannelShow, RealMode, Trigger, Single };   ///< PickMessage: key is the row's index in messageList   ///< Detach*: the panel into its own window, or back
 /// Act::Channel: the scope channel of probe `key` (a click or right click: its menu; the wheel: volts/div); Act::ChannelShow: shows or hides it.
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
@@ -88,6 +88,10 @@ struct UiState {
     int logScroll = 0;                          ///< Messages tab: the first row shown
     float paletteScroll = 0;                    ///< pixels of the palette scrolled away at its top
     bool scopePaused = false;
+    std::vector<Curve> held;                    ///< Normal trigger mode: the last triggered screen, shown until the next
+    bool singleArmed = false;                   ///< Single mode: waiting for its edge (then the screen freezes) ...
+    double armedAt = 0;                         ///< ... one after this simulated time
+    int trigDrag = 0;                           ///< a trigger marker being dragged: 1 the level, 2 the position
     std::string chanDrag;                       ///< the probe whose trace marker is being dragged ("" for none) ...
     double chanDragPos = 0;                     ///< ... and the offset in divisions it has now (kept on release)
     std::vector<Curve> frozen;                  ///< what the paused scope shows

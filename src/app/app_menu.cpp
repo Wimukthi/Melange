@@ -238,6 +238,8 @@ void App::runMenu(int index) {
     } else if (c == "print") {
         printPicture(true);
     // The viewer.
+    } else if (c.rfind("trig:", 0) == 0) {
+        triggerCommand(c);
     } else if (c.rfind("ch:", 0) == 0) {
         channelCommand(c);
     } else if (c.rfind("trace:", 0) == 0) {
