@@ -28,4 +28,10 @@ std::vector<ParamDef> sourceParams(const char* unit) {
     };
 }
 
+std::vector<ParamDef> voltageSourceParams() {
+    std::vector<ParamDef> p = sourceParams("V");   // and a bench supply's constant-current limit
+    p.push_back(adv(pd("ilim", "Current limit (0: none)", "A", 0, Rule::NonNegative, Wheel::Percent)));
+    return p;
+}
+
 }  // namespace ohm::typedefs

@@ -52,9 +52,11 @@ public:
     std::complex<double> currentAC(const AcLoad& l, const std::complex<double>* xac) const override;
 
 private:
-    double c_ = 0;
+    double c_ = 0, vh_ = 0;   // vh_ > 0: a ceramic's DC-bias loss, C(v) = c (0.1 + 0.9 / (1 + (v/vh)^2))
     int q_ = 0;
     detail::TwoTerm slots_;
+    double charge(double v) const { return vh_ > 0 ? c_ * (0.1 * v + 0.9 * vh_ * std::atan(v / vh_)) : c_ * v; }
+    double capAt(double v) const { return vh_ > 0 ? c_ * (0.1 + 0.9 / (1 + (v / vh_) * (v / vh_))) : c_; }
 };
 
 /// L: the flux L * i of its one branch current; two state values, the flux and its derivative.
@@ -82,7 +84,14 @@ private:
     };
     double mutual(const Coupling& c) const;   ///< k sqrt(L1 L2)
     double l_ = 0;
+    double k_ = 0;   // > 0: saturation, flux(i) = l (0.98 k tanh(i/k) + 0.02 i), k = isat / 0.6329 (30 % less L at isat)
     int q_ = 0;
+    double flux(double i) const { return k_ > 0 ? l_ * (0.98 * k_ * std::tanh(i / k_) + 0.02 * i) : l_ * i; }
+    double slope(double i) const {
+        if (k_ <= 0) return l_;
+        const double c = std::cosh(i / k_);
+        return l_ * (0.98 / (c * c) + 0.02);
+    }
     int sAB_ = 0, sBB_ = 0, sBA_ = 0, sBC_ = 0, sLL_ = 0;
     std::vector<Coupling> couplings_;
 };
@@ -101,7 +110,8 @@ public:
 
 private:
     Wave wave_;
-    int sAB_ = 0, sBB_ = 0, sBA_ = 0, sBC_ = 0;
+    int sAB_ = 0, sBB_ = 0, sBA_ = 0, sBC_ = 0, sBr_ = 0;
+    double ilim_ = 0, rk_ = 0;   // the current limit and the slope beyond it (V/A)
 };
 
 /// I: the waveform's current from pin a to pin b through the source; no slots, no state.

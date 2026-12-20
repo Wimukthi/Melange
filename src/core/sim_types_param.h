@@ -50,5 +50,6 @@ std::vector<TypeInfo> vdmosTypes();
 
 /// The parameters of a V or an I (sim_types_source.cpp), with `unit` for its values.
 std::vector<ParamDef> sourceParams(const char* unit);
+std::vector<ParamDef> voltageSourceParams();
 
 }  // namespace ohm::typedefs

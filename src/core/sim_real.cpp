@@ -17,9 +17,9 @@ namespace {
 const std::map<std::string, std::set<std::string>>& keysByType() {
     static const std::map<std::string, std::set<std::string>> keys = {
         { "R", { "esl", "cpar", "power", "tol", "tc", "rth", "tau", "tmax" } },
-        { "C", { "esr", "esl", "leak", "volts", "tol" } },
+        { "C", { "esr", "esl", "leak", "volts", "tol", "vh" } },
         { "L", { "dcr", "cpar", "rpar", "isat", "tol" } },
-        { "V", { "rint", "amps" } },
+        { "V", { "rint", "amps", "limit" } },
         { "I", { "rpar" } },
         { "D", { "amps", "power", "rth", "tau", "tmax" } },
         { "NPN", { "amps", "power", "rth", "tau", "tmax" } },
@@ -277,11 +277,13 @@ std::vector<Component> realParts(const Component& c, const std::vector<RealKind>
             at = n2;
         }
         main.nodes = { at, b };
+        if (v.at("vh") > 0) main.set("vh", v.at("vh"));   // a ceramic's loss with DC bias
         out.insert(out.begin(), main);
         if (v.at("leak") > 0) out.push_back(part(c.id + "#leak", "R", at, b, v.at("leak")));
     } else if (c.type == "L") {      // a - L - [DCR] - b, RPAR across L, CPAR across the whole
         const bool dcr = v.at("dcr") > 0;
         main.nodes = { a, dcr ? n1 : b };
+        if (v.at("isat") > 0) main.set("isat", v.at("isat"));   // it saturates
         out.push_back(main);
         if (dcr) out.push_back(part(c.id + "#dcr", "R", n1, b, v.at("dcr")));
         if (v.at("rpar") > 0) out.push_back(part(c.id + "#rpar", "R", a, dcr ? n1 : b, v.at("rpar")));
@@ -289,6 +291,7 @@ std::vector<Component> realParts(const Component& c, const std::vector<RealKind>
     } else if (c.type == "V") {      // a - RINT - V - b: the source's + side through its resistance
         const bool rint = v.at("rint") > 0;
         main.nodes = { rint ? n1 : a, b };
+        if (v.at("limit") > 0) main.set("ilim", v.at("limit"));   // a bench supply's constant-current limit
         out.push_back(main);
         if (rint) out.push_back(part(c.id + "#rint", "R", a, n1, v.at("rint")));
     } else {                         // I: RPAR across

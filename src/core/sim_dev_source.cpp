@@ -1,13 +1,22 @@
 // src/core/sim_dev_source.cpp - the independent sources: the voltage source and the current source.
 #include "sim_devices.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include "sim_wave.h"
 
 namespace ohm::sim {
 
 // -------------------------------------------------------------------------------- voltage source
 
-void VoltageSourceDevice::read() { wave_ = comp.wave(); }
+void VoltageSourceDevice::read() {
+    wave_ = comp.wave();
+    ilim_ = comp.get("ilim");
+    // Beyond the limit the voltage falls steeply: all of it for 1 % more current, as a bench supply's constant-current mode.
+    const double vmax = std::abs(comp.get("offset")) + std::abs(comp.get("amplitude")) + std::abs(comp.get("v1")) + std::abs(comp.get("v2"));
+    rk_ = ilim_ > 0 ? 100.0 * std::max(1.0, vmax) / ilim_ : 0.0;
+}
 
 void VoltageSourceDevice::setup(Setup& s) {
     const int br = branches[0];
@@ -15,6 +24,7 @@ void VoltageSourceDevice::setup(Setup& s) {
     sBB_ = s.slot(pins[1], br);  // ... and enters node b
     sBA_ = s.slot(br, pins[0]);  // the row of the branch: va - vb = the waveform
     sBC_ = s.slot(br, pins[1]);
+    sBr_ = ilim_ > 0 ? s.slot(br, br) : -1;   // the current limit's slope, only for a source with one (a limit set later waits for a restart)
 }
 
 void VoltageSourceDevice::load(Load& l) {
@@ -23,7 +33,16 @@ void VoltageSourceDevice::load(Load& l) {
     l.add(sBB_, -1.0);
     l.add(sBA_, 1.0);
     l.add(sBC_, -1.0);
-    l.rhsAdd(branches[0], v);
+    // With a limit, the row is va - vb - rk * over(i) = v, over(i) the current beyond +-ilim (0 within it): the
+    // drop of a source resistance rk that is only there past the limit.  Linearised at the guess.
+    const double i0 = l.v(branches[0]);
+    if (ilim_ > 0 && sBr_ >= 0 && std::abs(i0) > ilim_) {
+        const double over = i0 > 0 ? i0 - ilim_ : i0 + ilim_;
+        l.add(sBr_, -rk_);
+        l.rhsAdd(branches[0], v + rk_ * (over - i0));
+    } else {
+        l.rhsAdd(branches[0], v);
+    }
 }
 
 double VoltageSourceDevice::current(const Load& l) const { return l.v(branches[0]); }

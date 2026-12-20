@@ -89,6 +89,25 @@ time step each source becomes a random current of the right size.
 The example **Noise floor** shows it. Tested against kT/C (an RC's noise voltage, whatever R is) and a diode's shot
 noise.
 
+## Nonlinear parts
+
+Some real parts are not the same at every voltage or current:
+
+| Part | What changes | The kind's number |
+|---|---|---|
+| Ceramic capacitor (X7R) | loses capacitance with DC bias: about half is left at `vh`, never less than a tenth. Big values in small packages lose most (a 1 uF: half at 15 V) | `vh` |
+| Ferrite inductor | saturates: 30 % less inductance at `isat`, then it collapses towards its core-less 2 %, and the current shoots up | `isat` |
+| Bench supply, USB port | limits its current: beyond `limit` its voltage falls, as a supply in constant-current mode | `limit` |
+
+![The same 100 uH twice: the ferrite one saturates past 1 A and its current shoots up; the air-core one follows its exponential](images/real-saturation.png)
+
+They are real nonlinear parts in the simulation: the capacitor's charge and the inductor's flux follow their curves
+(`q = C (0.1 v + 0.9 vh atan(v / vh))`, `flux = L (0.98 k tanh(i / k) + 0.02 i)` with `k = isat / 0.633`), so charge and
+energy add up, and the AC analyses use the capacitance or inductance at the operating point. A part's own `vh`,
+`isat` or `ilim` (Current limit, in a source's advanced properties) works in Ideal mode too.
+
+The example **Inductor saturation** shows it.
+
 ## Tolerance ghosts
 
 No two real resistors or capacitors are the same: a 1 % resistor is somewhere within 1 % of its value, an electrolytic
@@ -153,6 +172,7 @@ tol = 0.2
 
 - A section `[TYPE: NAME]` is one kind, for R, C, L, V or I, or ratings alone for D, NPN, PNP, NMOS or PMOS (`amps`,
   `power`, and `models`: the library models it fits, `*` for any letters).
+- Nonlinear: `vh` for capacitors, `isat` for inductors (also their warning), `limit` for voltage sources.
 - Self-heating: `rth` (degrees per watt), `tau` (seconds) and `tmax` (degrees C) for resistors, diodes and transistors;
   `tc` (per degree, may be negative) for resistors.
 - Every number is an **expression of `value`**, the part's own value (a source's DC voltage or amplitude), written as in

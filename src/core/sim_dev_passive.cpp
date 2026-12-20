@@ -36,7 +36,10 @@ std::complex<double> SwitchDevice::currentAC(const AcLoad&, const std::complex<d
 
 // -------------------------------------------------------------------------------- capacitor
 
-void CapacitorDevice::read() { c_ = comp.get("value") * detail::tcFactor(comp.get("tc1"), comp.get("tc2"), temp); }
+void CapacitorDevice::read() {
+    c_ = comp.get("value") * detail::tcFactor(comp.get("tc1"), comp.get("tc2"), temp);
+    vh_ = comp.get("vh");
+}
 
 void CapacitorDevice::setup(Setup& s) {
     slots_ = detail::twoTermSlots(s, pins[0], pins[1]);
@@ -46,9 +49,9 @@ void CapacitorDevice::setup(Setup& s) {
 void CapacitorDevice::load(Load& l) {
     if (l.pass->mode == Pass::Mode::DC) return;  // open in DC
     const double v = l.v(pins[0]) - l.v(pins[1]);
-    l.now[q_] = c_ * v;
+    l.now[q_] = charge(v);
     const double i = l.integrate(q_);  // the current of this time point, written to l.now[q_ + 1]
-    const double g = c_ * l.ag();
+    const double g = capAt(v) * l.ag();
     const double fixed = i - g * v;  // the constant part of the companion current
     detail::addTwoTerm(l, slots_, g);
     l.rhsAdd(pins[0], -fixed);
@@ -65,7 +68,7 @@ void CapacitorDevice::startTransient(double* prev, double* x, bool fromOperating
     const double v0 = fromOperatingPoint
                           ? (pins[0] >= 0 ? x[pins[0]] : 0.0) - (pins[1] >= 0 ? x[pins[1]] : 0.0)
                           : comp.get("ic");
-    prev[q_] = c_ * v0;
+    prev[q_] = charge(v0);
     prev[q_ + 1] = 0.0;
     if (!fromOperatingPoint) {
         if (pins[0] >= 0) x[pins[0]] = v0;
@@ -74,7 +77,8 @@ void CapacitorDevice::startTransient(double* prev, double* x, bool fromOperating
 }
 
 void CapacitorDevice::loadAC(AcLoad& l) const {
-    const std::complex<double> y(0.0, l.omega * c_);  // a capacitor adds j*omega*C like a conductance
+    const double v = (pins[0] >= 0 ? l.x[pins[0]] : 0.0) - (pins[1] >= 0 ? l.x[pins[1]] : 0.0);
+    const std::complex<double> y(0.0, l.omega * capAt(v));  // a capacitor adds j*omega*C like a conductance, C at its bias
     l.add(slots_.aa, y);
     l.add(slots_.bb, y);
     l.add(slots_.ab, -y);
@@ -82,12 +86,16 @@ void CapacitorDevice::loadAC(AcLoad& l) const {
 }
 
 std::complex<double> CapacitorDevice::currentAC(const AcLoad& l, const std::complex<double>* xac) const {
-    return std::complex<double>(0.0, l.omega * c_) * (detail::acV(xac, pins[0]) - detail::acV(xac, pins[1]));
+    const double v = (pins[0] >= 0 ? l.x[pins[0]] : 0.0) - (pins[1] >= 0 ? l.x[pins[1]] : 0.0);
+    return std::complex<double>(0.0, l.omega * capAt(v)) * (detail::acV(xac, pins[0]) - detail::acV(xac, pins[1]));
 }
 
 // -------------------------------------------------------------------------------- inductor
 
-void InductorDevice::read() { l_ = comp.get("value") * detail::tcFactor(comp.get("tc1"), comp.get("tc2"), temp); }
+void InductorDevice::read() {
+    l_ = comp.get("value") * detail::tcFactor(comp.get("tc1"), comp.get("tc2"), temp);
+    k_ = comp.get("isat") / 0.6329;   // sech^2(0.6329) = 0.7
+}
 
 void InductorDevice::setup(Setup& s) {
     const int br = branches[0];
@@ -110,30 +118,32 @@ void InductorDevice::load(Load& l) {
         if (l.pass->coil > 0) l.add(sLL_, -l.pass->coil);
         return;
     }
-    l.now[q_] = l_ * l.v(br);  // the flux at the present guess, with the coupled inductors' share
+    const double i0 = l.v(br);
+    l.now[q_] = flux(i0);  // the flux at the present guess, with the coupled inductors' share
     for (const Coupling& c : couplings_) {
         const double m = mutual(c);
         l.now[q_] += m * l.v(c.other->branches[0]);
         l.add(c.slot, -m * l.ag());
     }
     const double vL = l.integrate(q_);  // the voltage of this time point, written to l.now[q_ + 1]
-    // The row of the branch: va - vb - ag*flux(i) = vL - ag*flux(i_guess), a constant on the right.
-    l.add(sLL_, -l_ * l.ag());
-    l.rhsAdd(br, vL - l.ag() * l.now[q_]);
+    // The row of the branch, linearised at the guess: va - vb - ag*slope*i = vL - ag*(flux - slope*i0 + the others' share).
+    const double s = slope(i0);
+    l.add(sLL_, -s * l.ag());
+    l.rhsAdd(br, vL - l.ag() * (l.now[q_] - flux(i0) + s * i0));
 }
 
 double InductorDevice::current(const Load& l) const { return l.v(branches[0]); }
 
 void InductorDevice::startTransient(double* prev, double* x, bool fromOperatingPoint) {
     const double i0 = fromOperatingPoint ? x[branches[0]] : comp.get("ic");
-    prev[q_] = l_ * i0;
+    prev[q_] = flux(i0);
     for (const Coupling& c : couplings_)
         prev[q_] += mutual(c) * (fromOperatingPoint ? x[c.other->branches[0]] : c.other->comp.get("ic"));
     prev[q_ + 1] = 0.0;
 }
 
 void InductorDevice::loadAC(AcLoad& l) const {
-    l.add(sLL_, std::complex<double>(0.0, -l.omega * l_));  // v = j*omega*L*i
+    l.add(sLL_, std::complex<double>(0.0, -l.omega * slope(l.x[branches[0]])));  // v = j*omega*L*i, L at its bias
     for (const Coupling& c : couplings_) l.add(c.slot, std::complex<double>(0.0, -l.omega * mutual(c)));
 }
 

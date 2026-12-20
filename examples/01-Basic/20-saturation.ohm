@@ -1,0 +1,28 @@
+Melange 2
+title Inductor saturation
+description Real mode makes some parts nonlinear. The same 100 uH twice, each fed through 1 Ohm from a 5 V pulse: L2 has an air core and its current (P3) rises along the usual exponential curve. L1 is a ferrite power inductor that saturates at 1 A: past that its inductance collapses and its current (P2) shoots up, as a switching supply's inductor does when it is too small. Real mode also makes ceramic capacitors lose capacitance with DC bias and bench supplies limit their current.
+dt 1e-06
+div 0.0001
+real on
+part V1 V 0 0 1 amplitude=2.5 duty=0.3 freq=1000 offset=2.5 wave=2 model=Ideal
+part R1 R 6 -5 1 value=1 model=Wirewound\s5\sW
+part L1 L 6 1 1 value=0.0001 model=Ferrite\spower\sinductor
+part R2 R 14 -5 1 value=1 model=Wirewound\s5\sW
+part L2 L 14 1 1 value=0.0001 model=Air\score
+ground GND1 10 10 0
+probe P1 3 -10 0
+probe P2 20 -4 0 of=L1
+probe P3 20 0 0 of=L2
+wire 0 -2 0 -8
+wire 0 -8 14 -8
+wire 3 -8 3 -10
+wire 0 2 0 8
+wire 0 8 14 8
+wire 10 8 10 10
+wire 6 -8 6 -7
+wire 6 -3 6 -1
+wire 6 3 6 8
+wire 14 -8 14 -7
+wire 14 -3 14 -1
+wire 14 3 14 8
+end

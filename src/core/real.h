@@ -12,8 +12,10 @@
 //   R  esl (series inductance, H)  cpar (parallel capacitance, F)  power (rating, W)  tol (tolerance, fraction)
 //      tc (temperature coefficient, 1/degC, may be negative: the part's tc1)  rth  tau (below)
 //   C  esr (series resistance)  esl  leak (parallel resistance, 0: none)  volts (rating, V)  tol
-//   L  dcr (winding resistance)  cpar  rpar (core loss as a parallel resistance, 0: none)  isat (rating, A)  tol
-//   V  rint (internal resistance)  amps (rating, A)
+//      vh (a ceramic's DC bias where about half its capacitance is left, V; 0: none)
+//   L  dcr (winding resistance)  cpar  rpar (core loss as a parallel resistance, 0: none)  isat (30 % less inductance, A:
+//      it saturates)  tol
+//   V  rint (internal resistance)  amps (rating, A)  limit (constant-current limit, A; 0: none)
 //   I  rpar (output resistance, 0: none)
 //   D  NPN  PNP  NMOS  PMOS: ratings alone, nothing added but 1 mOhm leads where the model has no series resistance
 //      (so that a burnt part can open) - amps (D: average forward current; transistors: collector

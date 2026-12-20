@@ -158,3 +158,58 @@ TEST(real_ratings_by_model) {   // diodes and transistors: ratings alone, found 
     (void)readRealKinds("[R: x]\nmodels = A*\n[D: y]\nmodels = LED*\namps = 0.02\n", w);
     CHECK(w.size() == 1);
 }
+
+namespace {
+Component part2(const char* id, const char* type, const char* a, const char* b, std::initializer_list<std::pair<const char*, double>> ps) {
+    Component c;
+    c.id = id;
+    c.type = type;
+    c.nodes = { a, b };
+    for (const auto& [k, v] : ps) c.set(k, v);
+    return c;
+}
+}  // namespace
+
+TEST(real_ceramic_dc_bias) {   // 1 mA into 1 uF that keeps about half at 10 V: v(t) solves q(v) = I t exactly
+    Circuit c;
+    c.components = { part2("I1", "I", "0", "a", { { "offset", 1e-3 } }), part2("C1", "C", "a", "0", { { "value", 1e-6 }, { "vh", 10 } }) };
+    Simulator sim(c, 1e-5);
+    const auto q = [](double v) { return 1e-6 * (0.1 * v + 0.9 * 10 * std::atan(v / 10)); };
+    for (const double v : { 5.0, 10.0, 20.0 }) {
+        const long long steps = std::llround(q(v) / 1e-3 / 1e-5);
+        while (sim.time() < steps * 1e-5 - 1e-12) sim.step();
+        CHECK_MSG(std::abs(sim.voltage("a") - v) < 0.01 * v, std::to_string(sim.voltage("a")) + " for " + std::to_string(v));
+    }
+    // When this one has reached 10 V, a linear 1 uF with the same charge would be at only 8.07 V: it took 19 % less.
+    CHECK(std::abs(q(10) / 1e-6 - 8.07) < 0.01);
+}
+
+TEST(real_inductor_saturates) {   // 1 V across 1 mH with isat 1 A: the flux is t x 1 V; at isat the current is 1 A
+    Circuit c;
+    c.components = { part2("V1", "V", "a", "0", { { "offset", 1 } }), part2("L1", "L", "a", "0", { { "value", 1e-3 }, { "isat", 1 } }) };
+    Simulator sim(c, 1e-6);
+    const double k = 1 / 0.6329, flux1 = 1e-3 * (0.98 * k * std::tanh(1 / k) + 0.02);
+    while (sim.time() < flux1 - 1e-12) sim.step();
+    CHECK_MSG(std::abs(std::abs(sim.current("L1")) - 1) < 0.01, std::to_string(sim.current("L1")));
+    while (sim.time() < 2e-3 - 1e-12) sim.step();   // a linear one would carry 2 A by now
+    CHECK_MSG(std::abs(sim.current("L1")) > 10, std::to_string(sim.current("L1")));
+}
+
+TEST(real_supply_limits_current) {   // a 12 V supply with a 1 A limit: 100 Ohm takes 120 mA at 12 V, 1 Ohm gets 1 A at 1 V
+    for (const double load : { 100.0, 1.0 }) {
+        Circuit c;
+        c.components = { part2("V1", "V", "a", "0", { { "offset", 12 }, { "ilim", 1 } }), part2("R1", "R", "a", "0", { { "value", load } }) };
+        Simulator sim(c, 1e-5);
+        for (int i = 0; i < 20; ++i) sim.step();
+        const double i = std::abs(sim.current("R1")), v = sim.voltage("a");
+        if (load > 10) CHECK(std::abs(v - 12) < 1e-6 && std::abs(i - 0.12) < 1e-6);
+        else CHECK_MSG(i > 1 && i < 1.02 && std::abs(v - i) < 1e-6, std::to_string(i));
+    }
+    // From the kinds: a ceramic gets vh, a ferrite isat, a bench supply its limit.
+    std::vector<std::string> w;
+    const std::vector<RealKind> k = readRealKinds("[C: X7R]\ndefault = yes\nvh = 15\n[L: Ferrite]\ndefault = yes\nisat = 2\n[V: Bench]\ndefault = dc\nlimit = 3\n", w);
+    CHECK(w.empty());
+    CHECK(realParts(part2("C1", "C", "a", "0", { { "value", 1e-6 } }), k)[0].get("vh") == 15);
+    CHECK(realParts(part2("L1", "L", "a", "0", { { "value", 1e-6 } }), k)[0].get("isat") == 2);
+    CHECK(realParts(part2("V1", "V", "a", "0", { { "offset", 5 } }), k)[0].get("ilim") == 3);
+}
