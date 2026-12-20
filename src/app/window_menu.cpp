@@ -168,6 +168,8 @@ void Window::buildMenu() {
     AppendMenuW(sim, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(sim, MF_STRING, kCmdSimRun, L"Run the chosen analysis\tF5 in Results");
     AppendMenuW(sim, MF_STRING, kCmdSimCancel, L"Cancel");
+    AppendMenuW(sim, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(sim, MF_STRING, kCmdReal, L"Ideal or real parts");
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(sim), L"&Simulate");
 
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(examplesMenu()), L"E&xamples");
@@ -274,6 +276,9 @@ void Window::menuCommand(int id) {
             break;
         case kCmdSimCancel:
             app_.command(Act::CancelAnalysis);
+            break;
+        case kCmdReal:
+            app_.command(Act::RealMode);
             break;
         case kCmdKeys:
             MessageBoxW(hwnd_, kKeysText, L"Melange keys", MB_OK | MB_ICONINFORMATION);

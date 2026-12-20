@@ -100,6 +100,11 @@ void Library::add(const Library& other) {
         else subckts.push_back(s);
     }
     for (const auto& [name, text] : other.notes) notes[name] = text;
+    for (const RealKind& k : other.realKinds) {
+        auto it = std::find_if(realKinds.begin(), realKinds.end(), [&](const RealKind& o) { return o.type == k.type && o.name == k.name; });
+        if (it != realKinds.end()) *it = k;
+        else realKinds.push_back(k);
+    }
     warnings.insert(warnings.end(), other.warnings.begin(), other.warnings.end());
 }
 
@@ -223,7 +228,7 @@ Library readLibraryFolders(const std::vector<std::string>& folders) {
         std::vector<std::filesystem::path> files;
         for (const auto& e : std::filesystem::directory_iterator(dir, ec)) {
             const std::string ext = lowerOf(e.path().extension().string());
-            if (e.is_regular_file(ec) && (ext == ".lib" || ext == ".mod" || ext == ".sub")) files.push_back(e.path());
+            if (e.is_regular_file(ec) && (ext == ".lib" || ext == ".mod" || ext == ".sub" || ext == ".ini")) files.push_back(e.path());
         }
         std::sort(files.begin(), files.end());
         for (const std::filesystem::path& f : files) {
@@ -231,7 +236,8 @@ Library readLibraryFolders(const std::vector<std::string>& folders) {
             const std::string path(u.begin(), u.end()), shown(name.begin(), name.end());
             Library one;
             try {
-                one = readLibrary(spiceReadFile(path, 0), folder);
+                if (lowerOf(f.extension().string()) == ".ini") one.realKinds = readRealKinds(spiceReadFile(path, 0), one.warnings);
+                else one = readLibrary(spiceReadFile(path, 0), folder);
             } catch (const CircuitError& e) {
                 one.warnings.push_back(e.what());
             }

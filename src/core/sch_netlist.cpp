@@ -289,6 +289,7 @@ Netlist buildNetlist(const Schematic& drawn) {
         }
     }
     n.circuit.subckts = s.subckts;
+    if (s.real) n.circuit = realCircuit(n.circuit, s.realKinds);   // the parts as real ones; pinNodes stay the drawn nets
     return n;
 }
 

@@ -98,6 +98,17 @@ analysis TYPE key=value ...
 analysis tran tstop=0.004 tstep=2e-06 tmax=0 uic=0 gear=0
 ```
 
+## Real mode
+
+```text
+real on
+realkind [C: Ceramic X7R]\nesr = 0.005 + 5e-11 / value\nesl = 0.8n\n...
+```
+
+`real on` builds the circuit from [real parts](real-parts.md). Each `realkind` line holds one kind the circuit uses,
+escaped, in the format of `lib\Real parts.ini`. A resistor, capacitor, inductor or source names its kind with
+`model=NAME`; without one it takes the automatic kind.
+
 ## Subcircuit definitions
 
 ```text

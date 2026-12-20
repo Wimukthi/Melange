@@ -188,6 +188,9 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         tb(g.running() ? "Stop" : "Run", Act::Run, "",
            g.running() ? "Stop the simulation" : "Run the simulation", true, g.running());
         tb("Restart", Act::Restart, "", "Restart the simulation");
+        tb(e.real() ? "Real" : "Ideal", Act::RealMode, "",
+           e.real() ? "Real parts: their ESR, ESL, leakage and source resistance are in the simulation; click for ideal parts"
+                    : "Ideal parts; click to simulate real ones, with their ESR, ESL, leakage and source resistance", true, e.real());
         bx += 8;
         tb("Fit", Act::Fit, "F", "Fit the view");
         tb("Find part", Act::FindPart, "Ctrl+F", "Search the parts and the library's models");

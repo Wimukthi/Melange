@@ -102,6 +102,15 @@ bool setAnnotationField(Part& p, const std::string& key, const std::string& text
 std::vector<Field> probeFields(const Part& p);
 bool setProbeField(Part& p, const std::string& key, const std::string& text, std::string& error, bool& changed);
 bool stepProbeField(Part& p, const std::string& key, int steps);
+/// Real mode (editor_real.cpp): the kinds the document uses copied into it (none when Real mode is off); the kind
+/// names of a type; a part's "Real part" field and its kind's note; setting and stepping it (Component::model, "" for
+/// the automatic kind).
+void refreshRealKinds(Schematic& doc, const Library& lib);
+std::vector<std::string> realKindNames(const Schematic& doc, const Library& lib, const std::string& type);
+Field realKindField(const Schematic& doc, const Library& lib, const Component& c);
+std::string realKindNote(const Schematic& doc, const Library& lib, const Component& c);
+bool setRealKind(Schematic& doc, const Library& lib, Component& c, const std::string& text, std::string& error, bool& changed);
+bool stepRealKind(const Schematic& doc, const Library& lib, Component& c, int steps);
 /// The way a new label at `at` points: away from the part whose pin is there, else `rot`.
 int labelDirection(const Schematic& s, Pt at, int rot);
 /// A new label's name: NET1, NET2 ... the first no label of the document has.
@@ -151,6 +160,7 @@ struct Editor::Impl {
     Schematic preEdit;
 
     void pushUndo() {
+        ed::refreshRealKinds(doc, lib);   // a part placed, removed or given another kind
         undoStack.push_back({ std::move(preEdit), path });
         if (undoStack.size() > 200) undoStack.erase(undoStack.begin());
         redoStack.clear();

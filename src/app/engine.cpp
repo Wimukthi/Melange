@@ -18,6 +18,7 @@ void Engine::restart(const Schematic& s) {
     I.net = {};
     I.view = {};
     I.probes.clear();
+    I.realKinds.clear();
     I.components.clear();
     I.compIndex.clear();
     I.owed = 0;
@@ -27,6 +28,7 @@ void Engine::restart(const Schematic& s) {
         I.warns = I.net.warnings;
         I.view = sheetView(I.net, I.prefix);
         I.sim = std::make_unique<Simulator>(I.net.circuit, s.dt);
+        I.realKinds = s.real ? s.realKinds : std::vector<RealKind>{};
         I.dt = s.dt;
         I.spDiv = s.secondsPerDiv > 0 ? s.secondsPerDiv : 1e-3;
         I.setSliceWidth();
@@ -50,9 +52,24 @@ void Engine::restart(const Schematic& s) {
     }
 }
 
-void Engine::update(const Component& changed) {
+void Engine::update(const Component& whole) {
     Impl& I = *p;
     if (!I.sim) return;
+    // A real part's own parts follow its value (an electrolytic's ESR its capacitance): each is updated alike.
+    Component two = whole;
+    if (two.nodes.size() != 2) two.nodes = { "a", "b" };
+    std::vector<Component> list;
+    try {
+        list = I.realKinds.empty() ? std::vector<Component>{ whole } : realParts(two, I.realKinds);
+    } catch (const CircuitError& e) {
+        I.err = e.what();
+        I.running = false;
+        return;
+    }
+    for (const Component& changed : list) Impl::updateOne(I, changed);
+}
+
+void Engine::Impl::updateOne(Impl& I, const Component& changed) {
     const auto it = I.compIndex.find(changed.id);
     if (it == I.compIndex.end()) return;
     Component updated = changed;

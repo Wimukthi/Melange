@@ -5,6 +5,7 @@
 #include <vector>
 #include "analysis.h"
 #include "circuit.h"
+#include "real.h"
 
 namespace ohm {
 
@@ -53,6 +54,8 @@ struct Schematic {
     std::vector<Subcircuit> subckts;  ///< the definitions its X parts name, carried in the file so that it stands alone
     std::vector<Sheet> sheets;        ///< what its blocks hold ("sheet" lines: the parts and wires after one are that sheet's)
     std::vector<Analysis> analyses;   ///< the analyses the Simulate menu runs (sch_analysis.h), "analysis" lines in the file
+    bool real = false;                ///< Real mode: R C L V I are built as real parts (real.h); "real on" in the file
+    std::vector<RealKind> realKinds;  ///< the real kinds it uses, carried in the file ("realkind" lines) like subckts
 };
 
 /// Pin positions in the order of Component::nodes.  Offsets at rot 0:

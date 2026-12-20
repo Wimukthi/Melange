@@ -110,3 +110,32 @@ TEST(ed_parts_live) {   // parts of the library in the live simulation: a 555 at
     CHECK_MSG(rises >= 22 && rises <= 26, std::to_string(rises));
     CHECK_MSG(std::abs(halves * 2 - rises) <= 2, std::to_string(halves));
 }
+
+TEST(ed_real_mode) {   // Real mode copies the kinds the parts take into the document; a part's kind is a field
+    Editor ed;
+    const int c = ed.place(Part::Type::Component, "C", {0, 0}, 0);    // 1 uF: a ceramic
+    const int v = ed.place(Part::Type::Component, "V", {10, 0}, 0);   // a new source is a sine: a function generator
+    CHECK(!ed.real() && ed.doc().realKinds.empty());
+    EQ(fieldText(ed, c, "kind"), "<none>");   // only in Real mode
+    const int sr = ed.structureRevision();
+    ed.setReal(true);
+    CHECK(ed.real() && ed.structureRevision() > sr);
+    CHECK(ed.doc().realKinds.size() == 2);
+    EQ(fieldText(ed, c, "kind"), "Auto: Ceramic X7R");
+    EQ(fieldText(ed, v, "kind"), "Auto: Function generator");
+    std::string err;
+    CHECK(ed.setField(c, "kind", "Tantalum", err));
+    EQ(fieldText(ed, c, "kind"), "Tantalum");
+    EQ(ed.doc().parts[static_cast<size_t>(c)].comp.model, "Tantalum");
+    CHECK(ed.doc().realKinds.size() == 2 && ed.doc().realKinds[0].name == "Tantalum");
+    CHECK(!ed.setField(c, "kind", "Unobtainium", err) && err.find("Unobtainium") != std::string::npos);
+    ed.stepField(c, "kind", 1);   // the kind after Tantalum: Ideal
+    EQ(fieldText(ed, c, "kind"), "Ideal");
+    CHECK(ed.setField(c, "kind", "auto", err));
+    EQ(fieldText(ed, c, "kind"), "Auto: Ceramic X7R");
+    // The file carries them; undo goes back to ideal parts and no kinds.
+    const Schematic back = loadSchematic(saveSchematic(ed.doc()));
+    CHECK(back.real && back.realKinds == ed.doc().realKinds);
+    for (int i = 0; i < 4; ++i) ed.undo();
+    CHECK(!ed.real() && ed.doc().realKinds.empty());
+}

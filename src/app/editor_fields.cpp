@@ -162,6 +162,7 @@ std::vector<Field> Editor::fields(int part) const {
         return out;
     }
     if (ed::hasModel(c)) out.push_back(makeField("model", "Model", "", ed::modelText(c), false));
+    if (p->doc.real && hasRealKinds(c.type)) out.push_back(ed::realKindField(p->doc, p->lib, c));
     const TypeInfo* ti = findType(c.type);
     if (ti == nullptr) return out;
     if (c.type == "X") {   // the parameters of its definition
@@ -236,6 +237,17 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
     }
     Component& c = q.comp;
     if (key == "sheet" && isBlock(c)) return renameSheet(std::string(c.subckt), text, error);
+    if (key == "kind" && hasRealKinds(c.type)) {
+        Component k = c;
+        bool changed = false;
+        if (!ed::setRealKind(I.doc, I.lib, k, text, error, changed)) return false;
+        if (!changed) return true;
+        I.preEdit = I.doc;
+        c = std::move(k);
+        ++I.structureRev;
+        I.pushUndo();
+        return true;
+    }
     if (key == "model" && ed::hasModel(c)) {
         Schematic before = I.doc;
         ed::Change change = ed::Change::None;
@@ -371,6 +383,14 @@ void Editor::stepField(int part, const std::string& key, int steps) {
     }
     if (q.type != Part::Type::Component) return;
     Component& c = q.comp;
+    if (key == "kind" && hasRealKinds(c.type)) {
+        const Schematic before = I.doc;
+        if (!ed::stepRealKind(I.doc, I.lib, c, steps)) return;
+        I.preEdit = before;
+        ++I.structureRev;
+        I.pushUndo();
+        return;
+    }
     if (key == "model" && ed::hasModel(c)) {
         Schematic before = I.doc;
         const ed::Change change = ed::stepModel(I.doc, I.lib, part, steps);

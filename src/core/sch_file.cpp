@@ -285,6 +285,18 @@ Schematic loadSchematic(const std::string& text) {
                 if (!error.empty()) fail(ln, error);
             }
             parts().push_back(std::move(p));
+        } else if (key == "real") {
+            if (t.size() != 2 || (t[1] != "on" && t[1] != "off")) fail(ln, "real is on or off");
+            s.real = t[1] == "on";
+        } else if (key == "realkind") {
+            const size_t sp = line.find(' ');
+            std::vector<std::string> why;
+            std::vector<RealKind> k = readRealKinds(unescape(sp == std::string::npos ? std::string() : line.substr(sp + 1), false, ln), why);
+            if (!why.empty()) fail(ln, "a real kind: " + why.front());
+            if (k.size() != 1) fail(ln, "a realkind line holds one kind");
+            for (const RealKind& o : s.realKinds)
+                if (o.type == k[0].type && o.name == k[0].name) fail(ln, "two real kinds " + o.type + ": " + o.name);
+            s.realKinds.push_back(std::move(k[0]));
         } else if (key == "subckt") {
             const size_t sp = line.find(' ');
             try {

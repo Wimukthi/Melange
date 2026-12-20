@@ -18,6 +18,7 @@ void Editor::load(Schematic s) {
     I.doc = std::move(s);
     I.path.clear();
     refreshBlocks(I.doc);
+    if (I.doc.real) ed::refreshRealKinds(I.doc, I.lib);   // a kind the file lacks comes from the library
     I.savedText = saveSchematic(I.doc);
     I.undoStack.clear();
     I.redoStack.clear();

@@ -349,6 +349,13 @@ void App::command(Act a) {
             eng.setRunning(wantRun_);
             dirtyPicture_ = true;
             break;
+        case Act::RealMode:
+            ed.setReal(!ed.real());
+            ui.message = ed.real() ? "Real parts: ESR, ESL, leakage and source resistance from lib\\Real parts.ini; choose a part's kind in its properties"
+                                   : "Ideal parts";
+            ui.messageIsError = false;
+            sync();
+            break;
         case Act::Restart:
             wantRun_ = true;
             restartEngine();

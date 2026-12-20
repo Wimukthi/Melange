@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include "circuit.h"
+#include "real.h"
 
 namespace ohm {
 
@@ -19,6 +20,7 @@ struct Library {
     std::vector<LibraryModel> models;
     std::vector<Subcircuit> subckts;
     std::map<std::string, std::string> notes;   ///< lower-case name -> what the part is: the * line before its .model or .subckt
+    std::vector<RealKind> realKinds;        ///< the real parts of the .ini files (real.h), in file order
     std::vector<std::string> warnings;      ///< what could not be read, one sentence each; everything else is kept
 
     const LibraryModel* model(const std::string& name) const;   ///< by name, whatever its case; null when there is none
@@ -32,7 +34,7 @@ struct Library {
 /// of its .include and .lib lines.  Never throws: what cannot be read is a warning.
 Library readLibrary(const std::string& text, const std::string& dir = std::string());
 
-/// Every .lib .mod and .sub file in these folders (not their subfolders), in name order; a folder that does not exist
+/// Every .lib .mod and .sub file (and .ini file of real parts) in these folders (not their subfolders), in name order; a folder that does not exist
 /// is skipped.  Each warning names its file.
 Library readLibraryFolders(const std::vector<std::string>& folders);
 

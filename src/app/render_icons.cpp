@@ -92,6 +92,14 @@ void drawIcon(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, float x, f
             p.path({ { 5.5f, 14 }, { 2, 14 }, { 2, 10.5f } });
             rt.DrawRectangle(D2D1::RectF(x + 5.5f, y + 5.5f, x + 10.5f, y + 10.5f), p.ink, 1.3f);
             break;
+        case Act::RealMode:   // a resistor's zigzag, with a coil after it when real
+            if (b.on) p.path({ { 1, 8 }, { 3, 8 }, { 4, 5 }, { 6, 11 }, { 8, 5 }, { 9, 8 } });
+            else p.path({ { 1, 8 }, { 3, 8 }, { 4.5f, 4.5f }, { 7.5f, 11.5f }, { 10.5f, 4.5f }, { 13.5f, 11.5f }, { 15, 8 } });
+            if (b.on) {
+                p.arc(11, 8, 1.8f, 180, 360);
+                p.arc(14, 8, 1.8f, 180, 360);
+            }
+            break;
         case Act::FindPart:   // a magnifying glass
             p.arc(6.75f, 6.75f, 4.5f, 0, 360);
             p.path({ { 10, 10 }, { 14.5f, 14.5f } }, 2.0f);
