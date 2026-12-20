@@ -154,65 +154,69 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     // Every curve is a polygon: the points connected with straight lines, the area between the hi
     // line and the lo line filled in one path geometry, its outline stroked 1.5 wide with round
     // joins, all clipped to the plot rectangle.
-    rt.PushAxisAlignedClip(D2D1::RectF(plot.x0, plot.y0, plot.x1, plot.y1), D2D1_ANTIALIAS_MODE_ALIASED);
-    {
-        ComPtr<ID2D1Factory> fac;
-        rt.GetFactory(fac.GetAddressOf());
-        ComPtr<ID2D1StrokeStyle> stroke;
-        const D2D1_STROKE_STYLE_PROPERTIES sp = D2D1::StrokeStyleProperties(
-            D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND, 10.0f,
-            D2D1_DASH_STYLE_SOLID, 0.0f);
-        if (fac && FAILED(fac->CreateStrokeStyle(&sp, nullptr, 0, &stroke))) stroke.Reset();
-        for (size_t k = 0; k < curves.size(); ++k) {
-            const Curve& c = curves[k];
-            if (c.points.empty() || !fac || !chans[k].shown) continue;
-            const TraceView& view = views[k];
-            const auto xFor = [&](const Curve::Point& p) {
-                return plot.x0 + static_cast<float>(p.x) * divW;
-            };
-            const auto yFor = [&](double v) {
-                return plot.y0 + plot.h() / 2 - static_cast<float>(view.y(v) * (plot.h() / 8.0));
-            };
-            ID2D1SolidColorBrush* ink = sc.brush(rt, theme::traceColor(static_cast<int>(k)));
-            const auto shape = [&](const std::vector<Curve::Point>& pts) {   // the hi line out, the lo line back
-                ComPtr<ID2D1PathGeometry> g;
-                ComPtr<ID2D1GeometrySink> sk;
-                if (pts.empty() || FAILED(fac->CreatePathGeometry(&g)) || FAILED(g->Open(&sk))) return ComPtr<ID2D1PathGeometry>();
-                sk->SetFillMode(D2D1_FILL_MODE_WINDING);
-                sk->BeginFigure({xFor(pts.front()), yFor(pts.front().hi)}, D2D1_FIGURE_BEGIN_FILLED);
-                for (size_t i = 1; i < pts.size(); ++i) sk->AddLine({xFor(pts[i]), yFor(pts[i].hi)});
-                for (size_t i = pts.size(); i-- > 0;) sk->AddLine({xFor(pts[i]), yFor(pts[i].lo)});
-                sk->EndFigure(D2D1_FIGURE_END_CLOSED);
-                sk->Close();
-                return g;
-            };
-            // Real mode's tolerance ghosts first, faint, so the real trace runs through the spread they show.
-            ID2D1SolidColorBrush* ghostInk = sc.brush(rt, (theme::traceColor(static_cast<int>(k)) & 0x00FFFFFFu) | 0x60000000u);
-            for (const std::vector<Curve::Point>& gp : c.ghosts)
-                if (const ComPtr<ID2D1PathGeometry> gg = shape(gp); gg && stroke) rt.DrawGeometry(gg.Get(), ghostInk, 1.0f, stroke.Get());
-            const ComPtr<ID2D1PathGeometry> geo = shape(c.points);
-            if (!geo) continue;
-            rt.FillGeometry(geo.Get(), ink);
-            const float width = static_cast<float>(s.prefs.traceWidth);
-            if (stroke && s.prefs.glow != 0)
-                for (const float spread : { 9.0f, 5.0f }) rt.DrawGeometry(geo.Get(), sc.brush(rt, (theme::traceColor(static_cast<int>(k)) & 0x00FFFFFFu) | 0x26000000u), width + spread, stroke.Get());
-            if (stroke) rt.DrawGeometry(geo.Get(), ink, width, stroke.Get());
-            // The trace's marker at the left edge, where its zero is; drag it to move the trace.  Off the screen: an
-            // arrow at the top or bottom edge.
-            const float zy = plot.y0 + plot.h() / 2 - static_cast<float>(view.zeroY() * (plot.h() / 8.0));
-            const float big = s.chanDrag == c.probe ? 2.0f : 0.0f;
-            if (zy < plot.y0 + 4)
-                fillTriangle(rt, {plot.x0 + 1, plot.y0 + 9}, {plot.x0 + 6, plot.y0 + 1}, {plot.x0 + 11, plot.y0 + 9}, ink);
-            else if (zy > plot.y1 - 4)
-                fillTriangle(rt, {plot.x0 + 1, plot.y1 - 9}, {plot.x0 + 6, plot.y1 - 1}, {plot.x0 + 11, plot.y1 - 9}, ink);
-            else
-                fillTriangle(rt, {plot.x0, zy - 6 - big}, {plot.x0 + 10 + big, zy}, {plot.x0, zy + 6 + big}, ink);
+    if (s.xy.on) {   // XY mode: one channel across, another up, instead of the traces in time
+        drawXY(rt, sc, s, l, probed, chans, views);
+    } else {
+        rt.PushAxisAlignedClip(D2D1::RectF(plot.x0, plot.y0, plot.x1, plot.y1), D2D1_ANTIALIAS_MODE_ALIASED);
+        {
+            ComPtr<ID2D1Factory> fac;
+            rt.GetFactory(fac.GetAddressOf());
+            ComPtr<ID2D1StrokeStyle> stroke;
+            const D2D1_STROKE_STYLE_PROPERTIES sp = D2D1::StrokeStyleProperties(
+                D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND, 10.0f,
+                D2D1_DASH_STYLE_SOLID, 0.0f);
+            if (fac && FAILED(fac->CreateStrokeStyle(&sp, nullptr, 0, &stroke))) stroke.Reset();
+            for (size_t k = 0; k < curves.size(); ++k) {
+                const Curve& c = curves[k];
+                if (c.points.empty() || !fac || !chans[k].shown) continue;
+                const TraceView& view = views[k];
+                const auto xFor = [&](const Curve::Point& p) {
+                    return plot.x0 + static_cast<float>(p.x) * divW;
+                };
+                const auto yFor = [&](double v) {
+                    return plot.y0 + plot.h() / 2 - static_cast<float>(view.y(v) * (plot.h() / 8.0));
+                };
+                ID2D1SolidColorBrush* ink = sc.brush(rt, theme::traceColor(static_cast<int>(k)));
+                const auto shape = [&](const std::vector<Curve::Point>& pts) {   // the hi line out, the lo line back
+                    ComPtr<ID2D1PathGeometry> g;
+                    ComPtr<ID2D1GeometrySink> sk;
+                    if (pts.empty() || FAILED(fac->CreatePathGeometry(&g)) || FAILED(g->Open(&sk))) return ComPtr<ID2D1PathGeometry>();
+                    sk->SetFillMode(D2D1_FILL_MODE_WINDING);
+                    sk->BeginFigure({xFor(pts.front()), yFor(pts.front().hi)}, D2D1_FIGURE_BEGIN_FILLED);
+                    for (size_t i = 1; i < pts.size(); ++i) sk->AddLine({xFor(pts[i]), yFor(pts[i].hi)});
+                    for (size_t i = pts.size(); i-- > 0;) sk->AddLine({xFor(pts[i]), yFor(pts[i].lo)});
+                    sk->EndFigure(D2D1_FIGURE_END_CLOSED);
+                    sk->Close();
+                    return g;
+                };
+                // Real mode's tolerance ghosts first, faint, so the real trace runs through the spread they show.
+                ID2D1SolidColorBrush* ghostInk = sc.brush(rt, (theme::traceColor(static_cast<int>(k)) & 0x00FFFFFFu) | 0x60000000u);
+                for (const std::vector<Curve::Point>& gp : c.ghosts)
+                    if (const ComPtr<ID2D1PathGeometry> gg = shape(gp); gg && stroke) rt.DrawGeometry(gg.Get(), ghostInk, 1.0f, stroke.Get());
+                const ComPtr<ID2D1PathGeometry> geo = shape(c.points);
+                if (!geo) continue;
+                rt.FillGeometry(geo.Get(), ink);
+                const float width = static_cast<float>(s.prefs.traceWidth);
+                if (stroke && s.prefs.glow != 0)
+                    for (const float spread : { 9.0f, 5.0f }) rt.DrawGeometry(geo.Get(), sc.brush(rt, (theme::traceColor(static_cast<int>(k)) & 0x00FFFFFFu) | 0x26000000u), width + spread, stroke.Get());
+                if (stroke) rt.DrawGeometry(geo.Get(), ink, width, stroke.Get());
+                // The trace's marker at the left edge, where its zero is; drag it to move the trace.  Off the screen: an
+                // arrow at the top or bottom edge.
+                const float zy = plot.y0 + plot.h() / 2 - static_cast<float>(view.zeroY() * (plot.h() / 8.0));
+                const float big = s.chanDrag == c.probe ? 2.0f : 0.0f;
+                if (zy < plot.y0 + 4)
+                    fillTriangle(rt, {plot.x0 + 1, plot.y0 + 9}, {plot.x0 + 6, plot.y0 + 1}, {plot.x0 + 11, plot.y0 + 9}, ink);
+                else if (zy > plot.y1 - 4)
+                    fillTriangle(rt, {plot.x0 + 1, plot.y1 - 9}, {plot.x0 + 6, plot.y1 - 1}, {plot.x0 + 11, plot.y1 - 9}, ink);
+                else
+                    fillTriangle(rt, {plot.x0, zy - 6 - big}, {plot.x0 + 10 + big, zy}, {plot.x0, zy + 6 + big}, ink);
+            }
         }
+        rt.PopAxisAlignedClip();
     }
-    rt.PopAxisAlignedClip();
-    drawTrigger(rt, sc, s, l, g, st, curves, chans, views);   // also the paused scope's memory strip
+    if (!s.xy.on) drawTrigger(rt, sc, s, l, g, st, curves, chans, views);   // also the paused scope's memory strip
     drawMeasures(rt, sc, s, l, g, e, curves);
-    drawCursors(rt, sc, s, l, g, curves, chans, views);
+    if (!s.xy.on) drawCursors(rt, sc, s, l, g, curves, chans, views);
 
     // One block per probe: the name and the volts per division in the trace colour, then the
     // measurements in kText.  When the blocks do not fit into the height, one line per probe with
@@ -252,7 +256,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     }
 
     // The values at the mouse.
-    if (s.mouseX >= plot.x0 && s.mouseX < plot.x1 && s.mouseY >= plot.y0 && s.mouseY < plot.y1) {
+    if (!s.xy.on && s.mouseX >= plot.x0 && s.mouseX < plot.x1 && s.mouseY >= plot.y0 && s.mouseY < plot.y1) {
         const float xd = s.mouseX;
         rt.DrawLine({xd, plot.y0}, {xd, plot.y1}, sc.brush(rt, theme::mix(theme::kPlotText, theme::kPlot, 0.4f)), 1.0f);
         const double div = (xd - plot.x0) / divW;

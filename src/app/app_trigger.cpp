@@ -116,7 +116,7 @@ void App::triggerCommand(const std::string& cmd) {
 }
 
 bool App::triggerMarks(float& levelY, float& posX) {
-    if (ui.tab != Tab::Scope || eng.trigger().mode == ScopeTrigger::Mode::Roll) return false;
+    if (ui.tab != Tab::Scope || ui.xy.on || eng.trigger().mode == ScopeTrigger::Mode::Roll) return false;
     const UiLayout l = layoutUi(ui, ed, eng);
     ScopeState st;
     (void)eng.scope(&st);

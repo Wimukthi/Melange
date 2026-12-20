@@ -35,7 +35,7 @@ bool reportEngineError(App& a) {
     return false;
 }
 
-/// True when the two components agree in everything the simulation uses (not the id, not the nodes).
+/// True when the two components agree in all the simulation uses (not id, not nodes).
 bool sameComponent(const Component& a, const Component& b) {
     return a.type == b.type && a.params == b.params && a.refs == b.refs && a.expr == b.expr;
 }
@@ -114,7 +114,7 @@ void App::sync() {
         seenValue_ = vr;
         restartEngine();
     } else if (vr != seenValue_) {
-        // Only values changed: update() the components that differ from the last known ones; the time carries on.
+        // Only values changed: update() the components that differ; the time carries on.
         seenValue_ = vr;
         for (const Part& part : ed.doc().parts) {
             if (part.type != Part::Type::Component) continue;
@@ -144,7 +144,7 @@ void App::startBode() {
 
 bool App::takeJobs() {
     const auto j = bodeJob_.take();
-    if (!j || j->cancelled()) return false;   // the newest job only; a cancelled one was replaced
+    if (!j || j->cancelled()) return false;   // the newest job only
     if (j->ok()) {
         bode = std::move(j->result());
     } else {
@@ -247,7 +247,7 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     eng.setSecondsPerDiv(ed.doc().secondsPerDiv);
     setTrigger(ed.doc().trigger);
     setMeasures(*this, ed.doc().measures);
-    ui.math = ed.doc().math;
+    ui.math = ed.doc().math, ui.xy = ed.doc().xy;
     dirtyPicture_ = true;
 }
 
@@ -305,6 +305,7 @@ void App::press(const Button& b, float, float) {
             measureMenu(*this, b.r.x0, b.r.y1 + 2, "");
             break;
         case Act::Cursors:
+        case Act::XY:
         case Act::Math: mathPress(b); break;
         case Act::MeasureRemove:
             measureCommand(*this, "meas:remove|" + b.key);
@@ -532,6 +533,7 @@ void App::command(Act a) {
         case Act::MeasureRemove:
         case Act::MeasureReset:
         case Act::Cursors:
+        case Act::XY:
         case Act::Math:
         case Act::Dialog:
         case Act::CloseDialog:

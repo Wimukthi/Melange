@@ -96,6 +96,8 @@ public:
     void cursorMenu(float x, float y);
     void mathMenu(float x, float y, const std::string& page);   ///< page "", "a", "b" or "win" (app_math.cpp)
     void mathCommand(const std::string& cmd);   ///< "math:op|fft", "math:a|P1", "math:win|5", "math:log", "math:page|a"
+    void xyMenu(float x, float y, const std::string& page);     ///< page "", "x" or "y" (app_math.cpp)
+    void xyCommand(const std::string& cmd);     ///< "xy:on", "xy:off", "xy:x|P1", "xy:y|P2", "xy:swap|P1|P2", "xy:page|x"
     void mathPress(const Button& b);            ///< Act::Math (header button, math box, its dot: key "off"); Act::Cursors
     void cursorCommand(const std::string& cmd); ///< a menu item "cur:time", "cur:volts", "cur:src|P1", "cur:home", "cur:off"
 

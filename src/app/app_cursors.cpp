@@ -23,7 +23,7 @@ MenuItem item(const std::string& label, const std::string& cmd, bool checked = f
 
 int App::cursorAt(float x, float y) const {
     const ScopeCursors& c = ui.cursors;
-    if (ui.tab != Tab::Scope || (!c.time && !c.volts)) return 0;
+    if (ui.tab != Tab::Scope || ui.xy.on || (!c.time && !c.volts)) return 0;
     const UiLayout l = layoutUi(ui, ed, eng);
     if (!l.plot.has(x, y)) return 0;
     int best = 0;

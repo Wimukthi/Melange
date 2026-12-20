@@ -39,6 +39,7 @@ bool writeCircuit(App& a, const std::string& target) {
     s.trigger = a.eng.trigger();              // and trigger
     s.measures = a.ui.measures;               // and measurements
     s.math = a.ui.math;                       // and math
+    s.xy = a.ui.xy;                           // and XY mode
     const std::string text = saveSchematic(s);
     const std::string tmpPath = target + ".tmp";
     const fs::path tmp = fromUtf8(tmpPath);

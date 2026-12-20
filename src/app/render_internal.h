@@ -138,6 +138,10 @@ void drawMathBox(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
                  const std::vector<Curve>& curves, const std::vector<Channel>& chans, const std::vector<TraceView>& views);
 void drawSpectrum(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
                   const std::vector<Curve>& curves, const std::vector<Channel>& chans, double perDiv);
+/// XY mode in the plot (render_xy.cpp): the y channel against the x channel on their own scales, the readout of the
+/// two, and the values at the mouse.
+void drawXY(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const std::vector<Curve>& curves,
+            const std::vector<Channel>& chans, const std::vector<TraceView>& views);
 /// The height of the scope's measurement table: a heading and a row per measurement; 0 without any.
 inline float measureTableH(const UiState& s) {
     return s.measures.empty() ? 0.0f : (static_cast<float>(s.measures.size()) + 1) * theme::kMeasureRowH + 6;

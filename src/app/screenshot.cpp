@@ -128,7 +128,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             if (err.empty()) tab = L"results";
         } else if (a == L"--printer") {   // prints on it, into the output path when it makes files
             need(printer);
-        } else if (a == L"--cursors") {   // the cursors on: the scope's, or the Results viewer's
+        } else if (a == L"--cursors") {   // the scope's or the viewer's cursors
             cursors = true;
         } else if (a == L"--find") {   // the part search, with this text
             need(find);
@@ -234,10 +234,10 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         ui.checks = circuitChecks(sch, g);
         ui.measures = sch.measures;
         ui.measureStats = stats;
-        ui.math = sch.math;
+        ui.math = sch.math, ui.xy = sch.xy;
         ui.cursors.time = ui.cursors.volts = cursors;
         std::vector<SimRun> runs;
-        if (ui.tab == Tab::Results) {   // the chosen analysis (added when there is none of that type), run
+        if (ui.tab == Tab::Results) {   // the chosen analysis (added if none of that type), run
             Schematic withRun = ed.doc();
             int chosen = withRun.analyses.empty() ? -1 : 0;
             if (!simulate.empty()) {

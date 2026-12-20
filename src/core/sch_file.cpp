@@ -290,11 +290,9 @@ Schematic loadSchematic(const std::string& text) {
                 if (!error.empty()) fail(ln, error);
             }
             parts().push_back(std::move(p));
-        } else if (key == "trigger" || key == "math") {
+        } else if (isScopeLine(key)) {   // trigger, math, xy
             try {
-                const std::vector<std::string> kv(t.begin() + 1, t.end());
-                if (key == "math") s.math = parseMath(kv);
-                else s.trigger = parseTrigger(kv);
+                readScopeLine(s, key, std::vector<std::string>(t.begin() + 1, t.end()));
             } catch (const CircuitError& e) {
                 fail(ln, e.what());
             }

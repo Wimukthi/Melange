@@ -116,6 +116,37 @@ ScopeMath parseMath(const std::vector<std::string>& tokens) {
     return m;
 }
 
+std::string formatXY(const ScopeXY& xy) {
+    if (!xy.on) return "";
+    std::string s = "on";
+    if (!xy.x.empty()) s += " x=" + xy.x;
+    if (!xy.y.empty()) s += " y=" + xy.y;
+    return s;
+}
+
+ScopeXY parseXY(const std::vector<std::string>& tokens) {
+    ScopeXY xy;
+    if (tokens.empty() || tokens[0] != "on") throw CircuitError("the xy line starts with on");
+    xy.on = true;
+    for (size_t i = 1; i < tokens.size(); ++i) {
+        const std::string& tok = tokens[i];
+        const size_t eq = tok.find('=');
+        const std::string key = eq == std::string::npos ? tok : tok.substr(0, eq), val = eq == std::string::npos ? "" : tok.substr(eq + 1);
+        if (key != "x" && key != "y") throw CircuitError("xy has no setting named " + key);
+        if (val.empty()) throw CircuitError("xy's " + key + " is empty");
+        (key == "x" ? xy.x : xy.y) = val;
+    }
+    return xy;
+}
+
+bool isScopeLine(const std::string& key) { return key == "trigger" || key == "math" || key == "xy"; }
+
+void readScopeLine(Schematic& s, const std::string& key, const std::vector<std::string>& kv) {
+    if (key == "trigger") s.trigger = parseTrigger(kv);
+    else if (key == "math") s.math = parseMath(kv);
+    else if (key == "xy") s.xy = parseXY(kv);
+}
+
 const std::vector<std::string>& measureKinds() {
     static const std::vector<std::string> k = {"max", "min", "pkpk", "top", "base", "amp", "mean", "cmean", "rms", "crms", "acrms", "freq",
                                                "period", "pwidth", "nwidth", "duty", "nduty", "rise", "fall", "over", "pre", "edges", "delay", "phase"};

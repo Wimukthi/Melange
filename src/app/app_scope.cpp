@@ -113,6 +113,7 @@ void App::channelMenu(const std::string& id, float x, float y) {
                       MenuItem{},
                       item("Measurements of " + id + "\xE2\x80\xA6", "meas:src|" + id),
                       item("Math and FFT\xE2\x80\xA6", "math:page|"),
+                      item("XY mode\xE2\x80\xA6", "xy:page|"),
                       item("Voltage cursors on " + id, ui.cursors.volts && ui.cursors.source == id ? "cur:volts" : "cur:src|" + id, ui.cursors.volts && ui.cursors.source == id),
                       item("Select the probe", cmdOf(id, "select", "")) };
     ui.menu.open = true;
@@ -139,7 +140,7 @@ void App::channelCommand(const std::string& cmd) {
 }
 
 std::string App::markerAt(float x, float y, double& pos) {
-    if (ui.tab != Tab::Scope) return "";
+    if (ui.tab != Tab::Scope || ui.xy.on) return "";
     const UiLayout l = layoutUi(ui, ed, eng);
     if (x < l.plot.x0 - 3 || x > l.plot.x0 + 16 || y < l.plot.y0 - 3 || y > l.plot.y1 + 3) return "";
     std::string best;

@@ -91,9 +91,57 @@ void App::mathCommand(const std::string& cmd) {
     dirtyPicture_ = true;
 }
 
+void App::xyMenu(float x, float y, const std::string& page) {
+    const ScopeXY& xy = ui.xy;
+    const std::vector<std::string> ids = ed.probeIds();
+    ui.menu = ContextMenu{};
+    ui.menu.x = x;
+    ui.menu.y = y;
+    std::vector<MenuItem>& it = ui.menu.items;
+    const auto has = [&](const std::string& id) { return std::find(ids.begin(), ids.end(), id) != ids.end(); };
+    const std::string across = has(xy.x) ? xy.x : ids.empty() ? "" : ids[0];
+    const std::string up = has(xy.y) && (xy.y != across || ids.size() < 2) ? xy.y : ids.size() > 1 ? (ids[0] == across ? ids[1] : ids[0]) : across;
+    if (page == "x" || page == "y") {
+        it.push_back(item("\xE2\x80\xB9 Back", "xy:page|"));
+        it.push_back(MenuItem{});
+        for (const std::string& id : ids)
+            it.push_back(item((page == "x" ? "Across: " : "Up: ") + id, "xy:" + page + "|" + id, id == (page == "x" ? across : up)));
+    } else {
+        it.push_back(item("Time across (normal)", "xy:off", !xy.on));
+        it.push_back(item("XY: " + across + " across, " + up + " up", "xy:on", xy.on, !ids.empty()));
+        it.push_back(MenuItem{});
+        it.push_back(item("Across: " + across + "\xE2\x80\xA6", "xy:page|x", false, ids.size() > 1));
+        it.push_back(item("Up: " + up + "\xE2\x80\xA6", "xy:page|y", false, ids.size() > 1));
+        it.push_back(item("Swap across and up", "xy:swap|" + across + "|" + up, false, ids.size() > 1));
+    }
+    ui.menu.open = true;
+    ui.menu.hot = -1;
+    dirtyPicture_ = true;
+}
+
+void App::xyCommand(const std::string& cmd) {
+    const size_t bar = cmd.find('|');
+    const std::string key = cmd.substr(3, bar == std::string::npos ? std::string::npos : bar - 3);
+    const std::string val = bar == std::string::npos ? std::string() : cmd.substr(bar + 1);
+    ScopeXY& xy = ui.xy;
+    if (key == "page") {
+        xyMenu(ui.menu.x, ui.menu.y, val);
+        return;
+    }
+    if (key == "on" || key == "off") xy.on = key == "on";
+    else if (key == "x") xy.x = val, xy.on = true;
+    else if (key == "y") xy.y = val, xy.on = true;
+    else if (key == "swap") {
+        const size_t b2 = val.find('|');
+        if (b2 != std::string::npos) xy.y = val.substr(0, b2), xy.x = val.substr(b2 + 1);
+    }
+    dirtyPicture_ = true;
+}
+
 void App::mathPress(const Button& b) {
-    if (b.act == Act::Cursors) {
-        cursorMenu(b.r.x0, b.r.y1 + 2);
+    if (b.act == Act::Cursors || b.act == Act::XY) {
+        if (b.act == Act::XY) xyMenu(b.r.x0, b.r.y1 + 2, "");
+        else cursorMenu(b.r.x0, b.r.y1 + 2);
         return;
     }
     if (b.key == "off") {

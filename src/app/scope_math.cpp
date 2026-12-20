@@ -125,6 +125,25 @@ bool scopeSpectrum(const ScopeMath& m, const std::vector<Curve>& curves, double 
     return true;
 }
 
+void xyInputs(const ScopeXY& xy, const std::vector<Curve>& curves, int& x, int& y) {
+    ScopeMath m;
+    m.a = xy.x;
+    m.b = xy.y;
+    mathInputs(m, curves, x, y);
+}
+
+std::vector<std::pair<double, double>> xyPoints(const Curve& x, const Curve& y) {
+    std::vector<std::pair<double, double>> out;
+    if (x.points.empty() || y.points.empty()) return out;
+    out.reserve(x.points.size());
+    for (size_t i = 0; i < x.points.size(); ++i) {
+        const Curve::Point& p = x.points[i];
+        const bool same = i < y.points.size() && y.points[i].x == p.x;
+        out.emplace_back(0.5 * (p.lo + p.hi), same ? 0.5 * (y.points[i].lo + y.points[i].hi) : valueAtDiv(y, p.x));
+    }
+    return out;
+}
+
 const char* windowName(int w) {
     static const char* names[] = {"Rectangular", "Hann", "Hamming", "Blackman", "Blackman-Harris", "Flat top"};
     return names[std::clamp(w, 0, 5)];

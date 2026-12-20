@@ -3,6 +3,7 @@
 // app_math.cpp, the drawing render_math.cpp.
 #pragma once
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "../core/fourier.h"
@@ -35,6 +36,13 @@ struct ScopeSpectrum {
     double top = 0;                 ///< the top line's dB: the peak rounded up to 20 dB; the pane shows 5 x 20 dB below it
 };
 bool scopeSpectrum(const ScopeMath& m, const std::vector<Curve>& curves, double perDiv, ScopeSpectrum& out);
+
+/// XY mode's channels: x and y when they are there, else the first and the second curve (y the first when there is
+/// only one); -1 without curves.
+void xyInputs(const ScopeXY& xy, const std::vector<Curve>& curves, int& x, int& y);
+/// The points XY mode draws: at each slice of the x curve, its middle and the y curve's (interpolated unless both share
+/// the slices), in their order in time.
+std::vector<std::pair<double, double>> xyPoints(const Curve& x, const Curve& y);
 
 /// The window's name for the menu and the pane: "Hann", "Flat top".
 const char* windowName(int w);

@@ -4,6 +4,7 @@
 #include "../src/app/scope_math.h"
 #include "../src/core/sch_file.h"
 #include "check.h"
+#include <algorithm>
 #include <cmath>
 using namespace ohm;
 namespace {
@@ -194,4 +195,67 @@ TEST(math_mouse) {   // the Math button's menu; the math box; the FFT pane above
     // A document brings its own.
     p.a.openExample("rc-charge");
     CHECK(p.a.ui.math.op == ScopeMath::Op::Off);
+}
+
+TEST(xy_file_and_points) {   // the xy line; the points pair each slice of x with y at the same time
+    ScopeXY xy;
+    EQ(formatXY(xy), "");
+    xy.on = true;
+    EQ(formatXY(xy), "on");
+    xy.x = "P2"; xy.y = "P1";
+    EQ(formatXY(xy), "on x=P2 y=P1");
+    const std::string head = "Melange 2\ntitle t\ndt 1e-05\ndiv 0.001\n";
+    const Schematic s = loadSchematic(head + "xy " + formatXY(xy) + "\nend\n");
+    CHECK(s.xy == xy);
+    CHECK(loadSchematic(saveSchematic(s)).xy == xy);
+    CHECK(saveSchematic(Schematic{}).find("\nxy ") == std::string::npos);
+    for (const char* bad : { "off", "x=P1", "on x=", "on z=P1", "on x" }) {
+        bool threw = false;
+        try { (void)loadSchematic(head + "xy " + bad + "\nend\n"); } catch (const CircuitError&) { threw = true; }
+        CHECK_MSG(threw, bad);
+    }
+    // A sine against a cosine: every point on the unit circle.
+    const Curve sn = curveOf("P1", [](double x) { return std::sin(2 * 3.14159265358979 * x / 10); });
+    const Curve cs = curveOf("P2", [](double x) { return std::cos(2 * 3.14159265358979 * x / 10); });
+    const auto pts = xyPoints(sn, cs);
+    CHECK(pts.size() == sn.points.size());
+    double worst = 0;
+    for (const auto& [x, y] : pts) worst = std::max(worst, std::abs(std::hypot(x, y) - 1));
+    NEAR(worst, 0, 1e-9);
+    const Curve coarse = curveOf("P3", [](double x) { return std::cos(2 * 3.14159265358979 * x / 10); }, 401);
+    NEAR(xyPoints(sn, coarse)[777].second, std::cos(2 * 3.14159265358979 * sn.points[777].x / 10), 1e-3);   // interpolated
+    int ix = 0, iy = 0;
+    xyInputs(xy, {sn, cs}, ix, iy);
+    CHECK(ix == 1 && iy == 0);
+    xyInputs(ScopeXY{}, {sn, cs}, ix, iy);
+    CHECK(ix == 0 && iy == 1);
+}
+
+TEST(xy_mouse) {   // the XY button's menu turns it on; across and up from their pages; swap; the time-only markers rest
+    Person p;
+    p.a.openExample("crossover");
+    p.a.eng.setRunning(true);
+    for (int i = 0; i < 30; ++i) p.a.tick(0.03);
+    p.a.ui.cursors.time = true;
+    CHECK(p.press(Act::XY));
+    CHECK(p.a.ui.menu.open && p.menu("XY: P1 across, P2 up"));
+    CHECK(p.a.ui.xy.on && p.button(Act::XY) != nullptr && p.button(Act::XY)->on);
+    CHECK(p.press(Act::XY) && p.menu("Up: P2\xE2\x80\xA6"));
+    CHECK(p.menu("Up: P4"));
+    EQ(p.a.ui.xy.y, "P4");
+    CHECK(p.press(Act::XY) && p.menu("Swap across and up"));
+    CHECK(p.a.ui.xy.x == "P4" && p.a.ui.xy.y == "P1");
+    // No cursor, trigger or channel marker to catch in XY mode.
+    const UiLayout l = p.a.layout();
+    CHECK(p.a.cursorAt(l.plot.x0 + 3 * l.plot.w() / 10, l.plot.y0 + 50) == 0);
+    float ly = 0, px = 0;
+    CHECK(!p.a.triggerMarks(ly, px));
+    // From a channel's menu too; back to time.
+    CHECK(p.press(Act::Channel, "P1") && p.menu("XY mode\xE2\x80\xA6"));
+    CHECK(p.a.ui.menu.open && p.menu("Time across (normal)"));
+    CHECK(!p.a.ui.xy.on);
+    CHECK(p.a.triggerMarks(ly, px));
+    p.a.ui.xy.on = true;
+    p.a.openExample("rc-charge");
+    CHECK(!p.a.ui.xy.on);
 }

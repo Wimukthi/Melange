@@ -186,6 +186,32 @@ the screen's ends so that a tone that doesn't fit a whole number of times doesn'
 
 ![The difference of the class-AB amplifier's output and input as the trace M](images/scope-math.png)
 
+### XY mode
+
+Normally time runs across the screen. In **XY mode** one channel moves the trace across and another moves it up, as on
+an analog scope with its time base switched off. The **XY** button in the header (also **XY mode…** in a channel's
+menu) switches it on:
+
+- **XY: P1 across, P2 up** turns it on, and **Time across (normal)** turns it off.
+- **Across** and **Up** choose the channels (at first the first two probes); **Swap across and up** exchanges them.
+
+Each channel keeps its own scale: its volts per division, position, coupling and inversion apply across as they do up.
+The heading at the top left names both with their scales, a dot marks where the trace is now, and the mouse reads both
+values at the crosshair. XY mode is saved with the circuit.
+
+What to use it for:
+
+| Put | Across | Up | And see |
+|---|---|---|---|
+| A transfer curve | the input | the output | the gain as the slope, clipping as flat ends, crossover distortion as a kink in the middle |
+| Phase | one sine | another of the same frequency | a line when they are in phase, an ellipse for a shift, a circle at 90° |
+| Frequency ratio | one sine | another | a Lissajous figure: 2 loops up for every loop across is a 2:1 ratio |
+| A part's curve | the voltage across it | its current (a current probe) | a diode's knee, a resistor's straight line, a capacitor's ellipse |
+
+![XY mode on the class-AB amplifier driven into clipping: the input across, the output up](images/scope-xy.png)
+
+The trigger's markers, the cursors and the channel markers rest in XY mode, since they measure time.
+
 ### Memory
 
 The scope keeps the last **20 screens** of every probe. Pause it (or let Single stop it) and the whole memory stays with

@@ -59,6 +59,13 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine
         math.on = s.math.op != ScopeMath::Op::Off;
         math.tip = "Math: add, subtract, multiply or divide two channels, or show a channel's spectrum (FFT)";
         if (room && last.x1 == cur.r.x1 && fits(math.r)) l.buttons.push_back(math), last = math.r;   // else in each channel's menu
+        Button xy;
+        xy.label = "XY";
+        xy.r = {last.x1 + 4, last.y0, last.x1 + 36, last.y1};
+        xy.act = Act::XY;
+        xy.on = s.xy.on;
+        xy.tip = "XY mode: one channel across and another up, for Lissajous figures, phase and transfer curves";
+        if (room && last.x1 == math.r.x1 && fits(xy.r)) l.buttons.push_back(xy), last = xy.r;
         if (room && e.real()) {   // Real mode: the tolerance ghosts
             Button gh;
             gh.label = "Ghosts";

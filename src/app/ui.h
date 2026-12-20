@@ -19,7 +19,7 @@ enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, W
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
                  Overview, DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, MakeSheet, GoSheet, Settings, About, Dialog, PaletteGroup,
-                 Channel, ChannelShow, RealMode, Trigger, Single, Measure, MeasureRemove, MeasureReset, Ghosts, PanelGrip, DetachPalette, ResetPanels, Cursors, Math };   ///< PickMessage: key: its row in messageList
+                 Channel, ChannelShow, RealMode, Trigger, Single, Measure, MeasureRemove, MeasureReset, Ghosts, PanelGrip, DetachPalette, ResetPanels, Cursors, Math, XY };   ///< PickMessage: key: its row in messageList
 /// Act::Channel: the scope channel of probe `key` (a click or right click: its menu; the wheel: volts/div); Act::ChannelShow: shows or hides it.
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
@@ -102,7 +102,8 @@ struct UiState {
     std::vector<Curve> frozen;                  ///< what the paused scope shows: the window below of the memory
     ScopeCapture memory;                        ///< paused: everything the scope kept
     ScopeCursors cursors;                       ///< the scope's X and Y cursors
-    ScopeMath math;                             ///< its math channel (saved with the file)
+    ScopeMath math;                             ///< its math channel (saved)
+    ScopeXY xy;                                 ///< its XY mode (saved)
     double viewT0 = 0, viewSpan = 0;            ///< paused: the window shown (zoomed and panned with the mouse)
     float mouseX = -1, mouseY = -1;             ///< -1: not over the window
     bool wireStarted = false, wireHorizontalFirst = true, wireBus = false;   ///< wireBus: the wire tool draws buses
@@ -159,11 +160,10 @@ struct SimRun {
 };
 
 /// What the properties panel edits: the one selected part, or - with the Results tab open and no part selected - the
-/// chosen analysis.  Both -1: nothing.
+/// chosen analysis; both -1: nothing.
 struct PanelTarget { int part = -1, analysis = -1; };
 PanelTarget panelTarget(const UiState& s, const Editor& e);
 std::vector<Field> panelFields(const UiState& s, const Editor& e);   ///< the fields of the target, in panel order
-/// The newest run of the chosen analysis, null when it has none.
 const SimRun* shownRun(const UiState& s, const std::vector<SimRun>& runs);
 
 struct UiLayout {

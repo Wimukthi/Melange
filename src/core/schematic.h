@@ -82,6 +82,15 @@ ScopeMath parseMath(const std::vector<std::string>& tokens);
 /// The op's key in the file: "add", "sub", "mul", "div", "fft" ("" for Off).
 const char* mathOpKey(ScopeMath::Op op);
 
+/// The scope's XY mode ("xy on [x=P1] [y=P2]" in the file, absent when off): one channel across, another up.
+struct ScopeXY {
+    bool on = false;
+    std::string x, y;               ///< the probes ("" or one not there: the first and the second)
+    bool operator==(const ScopeXY&) const = default;
+};
+std::string formatXY(const ScopeXY& xy);   ///< "on x=P1 y=P2"; "" when off
+ScopeXY parseXY(const std::vector<std::string>& tokens);
+
 /// One of the scope's automatic measurements ("measure KIND PROBE [PROBE2]" in the file).
 struct ScopeMeasure {
     std::string kind;               ///< one of measureKinds(): "rise", "freq", ...
@@ -104,6 +113,7 @@ struct Schematic {
     ScopeTrigger trigger;
     std::vector<ScopeMeasure> measures;   ///< the scope's measurements, at most kMaxMeasures
     ScopeMath math;                   ///< the scope's math channel
+    ScopeXY xy;                       ///< and its XY mode
     std::vector<Subcircuit> subckts;  ///< the definitions its X parts name, carried in the file so that it stands alone
     std::vector<Sheet> sheets;        ///< what its blocks hold ("sheet" lines: the parts and wires after one are that sheet's)
     std::vector<Analysis> analyses;   ///< the analyses the Simulate menu runs (sch_analysis.h), "analysis" lines in the file
@@ -111,6 +121,9 @@ struct Schematic {
     bool ghosts = false;              ///< Real mode: the scope also shows circuits with values spread by their tolerance; "ghosts on"
     std::vector<RealKind> realKinds;  ///< the real kinds it uses, carried in the file ("realkind" lines) like subckts
 };
+/// The scope's lines of the file: "trigger", "math" and "xy"; reads one into s (throws CircuitError).
+bool isScopeLine(const std::string& key);
+void readScopeLine(Schematic& s, const std::string& key, const std::vector<std::string>& kv);
 
 /// Pin positions in the order of Component::nodes.  Offsets at rot 0:
 ///   two-terminal types: (-2,0) (2,0)      NPN / PNP / NMOS: (1,-2) (-2,0) (1,2)      OpAmp {out, in+, in-}: (3,0) (-3,1) (-3,-1)

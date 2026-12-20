@@ -31,18 +31,20 @@ for args in (['--screenshot', str(out / 'x.png'), '--example', 'nope'], ['--scre
         r = subprocess.run([str(exe), *args], capture_output=True, timeout=20)
         if r.returncode == 0: bad += 1; print('FAIL: exit code 0 for', args[2:] or args)
     except subprocess.TimeoutExpired: bad += 1; print('FAIL: hangs (or shows a window) for', args[2:] or args)
-# The scope's FFT pane: the crossover's three tones, its math line added to a copy of the example.
-src = next(root.glob('examples/*/*-crossover.ohm')).read_text(encoding='utf-8').replace('\ndiv ', '\nmath op=fft a=P4\ndiv ', 1)
-(out / 'fft.ohm').write_text(src, encoding='utf-8')
-f = out / 'fft.png'
-if f.exists(): f.unlink()
-try:
-    r = subprocess.run([str(exe), '--screenshot', str(f), '--file', str(out / 'fft.ohm')], capture_output=True, timeout=60)
-    if r.returncode: raise AssertionError(f'exit code {r.returncode}: {r.stderr.decode(errors="replace")[:300]}')
-    gw, gh, size = png(f)
-    assert size > 4000, 'the picture is almost empty'
-    print('ok  ', f.name)
-except Exception as e: bad += 1; print('FAIL', f.name, e)
+# The scope's FFT pane (the crossover's three tones) and XY mode (the class-AB amplifier's transfer curve): a line added
+# to a copy of the example.
+for name, example, line in (('fft', 'crossover', 'math op=fft a=P4'), ('xy', 'class-ab-amp', 'xy on x=P2 y=P1')):
+    src = next(root.glob(f'examples/*/*-{example}.ohm')).read_text(encoding='utf-8').replace('\ndiv ', f'\n{line}\ndiv ', 1)
+    (out / f'{name}.ohm').write_text(src, encoding='utf-8')
+    f = out / f'{name}.png'
+    if f.exists(): f.unlink()
+    try:
+        r = subprocess.run([str(exe), '--screenshot', str(f), '--file', str(out / f'{name}.ohm')], capture_output=True, timeout=60)
+        if r.returncode: raise AssertionError(f'exit code {r.returncode}: {r.stderr.decode(errors="replace")[:300]}')
+        gw, gh, size = png(f)
+        assert size > 4000, 'the picture is almost empty'
+        print('ok  ', f.name)
+    except Exception as e: bad += 1; print('FAIL', f.name, e)
 f = out / 'smoke.png'
 if f.exists(): f.unlink()
 try:
