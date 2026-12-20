@@ -292,19 +292,23 @@ TEST(afterglow) {   // screens kept while new and within the persistence; paused
     g.setSecondsPerDiv(g.secondsPerDiv() * 2);
     p.a.tick(0.05);
     CHECK(gl.screens.size() <= 1);
-    // The header's Afterglow button: its menu sets the setting; Clear empties it.
+    // The header's Afterglow button (or More's menu where it does not fit): its menu sets the setting; Clear empties it.
     screens(10);
-    const Button* b = p.button(Act::Math, "glow");
-    CHECK(b != nullptr && b->on);
-    CHECK(p.press(Act::Math, "glow") && p.menu("Long afterglow (3 s)"));
+    const auto glowMenu = [&]() {
+        if (p.press(Act::Math, "glow")) return true;
+        for (const Button& m : p.a.layout().buttons)
+            if (m.act == Act::Math && m.key.rfind("more:", 0) == 0) return p.press(Act::Math, m.key) && p.menu("Afterglow\xE2\x80\xA6");
+        return false;
+    };
+    CHECK(glowMenu() && p.menu("Long afterglow (3 s)"));
     NEAR(p.a.ui.prefs.afterglow, 3, 0);
     screens(5);
     CHECK(!gl.screens.empty());
-    CHECK(p.press(Act::Math, "glow") && p.menu("Clear the afterglow"));
+    CHECK(glowMenu() && p.menu("Clear the afterglow"));
     CHECK(gl.screens.empty());
-    CHECK(p.press(Act::Math, "glow") && p.menu("No afterglow"));
+    CHECK(glowMenu() && p.menu("No afterglow"));
     screens(5);
-    CHECK(gl.screens.empty() && !p.button(Act::Math, "glow")->on);
+    CHECK(gl.screens.empty() && p.a.ui.prefs.afterglow == 0);
     bool listed = false;
     for (const SettingDef& d : settingDefs()) listed = listed || std::string(d.key) == "afterglow";
     CHECK(listed);                                     // in the Settings dialog and Melange.ini
@@ -382,4 +386,39 @@ TEST(cursors_on_a_reference) {   // the Cursors menu and the references' menu of
     EQ(p.a.ui.cursors.source, "Ref A");
     chans.back().shown = false;
     CHECK(cursorSource(p.a.ui.cursors, curves, chans) == 0);
+}
+
+namespace ohm { std::vector<Button> scopeTools(const UiState& s, const Editor& e); }   // layout_scope.cpp
+
+TEST(scope_header_tools) {   // the tools in order of use; those that do not fit are in More's menu; FFT in one click
+    Person p;
+    p.a.openExample("crossover");
+    const auto keys = [&]() {
+        std::string out;
+        for (const Button& b : p.a.layout().buttons)
+            if (b.act == Act::Measure || b.act == Act::Cursors || b.act == Act::XY || (b.act == Act::Math && b.key.find('|') == std::string::npos && b.key != "off" && b.key != "box"))
+                out += (b.act == Act::Measure ? "M" : b.act == Act::Cursors ? "C" : b.act == Act::XY ? "X" : b.key.empty() ? "m" : b.key.substr(0, 4)) + std::string(" ");
+        return out;
+    };
+    const std::string wide = keys();
+    CHECK(wide.rfind("M C fft m ", 0) == 0);           // the first four always first
+    p.a.resize(900, 1000);                             // narrow: the rest in More's menu, nothing lost
+    const std::string narrow = keys();
+    CHECK(narrow.find("more") != std::string::npos);
+    const Button* more = nullptr;
+    for (const Button& b : p.a.layout().buttons) if (b.act == Act::Math && b.key.rfind("more:", 0) == 0) more = &b;
+    static UiLayout keep;
+    keep = p.a.layout();
+    for (const Button& b : keep.buttons) if (b.act == Act::Math && b.key.rfind("more:", 0) == 0) more = &b;
+    CHECK(more != nullptr);
+    if (more == nullptr) return;
+    const size_t shown = static_cast<size_t>(std::atoi(more->key.c_str() + 5));
+    CHECK(p.press(Act::Math, more->key) && p.a.ui.menu.items.size() == scopeTools(p.a.ui, p.a.ed).size() - shown);
+    CHECK(p.menu("Ref\xE2\x80\xA6") && p.a.ui.menu.open && !p.a.ui.menu.items.empty());   // the tool's own menu opens
+    p.a.ui.menu.open = false;
+    // FFT: one click shows the first channel's spectrum; again, it closes.
+    p.a.resize(1600, 1000);
+    CHECK(p.press(Act::Math, "fft"));
+    CHECK(p.a.ui.math.op == ScopeMath::Op::FFT && p.a.ui.math.a == "P1" && p.a.layout().fft.h() > 0);
+    CHECK(p.press(Act::Math, "fft") && p.a.ui.math.op == ScopeMath::Op::Off);
 }

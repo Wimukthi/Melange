@@ -2,6 +2,7 @@
 // a pane of the waveform viewer or on a signal row, or the menu key, opens the menu of what is there.  The menu is
 // part of the picture (UiState::menu), so it looks like the rest of the window and the tests use it like a person.
 #include "app_internal.h"
+#include "render_internal.h"
 #include "viewer.h"
 
 #include <algorithm>
@@ -260,6 +261,14 @@ void App::runMenu(int index) {
     // The viewer.
     } else if (c.rfind("meas:", 0) == 0) {
         measureCommand(*this, c);
+    } else if (c.rfind("tool:", 0) == 0) {   // a scope tool from More's menu: as its button, its menu where this one was
+        const std::vector<Button> tools = scopeTools(ui, ed);
+        const size_t k = static_cast<size_t>(std::atoi(c.c_str() + 5));
+        if (k < tools.size()) {
+            Button b = tools[k];
+            b.r = {m.x, m.y - 20, m.x + 60, m.y - 2};
+            press(b, m.x, m.y);
+        }
     } else if (c.rfind("tab:", 0) == 0 && c.size() > 4) {   // "tab:out|2", "tab:back|2"
         moveTab(static_cast<Tab>(c.back() - '0'), c.rfind("tab:out", 0) == 0);
     } else if (c.rfind("ref:", 0) == 0) {

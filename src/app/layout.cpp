@@ -76,7 +76,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
     // division, "-" less; their tips and the status bar explain them.
     const Rc& sh = l.scope;
     // A narrow scope (docked left or right) has two rows in its header: the time base and the trigger above, the tabs below.
-    const float headH = sh.w() < 900 ? 2 * theme::kScopeHeaderH : theme::kScopeHeaderH;
+    const float headH = sh.w() < 1180 ? 2 * theme::kScopeHeaderH : theme::kScopeHeaderH;   // under 1180: Measure, Cursors, FFT and Math need a row
     l.scopeHead = headH;
     const float hdrY = sh.y0 + headH - theme::kScopeHeaderH + 1, hdrH = theme::kScopeHeaderH - 2;
     float x = sh.x1 - 8;

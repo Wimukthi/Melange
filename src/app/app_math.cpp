@@ -3,6 +3,7 @@
 // menu.  The setting is the document's, saved with it like the measurements; scope_math.h computes it.
 #include "app_internal.h"
 
+#include "render_internal.h"
 #include "scope_math.h"
 
 #include <algorithm>
@@ -150,6 +151,34 @@ void App::mathPress(const Button& b) {
     }
     if (b.key == "ref" || b.key.rfind("refbox|", 0) == 0) {   // the header's Ref button, a reference's box
         refMenu(b.r.x0, b.r.y1 + 2);
+        return;
+    }
+    if (b.key == "fft") {   // one click: the spectrum of the math's channel, or of the first shown; again: closed
+        if (ui.math.op == ScopeMath::Op::FFT) {
+            ui.math.op = ScopeMath::Op::Off;
+        } else {
+            ui.math.op = ScopeMath::Op::FFT;
+            const std::vector<std::string> ids = ed.probeIds();
+            if (std::find(ids.begin(), ids.end(), ui.math.a) == ids.end()) ui.math.a = ids.empty() ? "" : ids.front();
+        }
+        dirtyPicture_ = true;
+        return;
+    }
+    if (b.key.rfind("more:", 0) == 0) {   // the tools that did not fit in the header
+        ui.menu = ContextMenu{};
+        ui.menu.x = b.r.x0;
+        ui.menu.y = b.r.y1 + 2;
+        const std::vector<Button> tools = scopeTools(ui, ed);
+        for (size_t k = static_cast<size_t>(std::atoi(b.key.c_str() + 5)); k < tools.size(); ++k) {
+            MenuItem it;
+            it.label = tools[k].label + "\xE2\x80\xA6";
+            it.cmd = "tool:" + std::to_string(k);
+            it.checked = tools[k].on;
+            ui.menu.items.push_back(it);
+        }
+        ui.menu.open = true;
+        ui.menu.hot = -1;
+        dirtyPicture_ = true;
         return;
     }
     if (b.key == "glow") {   // the header's Afterglow button

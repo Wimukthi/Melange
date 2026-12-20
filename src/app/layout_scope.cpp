@@ -10,6 +10,34 @@
 
 namespace ohm {
 
+std::vector<Button> scopeTools(const UiState& s, const Editor& e) {
+    std::vector<Button> out;
+    const auto add = [&](const std::string& label, Act act, const std::string& key, bool on, float w, const char* tip) {
+        Button b;
+        b.label = label;
+        b.act = act;
+        b.key = key;
+        b.on = on;
+        b.r = {0, 0, w, 0};
+        b.tip = tip;
+        out.push_back(b);
+    };
+    const bool fft = s.math.op == ScopeMath::Op::FFT;
+    add(s.measures.empty() ? "Measure" : "Measure " + std::to_string(s.measures.size()), Act::Measure, "", false, s.measures.empty() ? 70.0f : 84.0f,
+        "Measure the signals: rise time, frequency, RMS, duty cycle, delay and more, with statistics");
+    add("Cursors", Act::Cursors, "", s.cursors.time || s.cursors.volts, 62,
+        "Cursors: two time lines and two voltage lines to drag over the traces; the box reads the times, the gaps and the values");
+    add("FFT", Act::Math, "fft", fft, 40, "FFT: a channel's spectrum above the traces (click again to close it; its box below picks the channel and the window)");
+    add("Math", Act::Math, "", s.math.op != ScopeMath::Op::Off && !fft, 48, "Math: add, subtract, multiply or divide two channels");
+    add("XY", Act::XY, "", s.xy.on, 32, "XY mode: one channel across and another up, for Lissajous figures, phase and transfer curves");
+    add("Afterglow", Act::Math, "glow", s.prefs.afterglow > 0, 76,
+        "Afterglow: earlier screens fade out behind the newest, as on an analog scope, so jitter, noise and rare glitches show");
+    add("Ref", Act::Math, "ref", !s.refs.empty(), 40, "Reference traces: save a channel's screen as Ref A to D and compare later ones with it");
+    if (e.real())
+        add("Ghosts", Act::Ghosts, "", e.doc().ghosts, 54, "Show the spread of real builds: 8 faint traces of the circuit with every R, C and L somewhere in its tolerance");
+    return out;
+}
+
 void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine& g) {
     const std::vector<std::string> ids = e.probeIds();
     if (ids.empty()) return;
@@ -32,64 +60,38 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine
         single.on = s.singleArmed;
         single.tip = "Capture one screen at the next edge, then stop";
         l.buttons.push_back(single);
-        Button meas;   // after the state Single shows
-        meas.label = s.measures.empty() ? "Measure" : "Measure " + std::to_string(s.measures.size());
-        meas.r = {single.r.x1 + 72, single.r.y0, single.r.x1 + 72 + (s.measures.empty() ? 70.0f : 84.0f), single.r.y1};
-        meas.act = Act::Measure;
-        meas.tip = "Measure the signals: rise time, frequency, RMS, duty cycle, delay and more, with statistics";
+        // The tools after the state Single shows, in the order they are used; those that do not fit go into More's
+        // menu (Act::Math key "more:N": the tools from N on), so none is ever out of reach.
+        const std::vector<Button> tools = scopeTools(s, e);
         const auto fits = [&](const Rc& r) {   // inside the header and clear of the buttons already there
             bool ok = r.x1 < l.scope.x1 - 8;
             for (const Button& o : l.buttons) ok = ok && (o.act == Act::Splitter || o.r.x1 <= r.x0 || o.r.x0 >= r.x1 || o.r.y1 <= r.y0 || o.r.y0 >= r.y1);
             return ok;
         };
-        const bool room = fits(meas.r);
-        if (room) l.buttons.push_back(meas);   // else in each channel's menu
-        Rc last = meas.r;
-        Button cur;
-        cur.label = "Cursors";
-        cur.r = {meas.r.x1 + 4, meas.r.y0, meas.r.x1 + 66, meas.r.y1};
-        cur.act = Act::Cursors;
-        cur.on = s.cursors.time || s.cursors.volts;
-        cur.tip = "Cursors: two time lines and two voltage lines to drag over the traces; the box reads the times, the gaps and the values";
-        if (room && fits(cur.r)) l.buttons.push_back(cur), last = cur.r;   // else "Voltage cursors" in each channel's menu
-        Button math;
-        math.label = "Math";
-        math.r = {last.x1 + 4, last.y0, last.x1 + 52, last.y1};
-        math.act = Act::Math;
-        math.on = s.math.op != ScopeMath::Op::Off;
-        math.tip = "Math: add, subtract, multiply or divide two channels, or show a channel's spectrum (FFT)";
-        if (room && last.x1 == cur.r.x1 && fits(math.r)) l.buttons.push_back(math), last = math.r;   // else in each channel's menu
-        Button xy;
-        xy.label = "XY";
-        xy.r = {last.x1 + 4, last.y0, last.x1 + 36, last.y1};
-        xy.act = Act::XY;
-        xy.on = s.xy.on;
-        xy.tip = "XY mode: one channel across and another up, for Lissajous figures, phase and transfer curves";
-        if (room && last.x1 == math.r.x1 && fits(xy.r)) l.buttons.push_back(xy), last = xy.r;
-        Button glow;   // Act::Math with key "glow": the afterglow's menu
-        glow.label = "Afterglow";
-        glow.r = {last.x1 + 4, last.y0, last.x1 + 80, last.y1};
-        glow.act = Act::Math;
-        glow.key = "glow";
-        glow.on = s.prefs.afterglow > 0;
-        glow.tip = "Afterglow: earlier screens fade out behind the newest, as on an analog scope, so jitter, noise and rare glitches show";
-        if (room && last.x1 == xy.r.x1 && fits(glow.r)) l.buttons.push_back(glow), last = glow.r;
-        Button ref;   // Act::Math with key "ref": the reference traces' menu
-        ref.label = "Ref";
-        ref.r = {last.x1 + 4, last.y0, last.x1 + 44, last.y1};
-        ref.act = Act::Math;
-        ref.key = "ref";
-        ref.on = !s.refs.empty();
-        ref.tip = "Reference traces: save a channel's screen as Ref A to D and compare later ones with it";
-        if (room && last.x1 == glow.r.x1 && fits(ref.r)) l.buttons.push_back(ref), last = ref.r;
-        if (room && e.real()) {   // Real mode: the tolerance ghosts
-            Button gh;
-            gh.label = "Ghosts";
-            gh.r = {last.x1 + 4, last.y0, last.x1 + 54, last.y1};
-            gh.act = Act::Ghosts;
-            gh.on = e.doc().ghosts;
-            gh.tip = "Show the spread of real builds: 8 faint traces of the circuit with every R, C and L somewhere in its tolerance";
-            if (fits(gh.r)) l.buttons.push_back(gh);
+        constexpr float kMoreW = 54;
+        // One header row: after Single's state.  Two (a narrow scope): the tabs' row, from its left.
+        const bool twoRows = l.scopeHead > theme::kScopeHeaderH + 1;
+        const float ry0 = twoRows ? l.scope.y0 + theme::kScopeHeaderH + 1 : single.r.y0, ry1 = ry0 + single.r.h();
+        float x = twoRows ? l.scope.x0 + 8 : single.r.x1 + 72;
+        size_t n = 0;
+        for (; n < tools.size(); ++n) {
+            const float tw = tools[n].r.w(), need = tw + (n + 1 == tools.size() ? 0.0f : 4 + kMoreW);
+            if (!fits({x, ry0, x + need, ry1})) break;
+            Button tool = tools[n];
+            tool.r = {x, ry0, x + tw, ry1};
+            l.buttons.push_back(tool);
+            x = tool.r.x1 + 4;
+        }
+        if (n < tools.size()) {
+            Button more;
+            more.label = "More \xE2\x96\xBE";
+            more.r = {x, ry0, x + kMoreW, ry1};
+            more.act = Act::Math;
+            more.key = "more:" + std::to_string(n);
+            more.tip = "More of the scope's tools:";
+            for (size_t k = n; k < tools.size(); ++k) more.tip += (k == n ? " " : ", ") + tools[k].label;
+            for (size_t k = n; k < tools.size(); ++k) more.on = more.on || tools[k].on;
+            if (fits(more.r)) l.buttons.push_back(more);
         }
     }
     if (!s.measures.empty()) {   // the measurement table: a remove button at the end of each row, Reset in the heading

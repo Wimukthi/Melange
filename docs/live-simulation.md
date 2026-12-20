@@ -145,10 +145,20 @@ drag on a line moves the line, a drag anywhere else pans the memory. **Put the c
 first places and **Hide the cursors** turns both pairs off. They are a way of looking, so they are not saved with the
 circuit.
 
+### The scope's tools
+
+The scope's header holds its tools in the order you are likely to want them: **Measure**, **Cursors**, **FFT**,
+**Math**, then **XY**, **Afterglow**, **Ref** (and **Ghosts** in Real mode). When the scope panel is narrower, its
+header takes a second row for them; when even that is too narrow, the ones that do not fit go into a **More ▾** menu
+at the end, so none is ever out of reach.
+
 ### Math and FFT
 
-The **Math** button in the scope's header (also **Math and FFT…** in a channel's menu) adds one computed channel.
-It is saved with the circuit.
+**FFT** in the scope's header shows a channel's spectrum in one click: the first probe's, above the traces. Click it
+again to close it. Its box in the channel bar picks another channel or a different window.
+
+The **Math** button (also **Math and FFT…** in a channel's menu) adds one computed channel. It is saved with the
+circuit.
 
 | Choose | Shows |
 |---|---|

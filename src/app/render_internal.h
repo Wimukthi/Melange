@@ -156,6 +156,8 @@ void drawMeasures(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const
                   const std::vector<Curve>& curves);
 /// Also the header's trigger button (its source, slope and level) and Single.
 void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine& g);
+/// The scope header's tools in order of use, each with its width in r (layout_scope.cpp); More's menu lists the rest.
+std::vector<Button> scopeTools(const UiState& s, const Editor& e);
 void drawMessagesPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l);
 void drawMessageRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
 
