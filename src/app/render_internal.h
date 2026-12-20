@@ -160,6 +160,8 @@ void drawOverviewRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, boo
 void drawPort(ID2D1RenderTarget& rt, StyleCache& sc, const std::string& text, float x, float y, int rot, double zoom, uint32_t color);
 void drawBlock(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Part& block, uint32_t color, float width);
 /// The names of a microcontroller's pins, inside its box (render_marks.cpp).
+/// Real mode: a part's stress (render_stress.cpp); called below the symbol (over = false) and above it (true).
+void drawStress(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Part& q, const PartStress& st, bool over);
 void drawChipNames(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Part& chip);
 /// The wires, the buses and the dots where they join (render_wires.cpp).
 void drawWires(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Editor& e, const Engine& g);

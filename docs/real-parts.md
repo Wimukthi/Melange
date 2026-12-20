@@ -49,8 +49,36 @@ to its value work as before. A change of value also moves the numbers that depen
 with its capacitance. An exported SPICE netlist of a circuit in Real mode contains the added parts, named after their
 part (`C1#esr`).
 
-The kinds also carry ratings (`power`, `volts`, `isat`, `amps`) and a tolerance (`tol`). Real mode doesn't use these
-yet; they are there for the next steps: warnings when a part is overloaded, and the spread a real build would have.
+The kinds also carry a tolerance (`tol`), for a later step: the spread a real build would have.
+
+## Ratings and magic smoke
+
+Every real part has its ratings, and Real mode watches them while the circuit runs:
+
+| Part | Watched | Over the rating | Burns out |
+|---|---|---|---|
+| Resistor | average power against `power` | glows | at twice it |
+| Capacitor | peak voltage against `volts` | glows | at 1.5 times it |
+| Diode, LED, zener | average current against `amps`, average power against `power` | glows | at twice it |
+| Transistor, MOSFET | average collector (drain) current against `amps`, average power against `power` | glows | at twice it |
+| Inductor | peak current against `isat` | glows: it saturates | never |
+| Voltage source | average current against `amps` | glows: it cannot deliver that | never |
+
+![An LED with too small a resistor has burnt out and smokes; a resistor above its rating glows](images/real-smoke.png)
+
+The averages and peaks are over about half a screen, so a short spike doesn't count but a steady overload does. A part
+above its rating glows amber, then red and faster as it nears its burning point, and the Messages tab says what it
+takes and what it is rated: `R2 is over its rating: 368 mW where it is rated 250 mW (power)`. A part at its burning point
+for a whole screen **burns out**: it turns dark, smokes and opens, as a real burnt part does, so the rest of the circuit
+carries on without it. **Restart** puts all new parts in, or choose **Replace the burnt part** in its menu (after
+changing what burnt it).
+
+Diodes and transistors keep their library model; their ratings come from kinds that list the models they fit (`models =
+LED-RED*, LED-GREEN*`): a red LED takes 30 mA, a 1N4007 1 A, a 2N3904 200 mA and 625 mW, a TIP31 on a heatsink 6 A and
+40 W. One whose model no kind lists takes its type's small-signal kind. So that a burnt one can open, they get 1 mOhm of
+lead resistance where their model has none.
+
+The example **Magic smoke** shows all of it.
 
 ## The kinds are a file
 
@@ -67,7 +95,8 @@ volts = 25
 tol = 0.2
 ```
 
-- A section `[TYPE: NAME]` is one kind, for R, C, L, V or I.
+- A section `[TYPE: NAME]` is one kind, for R, C, L, V or I, or ratings alone for D, NPN, PNP, NMOS or PMOS (`amps`,
+  `power`, and `models`: the library models it fits, `*` for any letters).
 - Every number is an **expression of `value`**, the part's own value (a source's DC voltage or amplitude), written as in
   a behavioural source: SPICE suffixes, `+ - * / ^`, `sqrt`, `pwr`, `min`, `max`, `if`.
 - `default` makes it a kind that Auto picks: `yes`, or an expression of `value` that is not 0 where it fits (the first

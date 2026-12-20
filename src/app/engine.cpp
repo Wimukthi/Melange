@@ -46,6 +46,7 @@ void Engine::restart(const Schematic& s) {
             pr.ring.resize(kRingSize);
             I.probes.push_back(std::move(pr));
         }
+        I.rateParts();
         I.sample();  // the initial state belongs to the first slice too
     } catch (const CircuitError& e) {
         I.err = e.what();
@@ -67,7 +68,17 @@ void Engine::update(const Component& whole) {
         I.running = false;
         return;
     }
-    for (const Component& changed : list) Impl::updateOne(I, changed);
+    for (const Component& changed : list) {
+        bool burnt = false;   // a burnt part keeps its new values for replace() and stays open
+        for (Impl::Rated& r : I.rated)
+            if (r.s.id == changed.id && r.s.burnt) {
+                const std::vector<std::string> nodes = r.original.nodes;
+                r.original = changed;
+                r.original.nodes = nodes;
+                burnt = true;
+            }
+        if (!burnt) Impl::updateOne(I, changed);
+    }
 }
 
 void Engine::Impl::updateOne(Impl& I, const Component& changed) {

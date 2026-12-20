@@ -14,9 +14,11 @@ double param(const Part& p, const char* name, double def) {
     return it == p.comp.params.end() ? def : it->second;
 }
 
-/// The 1-2-5 step that shows a span in at most 7 divisions (the engine's rule).
-double autoStep(double span) {
+/// The 1-2-5 step that shows a span in at most 7 divisions (the engine's rule): not finer than 1 uV (uA) a division
+/// nor than a ten-thousandth of the level, so that a flat line stays flat instead of showing numerical noise.
+double autoStep(double span, double level) {
     if (!(span > 0)) return 1;
+    span = std::max({span, 7e-6, 1e-4 * level});
     const double e = std::pow(10.0, std::floor(std::log10(span / 7.0)));
     for (const double s : {1.0, 2.0, 5.0})
         if (span / (s * e) <= 7.0) return s * e;
@@ -97,7 +99,7 @@ TraceView traceView(const Curve& c, const Channel& ch) {
     if (lo > hi) std::swap(lo, hi);
     v.automatic = ch.vdiv <= 0;
     if (v.automatic) {
-        v.vpd = v.flat ? (c.voltsPerDiv > 0 ? c.voltsPerDiv : 1.0) : autoStep(hi - lo);
+        v.vpd = v.flat ? (c.voltsPerDiv > 0 ? c.voltsPerDiv : 1.0) : autoStep(hi - lo, std::max(std::abs(lo), std::abs(hi)));
         v.centre = v.flat || std::max(std::abs(lo), std::abs(hi)) <= 3.5 * v.vpd ? 0.0 : 0.5 * (lo + hi);
     } else {
         v.vpd = ch.vdiv;

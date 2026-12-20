@@ -1,0 +1,30 @@
+Melange 2
+title Magic smoke
+description Real mode: every part has its ratings. The red LED gets 90 mA through 33 Ohm, three times its 30 mA, and burns out after a moment; R2 takes 0.37 W in a 1/4 W resistor and glows. The Messages tab says what happened. Change R1 to 150 Ohm and choose Replace in D1's menu (or press Restart).
+dt 1e-05
+div 0.002
+real on
+part V1 V 0 0 1 offset=5 wave=0
+part R1 R 6 -5 1 value=33 model=Metal\sfilm\s1/4\sW
+part D1 D 6 1 1 is=7.01e-18 n=2 rs=3 cjo=3e-11 m=0.4 vj=0.7 tt=5e-08 bv=5 ibv=1e-05 model=LED-RED
+part R2 R 14 0 1 value=68 model=Metal\sfilm\s1/4\sW
+part R3 R 22 -5 1 value=220
+part D2 D 22 1 1 is=1.777e-19 n=2 rs=6 cjo=3e-11 m=0.4 vj=0.7 tt=5e-08 bv=5 ibv=1e-05 model=LED-GREEN
+ground GND1 12 10 0
+probe P1 10 -2 0
+probe P2 28 -2 0 of=D1
+wire 0 -2 0 -8
+wire 0 -8 22 -8
+wire 0 2 0 8
+wire 0 8 22 8
+wire 12 8 12 10
+wire 6 -8 6 -7
+wire 6 -3 6 -1
+wire 6 -2 10 -2
+wire 6 3 6 8
+wire 14 -8 14 -2
+wire 14 2 14 8
+wire 22 -8 22 -7
+wire 22 -3 22 -1
+wire 22 3 22 8
+end

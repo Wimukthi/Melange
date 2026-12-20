@@ -40,6 +40,18 @@ struct ScopeCapture {
 /// The curves of the window [t0, t0 + span) of a capture, measured, x in divisions (span / 10 each).
 std::vector<Curve> curvesOf(const ScopeCapture& c, double t0, double span);
 
+/// Real mode: a rated part's load against its rating (lib/Real parts.ini): average power, peak voltage or average
+/// current, whichever is nearest its limit.  Averages and peaks are over about half a screen of circuit time.
+struct PartStress {
+    std::string id;                 ///< as the sheet shown names it
+    std::string what;               ///< "power", "voltage" or "current"
+    double value = 0, rating = 0;   ///< W, V or A
+    double ratio = 0;               ///< value / rating
+    bool canBurn = true;            ///< an inductor saturates and a supply runs out of current: they warn, never burn
+    double burnAt = 2;              ///< the ratio that burns it when it lasts a screen (voltage: 1.5)
+    bool burnt = false;             ///< it burnt out: open in the circuit until Restart or replace()
+};
+
 class Engine {
 public:
     Engine();
@@ -67,6 +79,14 @@ public:
     double nodeVoltage(const std::string& node) const;          ///< 0 when unknown
     double pinVoltage(const std::string& part, int pin) const;  ///< 0 when unknown
     double current(const std::string& part) const;              ///< 0 when unknown
+
+    /// Real mode: the rated parts of the sheet shown with their stress (engine_stress.cpp); empty in Ideal mode.
+    std::vector<PartStress> stress() const;
+    const PartStress* stressOf(const std::string& part) const;  ///< nullptr when it has no rating
+    void replace(const std::string& part);                      ///< a burnt part: a new one, as it was
+    /// What happened since the last call: a part that went over its rating (once per run) or burnt (s.burnt), named
+    /// as the sheet shown names it.
+    std::vector<PartStress> takeStressEvents();
 
     /// The newest complete screen, triggered as setTrigger says: the newest edge of the source probe through the level
     /// that still has its screen around it sits at `pos` across the screen.  Without one, or before one screen has

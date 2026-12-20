@@ -130,8 +130,12 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             if (q.comp.type == "X") d.pins = static_cast<int>(q.comp.nodes.size()), d.left = q.left, d.variant = isAmp(q.comp) ? 1 : 0;
             d.ink = sc.brush(rt, selected ? theme::kAccent : theme::kPart);
         }
+        const PartStress* st = sch.real && q.type == Part::Type::Component ? g.stressOf(q.comp.id) : nullptr;
+        if (st) drawStress(rt, sc, s, q, *st, false);
+        if (st && st->burnt) d.ink = sc.brush(rt, 0xFF6B625Cu);
         if (isBlock(q)) drawBlock(rt, sc, s, q, selected ? theme::kAccent : theme::kPart, width);
         else drawSymbol(rt, d);
+        if (st) drawStress(rt, sc, s, q, *st, true);
         if (q.type == Part::Type::Component && (q.comp.type == "MCU" || (q.comp.type == "X" && !isAmp(q.comp) && !isBlock(q)))) drawChipNames(rt, sc, s, q);
 
         // The selection highlight around the part.

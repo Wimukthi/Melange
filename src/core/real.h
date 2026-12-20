@@ -14,6 +14,10 @@
 //   L  dcr (winding resistance)  cpar  rpar (core loss as a parallel resistance, 0: none)  isat (rating, A)  tol
 //   V  rint (internal resistance)  amps (rating, A)
 //   I  rpar (output resistance, 0: none)
+//   D  NPN  PNP  NMOS  PMOS: ratings alone, nothing added but 1 mOhm leads where the model has no series resistance
+//      (so that a burnt part can open) - amps (D: average forward current; transistors: collector
+//      or drain current, A)  power (W).  Their part's model is the library's, so a kind is found by its model's name:
+//   models = LED*, 1N400*                  the library models it fits (* any letters, case ignored), before default
 #pragma once
 #include <map>
 #include <string>
@@ -28,6 +32,7 @@ struct RealKind {
     std::string name;                           ///< "Ceramic X7R"
     std::string note;
     std::string def;                            ///< "" or "yes"; V: "dc" or "signal"
+    std::string models;                         ///< "LED*, 1N400*": the library models it fits (ratings-only types)
     std::map<std::string, std::string> values;  ///< key -> expression text
 
     bool operator==(const RealKind&) const = default;
@@ -41,6 +46,10 @@ std::string formatRealKind(const RealKind& k);
 
 /// Whether the type has real kinds at all.
 bool hasRealKinds(const std::string& type);
+/// Whether its kinds are ratings alone (D, transistors): found by model name, nothing added, no Real part field.
+bool ratingsOnly(const std::string& type);
+/// Whether "LED-RED" fits "LED*, 1N400*" (* any letters, case ignored).
+bool modelFits(const std::string& model, const std::string& patterns);
 /// The kind a part takes: its Component::model when a kind of its type has that name, else its type's default (a V
 /// source: the one for DC or for signals by its waveform), else the type's first; nullptr when there is none.
 const RealKind* realKindOf(const Component& c, const std::vector<RealKind>& kinds);

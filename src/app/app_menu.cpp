@@ -121,6 +121,10 @@ void App::sheetMenu(float x, float y) {
     syncView();
     const bool canPlot = ui.tab == Tab::Results && viewerShown(ui.view) && shownRun(ui, runs) != nullptr;
     ui.menu.items = sheetMenuItems(ed, ui.menu.at, canPlot);
+    if (ed.selectedParts().size() == 1) {   // a burnt part: Replace first
+        const PartStress* st = eng.stressOf(ed.doc().parts[static_cast<size_t>(ed.selectedParts()[0])].comp.id);
+        if (st != nullptr && st->burnt && !ui.menu.items.empty()) ui.menu.items.insert(ui.menu.items.begin(), item("Replace the burnt part", "replace"));
+    }
     ui.menu.open = !ui.menu.items.empty();
 }
 
@@ -208,6 +212,8 @@ void App::runMenu(int index) {
         sync();
         ui.message = "The new probe shows the current of " + of + " on the scope";
         ui.messageIsError = false;
+    } else if (c == "replace" && ed.selectedParts().size() == 1) {
+        replaceBurnt(*this, ed.doc().parts[static_cast<size_t>(ed.selectedParts()[0])].comp.id);
     } else if (c == "rotate") {
         key('R', ctrl, false);
     } else if (c == "mirror") {

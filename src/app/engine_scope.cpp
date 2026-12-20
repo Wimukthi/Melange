@@ -73,13 +73,15 @@ std::vector<Curve> curvesOf(const ScopeCapture& cap, double t0, double span) {
                 curve.m.freq = static_cast<double>(count - 1) / (last - first);
                 curve.m.hasFreq = true;
             }
-            // The 1-2-5 step that shows the curve in at most 7 divisions, around 0 when it fits.
+            // The 1-2-5 step that shows the curve in at most 7 divisions, around 0 when it fits.  Not finer than
+            // 1 uV or 1 uA a division, nor than a ten-thousandth of its level: a flat line stays flat, not numerical noise.
             double vpd = 1;
             if (vspan > 0) {
-                const double e = std::pow(10.0, std::floor(std::log10(vspan / 7.0)));
+                const double fitSpan = std::max({vspan, 7e-6, 1e-4 * std::max(std::abs(lo), std::abs(hi))});
+                const double e = std::pow(10.0, std::floor(std::log10(fitSpan / 7.0)));
                 vpd = 10.0 * e;
                 for (const double s : {1.0, 2.0, 5.0})
-                    if (vspan / (s * e) <= 7.0) {
+                    if (fitSpan / (s * e) <= 7.0) {
                         vpd = s * e;
                         break;
                     }

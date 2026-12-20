@@ -44,6 +44,22 @@ struct Engine::Impl {
     };
     std::vector<Probe> probes;
 
+    /// Real mode: a part with a rating, watched at every slice (engine_stress.cpp).
+    struct Rated {
+        PartStress s;                        // s.id: the simulator's id
+        char kind = 'R';                     // R C L V D Q (BJT) M (MOSFET)
+        std::vector<std::string> nodes;      // its pins' nodes
+        double ratingP = 0, ratingI = 0, ratingV = 0;
+        double avgP = 0, avgI = 0, peakV = 0, peakI = 0;
+        double over = 0;                     // how long it has been at its burning point
+        bool noted = false;                  // its going over the rating is reported once
+        Component original;                  // as it was before it burnt
+    };
+    std::vector<Rated> rated;
+    std::vector<PartStress> events;          // since takeStressEvents()
+    void rateParts();                        // builds `rated` from the components and the real kinds (restart)
+    void rate();                             // one slice: the loads, burning what lasted too long
+
     /// One probe's ring as a time-ordered sequence.
     struct Ring {
         const Probe& pr;
@@ -108,6 +124,7 @@ struct Engine::Impl {
             pr.curValid = false;
         }
         curSliceT += sliceW;
+        if (!rated.empty()) rate();
     }
 
     /// Close the slices that the simulation time has passed.

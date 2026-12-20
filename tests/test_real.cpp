@@ -38,7 +38,7 @@ TEST(real_kinds_file) {   // the file that comes with Melange reads without a wa
     const std::vector<RealKind> all = readRealKinds(text.str(), w);
     for (const std::string& s : w) std::printf("  %s\n", s.c_str());
     CHECK(w.empty());
-    for (const char* t : { "R", "C", "L", "V", "I" }) {
+    for (const char* t : { "R", "C", "L", "V", "I", "D", "NPN", "PNP", "NMOS", "PMOS" }) {
         int n = 0; for (const RealKind& k : all) n += k.type == t;
         CHECK(n >= 2);
     }
@@ -58,7 +58,7 @@ TEST(real_kinds_file) {   // the file that comes with Melange reads without a wa
     EQ(realKindOf(v, all)->name, std::string("Bench supply"));
     v.params["wave"] = 1;
     EQ(realKindOf(v, all)->name, std::string("Function generator"));
-    CHECK(realKindOf(comp("D1", "D", "a", "0", 0), all) == nullptr);
+    EQ(realKindOf(comp("D1", "D", "a", "0", 0), all)->name, std::string("Small-signal diode"));   // no model: the default
     // What cannot be read is a warning naming its line; the rest is kept.
     w.clear();
     const std::vector<RealKind> bad = readRealKinds("[Q: x]\nesr=1\n[C: a]\nesr = -1\nesq = 2\nleak = v(x)\nesl = 1n\n[C a]\n", w);
@@ -123,4 +123,38 @@ TEST(real_mode_in_the_file) {   // "real on" and the kinds go into the file and 
     bool threw = false;
     try { (void)loadSchematic("Melange 2\ntitle t\ndt 1e-05\ndiv 0.001\nreal maybe\nend\n"); } catch (const CircuitError&) { threw = true; }
     CHECK(threw);
+}
+
+TEST(real_ratings_by_model) {   // diodes and transistors: ratings alone, found by the library model's name
+    CHECK(modelFits("LED-RED", "LED-IR, LED-RED*") && modelFits("led-red-hb", "LED-RED*") && !modelFits("LED-REDX", "LED-RED"));
+    CHECK(modelFits("1N4007", "1N400*") && modelFits("MUR160", "MUR1*0") && !modelFits("1N5408", "1N400*, UF*"));
+    CHECK(modelFits("TIP31C", "*31*") && modelFits("ANY", "*") && !modelFits("", "A*") && !modelFits("BC547", ""));
+    std::ifstream in(std::string(MELANGE_SOURCE) + "/lib/Real parts.ini", std::ios::binary);
+    std::stringstream text; text << in.rdbuf();
+    std::vector<std::string> w;
+    const std::vector<RealKind> all = readRealKinds(text.str(), w);
+    const auto kindOf = [&](const char* type, const char* model) {
+        Component c = comp("X1", type, "a", "0", 0);
+        if (std::string(type) == "NPN" || std::string(type) == "PNP" || std::string(type) == "NMOS" || std::string(type) == "PMOS") c.nodes = { "a", "b", "0" };
+        c.model = model;
+        const RealKind* k = realKindOf(c, all);
+        return k ? k->name : std::string("none");
+    };
+    EQ(kindOf("D", "LED-RED"), std::string("LED"));
+    EQ(kindOf("D", "1N4007"), std::string("Rectifier 1 A"));
+    EQ(kindOf("D", "1N5408"), std::string("Rectifier 3 A"));
+    EQ(kindOf("D", "BZX55C5V1"), std::string("Zener 0.5 W"));
+    EQ(kindOf("D", "1N4148"), std::string("Small-signal diode"));
+    EQ(kindOf("NPN", "TIP31C"), std::string("Power, on a heatsink"));
+    EQ(kindOf("NPN", "BD139"), std::string("Medium power"));
+    EQ(kindOf("PNP", "2N3906"), std::string("Small-signal"));
+    EQ(kindOf("NMOS", "IRF540N"), std::string("Power, on a heatsink"));
+    EQ(kindOf("NMOS", "2N7000"), std::string("Small-signal"));
+    // Nothing is added to them, and a resistor has no models line.
+    Component d = comp("D1", "D", "a", "0", 0);
+    d.model = "LED-RED";
+    CHECK(realParts(d, all).size() == 1 && realParts(d, all)[0].get("rs") == 1e-3);
+    w.clear();
+    (void)readRealKinds("[R: x]\nmodels = A*\n[D: y]\nmodels = LED*\namps = 0.02\n", w);
+    CHECK(w.size() == 1);
 }

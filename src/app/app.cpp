@@ -173,6 +173,7 @@ bool App::tick(double wall) {
         eng.advance(wall);
         scopeTick();
         measureTick(*this);
+        stressTick(*this);
         if (eng.running() && eng.error().empty()) {
             ui.animation += wall;
             redraw = true;
