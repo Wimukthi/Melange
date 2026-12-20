@@ -1,0 +1,124 @@
+<div align="center">
+
+# Melange
+
+**Draw a circuit, press Run, and watch it work.**
+
+A native Windows circuit simulator with a live oscilloscope, a SPICE-class engine checked against ngspice,
+mixed analog and digital simulation, and a library of about 700 real parts, in one small program.
+
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
+![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)
+![Direct2D](https://img.shields.io/badge/graphics-Direct2D-5C2D91)
+![Version 0.8.0](https://img.shields.io/badge/version-0.8.0-2EA44F)
+
+![Melange running a class AB power amplifier, with the live scope below and the circuit overview on the right](docs/images/hero.png)
+
+</div>
+
+---
+
+## Why Melange
+
+Most simulators make you draw, run and then read a plot. Melange runs **while you draw**: the scope sweeps live, wires
+glow with their voltage, current dots move through the parts, and changing a value (turn the mouse wheel over a
+resistor) changes the waveform in front of you. Underneath sits a real engine (the SPICE device models, step control,
+sparse matrices) whose results are compared point by point with ngspice.
+
+It is meant for everyone from someone building their first LED circuit to an engineer checking a regulator loop.
+
+## Highlights
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### Live, like a bench
+- Oscilloscope with 10 × 8 divisions, per-probe colours, trigger, readouts of min, max, peak-to-peak, mean and frequency
+- Edit values while the circuit runs; the simulation follows without restarting
+- Wires coloured by voltage, moving current dots, the value under the mouse
+- A Bode plot that updates in the background after every change
+
+</td>
+<td width="50%" valign="top">
+
+### A real engine
+- SPICE models: Gummel-Poon BJTs, level 1 and VDMOS power MOSFETs, JFETs, diodes with breakdown and charge storage
+- Operating point, transient, AC, DC sweep, noise, transfer function, sensitivity
+- Trapezoidal and Gear-2 integration with error-controlled time steps
+- Every model and analysis checked against **ngspice 47** reference results
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### Analog meets digital
+- Gates, inverters, D and JK flip-flops, clocks and PWM generators
+- A microcontroller part that runs a small program you type
+- Counters, shift registers, multiplexers, ADCs and DACs as library chips
+- Logic that takes its levels from its own supply pins (12 V CMOS works)
+
+</td>
+<td valign="top">
+
+### Works with your other tools
+- Opens **KiCad** schematics, **LTspice** drawings and **SPICE** netlists
+- Exports SPICE netlists that ngspice runs
+- Exports circuits and plots as **PDF** or **SVG**, and prints them
+- Parts, examples and colour schemes are plain files you can add to
+
+</td>
+</tr>
+</table>
+
+## A look around
+
+| | |
+|:---:|:---:|
+| ![AC sweep of a Sallen-Key filter in the Results tab](docs/images/results-ac.png) | ![The waveform editor for a voltage source](docs/images/waveform-editor.png) |
+| **Analyses** with a zoomable waveform viewer, cursors and trace math | **Waveform editor** with a live preview for every source |
+| ![A microcontroller part running its program](docs/images/mcu.png) | ![The Settings dialog with seventeen colour schemes](docs/images/settings-schemes.png) |
+| **Microcontroller** part: blink, read a button, output PWM | **Seventeen colour schemes**, every colour changeable |
+
+## Quick start
+
+1. Install Melange from a release (`MelangeSetup-<version>-x64.exe`, no administrator rights needed) or
+   [build it from source](docs/building.md).
+2. Start it. An example circuit opens and runs.
+3. Open more from the **Examples** menu, or press **Ctrl+N** and draw your own:
+   press **V** and click to place a source, **R** for a resistor, **G** for ground, **W** to draw wires,
+   **T** for a probe. The scope shows the probe at once.
+
+The [Getting started](docs/getting-started.md) guide walks through a first circuit step by step.
+
+## Documentation
+
+| Guide | What is in it |
+|---|---|
+| [Getting started](docs/getting-started.md) | Install, your first circuit, reading the scope |
+| [A tour of the window](docs/tour.md) | Toolbar, palette, drawing, properties, scope, menus, panels |
+| [Drawing circuits](docs/drawing.md) | Placing, wiring, net labels, buses, sheets, notes, part search |
+| [Live simulation](docs/live-simulation.md) | Run, scope, Bode plot, editing values while it runs |
+| [Analyses](docs/analyses.md) | OP, transient, AC, DC, noise, TF, sensitivity; the waveform viewer |
+| [Digital parts and the microcontroller](docs/digital.md) | Gates, flip-flops, clocks, PWM, MCU programs, logic chips |
+| [Parts and libraries](docs/parts.md) | Every part type, the library files, adding your own models |
+| [Import and export](docs/import-export.md) | KiCad, LTspice, SPICE; PDF, SVG, printing |
+| [Settings and colour schemes](docs/settings.md) | Every setting, schemes, Melange.ini |
+| [Keyboard and mouse](docs/shortcuts.md) | All shortcuts in one place |
+| [Examples](docs/examples.md) | A gallery of the circuits that come with Melange |
+| [The .ohm file format](docs/file-format.md) | The text format of Melange's circuit files |
+| [Command line](docs/command-line.md) | Opening files, screenshots and pictures from scripts |
+| [How the engine works](docs/engine.md) | The simulator's methods and how it is checked against ngspice |
+| [Building from source](docs/building.md) | Toolchain, build, tests, project layout, code rules |
+
+## Requirements
+
+- Windows 10 or Windows 11, 64-bit
+- Nothing else: no runtime, no .NET, no Python. Melange is one executable plus its `lib`, `examples` and `schemes` folders.
+
+## Status
+
+Melange is at version 0.8.0. Phases 0 to 5 of the [roadmap](ROADMAP.md) are done: the engine, accuracy work,
+SPICE interoperability, the analyses, the professional interface and mixed-signal simulation. The full technical
+specification is in [SPEC.md](SPEC.md).

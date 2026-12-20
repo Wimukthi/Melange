@@ -1,0 +1,87 @@
+# Import and export
+
+[Documentation](README.md) › Import and export
+
+Melange opens the files of other circuit programs, writes SPICE netlists, and makes pictures for documents and
+print. It never changes the other programs' files: an imported circuit opens as a new, unsaved Melange circuit.
+
+Open a file with **File › Open**, by dragging it onto the window, or by naming it on the command line.
+
+## KiCad schematics (`.kicad_sch`)
+
+KiCad 6 and later.
+
+- The **whole hierarchy** becomes one drawing, its sheets placed below each other.
+- **Nets follow KiCad's own rules** (wire ends, junctions, local and global labels, power symbols, hidden power pins,
+  sheet pins), not the look of the picture.
+- Each **symbol becomes a part** by its simulation fields (`Sim.*` or the older `Spice_*`), or else by its reference,
+  library name, value and pin names, with models from Melange's library.
+- **Checked against KiCad**: after drawing, every net is compared with KiCad's. A net that came out wrong is drawn
+  with labels at its pins instead of wires, and any net that still cannot be matched is named in a message.
+- A supply net with a voltage in its name and no source (`+5V`, `VCC_12V`) gets a source.
+- Whatever was left out, guessed or replaced is listed in the **Messages** tab.
+
+Not read: KiCad 5's older `.sch` format. Buses are joined by their labels only.
+
+## LTspice drawings (`.asc`)
+
+- Melange looks for what the drawing uses (symbols `.asy`, sheets, `.model`, `.lib` and `.include` files,
+  subcircuits) beside it, then in LTspice's folders on this computer, then in its own library. Everything it finds
+  is copied into the circuit, which then needs none of those files.
+- `lib/ltspice-symbols.txt` knows the pins of LTspice's usual symbols, so a computer without LTspice can open most
+  drawings too.
+- LTspice's own extensions are translated: A devices, resistance inside L, C and V, ideal diodes, `.param` in any
+  order, currents in expressions.
+- Five-pin op-amps are drawn as triangles with their supply pins.
+- Every net is checked against the original, as for KiCad.
+
+Not read: encrypted chip models, transmission lines, Laplace sources and EXP sources. They are listed in Messages.
+
+## SPICE netlists (`.cir`, `.net`, `.sp`, `.spi`)
+
+A netlist has no drawing, so Melange lays one out: a part's column is its distance from the signal source, supplies
+become labels, and a router draws the wires. A net it cannot route gets labels; above 300 parts, all nets do.
+
+Melange reads the part of SPICE its parts can represent, and refuses anything else with a line number, so nothing is
+ever simulated differently from what the netlist says:
+
+- R, C, L, K, V, I, D, Q, M, J, E, F, G, H, B, S, X lines
+- `.model`, `.subckt` (nested, with `params:`), `.include`, `.lib file section`
+- `.param` and `{expression}` values; POLY and VALUE forms of E, F, G, H become behavioural sources
+- PULSE, PWL (including `PWL FILE=`), SIN and the SPICE number suffixes
+- `.temp`, `.options temp tnom method=gear`
+- `.op`, `.tran`, `.ac`, `.dc`, `.noise`, `.tf`, `.sens`, `.meas`, `.four`, `.step`
+
+## Exporting a SPICE netlist
+
+**File › Export SPICE netlist** writes the circuit as a deck that ngspice runs and that Melange reads back into the same
+circuit, with a `.tran` of its time step over ten scope divisions.
+
+- Every semiconductor gets its own `.model` with the parameters that differ from the defaults.
+- Subcircuit definitions come first.
+- The op-amp is written as a clamped behavioural source and the switch as a 10 mΩ or 1 GΩ resistor.
+- Gates and inverters are written as behavioural sources without their delay. Flip-flops, clocks, PWM generators and
+  the microcontroller cannot be written; such circuits are refused with a message.
+
+## Pictures
+
+**File › Export circuit as a picture** and **Export plot as a picture** write a **PDF** or an **SVG** (the file name's
+ending decides). The circuit is cut to what is drawn; the plot is whatever the bottom panel shows (the scope, the Bode
+plot, an analysis's plot or table).
+
+- Drawn by the same code as the window, so they look the same, at any size.
+- Letters are outlines, so no font is needed to view them; a PDF also carries the text invisibly, so it can be
+  searched.
+- The grid, the selection, the mouse and the current dots are left out.
+- Colours: the Paper scheme on white with the wires as dark as the parts, or the window's own colours
+  (Settings › Drawing › Exports and prints).
+
+Here is the common-emitter example exported as SVG:
+
+![The common-emitter amplifier as an SVG picture](images/circuit-ce-amp.svg)
+
+## Printing
+
+**File › Print circuit** (**Ctrl+P**) and **Print plot** open the Windows print dialog. The page is turned to suit the
+picture, which is printed as large as fits, up to twice its size. Transparency is blended with the background, since
+printers have none.

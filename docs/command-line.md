@@ -1,0 +1,71 @@
+# Command line
+
+[Documentation](README.md) › Command line
+
+## Opening a file
+
+```powershell
+Melange.exe circuit.ohm
+```
+
+Opens the file, as **File › Open** would. KiCad (`.kicad_sch`), LTspice (`.asc`) and SPICE (`.cir .net .sp .spi`)
+files open as new circuits.
+
+## Pictures without a window
+
+`--screenshot` renders one frame offscreen and writes it to a file, without ever showing a window. Use it for
+documentation, reports and automated checks; every picture in these docs was made this way.
+
+```powershell
+Melange.exe --screenshot out.png --file examples\01-Basic\06-ce-amp.ohm --size 1600x1000
+```
+
+The output's ending decides what is written: **`.png`** is the whole window; **`.pdf`** or **`.svg`** is the circuit as a
+vector picture, or the plot when `--tab` or `--simulate` is given.
+
+| Option | Does |
+|---|---|
+| `--file PATH` | the circuit to open |
+| `--example KEY` | a built-in example by key, such as `ce-amp` |
+| `--run SECONDS` | simulate this much circuit time first |
+| `--size WxH` | the window size in pixels, such as `1600x1000` |
+| `--scale FACTOR` | the display scaling, such as `1.5` |
+| `--tab scope\|bode\|results\|messages` | the bottom panel's tab |
+| `--simulate op\|tran\|ac\|dc\|noise\|tf\|sens` | run that analysis and show it in the Results tab |
+| `--cursors` | turn the waveform viewer's cursors on |
+| `--select ID` | select a part |
+| `--menu` | open the context menu of the selected part (or of the empty sheet) |
+| `--source` | open the waveform editor of the selected source |
+| `--find TEXT` | open the part search with this text |
+| `--settings PAGE` | open the settings at a page: Schemes, Colours, Drawing, Editing, Simulation, Updates |
+| `--about` | open the About box |
+| `--scheme NAME` | use a colour scheme, such as `Nord` |
+| `--set KEY=VALUE` | set any setting, such as `paletteSize=Compact` (repeatable) |
+| `--sheet X1` | show the inside of a sheet block (`X1.X2` for deeper) |
+| `--mouse XxY` | put the mouse at this point, to show hover tags |
+| `--printer NAME` | print to that printer instead |
+
+The program exits with 0 on success. On any error it prints a message to stderr and exits with 1.
+
+### Examples
+
+```powershell
+# An AC sweep of the Sallen-Key filter, as a picture of the plot
+Melange.exe --screenshot bode.svg --file examples\01-Basic\09-sallen-key.ohm --simulate ac
+
+# The class AB amplifier after 20 ms, at 150 % scaling, in the Paper scheme
+Melange.exe --screenshot amp.png --example class-ab-amp --run 0.02 --scale 1.5 --scheme Paper
+
+# The circuit alone, as a PDF
+Melange.exe --screenshot circuit.pdf --file mycircuit.ohm
+```
+
+## Testing the real window
+
+| Option | Does |
+|---|---|
+| `--smoke out.png` | opens the real window without showing it, exercises it and writes what it drew |
+| `--window-shot out.png` | shows the window without taking the focus and writes what it draws; also `out-menu.png` with the Edit menu open |
+| `--window-shot out.png --undock` | undocks both panels first and also writes `out-scope.png` and `out-props.png` |
+
+These neither read nor write the saved window layout.

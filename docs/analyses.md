@@ -1,0 +1,153 @@
+# Analyses
+
+[Documentation](README.md) › Analyses
+
+Besides the live scope, Melange runs the classic SPICE analyses. They run in the background (the window never waits),
+show a progress bar, and can be cancelled. Their results open in the **Results** tab's waveform viewer.
+
+## Running an analysis
+
+Choose one from the **Simulate** menu. If the circuit has no analysis of that kind yet, Melange adds one with sensible
+settings, opens the Results tab and runs it.
+
+| Analysis | What it computes | Default when added |
+|---|---|---|
+| **Operating point** | every node voltage and part current at DC | |
+| **Transient** | voltages and currents over time | ten scope divisions in 1000 steps |
+| **AC sweep** | small-signal gain and phase over frequency | 10 Hz to 1 MHz, 20 points a decade, from the first source that is not DC |
+| **DC sweep** | the operating point as a value is swept | the first voltage source from 0 to twice its value |
+| **Noise** | output and input-referred noise density, and its total over the band | 10 Hz to 1 MHz |
+| **Transfer function** | DC gain, input resistance and output resistance | |
+| **Sensitivity** | how much the output changes with every part's every value | |
+
+Where an analysis needs an output, it starts with the first probe.
+
+Analyses are saved with the circuit, so a circuit can keep a transient, an AC sweep and an operating point side by
+side. The results are not saved; run them again after opening.
+
+## The Results tab
+
+![An AC sweep in the Results tab](images/results-ac.png)
+
+On the left: the circuit's analyses (**Run**, **Cancel** and **Remove** are above them; **F5** runs the chosen one
+again) and, below, the signals of the chosen run. On the right: the newest result of the chosen analysis.
+
+While the Results tab is open and nothing is selected, the right panel edits the chosen analysis: type a number, turn
+the wheel over it (25 % a notch), or click a choice to step it. Each change is one undo step.
+
+Operating point, transfer function and DC sensitivity results are tables:
+
+![The operating point of the common-emitter amplifier](images/results-op.png)
+
+## The waveform viewer
+
+Sweeps and transients are drawn in **panes** stacked on one x axis. Each pane has its own y axis and up to 8 traces.
+At first the probes are shown (an AC run gets a gain pane in dB and a phase pane in degrees, on a logarithmic
+frequency axis).
+
+**Choosing traces.** Click a signal in the list to show or hide it in the chosen pane (the one you last clicked).
+
+**Buttons above the plot.**
+
+| Button | Does |
+|---|---|
+| Fit | fits all traces |
+| Cursors | turns the two cursors on or off |
+| Log X, Log Y | logarithmic axes (Log Y for the chosen pane) |
+| dB / phase / … | for AC, what the pane shows: dB, phase, magnitude, real or imaginary part |
+| + Pane, − Pane | adds a pane (up to 6) or removes the chosen one |
+| Probe | click nets and parts on the schematic to plot them |
+| Math | adds a trace computed from others |
+| CSV | writes the points shown to a CSV file |
+
+**Mouse.**
+
+| Do | How |
+|---|---|
+| Zoom x about the mouse | wheel |
+| Zoom the pane's y | Ctrl+wheel |
+| Move along x | Shift+wheel |
+| Box zoom | left drag (also y when the box is at least 6 px high) |
+| Pan | middle or right drag, or left drag with Space held |
+| Fit | double-click |
+
+### Cursors
+
+With **Cursors** on, a left click puts cursor A there; a right click offers A or B; either can be dragged. The
+readout gives A, B, B − A and 1 / (B − A) for time (B / A on a log axis), and every trace's values at both cursors
+with their difference.
+
+![A transient with both cursors](images/results-tran.png)
+
+### Probing the schematic
+
+Press **Probe**, then:
+
+- click a net (a wire, a pin or a probe) to plot its voltage
+- click a part to plot its current
+- drag from one net to another to plot the voltage between them, `V(a,b)`
+
+**Esc** ends probe mode. Nothing on the schematic changes.
+
+### Trace math
+
+**Math** asks for an expression in the behavioural-source language: `v(out)` reads the signal V(out), `i(r1)` the
+current I(R1), `time` the x value, with operators, `abs`, `sqrt`, `exp`, `ln`, `log`, the trigonometric functions,
+`min`, `max` and more. Examples:
+
+```text
+v(out) / v(in)          gain
+v(out) * i(rload)       power in the load
+abs(v(a) - v(b))        a difference, always positive
+```
+
+For AC runs each complex signal is read as the pane's part (dB, phase …). Computed traces become signals of the run
+and come back on every new run of the same analysis.
+
+### Export
+
+**CSV** writes the points inside the visible x range, one column per trace with its unit:
+`time (s),V(P1) (V),…`. A pane's context menu also exports the plot as a picture or prints it.
+
+## Analysis by analysis
+
+### Operating point
+The DC state: capacitors open, inductors shorted, sources at their DC value. Melange tries plain Newton first, then
+gmin stepping, then source stepping, then a bisecting search, so circuits that are hard to start still solve.
+
+### Transient
+Time-domain simulation from the operating point (or, with *Start from* set to the initial values, from each
+capacitor's and inductor's `ic`). Settings: stop time, output step, largest step, and method (trapezoidal or
+Gear-2). The step is chosen by an estimate of the truncation error and lands exactly on every output point and every
+corner of a square, triangle, pulse or PWL source.
+
+### AC sweep
+The circuit is linearised at its operating point and driven by one source. Linear, decade or octave sweeps. Setting an
+**impedance port** also gives the input impedance seen by the source, `Zin(V1)`, and the output impedance at the port,
+`Zout(P1)`.
+
+### DC sweep
+Sweeps any numeric value of any part (a source's voltage, a resistor, a transistor's beta) from a start to a stop
+value in steps, and plots the operating point at each.
+
+![Noise analysis of the common-emitter amplifier](images/results-noise.png)
+
+### Noise
+At the operating point, every noise source is taken through the circuit to the output at each frequency: thermal
+noise of resistors and series resistances, shot noise of junctions, channel noise of FETs, and flicker noise where the
+model has KF and AF. Gives `onoise` (V/√Hz), `inoise` (referred to the input source), each part's share
+`onoise(R1)`, and the RMS totals over the band.
+
+### Transfer function
+At DC: the gain from a source to the output, the resistance the source sees, and the output resistance.
+
+### Sensitivity
+How much the output changes per unit change of every non-zero value of every part, and of every source's DC value,
+named `R1:value`, `Q1:beta` and so on. DC, or over an AC sweep.
+
+## Beyond the menus
+
+The engine underneath can do more than the Simulate menu offers yet: parameter stepping over up to three nested axes,
+temperature sweeps, Monte Carlo and worst-case runs, `.meas` measurements, and Fourier and FFT analysis with THD,
+SINAD, SNR and ENOB. They are built and tested against ngspice, but the window does not offer them yet. See
+[How the engine works](engine.md).

@@ -1,0 +1,132 @@
+# A tour of the window
+
+[Documentation](README.md) › A tour of the window
+
+Melange is one window with five areas. Everything is drawn by Melange itself, so it looks sharp at any display
+scaling and follows the colour scheme you choose.
+
+![The Melange window](images/window.png)
+
+| Area | Where | What it does |
+|---|---|---|
+| Toolbar | top | New, Open, Save, Undo, Redo, Run/Stop, Restart, Fit, Find part |
+| Palette | left | every part, grouped; click one or press its key to place it |
+| Drawing | middle | the circuit itself |
+| Properties | right | the selected part's values, an analysis's settings, or an overview of the circuit |
+| Scope panel | bottom | the live scope and the Bode, Results and Messages tabs |
+
+A status bar along the bottom shows messages, what is under the mouse, and the simulated time and step.
+
+## Toolbar
+
+| Button | Does |
+|---|---|
+| **New**, **Open**, **Save** | the usual file commands (Ctrl+N, Ctrl+O, Ctrl+S) |
+| **Undo**, **Redo** | up to 200 steps back (Ctrl+Z, Ctrl+Y) |
+| **Run** / **Stop** | starts or stops the live simulation |
+| **Restart** | starts the circuit again from t = 0 |
+| **Fit** | zooms so the whole circuit fits (F) |
+| **Find part** | searches every part type and library model (Ctrl+F or /) |
+
+## Palette
+
+The parts are in folding groups: **Draw** (select, wire, bus, net label, port, ground, probe, text, sheet),
+**Passive**, **Sources**, **Semiconductors**, **Analog ICs**, **Digital** and **Advanced** (controlled and behavioural
+sources; folded at first). Click a group's heading to fold or open it; Melange remembers which are folded.
+
+Once you have placed a part, a **Recent** group appears on top with the last four part types you placed.
+
+The palette scrolls with the wheel when it does not fit. Its size can be **Normal**, **Compact** or **Icons only**
+(Settings › Drawing › Palette size):
+
+| Compact | Icons only |
+|:---:|:---:|
+| ![The compact palette](images/palette-compact.png) | ![The icons-only palette](images/palette-icons.png) |
+
+## Drawing
+
+The sheet has a dot grid, and everything snaps to it.
+
+- **Wheel** zooms at the mouse; **middle-drag**, or **Space** and drag, pans; **F** fits the circuit.
+- Each part shows its name and value beside it, placed where they cover no other part, wire or label.
+- The **pin under the mouse** lights up with a tag: the pin's name (collector, gate, clock, pin 1, vdd), the net it is
+  on and, while running, its voltage.
+- Hovering a wire or a part shows its voltage or current in the status bar.
+- The Wire, Place and Probe tools show what to do next in a line at the top of the sheet.
+
+See [Drawing circuits](drawing.md) for everything about editing.
+
+## Properties panel
+
+What the right panel shows depends on what is selected.
+
+**One part selected**: its fields, such as *Resistance 4.7k*. Click a field to type a value (`4k7`, `100n`, `2.2meg`
+all work) or turn the wheel over it to step it: resistors and capacitors step through the E12 series, other values by
+10 %, choices to the next option. A change goes into the running simulation at once. Sources have an **Edit waveform**
+button.
+
+**An analysis chosen in the Results tab**: the analysis's settings.
+
+**Nothing selected**: an overview of the circuit.
+
+- its title or file name, and how many parts, nets and probes it has
+- whether it is running, and the simulated time
+- its description, which the examples use to say what to try
+- up to four problems with the circuit; click one to see where it is
+- the probes with their live readings; click one to select it
+- the analyses; click one to open it in the Results tab
+- the most useful keys, when there is room
+
+**Several things selected**: how many, and what you can do to them (rotate, mirror, copy, delete, make a sheet).
+
+The panel's **Undock** button moves it into a window of its own, for example on a second monitor.
+
+## Scope panel
+
+The bottom panel has four tabs. Drag the splitter above it to change its height.
+
+| Tab | Shows |
+|---|---|
+| **Scope** | the live oscilloscope: one trace per probe ([Live simulation](live-simulation.md)) |
+| **Bode** | gain and phase at each probe from 10 Hz to 1 MHz, updated after every change |
+| **Results** | the circuit's analyses and their results in the waveform viewer ([Analyses](analyses.md)) |
+| **Messages** | errors and warnings: the circuit's current problems first, then a log |
+
+![The Messages tab](images/messages.png)
+
+The Messages tab's label carries the number of errors and warnings. A message that names a part selects that part and
+brings it into view when you click it. Problems that you fix leave the list by themselves.
+
+The panel has its own **Undock** button too.
+
+## Menus
+
+The menu bar is the real Windows menu (so Alt, the underlined letters and screen readers work), drawn in Melange's
+theme.
+
+| Menu | Has |
+|---|---|
+| **File** | New, Open, Save, Save as, Export SPICE netlist, Export circuit or plot as a picture, Print circuit or plot, Exit |
+| **Edit** | Undo, Redo, Copy, Paste, Duplicate, Select all, Rotate, Delete, Find a part, New sheet, Make a sheet of the selection, Renumber parts, Settings |
+| **View** | Fit, the Scope, Bode and Results tabs, Pause, scope and properties in their own windows |
+| **Simulate** | Operating point, Transient, AC sweep, DC sweep, Noise, Transfer function, Sensitivity, run the chosen analysis, Cancel |
+| **Examples** | the example circuits by group, and your own in Documents\Melange\Examples |
+| **Help** | Keys (a list of the shortcuts), About Melange |
+
+## Context menus
+
+Right-click anything to see what you can do there. A part offers Toggle (for a switch), Edit value, Choose a model,
+Edit waveform, Rotate, Copy, Duplicate, Delete, Net label here and, with a plot open, Plot this voltage or Plot its
+current. The empty sheet offers Paste, Select all, Draw wire, Ground, Net label, Text note, Fit and Renumber parts. A
+pane of the waveform viewer has its own menu for cursors, axes, panes and export.
+
+![A part's context menu](images/context-menu.png)
+
+The menu key or **Shift+F10** opens the menu from the keyboard.
+
+## Detachable panels
+
+Both the scope panel and the properties panel can be undocked into windows of their own (their **Undock** buttons or
+the View menu). The drawing takes the room they leave. Everything works the same there, including the keys and the
+context menus. **Dock**, the View entry or closing the window puts a panel back. Melange remembers the window layout
+between runs.

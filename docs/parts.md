@@ -1,0 +1,129 @@
+# Parts and libraries
+
+[Documentation](README.md) › Parts and libraries
+
+Melange has a set of built-in **part types** (a resistor, an NPN transistor, an op-amp …) and a **library** of about
+700 real parts (the 1N4148, the 2N3904, the TL072 …) that are models and subcircuits for those types, kept in plain
+text files.
+
+## Part types
+
+### Passive and sources
+
+| Type | Pins | Main settings |
+|---|---|---|
+| Resistor `R` | pin 1, pin 2 | resistance; temperature coefficients TC1, TC2 |
+| Capacitor `C` | pin 1, pin 2 | capacitance, initial voltage |
+| Inductor `L` | pin 1, pin 2 | inductance, initial current |
+| Inductor coupling `K` | none | two inductors and a coupling coefficient k (0 to 1): a transformer |
+| Switch `S` | pin 1, pin 2 | open or closed (10 mΩ / 1 GΩ); double-click toggles |
+| Voltage source `V` | +, − | waveform: DC, sine, square, triangle, pulse, PWL |
+| Current source `I` | + (current in), − (current out) | the same waveforms |
+
+**Source waveforms.** Double-click a source for the waveform editor, which previews the waveform with its peak to
+peak, mean and RMS.
+
+| Waveform | Settings |
+|---|---|
+| DC | offset |
+| Sine | offset, amplitude, frequency, phase, delay, damping |
+| Square | offset, amplitude, frequency, duty |
+| Triangle | offset, amplitude, frequency, phase |
+| Pulse | initial value, pulsed value, delay, rise and fall time, pulse width, period (SPICE's PULSE) |
+| PWL | a list of time and value points, once or repeating (SPICE's PWL) |
+
+### Semiconductors
+
+| Type | Pins | Model |
+|---|---|---|
+| Diode `D` | anode, cathode | SPICE diode: IS, N, RS, CJO, VJ, M, FC, TT, BV, IBV |
+| NPN, PNP transistor `Q` | collector, base, emitter | SPICE Gummel-Poon: beta, Early voltages, knee currents, leakage, resistances, capacitances, transit times |
+| N-, P-channel MOSFET `M` | drain, gate, source (bulk on source) | SPICE level 1: threshold, KP, lambda, body effect, capacitances |
+| MOSFETs with bulk pin | drain, gate, source, bulk | the same, from the part search |
+| Power MOSFETs (NVDMOS, PVDMOS) | drain, gate, source | SPICE VDMOS: smooth turn-on, gate charge, body diode, quasi-saturation |
+| N-, P-channel JFET `J` | drain, gate, source | SPICE JFET: VTO, BETA, LAMBDA, B, resistances, capacitances |
+
+The properties panel shows the settings people usually change. The other model parameters (marked *advanced* in the
+engine) come from library models and SPICE files, and are kept and saved.
+
+### Analog ICs and controlled sources
+
+| Type | Pins | Settings |
+|---|---|---|
+| Op-amp `U` | out, in+, in− | open-loop gain, output maximum and minimum (an ideal op-amp; library op-amps are full macromodels) |
+| Subcircuit `X` | from its definition | a library chip or your own `.subckt` |
+| VCVS `E` | out+, out−, in+, in− | voltage gain |
+| VCCS `G` | out+, out−, in+, in− | transconductance |
+| CCCS `F` | out+, out− | current gain; the controlling voltage source |
+| CCVS `H` | out+, out− | transresistance; the controlling voltage source |
+| Behavioural source `B` | +, − | an expression (`v(a)*2`, `if(time > 1m, 5, 0)`), voltage or current output |
+
+### Digital
+
+Gates, inverters, D and JK flip-flops, the clock, the PWM generator and the microcontroller are described in
+[Digital parts and the microcontroller](digital.md).
+
+### Markers
+
+Ground, probe, net label, port, text note, sheet block. See [Drawing circuits](drawing.md).
+
+## The library
+
+The library is the `lib` folder beside `Melange.exe`. Nothing is compiled into the program: every model is in these
+files, so you can read, fix and extend them.
+
+| File | Holds |
+|---|---|
+| `Diodes.lib` | about 190 models: signal and rectifier diodes, Schottkys, zeners, LEDs |
+| `Bipolar transistors.lib` | about 170 models and 18 subcircuits: small-signal, power and Darlington transistors |
+| `MOSFETs.lib` | about 70 power MOSFETs as VDMOS models |
+| `JFETs.lib` | about 40 JFETs |
+| `Op-amps.lib` | about 90 op-amps and comparators |
+| `Regulators.lib` | about 45 linear regulators and references |
+| `Optocouplers and switches.lib` | optocouplers, thyristors, triacs, relays, analog switches and drivers |
+| `Passive and electromechanical.lib` | transformers, bridges, batteries, crystals, sensors, lamps, loudspeakers, motors |
+| `Vacuum tubes.lib` | triodes, pentodes and rectifier tubes |
+| `Logic.lib` | logic gates and flip-flops as chips, with supply pins, and the 555 timer |
+| `Counters and registers.lib` | counters, shift registers, multiplexers, decoders, adder, comparator |
+| `Converters.lib` | ADC8/10/12, DAC8/10/12 |
+
+The op-amps are Melange's own macromodels built from datasheet figures (open-loop gain, gain-bandwidth, slew rate,
+output swing to each rail, supply current); the other devices are SPICE models or behavioural models from typical
+datasheet values. A test reads and runs every one, and checks one of each kind against its datasheet.
+
+### Using a library part
+
+- **Search**: Ctrl+F and type the part number (`2N3904`, `TL07`, `zener`). The search also matches each part's
+  description.
+- **Model field**: a diode, transistor, JFET, MOSFET or subcircuit has a Model field. Click it to pick from the
+  models of that kind, or turn the wheel over it to step through them.
+- **Subcircuit** (key **U**) starts as a TL072; its Model field picks any other chip.
+
+A model, once chosen, is copied into your circuit file, so the file works on a computer that does not have the
+library.
+
+## Your own libraries
+
+Melange reads every `.lib`, `.mod` and `.sub` file in:
+
+1. the `lib` folder beside the program,
+2. the folders listed in Settings › Editing › Library folders (separated by `;`),
+3. `Documents\Melange\Libraries`.
+
+A library file is ordinary SPICE text:
+
+- every `.model` of a type Melange has becomes a model for that part type;
+- every `.subckt` becomes a chip for the Subcircuit part, with the models it uses copied inside it;
+- the `*` comment line right before a `.model` or `.subckt` is its description in the part search;
+- anything else is skipped with a warning in the Messages tab.
+
+Vendor models usually work as they are: parameters Melange does not use are dropped with a warning naming them.
+Encrypted models cannot be read.
+
+```spice
+* My favourite small-signal NPN, from its datasheet
+.model MYNPN NPN(IS=14f BF=200 VAF=74 CJE=22p CJC=7p TF=400p)
+```
+
+Logic chips with their behaviour in a `.code` block are described in
+[Writing your own logic chip](digital.md#writing-your-own-logic-chip).
