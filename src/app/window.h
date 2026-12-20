@@ -102,6 +102,8 @@ public:
     void openLink(const std::string& url) override;
     bool saveScheme(const std::string& name, const std::string& text) override;
     void dragPanel(Surface p, float gx, float gy) override;   ///< window_float.cpp
+    void placePanel(Surface p, float x, float y) override;
+    bool mouseInMain(float& x, float& y) override;
 
 private:
     static bool registerClass(HINSTANCE instance);

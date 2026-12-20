@@ -153,6 +153,12 @@ void App::mathPress(const Button& b) {
         refMenu(b.r.x0, b.r.y1 + 2);
         return;
     }
+    if (b.key.rfind("split|", 0) == 0) {   // a tab's icon: beside the scope, or back from the second panel
+        const Tab t = static_cast<Tab>(std::atoi(b.key.c_str() + 6));
+        if (ui.docks.moved == 0) ui.docks.tabs.side = Dock::Beside;   // a new second panel: beside the scope
+        moveTab(t, !ui.docks.swapped);
+        return;
+    }
     if (b.key == "fft") {   // one click: the spectrum of the math's channel, or of the first shown; again: closed
         if (ui.math.op == ScopeMath::Op::FFT) {
             ui.math.op = ScopeMath::Op::Off;

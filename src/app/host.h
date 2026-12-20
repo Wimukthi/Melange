@@ -33,6 +33,10 @@ public:
     /// A panel's header was dragged: the window moves the panel's window with the mouse (making one for a docked panel,
     /// with the point (gx, gy) of the panel under the mouse), the markers showing (App::dockHover, App::dockDrop).
     virtual void dragPanel(Surface, float, float) {}
+    /// A panel's window is to open (or move) with its client area's top left at (x, y) of the main window's; and where
+    /// the mouse is, in the main window's client area (false: the mouse events say).
+    virtual void placePanel(Surface, float, float) {}
+    virtual bool mouseInMain(float&, float&) { return false; }
 };
 
 }  // namespace ohm

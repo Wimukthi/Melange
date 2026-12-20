@@ -246,6 +246,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
         else if (surface == Surface::Palette) drawPaletteHead(rt, sc, l);
         else drawTabPanel(rt, sc, s, l, e, g, bode, runs);
         drawButtons(rt, sc, s, l, e, surface);
+        if (surface == Surface::Scope) drawSplitIcons(rt, sc, s, l, nullptr);
         if (surface == Surface::Palette) drawPaletteScroll(rt, sc, l, s);
         if (surfaceAt(s, s.edit.anchor.x0, s.edit.anchor.y0) == surface) drawEditCard(rt, sc, s);
         drawTip(rt, sc, s, l, surface);
@@ -277,6 +278,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     if (scopeHere) drawTabPanel(rt, sc, s, l, e, g, bode, runs);
     if (propsHere) drawPropsText(rt, sc, s, l, e, g);
     drawButtons(rt, sc, s, l, e, Surface::Main);
+    if (scopeHere) drawSplitIcons(rt, sc, s, l, &l.scope);
     if (paletteHere) drawPaletteScroll(rt, sc, l, s);
 
     // The status bar: on the right, while there is a simulation, its time and step, or "stopped"
@@ -296,10 +298,13 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     }
     std::wstring status;
     uint32_t statusColor = theme::kDim;
-    if (s.dockDrag != Surface::Main) {   // a panel's window is being moved
+    if (s.docks.drag.tab != Tab::Scope) {   // a tab is being dragged
+        status = tabDragHint(s);
+        statusColor = theme::kAccent;
+    } else if (s.dockDrag != Surface::Main) {   // a panel's window is being moved
         status = s.dockTarget == Dock::Float ? std::wstring(L"Move it onto a marker or to an edge of the window to dock it there; let go elsewhere to keep it in its window")
                                              : L"Let go to dock it " + std::wstring(s.dockTarget == Dock::Left ? L"on the left" : s.dockTarget == Dock::Right ? L"on the right"
-                                                                                    : s.dockTarget == Dock::Top ? L"on top" : L"below the drawing");
+                                                                                    : s.dockTarget == Dock::Top ? L"on top" : s.dockTarget == Dock::Beside ? L"beside the scope" : L"below the drawing");
         statusColor = theme::kAccent;
     } else if (!s.message.empty()) {
         status = wide(s.message);
@@ -323,6 +328,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
         drawPanelBack(rt, sc, s, l2.scope, Surface::Scope);
         drawTabPanel(rt, sc, s, l2, e, g, bode, runs);
         drawButtons(rt, sc, s, l2, e, Surface::Main, &l2.scope);
+        drawSplitIcons(rt, sc, s, l2, &l2.scope);
         if (l2.scope.has(s.mouseX, s.mouseY)) drawTip(rt, sc, s, l2, Surface::Main);
         second->leave();
     }

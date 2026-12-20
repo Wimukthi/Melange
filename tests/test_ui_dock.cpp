@@ -35,7 +35,7 @@ TEST(dock_default_layout) {
     const UiLayout l = p.a.layout();
     CHECK(l.palette.x0 == 0 && near(l.palette.w(), 150) && l.palette.y0 == theme::kToolbarH);
     CHECK(near(l.props.x1, 1600) && near(l.props.w(), 240) && near(l.canvas.x0, 150) && near(l.canvas.x1, 1360));
-    CHECK(near(l.scope.x0, 150) && near(l.scope.x1, 1360) && near(l.scope.y1, 1000 - theme::kStatusH) && l.scopeHead == theme::kScopeHeaderH);
+    CHECK(near(l.scope.x0, 150) && near(l.scope.x1, 1360) && near(l.scope.y1, 1000 - theme::kStatusH) && l.scopeHead == 2 * theme::kScopeHeaderH);   // its tools' row
     for (const char* k : {"palette", "scope", "props"}) CHECK(p.find(Act::PanelGrip, k) != nullptr);
     for (const char* k : {"left", "right", "bottom"}) CHECK(p.find(Act::Splitter, k) != nullptr);
     CHECK(p.find(Act::Splitter, "top") == nullptr);

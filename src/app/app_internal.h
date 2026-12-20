@@ -40,6 +40,8 @@ public:
     SecondGuard(const SecondGuard&) = delete;
     SecondGuard& operator=(const SecondGuard&) = delete;
     static void grip(App& a, Act act);   ///< a tab button pressed: a drag moves it
+    static void tabMove(App& a, float x, float y);   ///< a tab dragged (Docks::drag): where letting go would put it
+    static bool tabDrop(App& a, float x, float y);   ///< false: no tab was being dragged
 private:
     App& a_;
     bool on_ = false;

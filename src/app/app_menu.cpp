@@ -309,7 +309,7 @@ Cursor App::cursor() const {
         case DragKind::Pan: return Cursor::Hand;
         case DragKind::Move: return Cursor::Move;
         case DragKind::Box: return Cursor::Cross;
-        case DragKind::Splitter: return ui.splitDrag == Dock::Left || ui.splitDrag == Dock::Right ? Cursor::SizeWE : Cursor::SizeNS;
+        case DragKind::Splitter: return ui.splitDrag == Dock::Left || ui.splitDrag == Dock::Right || ui.splitDrag == Dock::Beside ? Cursor::SizeWE : Cursor::SizeNS;
         case DragKind::Grip: return Cursor::Move;
         case DragKind::Maybe:
         case DragKind::ViewMaybe: return Cursor::Arrow;

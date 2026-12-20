@@ -82,7 +82,8 @@ inline constexpr unsigned tabBit(Tab t) { return 1u << static_cast<unsigned>(t);
 
 /// Where a panel is: on a side of the main window or in a window of its own (Float).  The palette and the properties
 /// go left or right; the scope goes on any side.
-enum class Dock { Left, Right, Top, Bottom, Float };
+/// Beside: only the second tabbed panel, sharing the scope's place (the right part of its strip; in its column, below it).
+enum class Dock { Left, Right, Top, Bottom, Float, Beside };
 struct PanelPlace {
     Dock side = Dock::Left;
     Dock home = Dock::Left;                     ///< the side it was last on: Dock (its button, closing its window) puts it back there
@@ -94,13 +95,26 @@ struct Docks {
     PanelPlace palette{Dock::Left, Dock::Left, 150, 220, 640, 0};
     PanelPlace scope{Dock::Bottom, Dock::Bottom, 520, 900, 420, 0};
     PanelPlace props{Dock::Right, Dock::Right, 240, 280, 640, 0};
-    PanelPlace tabs{Dock::Right, Dock::Right, 460, 640, 460, 1};
+    PanelPlace tabs{Dock::Beside, Dock::Beside, 460, 640, 460, 1};
     /// The second panel (Surface::Tabs): tabBit of each tab moved there, none while there is no such panel; tab2 the
     /// one it shows.  The Scope tab stays in the scope panel.  swapped: while the second panel is drawn or has the
     /// mouse, it plays the scope panel (swapPanels): the tabs, the active tab and the places of the two change over.
     unsigned moved = 0;
     Tab tab2 = Tab::Results;
     bool swapped = false;
+    float besideShare = 0.45f;                  ///< docked beside the scope: its part of their width
+    /// A tab being dragged (tab Scope: none; app_second.cpp): from which panel, where the mouse is, and what letting go
+    /// does there: nothing, back into the scope panel, into the second panel, the second panel docked at side, or its
+    /// own window; preview: where it would show.
+    struct TabDrag {
+        enum class To { None, Back, Join, Side, Window };
+        Tab tab = Tab::Scope;
+        bool fromSecond = false;
+        float x = 0, y = 0;
+        To to = To::None;
+        Dock side = Dock::Float;
+        Rc preview;
+    } drag;
     PanelPlace& of(Surface s) { return s == Surface::Palette ? palette : s == Surface::Scope ? scope : s == Surface::Tabs ? tabs : props; }
     const PanelPlace& of(Surface s) const { return s == Surface::Palette ? palette : s == Surface::Scope ? scope : s == Surface::Tabs ? tabs : props; }
     bool present(Surface s) const { return s != Surface::Tabs || moved != 0; }
@@ -125,6 +139,7 @@ struct UiState;
 Rc surfaceRect(const UiState& s, Surface which);
 Surface surfaceAt(const UiState& s, float x, float y);
 DockGeom dockGeom(const UiState& s);
+DockGeom dockGeomWith(const UiState& s, const Docks& d);   ///< as if the panels were as d says
 /// The second panel plays the scope panel, or stops (swapping twice is no change); tabShown: in either panel.
 void swapPanels(UiState& s);
 bool tabShown(const UiState& s, Tab t);
@@ -148,8 +163,9 @@ struct SecondBook {
 Surface realPanel(const UiState& s, Surface p);
 /// While panel p's window is dragged: a marker for each side it may go to, and where p would then be.
 struct DockMarker { Dock side; Rc r, preview; };
-std::vector<DockMarker> dockMarkers(const UiState& s, Surface p);
-Dock dockTargetAt(const UiState& s, Surface p, float x, float y);   ///< the marker there, or the strip along an edge; Float for none
+/// with: the panels as these say instead (a tab dragged out: the second panel there before it is).
+std::vector<DockMarker> dockMarkers(const UiState& s, Surface p, const Docks* with = nullptr);
+Dock dockTargetAt(const UiState& s, Surface p, float x, float y, const Docks* with = nullptr);   ///< the marker there, or the strip along an edge; Float for none
 
 /// One line of the message panel: an error, a warning or a note of a run, of reading a file or the library, or of the
 /// checks of the circuit.  `source` says which ("Circuit", "Run", "File", "Library").

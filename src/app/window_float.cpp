@@ -235,6 +235,29 @@ void Window::dragPanel(Surface p, float gx, float gy) {
     PostMessageW(hwnd_, kPanelMove, static_cast<WPARAM>(k), 0);   // after the App has finished with this mouse message
 }
 
+void Window::placePanel(Surface p, float x, float y) {
+    if (p == Surface::Main || hwnd_ == nullptr) return;
+    const int k = floatOf(p);
+    const UINT dpi = GetDpiForWindow(hwnd_);
+    const float s = static_cast<float>(dpi) / 96.0f;
+    const PanelPlace& pl = app_.ui.docks.of(p);
+    RECT rc = {0, 0, static_cast<LONG>(pl.fw * s), static_cast<LONG>(pl.fh * s)};
+    AdjustWindowRectExForDpi(&rc, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi);
+    POINT c = {static_cast<LONG>(x * s), static_cast<LONG>(y * s)};
+    ClientToScreen(hwnd_, &c);
+    placeFor(saved_, k) = {c.x + rc.left, c.y + rc.top, rc.right - rc.left, rc.bottom - rc.top};
+    if (floats_[k].hwnd != nullptr) SetWindowPos(floats_[k].hwnd, nullptr, c.x + rc.left, c.y + rc.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+}
+
+bool Window::mouseInMain(float& x, float& y) {
+    POINT c = {};
+    if (hwnd_ == nullptr || !GetCursorPos(&c) || !ScreenToClient(hwnd_, &c)) return false;
+    const float s = static_cast<float>(GetDpiForWindow(hwnd_)) / 96.0f;
+    x = static_cast<float>(c.x) / s;
+    y = static_cast<float>(c.y) / s;
+    return true;
+}
+
 void Window::panelMessage(UINT msg, int k) {
     if (k < 0 || k > 3) return;
     Float& f = floats_[k];

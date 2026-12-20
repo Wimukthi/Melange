@@ -5,6 +5,7 @@
 //   palette SIDE HOME WIDTH ORDER X Y W H        (and scope, props, tabs: where it is, and the place of its window, also
 //                                               while docked)
 //   moved MASK TAB                               the tabs in the second panel (Docks::moved) and the one it shows
+//   beside SHARE                                 the second panel beside the scope: its part of their width
 // Version 1 had "scope FLOATING X Y W H" and "props FLOATING X Y W H"; they are still read.  Lines it does not know
 // are skipped, so a later version can add some.  Each line's first word is a key of its own: Melange.ini keeps them
 // as the keys of its [window] section.
@@ -45,6 +46,7 @@ std::string formatLayout(const SavedLayout& l) {
             << pl.order << " " << place(l.places[indexOf(p)]) << "\n";
     }
     out << "moved " << l.docks.moved << " " << static_cast<int>(l.docks.tab2) << "\n";
+    out << "beside " << l.docks.besideShare << "\n";
     return out.str();
 }
 
@@ -67,6 +69,10 @@ bool parseLayout(const std::string& text, SavedLayout& out) {
             float v = 0;
             if (!(in >> v) || !(v >= 0.15f && v <= 0.7f)) return false;
             l.scopeShare = v;
+        } else if (key == "beside") {
+            float v = 0;
+            if (!(in >> v) || !(v >= 0.2f && v <= 0.8f)) return false;
+            l.docks.besideShare = v;
         } else if (key == "moved") {   // the Scope tab never moves; the shown one is one of them
             unsigned mask = 0;
             int t = 0;

@@ -174,7 +174,9 @@ void drawCurrentDots(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, co
 void drawPanelBack(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Rc& r, Surface p);
 void drawPaletteHead(ID2D1RenderTarget& rt, StyleCache& sc, const UiLayout& l);
 void drawGrip(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
-void drawDockMarkers(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
+void drawDockMarkers(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);   ///< and a dragged tab
+void drawSplitIcons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Rc* within);
+std::wstring tabDragHint(const UiState& s);
 /// The properties panel's title, or the help when nothing is selected (render_props.cpp).
 void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g);
 /// A row of the overview (overview.h): a check (b.on; b.kind "e" an error, "w" a warning: a dot of its colour), a probe with its

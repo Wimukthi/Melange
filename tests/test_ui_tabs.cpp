@@ -13,6 +13,12 @@ struct Fake : Host {
     void showEdit(const Rc&, const std::string&) override {}
     void hideEdit() override {}
     void dragPanel(Surface p, float, float) override { dragged = p; }
+    Surface placed = Surface::Main;
+    float px = 0, py = 0;
+    bool real = false;   // the mouse in the main window's coordinates, as a real window tells
+    float mx = 0, my = 0;
+    void placePanel(Surface p, float x, float y) override { placed = p, px = x, py = y; }
+    bool mouseInMain(float& x, float& y) override { if (real) x = mx, y = my; return real; }
 };
 struct Person {
     Fake h; App a{h};
@@ -25,6 +31,16 @@ struct Person {
         for (const Button& b : l.buttons)
             if (b.act == act) { x = (b.r.x0 + b.r.x1) / 2; y = (b.r.y0 + b.r.y1) / 2; return true; }
         return false;
+    }
+    /// A tab pressed and dragged to (x, y) in steps, and let go there; what the drag said it would do just before.
+    Docks::TabDrag drag(float x0, float y0, float x, float y) {
+        a.mouseMove(x0, y0, {}); a.mouseDown(MouseButton::Left, x0, y0, {});
+        a.mouseMove(x0 + 12, y0 + 20, {});
+        a.mouseMove((x0 + x) / 2, (y0 + y) / 2, {});
+        a.mouseMove(x, y, {});
+        const Docks::TabDrag d = a.ui.docks.drag;
+        a.mouseUp(MouseButton::Left, x, y, {});
+        return d;
     }
     bool press(Act act, bool second = false, MouseButton mb = MouseButton::Left) { float x, y; if (!at(act, x, y, second)) return false; click(x, y, mb); return true; }
     bool menu(const std::string& label) {
@@ -44,9 +60,11 @@ TEST(tabs_move_out_and_show_both) {
     p.a.moveTab(Tab::Results, true);
     const Docks& d = p.a.ui.docks;
     CHECK(d.moved == tabBit(Tab::Results) && d.tab2 == Tab::Results && p.a.ui.tab == Tab::Scope);
-    CHECK(d.tabs.side == Dock::Right && !d.floating(Surface::Tabs));
-    const DockGeom g = dockGeom(p.a.ui);
-    CHECK(g.tabs.w() >= 440 && g.tabs.x1 == 1600 && g.canvas.x1 < before.canvas.x1);
+    CHECK(d.tabs.side == Dock::Beside && !d.floating(Surface::Tabs));
+    const DockGeom g = dockGeom(p.a.ui);   // beside the scope, in its strip: the drawing as it was
+    CHECK(g.tabs.y0 == g.scope.y0 && g.tabs.y1 == g.scope.y1 && g.scope.x0 == before.scope.x0 && g.tabs.x1 == before.scope.x1);
+    CHECK(g.tabs.x0 > g.scope.x1 && g.tabs.x0 - g.scope.x1 < 8 && same(g.canvas, before.canvas));
+    NEAR(g.tabs.w() / before.scope.w(), 0.45, 0.01);
     float x, y;
     CHECK(!p.at(Act::TabResults, x, y));                   // no longer in the scope panel's header ...
     CHECK(p.at(Act::TabResults, x, y, true) && g.tabs.has(x, y));   // ... but in the second panel's
@@ -90,28 +108,95 @@ TEST(tabs_menus_and_tabs_inside) {
 
 TEST(tabs_drag_out_and_back) {
     Person p;
-    float x, y;
-    CHECK(p.at(Act::TabResults, x, y));
-    p.a.mouseMove(x, y, {}); p.a.mouseDown(MouseButton::Left, x, y, {});
-    p.a.mouseMove(x, y + 30, {}); p.a.mouseUp(MouseButton::Left, x, y + 30, {});
     const Docks& d = p.a.ui.docks;
-    CHECK(d.moved == tabBit(Tab::Results) && p.h.dragged == Surface::Tabs && !d.swapped);   // a new panel: the window moves it
-    // Dragging its header hands the second panel's drag (not the scope's) to the window.
-    p.h.dragged = Surface::Main;
-    const Rc t = dockGeom(p.a.ui).tabs;
-    p.a.mouseMove(t.x0 + 30, t.y0 + 6, {}); p.a.mouseDown(MouseButton::Left, t.x0 + 30, t.y0 + 6, {});
-    p.a.mouseMove(t.x0 + 80, t.y0 + 60, {}); p.a.mouseUp(MouseButton::Left, t.x0 + 80, t.y0 + 60, {});
-    CHECK(p.h.dragged == Surface::Tabs && !d.swapped);
-    // Floating, it has its window's coordinates; dragging its tab back to the scope panel ends it.
-    p.a.dock(Surface::Tabs, Dock::Float);
-    CHECK(d.floating(Surface::Tabs) && surfaceAt(p.a.ui, kTabsFloatX + 50, 50) == Surface::Tabs && dockGeom(p.a.ui).tabs.x0 == kTabsFloatX);
+    float x, y;
+    // Results dragged from the scope panel's header: a tab under the mouse, the markers with one beside the scope.
+    CHECK(p.at(Act::TabResults, x, y));
+    Docks with = d;
+    with.moved |= tabBit(Tab::Results);
+    Rc beside;
+    for (const DockMarker& m : dockMarkers(p.a.ui, Surface::Tabs, &with)) if (m.side == Dock::Beside) beside = m.r;
+    CHECK(beside.w() > 0);
+    Docks::TabDrag t = p.drag(x, y, (beside.x0 + beside.x1) / 2, (beside.y0 + beside.y1) / 2);
+    CHECK(t.tab == Tab::Results && !t.fromSecond && t.to == Docks::TabDrag::To::Side && t.side == Dock::Beside && t.preview.w() > 0);
+    CHECK(d.moved == tabBit(Tab::Results) && d.tabs.side == Dock::Beside && d.drag.tab == Tab::Scope && !d.swapped);
+    CHECK(p.h.dragged == Surface::Main && p.a.layout().buttons.size() > 0);   // no window: it all happened here
+    // Bode dragged onto the second panel joins it; dragged from there onto the scope panel, it goes back.
+    DockGeom g = dockGeom(p.a.ui);
+    CHECK(p.at(Act::TabBode, x, y));
+    t = p.drag(x, y, g.tabs.x0 + 60, g.tabs.y1 - 40);
+    CHECK(t.to == Docks::TabDrag::To::Join && d.moved == (tabBit(Tab::Results) | tabBit(Tab::Bode)) && d.tab2 == Tab::Bode);
+    CHECK(p.at(Act::TabBode, x, y, true) && g.tabs.has(x, y));
+    t = p.drag(x, y, g.scope.x0 + 40, g.scope.y1 - 40);
+    CHECK(t.fromSecond && t.to == Docks::TabDrag::To::Back && d.moved == tabBit(Tab::Results) && p.a.ui.tab == Tab::Bode && !d.swapped);
+    // Let go over its own panel: nothing changes.
+    CHECK(p.at(Act::TabResults, x, y, true));
+    t = p.drag(x, y, g.tabs.x0 + 80, g.tabs.y1 - 30);
+    CHECK(t.to == Docks::TabDrag::To::None && d.moved == tabBit(Tab::Results) && d.tabs.side == Dock::Beside);
+    // To the right edge: the second panel docks there.
+    CHECK(p.at(Act::TabResults, x, y, true));
+    t = p.drag(x, y, 1592, 420);
+    CHECK(t.to == Docks::TabDrag::To::Side && t.side == Dock::Right && d.tabs.side == Dock::Right && dockGeom(p.a.ui).tabs.x1 == 1600);
+    // Over the drawing, away from the markers: a window of its own where the mouse let go.
+    g = dockGeom(p.a.ui);
+    CHECK(p.at(Act::TabResults, x, y, true));
+    t = p.drag(x, y, g.canvas.x0 + 120, g.canvas.y0 + 80);
+    CHECK(t.to == Docks::TabDrag::To::Window && d.floating(Surface::Tabs) && p.h.placed == Surface::Tabs && p.h.px == g.canvas.x0 + 80);
+    // From its window (the real window tells where the mouse is in the main one) back onto the scope panel.
     CHECK(p.at(Act::TabResults, x, y, true) && x > kTabsFloatX);
+    g = dockGeom(p.a.ui);
+    p.h.real = true;
+    p.h.mx = x - kTabsFloatX;   // still over its own window's spot at first
+    p.h.my = y;
     p.a.mouseMove(x, y, {}); p.a.mouseDown(MouseButton::Left, x, y, {});
-    p.a.mouseMove(x, y + 30, {}); p.a.mouseUp(MouseButton::Left, x, y + 30, {});
-    CHECK(d.moved == 0 && p.a.ui.tab == Tab::Results && !d.swapped && !d.floating(Surface::Tabs));
-    // Made again, it goes where it was last: floating.
+    p.a.mouseMove(x + 12, y + 20, {});
+    p.h.mx = g.scope.x0 + 40;
+    p.h.my = g.scope.y1 - 40;
+    p.a.mouseMove(x + 300, y + 900, {});
+    CHECK(d.drag.to == Docks::TabDrag::To::Back && d.drag.fromSecond);
+    p.a.mouseUp(MouseButton::Left, x + 300, y + 900, {});
+    CHECK(d.moved == 0 && p.a.ui.tab == Tab::Results && !d.swapped && !d.floating(Surface::Tabs) && d.drag.tab == Tab::Scope);
+    p.h.real = false;
+    // Made again, it goes where it was last: floating.  Its header still hands the window to the window.
     p.a.moveTab(Tab::Bode, true);
     CHECK(d.floating(Surface::Tabs));
+    p.a.dock(Surface::Tabs, Dock::Right);
+    const Rc r = dockGeom(p.a.ui).tabs;
+    p.a.mouseMove(r.x0 + 30, r.y0 + 6, {}); p.a.mouseDown(MouseButton::Left, r.x0 + 30, r.y0 + 6, {});
+    p.a.mouseMove(r.x0 + 80, r.y0 + 60, {}); p.a.mouseUp(MouseButton::Left, r.x0 + 80, r.y0 + 60, {});
+    CHECK(p.h.dragged == Surface::Tabs && !d.swapped);
+}
+
+TEST(tabs_split_icon_and_splitter) {   // one click: beside the scope; again (in the second panel): back
+    Person p;
+    const Docks& d = p.a.ui.docks;
+    float x = 0, y = 0;
+    bool found = false;
+    for (const Button& b : p.a.layout().buttons)
+        if (b.act == Act::Math && b.key == "split|" + std::to_string(static_cast<int>(Tab::Results))) x = (b.r.x0 + b.r.x1) / 2, y = (b.r.y0 + b.r.y1) / 2, found = true;
+    CHECK(found);
+    p.a.ui.menu.open = false;
+    p.click(x, y);
+    CHECK(d.moved == tabBit(Tab::Results) && d.tabs.side == Dock::Beside && d.tab2 == Tab::Results);
+    // The splitter between them changes their shares.
+    DockGeom g = dockGeom(p.a.ui);
+    Rc split;
+    for (const DockGeom::Split& sp : g.splits) if (sp.side == Dock::Beside) split = sp.r;
+    CHECK(split.w() > 0 && split.x0 >= g.scope.x1 - 1 && split.x1 <= g.tabs.x0 + 1);
+    const float sx = (split.x0 + split.x1) / 2, sy = (split.y0 + split.y1) / 2;
+    p.a.mouseMove(sx, sy, {}); p.a.mouseDown(MouseButton::Left, sx, sy, {});
+    p.a.mouseMove(sx - 100, sy, {}); p.a.mouseUp(MouseButton::Left, sx - 100, sy, {});
+    g = dockGeom(p.a.ui);
+    CHECK(d.besideShare > 0.5f && g.tabs.x0 < split.x0 - 90 && g.tabs.x0 > split.x0 - 110);
+    // In the second panel, its icon puts it back.
+    bool back = false;
+    const UiLayout l2 = p.a.enterSecond();
+    p.a.leaveSecond();
+    for (const Button& b : l2.buttons)
+        if (b.act == Act::Math && b.key == "split|" + std::to_string(static_cast<int>(Tab::Results))) x = (b.r.x0 + b.r.x1) / 2, y = (b.r.y0 + b.r.y1) / 2, back = true;
+    CHECK(back && g.tabs.has(x, y));
+    p.click(x, y);
+    CHECK(d.moved == 0 && p.a.ui.tab == Tab::Results && !d.swapped);
 }
 
 TEST(tabs_saved_and_reset) {

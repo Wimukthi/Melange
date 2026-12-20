@@ -4,8 +4,10 @@
 // plays the scope panel (swapPanels: the two change their tabs, their active tab and their places), so the scope
 // panel's layout, drawing and mouse handling serve it as they are.  SecondGuard does that for one mouse event: when
 // the event is over the second panel, or the drag or menu it belongs to began there.  What changes the panels (a tab
-// moved, a panel torn off) waits until the swap is over.  A tab moves when it is dragged out of its panel's header, or
-// from its right-click menu; the Scope tab stays.
+// moved, a panel torn off) waits until the swap is over.  A tab moves by the icon after it (beside the scope, or back),
+// from its right-click menu, or dragged: it follows the mouse (Docks::drag) over markers for the sides and beside the
+// scope, and letting go puts it there, back in its panel, into the second panel, or in a window of its own.  The Scope
+// tab stays.
 #include "app_internal.h"
 
 namespace ohm {
@@ -25,7 +27,7 @@ const char* tabName(Tab t) { return t == Tab::Bode ? "Bode" : t == Tab::Results 
 
 SecondGuard::SecondGuard(App& a, float x, float y) : a_(a) {
     UiState& u = a.ui;
-    if (u.docks.swapped || !u.docks.present(Surface::Tabs)) return;
+    if (u.docks.swapped || !u.docks.present(Surface::Tabs) || u.docks.drag.tab != Tab::Scope) return;
     if (u.menu.open) on_ = a.second_.menu;
     else if (a.drag_ != App::DragKind::None) on_ = a.second_.drag;
     else on_ = dockGeom(u).tabs.has(x, y);
@@ -75,17 +77,76 @@ void App::dragLater(Surface p, float gx, float gy) {
     second_.ty = gy;
 }
 
-void App::tabTravelled() {
-    const Tab t = second_.grip;
+void App::tabTravelled() {   // the drag goes on, unswapped (SecondGuard), with the tab under the mouse
+    Docks::TabDrag& d = ui.docks.drag;
+    d = {};
+    d.tab = second_.grip;
     second_.grip = Tab::Scope;
-    drag_ = DragKind::None;
-    if (ui.docks.swapped) {   // out of the second panel: back to the scope panel
-        moveTab(t, false);
-        return;
+    d.fromSecond = ui.docks.swapped;
+    dirtyPicture_ = true;
+}
+
+void SecondGuard::tabMove(App& a, float x, float y) {
+    UiState& u = a.ui;
+    Docks::TabDrag& d = u.docks.drag;
+    if (d.tab == Tab::Scope) return;
+    a.host_.mouseInMain(x, y);   // from a panel's own window too
+    d.x = x;
+    d.y = y;
+    using To = Docks::TabDrag::To;
+    Docks with = u.docks;   // the markers as if the second panel were there already
+    with.moved |= tabBit(d.tab);
+    const DockGeom g = dockGeom(u);
+    const Dock side = dockTargetAt(u, Surface::Tabs, x, y, &with);
+    d.to = To::None;
+    d.preview = {};
+    if (side != Dock::Float) {
+        d.to = To::Side;
+        d.side = side;
+        for (const DockMarker& m : dockMarkers(u, Surface::Tabs, &with))
+            if (m.side == side) d.preview = m.preview;
+    } else if (g.scope.has(x, y)) {   // the scope panel: back into it, or (where it came from) no change
+        if (d.fromSecond) d.to = To::Back, d.preview = g.scope;
+    } else if (u.docks.present(Surface::Tabs) && g.tabs.has(x, y)) {
+        if (!d.fromSecond) d.to = To::Join, d.preview = g.tabs;
+    } else {
+        const PanelPlace& pl = u.docks.tabs;
+        d.to = To::Window;
+        d.preview = {x - 40, y - 12, x - 40 + pl.fw, y - 12 + pl.fh};
     }
-    const bool fresh = ui.docks.moved == 0;
-    moveTab(t, true);
-    if (fresh) host_.dragPanel(Surface::Tabs, 90, 12);   // a new panel: torn off under the mouse, which then moves it
+    a.dirtyPicture_ = true;
+}
+
+bool SecondGuard::tabDrop(App& a, float x, float y) {
+    UiState& u = a.ui;
+    if (u.docks.drag.tab == Tab::Scope) return false;
+    tabMove(a, x, y);
+    const Docks::TabDrag d = u.docks.drag;
+    u.docks.drag = {};
+    a.drag_ = App::DragKind::None;
+    a.dirtyPicture_ = true;
+    using To = Docks::TabDrag::To;
+    const Tab t = d.tab;
+    const bool there = (u.docks.moved & tabBit(t)) != 0;
+    switch (d.to) {
+        case To::Back: a.moveTab(t, false); break;
+        case To::Join: a.moveTab(t, true); break;
+        case To::Side:
+            if (u.docks.moved == 0) u.docks.tabs.side = d.side;   // a new panel: straight there
+            if (!there) a.moveTab(t, true);
+            u.docks.tab2 = t;
+            if (u.docks.tabs.side != d.side) a.dock(Surface::Tabs, d.side);
+            break;
+        case To::Window:
+            if (u.docks.moved == 0) u.docks.tabs.side = Dock::Float;
+            if (!there) a.moveTab(t, true);
+            u.docks.tab2 = t;
+            a.host_.placePanel(Surface::Tabs, d.x - 40, d.y - 12);
+            if (!u.docks.floating(Surface::Tabs)) a.dock(Surface::Tabs, Dock::Float);
+            break;
+        default: break;
+    }
+    return true;
 }
 
 void App::moveTab(Tab t, bool out) {
@@ -102,7 +163,7 @@ void App::moveTab(Tab t, bool out) {
     if (out) {
         const bool fresh = d.moved == 0;
         const Dock where = d.tabs.side;   // a new panel goes where the last one was
-        if (fresh) d.tabs.side = Dock::Float;
+        if (fresh && where != Dock::Float) d.tabs.side = Dock::Float;
         d.moved |= bit;
         d.tab2 = t;
         if (ui.tab == t) ui.tab = Tab::Scope;

@@ -76,7 +76,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
     // division, "-" less; their tips and the status bar explain them.
     const Rc& sh = l.scope;
     // A narrow scope (docked left or right) has two rows in its header: the time base and the trigger above, the tabs below.
-    const float headH = sh.w() < 1180 ? 2 * theme::kScopeHeaderH : theme::kScopeHeaderH;   // under 1180: Measure, Cursors, FFT and Math need a row
+    const float headH = sh.w() < 1250 ? 2 * theme::kScopeHeaderH : theme::kScopeHeaderH;   // under 1250: Measure, Cursors, FFT and Math need a row
     l.scopeHead = headH;
     const float hdrY = sh.y0 + headH - theme::kScopeHeaderH + 1, hdrH = theme::kScopeHeaderH - 2;
     float x = sh.x1 - 8;
@@ -96,20 +96,31 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         const std::string ml = bad > 0 ? "Messages " + std::to_string(std::min(bad, 999)) : "Messages";
         // The tabs of this panel (Docks::moved: those in the other); drag one out, or right-click it, to move it.
         const auto here = [&](Tab t) { return (s.docks.moved & tabBit(t)) == 0; };
-        const char* drag = s.docks.swapped ? "; drag it to the scope panel, or right-click, to move it back" : "; drag it out, or right-click, to give it a panel of its own";
+        const char* drag = s.docks.swapped ? "; drag it to the scope panel to move it back" : "; drag it out to put it beside the scope or anywhere else";
+        const auto split = [&](Tab t, const char* name) {   // the icon after the tab: one click, beside the scope or back
+            Button b;
+            b.r = place(20);
+            b.act = Act::Math;
+            b.key = "split|" + std::to_string(static_cast<int>(t));
+            b.tip = s.docks.swapped ? std::string("Put ") + name + " back in the scope panel" : std::string("Show ") + name + " beside the scope (or drag its tab where you want it)";
+            l.buttons.push_back(b);
+        };
         if (here(Tab::Messages)) {
+            split(Tab::Messages, "Messages");
             const Rc mb = place(bad > 0 ? 100.0f : 76.0f);
             l.buttons.push_back(textButton(mb, Act::TabMessages, ml.c_str(), ""));
             l.buttons.back().on = s.tab == Tab::Messages;
             l.buttons.back().tip = std::string("Show the errors and warnings of the runs, the files, the library and the circuit") + drag;
         }
         if (here(Tab::Results)) {
+            split(Tab::Results, "Results");
             const Rc r = place(62);
             l.buttons.push_back(textButton(r, Act::TabResults, "Results", ""));
             l.buttons.back().on = s.tab == Tab::Results;
             l.buttons.back().tip = std::string("Show the analyses and their results (Simulate menu)") + drag;
         }
         if (here(Tab::Bode)) {
+            split(Tab::Bode, "Bode");
             const Rc b = place(46);
             l.buttons.push_back(textButton(b, Act::TabBode, "Bode", ""));
             l.buttons.back().on = s.tab == Tab::Bode;

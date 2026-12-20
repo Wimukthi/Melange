@@ -145,11 +145,20 @@ moves, and Melange remembers the layout between runs.
 ### Two tabs at once
 
 The scope panel's **Bode**, **Results** and **Messages** tabs can move into a second panel, so you can watch the scope
-while a sweep's results or the Bode plot sit beside it. Drag a tab out of the header (or right-click it and choose
-**Move Results to a panel of its own**): the first tab you move makes the new panel and comes off under the mouse, so
-you can drop it on a marker or keep it as a window. More tabs dragged out, or moved from their menu, join it. The
-second panel docks on the left or the right or floats, like the properties, and its tabs work there as in the scope
-panel. Drag a tab out of the second panel, or choose **Move Results back to the scope panel**, to put it back; the
-second panel goes when its last tab leaves. The Scope tab always stays in the scope panel.
+while a sweep's results or the Bode plot sit beside it.
 
-![The scope below the drawing and the AC sweep's Results in a second panel on the right](images/second-panel.png)
+- **One click:** the small two-pane icon after a tab puts that tab beside the scope, sharing the strip below the
+  drawing. Drag the line between the two to share the width differently. In the second panel the same icon puts the
+  tab back.
+- **Drag a tab** wherever you want it. The tab follows the mouse, with a note under it saying what letting go does, and
+  the place it would take is shaded. Markers show where it can dock: beside the scope (in the middle of the scope
+  panel), left or right (also the window's edges). Let go over the second panel to add the tab to it, over the scope
+  panel to put it back, or anywhere else for a window of its own.
+- **Right-click a tab** for the same moves as menu entries.
+
+The second panel's tabs work there as in the scope panel; it goes when its last tab leaves, and the Scope tab always
+stays where it is.
+
+![The scope and the AC sweep's Results side by side below the drawing](images/second-panel.png)
+
+![Results dragged over the marker beside the scope: the shaded place it would take, and what letting go does](images/tab-drag.png)

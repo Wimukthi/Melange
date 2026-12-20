@@ -9,6 +9,7 @@
 #include "theme.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace ohm {
 
@@ -22,12 +23,13 @@ const char* dockName(Dock d) {
         case Dock::Right: return "right";
         case Dock::Top: return "top";
         case Dock::Bottom: return "bottom";
+        case Dock::Beside: return "beside";
         default: return "float";
     }
 }
 
 bool dockOf(const std::string& name, Dock& d) {
-    for (const Dock k : {Dock::Left, Dock::Right, Dock::Top, Dock::Bottom, Dock::Float})
+    for (const Dock k : {Dock::Left, Dock::Right, Dock::Top, Dock::Bottom, Dock::Float, Dock::Beside})
         if (name == dockName(k)) {
             d = k;
             return true;
@@ -37,6 +39,7 @@ bool dockOf(const std::string& name, Dock& d) {
 
 bool dockAllowed(Surface p, Dock d) {
     if (p == Surface::Main) return false;
+    if (d == Dock::Beside) return p == Surface::Tabs;
     return p == Surface::Scope || d == Dock::Left || d == Dock::Right || d == Dock::Float;
 }
 
@@ -67,16 +70,28 @@ DockGeom geomOf(const UiState& s, const Docks& docks) {
     // The columns: their panels in order, the widest one's width.
     float colW[2] = {0, 0};
     std::vector<Surface> col[2];
+    // The panel beside the scope (Scope or Tabs: while swapped, the second panel plays the scope) and its partner.
+    Surface bes = Surface::Main, partner = Surface::Main;
+    for (const Surface p : {Surface::Scope, Surface::Tabs})
+        if (docks.present(p) && docks.of(p).side == Dock::Beside) bes = p, partner = p == Surface::Scope ? Surface::Tabs : Surface::Scope;
+    const auto sideOf = [&](Surface p) {   // beside a panel in a column: in that column; beside a floating one: right
+        const Dock d = docks.of(p).side;
+        if (p != bes) return d;
+        const Dock ps = docks.of(partner).side;
+        return ps == Dock::Left || ps == Dock::Right ? ps : ps == Dock::Float ? Dock::Right : Dock::Beside;
+    };
+    const auto orderOf = [&](Surface p) { return p == bes && sideOf(p) == docks.of(partner).side ? docks.of(partner).order : docks.of(p).order; };
     for (const Surface p : kPanels) {
         const PanelPlace& pl = docks.of(p);
-        if (!docks.present(p) || (pl.side != Dock::Left && pl.side != Dock::Right)) continue;
-        const int c = pl.side == Dock::Right;
+        const Dock side = sideOf(p);
+        if (!docks.present(p) || (side != Dock::Left && side != Dock::Right)) continue;
+        const int c = side == Dock::Right;
         col[c].push_back(p);
         colW[c] = std::max(colW[c], std::max(pl.width, minWidth(p)));
     }
     for (auto& c : col)
         std::stable_sort(c.begin(), c.end(), [&](Surface a, Surface b) {   // ties: as unswapped, so swapping moves nothing
-            const int oa = docks.of(a).order, ob = docks.of(b).order;
+            const int oa = orderOf(a), ob = orderOf(b);
             return oa != ob ? oa < ob : static_cast<int>(realPanel(s, a)) < static_cast<int>(realPanel(s, b));
         });
     // The drawing keeps at least 200 pixels; the columns give way in proportion.
@@ -120,6 +135,13 @@ DockGeom geomOf(const UiState& s, const Docks& docks) {
             g.splits.insert(g.splits.begin(), {Dock::Top, {mx0, splitY - theme::kSplitterH / 2, mx1, splitY + theme::kSplitterH / 2}});
         }
     }
+    if (bes != Surface::Main && sideOf(bes) == Dock::Beside && top == partner) {   // the scope's strip, shared
+        const Rc r = g.slot(partner);
+        const float sx = std::round(r.x1 - r.w() * std::clamp(docks.besideShare, 0.2f, 0.8f));
+        g.slot(partner) = {r.x0, r.y0, sx - 3, r.y1};
+        g.slot(bes) = {sx + 3, r.y0, r.x1, r.y1};
+        g.splits.push_back({Dock::Beside, {sx - 3, r.y0, sx + 3, r.y1}});
+    }
     for (const Surface p : kPanels)
         if (docks.floating(p)) g.slot(p) = surfaceRect(s, p);
     return g;
@@ -128,11 +150,13 @@ DockGeom geomOf(const UiState& s, const Docks& docks) {
 }  // namespace
 
 DockGeom dockGeom(const UiState& s) { return geomOf(s, s.docks); }
+DockGeom dockGeomWith(const UiState& s, const Docks& d) { return geomOf(s, d); }
 
-std::vector<DockMarker> dockMarkers(const UiState& s, Surface p) {
+std::vector<DockMarker> dockMarkers(const UiState& s, Surface p, const Docks* with) {
     std::vector<DockMarker> out;
     if (p == Surface::Main) return out;
-    const DockGeom g = dockGeom(s);
+    const Docks& base = with != nullptr ? *with : s.docks;
+    const DockGeom g = geomOf(s, base);
     const float w = std::max(s.w, 480.0f), h = std::max(s.h, 360.0f);
     const float cx = (g.canvas.x0 + g.canvas.x1) / 2, cy = (g.canvas.y0 + g.canvas.y1) / 2;
     const float midY = (theme::kToolbarH + h - theme::kStatusH) / 2;
@@ -140,7 +164,7 @@ std::vector<DockMarker> dockMarkers(const UiState& s, Surface p) {
     auto box = [&](float x, float y) { return Rc{x - m / 2, y - m / 2, x + m / 2, y + m / 2}; };
     for (const Dock d : {Dock::Left, Dock::Top, Dock::Right, Dock::Bottom}) {
         if (!dockAllowed(p, d)) continue;
-        Docks t = s.docks;   // where the panel would go: the layout with it there, after the panels already on that side
+        Docks t = base;   // where the panel would go: the layout with it there, after the panels already on that side
         PanelPlace& pl = t.of(p);
         pl.side = d;
         pl.order = 1000;
@@ -151,11 +175,18 @@ std::vector<DockMarker> dockMarkers(const UiState& s, Surface p) {
         const float ey = d == Dock::Top ? theme::kToolbarH + m / 2 + 12 : d == Dock::Bottom ? h - theme::kStatusH - m / 2 - 12 : midY;
         out.push_back({d, box(ex, ey), preview});
     }
+    const Dock ss = base.of(Surface::Scope).side;   // the second panel: beside the scope, in the middle of its panel
+    if (dockAllowed(p, Dock::Beside) && ss != Dock::Float && !base.swapped) {
+        Docks t = base;
+        t.of(p).side = Dock::Beside;
+        const Rc preview = geomOf(s, t).of(p), sc = g.scope;
+        out.push_back({Dock::Beside, box((sc.x0 + sc.x1) / 2, (sc.y0 + sc.y1) / 2), preview});
+    }
     return out;
 }
 
-Dock dockTargetAt(const UiState& s, Surface p, float x, float y) {
-    for (const DockMarker& k : dockMarkers(s, p))
+Dock dockTargetAt(const UiState& s, Surface p, float x, float y, const Docks* with) {
+    for (const DockMarker& k : dockMarkers(s, p, with))
         if (Rc{k.r.x0 - 6, k.r.y0 - 6, k.r.x1 + 6, k.r.y1 + 6}.has(x, y)) return k.side;
     // Or near an edge of the window, below the toolbar and above the status bar: the strip along it docks there too.
     const float w = std::max(s.w, 480.0f), h = std::max(s.h, 360.0f), y0 = theme::kToolbarH, y1 = h - theme::kStatusH;

@@ -402,14 +402,21 @@ TEST(scope_header_tools) {   // the tools in order of use; those that do not fit
     };
     const std::string wide = keys();
     CHECK(wide.rfind("M C fft m ", 0) == 0);           // the first four always first
-    p.a.resize(900, 1000);                             // narrow: the rest in More's menu, nothing lost
-    const std::string narrow = keys();
-    CHECK(narrow.find("more") != std::string::npos);
+    // Narrower: each tool still in the header or in More's menu.
+    const size_t all = scopeTools(p.a.ui, p.a.ed).size();
     const Button* more = nullptr;
-    for (const Button& b : p.a.layout().buttons) if (b.act == Act::Math && b.key.rfind("more:", 0) == 0) more = &b;
     static UiLayout keep;
-    keep = p.a.layout();
-    for (const Button& b : keep.buttons) if (b.act == Act::Math && b.key.rfind("more:", 0) == 0) more = &b;
+    for (const float w : {1000.0f, 940.0f, 900.0f, 860.0f, 820.0f}) {
+        p.a.resize(w, 1000);
+        keep = p.a.layout();
+        const std::string k = keys();
+        size_t n = 0;
+        for (const char c : k) n += c == ' ';
+        more = nullptr;
+        for (const Button& b : keep.buttons) if (b.act == Act::Math && b.key.rfind("more:", 0) == 0) more = &b;
+        CHECK(more != nullptr ? static_cast<size_t>(std::atoi(more->key.c_str() + 5)) == n - 1 : n == all);
+        if (more != nullptr) break;
+    }
     CHECK(more != nullptr);
     if (more == nullptr) return;
     const size_t shown = static_cast<size_t>(std::atoi(more->key.c_str() + 5));

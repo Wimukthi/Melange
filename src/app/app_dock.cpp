@@ -74,6 +74,10 @@ void App::splitTo(float x, float y) {
     if (d == Dock::Top || d == Dock::Bottom) {
         const float share = d == Dock::Bottom ? (h - theme::kStatusH - y) / midH : (y - theme::kToolbarH) / midH;
         ui.scopeShare = std::clamp(share, 0.15f, 0.7f);
+    } else if (d == Dock::Beside) {   // the second panel's part of the scope's strip
+        const DockGeom g = dockGeom(ui);
+        const Rc r{std::min(g.scope.x0, g.tabs.x0), 0, std::max(g.scope.x1, g.tabs.x1), 0};
+        if (r.w() > 0) ui.docks.besideShare = std::clamp((r.x1 - x) / r.w(), 0.2f, 0.8f);
     } else if (d == Dock::Left || d == Dock::Right) {
         const DockGeom g = dockGeom(ui);
         const float other = d == Dock::Left ? w - g.canvas.x1 : g.canvas.x0;   // the other column stays

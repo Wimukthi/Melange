@@ -12,8 +12,7 @@ namespace ohm {
 
 namespace {
 
-/// True when the two positions are further apart than the travel threshold: a press that did
-/// not travel is a click, and a click never moves anything.
+/// Further apart than the travel threshold: a press that did not travel is a click, which moves nothing.
 bool travelled(float x0, float y0, float x1, float y1) {
     const float dx = x1 - x0, dy = y1 - y0;
     return dx * dx + dy * dy > kTravelPx * kTravelPx;
@@ -56,8 +55,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
         return;
     }
     if (ui.menu.open && menuDown(b, x, y)) return;
-    // While the edit box is open, a click inside it belongs to the edit control; a click
-    // anywhere else closes the box and goes on as a normal click.
+    // While the edit box is open, a click elsewhere closes it and goes on as a click.
     if (ui.editPart >= 0) {
         bool inside = false;
         for (const Button& bt : layoutUi(ui, ed, eng).buttons)
@@ -149,8 +147,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
                 wasSelected_ = inSel;
                 if ((m.ctrl || m.shift) && !inSel) ed.click(g, true);  // toggle it in
                 else if (!inSel) ed.click(g, false);                   // select it
-                // Already selected: a click without travel will select only this part (on
-                // mouseUp), and a drag moves the whole selection.
+                // Already selected: a click selects only this part (on mouseUp), a drag moves them all.
                 dirtyPicture_ = true;
             } else if (h.type == Hit::Type::Wire) {
                 const std::vector<int>& sel = ed.selectedWires();
@@ -200,7 +197,8 @@ void App::mouseMove(float x, float y, Mods m) {
         return;
     }
     if (drag_ == DragKind::Grip) {
-        if (travelled(downX_, downY_, x, y)) gripTravelled();
+        if (ui.docks.drag.tab != Tab::Scope) SecondGuard::tabMove(*this, x, y);
+        else if (travelled(downX_, downY_, x, y)) gripTravelled();
         return;
     }
     if (drag_ == DragKind::Maybe && travelled(downX_, downY_, x, y)) {
@@ -256,7 +254,7 @@ void App::mouseUp(MouseButton b, float x, float y, Mods m) {
         if (ui.menu.open) runMenu(menuItemAt(ui, x, y));
         return;
     }
-    if (b != dragButton_ || drag_ == DragKind::None) return;
+    if (b != dragButton_ || drag_ == DragKind::None || SecondGuard::tabDrop(*this, x, y)) return;
     if (drag_ == DragKind::Probe) {
         probeUp(x, y);
         drag_ = DragKind::None;
@@ -435,6 +433,7 @@ void App::captureLost() {
     ui.trigDrag = 0;
     ui.view.boxing = false;
     ui.splitDrag = Dock::Float;
+    ui.docks.drag = {};
     drag_ = DragKind::None;
     dirtyPicture_ = true;
 }

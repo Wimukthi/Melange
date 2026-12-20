@@ -1,6 +1,5 @@
-// src/app/window_smoke.cpp - --smoke: the real window, hidden, never shown and never
-// activated; it runs 60 frames and drives itself with a few messages, checking the render
-// target after each of them.  A picture of the last state is written; any failure exits 1.
+// src/app/window_smoke.cpp - --smoke: the real window, hidden and never activated, 60 frames driven by a few
+// messages, the render target checked after each; a picture of the last state; any failure exits 1.
 #include "window.h"
 
 #include "render_internal.h"  // Renderer
@@ -76,8 +75,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
     auto timedOut = [&] { return std::chrono::steady_clock::now() > deadline; };
 
-    // The centre of the first part in pixels, for the click; computed from the layout as it
-    // is then, after the creation WM_SIZE has fitted the view.
+    // The first part's centre in pixels, for the click, after WM_SIZE fitted the view.
     auto partCentre = [&] {
         const UiLayout l = app().layout();
         const std::vector<Part>& parts = app().ed.doc().parts;
@@ -89,8 +87,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
                                    static_cast<int>((l.canvas.y0 + l.canvas.y1) / 2 * dpi)};
     };
 
-    // Sixty frames with the window hidden; one scripted message each from frame 8 on, and the
-    // render target is checked after each of them.
+    // Sixty hidden frames; one scripted message each from frame 8 on, the target checked after each.
     for (int frame = 0; frame < 60; ++frame) {
         if (timedOut()) return report(L"the 20 second limit ran out");
         bool scripted = false;
@@ -147,8 +144,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
         }
     }
 
-    // A picture of the last state: the renderer draws the window's own state into a WIC
-    // bitmap with a software render target, exactly as the screenshot code does it.
+    // The last state: drawn into a WIC bitmap with a software target, as the screenshot code does.
     RECT rc = {};
     GetClientRect(hwnd_, &rc);
     const uint32_t w = static_cast<uint32_t>(rc.right - rc.left), h = static_cast<uint32_t>(rc.bottom - rc.top);
@@ -181,8 +177,7 @@ namespace ohm {
 
 namespace {
 
-/// A picture of the window drawn by itself (PrintWindow: never what lies in front of it on the screen), and of an open
-/// drop-down menu (a "#32768" window) at its place over it; as a PNG.
+/// The window drawn by itself (PrintWindow), with an open drop-down menu over it, as a PNG.
 bool captureWindow(HWND hwnd, const std::wstring& path, HWND menu = nullptr) {
     RECT r = {};
     GetWindowRect(hwnd, &r);
@@ -241,13 +236,14 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
     std::string example, file, refFrom;
     std::vector<std::string> docks, tabs;
     std::string hoverPanel;   // --dock-hover scope X Y: the drop markers as while the scope's window is dragged there
-    float hoverX = 0, hoverY = 0;
+    float hoverX = 0, hoverY = 0, dragX = -1, dragY = 0;
     for (size_t i = 1; i < args.size(); ++i) {
         if (args[i] == L"--window-shot" && i + 1 < args.size()) out = args[++i];
         else if (args[i] == L"--undock") undock = true;
         else if (args[i] == L"--dock-hover" && i + 3 < args.size()) hoverPanel = toUtf8(args[i + 1]), hoverX = std::stof(args[i + 2]), hoverY = std::stof(args[i + 3]), i += 3;
         else if (args[i] == L"--dock" && i + 1 < args.size()) docks.push_back(toUtf8(args[++i]));   // "scope:left": a panel on a side
         else if (args[i] == L"--move-tab" && i + 1 < args.size()) tabs.push_back(toUtf8(args[++i]));   // "results"
+        else if (args[i] == L"--tab-drag" && i + 2 < args.size()) dragX = std::stof(args[i + 1]), dragY = std::stof(args[i + 2]), i += 2;   // Results there, beside
         else if (args[i] == L"--click" && i + 2 < args.size()) clicks.emplace_back(std::stof(args[i + 1]), std::stof(args[i + 2])), i += 2;
         else if (args[i] == L"--simulate") simulate = true;
         else if (args[i] == L"--afterglow" && i + 1 < args.size()) app_.ui.prefs.afterglow = std::stod(args[++i]), settle = 1;   // 0 to 4: screens run first
@@ -294,6 +290,10 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
         for (const Surface p : kPanels)
             if (colon != std::string::npos && d.substr(0, colon) == panelName(p) && dockOf(d.substr(colon + 1), side)) app_.dock(p, side);
     }
+    if (dragX >= 0) {
+        Docks::TabDrag& d = app_.ui.docks.drag;
+        d.tab = Tab::Results, d.x = dragX, d.y = dragY, d.to = Docks::TabDrag::To::Side, d.side = Dock::Beside;
+    }
     syncFloats();
     pump(1.0);
     if (!refFrom.empty()) {
@@ -339,8 +339,7 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
                    !captureWindow(floats_[1].hwnd, named(L"-props"))))
         return report(L"the pictures of the panels' windows could not be written");
     if (floats_[3].hwnd != nullptr && !captureWindow(floats_[3].hwnd, named(L"-tabs"))) return report(L"the second panel's window picture could not be written");
-    // The Edit menu open below its place on the bar (the window does not have the focus, so Alt cannot open it; the
-    // drop-down is the same).  The timer takes the picture inside the menu's own loop and closes it.
+    // The Edit menu open (no focus, so no Alt): the timer takes the picture inside the menu's loop and closes it.
     gShotPath = named(L"-menu");
     gShotWindow = hwnd_;
     SetTimer(hwnd_, 77, 600, menuShotTimer);
