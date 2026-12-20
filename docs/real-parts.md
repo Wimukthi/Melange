@@ -49,6 +49,27 @@ to its value work as before. A change of value also moves the numbers that depen
 with its capacitance. An exported SPICE netlist of a circuit in Real mode contains the added parts, named after their
 part (`C1#esr`).
 
+## Self-heating
+
+Real parts warm up with the power they take, and warm parts change. Each kind has a thermal resistance (`rth`, degrees
+per watt from the part to the air) and a thermal time constant (`tau`); a part settles at `rth` times its power above
+the circuit's temperature, and its temperature shows under it once it is 5 degrees above the air.
+
+![Two transistors: Q1 with a fixed base voltage runs away to 149 degrees C, Q2 with an emitter resistor holds at 68](images/real-heat.png)
+
+- A **resistor** drifts by its temperature coefficient (`tc`): carbon film -500 ppm per degree, metal film 50.
+- A **diode's or transistor's junction** follows its SPICE model at its own temperature: the forward and base-emitter
+  voltage fall by 1 to 2 mV per degree, the current gain and the leakage rise. That is how a transistor without an
+  emitter resistor runs away: warmer, more current, warmer still.
+- Above its maximum temperature (`tmax`: 150 degrees C for a junction, 155 for most resistors) a part **burns out**,
+  whatever its power rating says.
+- Real parts take seconds to warm, which the live view (a screen every 2 seconds) would hardly show at a fast time base.
+  Melange lets them warm within about two screens at any time base: the temperature they settle at is the real one, only
+  the way there is faster.
+- The tolerance ghosts share the real parts' temperatures.
+
+The example **Thermal runaway** shows it.
+
 ## Tolerance ghosts
 
 No two real resistors or capacitors are the same: a 1 % resistor is somewhere within 1 % of its value, an electrolytic
@@ -113,6 +134,8 @@ tol = 0.2
 
 - A section `[TYPE: NAME]` is one kind, for R, C, L, V or I, or ratings alone for D, NPN, PNP, NMOS or PMOS (`amps`,
   `power`, and `models`: the library models it fits, `*` for any letters).
+- Self-heating: `rth` (degrees per watt), `tau` (seconds) and `tmax` (degrees C) for resistors, diodes and transistors;
+  `tc` (per degree, may be negative) for resistors.
 - Every number is an **expression of `value`**, the part's own value (a source's DC voltage or amplitude), written as in
   a behavioural source: SPICE suffixes, `+ - * / ^`, `sqrt`, `pwr`, `min`, `max`, `if`.
 - `default` makes it a kind that Auto picks: `yes`, or an expression of `value` that is not 0 where it fits (the first

@@ -16,6 +16,12 @@ void drawStress(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const P
     const auto argb = [](double alpha, uint32_t rgb) {
         return (static_cast<uint32_t>(std::clamp(alpha, 0.0, 1.0) * 255.0) << 24) | (rgb & 0xFFFFFFu);
     };
+    if (over && st.heats && !st.burnt && st.temp - st.ambient >= 5) {   // a warm part: its temperature under it
+        const int deg = static_cast<int>(std::lround(st.temp));
+        const double warm = std::clamp((st.temp - st.ambient) / 100.0, 0.0, 1.0);
+        drawText(rt, sc, std::to_wstring(deg) + L" \u00B0C", cx - rx * 0.5f, cy + ry - 2, theme::mix(0xFFFFD27Au, 0xFFFF6A4Au, static_cast<float>(warm)),
+                 std::clamp(zoom * 0.6f, 9.0f, 13.0f), rx * 2);
+    }
     if (!st.burnt) {
         if (over || st.ratio < 1) return;
         // Amber at the rating, red at the burning point; it pulses faster the hotter it is.

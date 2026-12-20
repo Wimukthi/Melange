@@ -130,7 +130,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             if (q.comp.type == "X") d.pins = static_cast<int>(q.comp.nodes.size()), d.left = q.left, d.variant = isAmp(q.comp) ? 1 : 0;
             d.ink = sc.brush(rt, selected ? theme::kAccent : theme::kPart);
         }
-        const PartStress* st = sch.real && q.type == Part::Type::Component ? g.stressOf(q.comp.id) : nullptr;
+        const PartStress* st = sch.real && q.type == Part::Type::Component ? g.stressOf(q.comp.id) : nullptr;   // ratings and heat
         if (st) drawStress(rt, sc, s, q, *st, false);
         if (st && st->burnt) d.ink = sc.brush(rt, 0xFF6B625Cu);
         if (isBlock(q)) drawBlock(rt, sc, s, q, selected ? theme::kAccent : theme::kPart, width);

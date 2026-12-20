@@ -169,6 +169,7 @@ public:
     double voltage(const std::string& node) const;                ///< 0 for "0"; throws CircuitError for an unknown node
     double current(const std::string& id) const;                  ///< the sign rules of Solution; throws CircuitError for an unknown id
     void update(const Component& changed);                        ///< same id, type and nodes, new parameters; the state carries on
+    void setTemperature(const std::string& id, double celsius);  ///< one part's own temperature (self-heating); throws CircuitError for an unknown id
 private:
     struct Impl;
     std::unique_ptr<Impl> p;

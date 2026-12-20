@@ -16,16 +16,16 @@ namespace {
 
 const std::map<std::string, std::set<std::string>>& keysByType() {
     static const std::map<std::string, std::set<std::string>> keys = {
-        { "R", { "esl", "cpar", "power", "tol" } },
+        { "R", { "esl", "cpar", "power", "tol", "tc", "rth", "tau", "tmax" } },
         { "C", { "esr", "esl", "leak", "volts", "tol" } },
         { "L", { "dcr", "cpar", "rpar", "isat", "tol" } },
         { "V", { "rint", "amps" } },
         { "I", { "rpar" } },
-        { "D", { "amps", "power" } },
-        { "NPN", { "amps", "power" } },
-        { "PNP", { "amps", "power" } },
-        { "NMOS", { "amps", "power" } },
-        { "PMOS", { "amps", "power" } },
+        { "D", { "amps", "power", "rth", "tau", "tmax" } },
+        { "NPN", { "amps", "power", "rth", "tau", "tmax" } },
+        { "PNP", { "amps", "power", "rth", "tau", "tmax" } },
+        { "NMOS", { "amps", "power", "rth", "tau", "tmax" } },
+        { "PMOS", { "amps", "power", "rth", "tau", "tmax" } },
     };
     return keys;
 }
@@ -240,7 +240,7 @@ std::map<std::string, double> realValues(const RealKind& k, const Component& c) 
         } catch (const CircuitError& err) {
             throw CircuitError("the real " + k.type + " " + k.name + ": " + key + " = " + it->second + ": " + err.what());
         }
-        if (!std::isfinite(v) || v < 0) throw CircuitError("the real " + k.type + " " + k.name + ": " + key + " is " + spiceFmt(v) + " for this part; it must be 0 or more");
+        if (!std::isfinite(v) || (v < 0 && key != "tc")) throw CircuitError("the real " + k.type + " " + k.name + ": " + key + " is " + spiceFmt(v) + " for this part; it must be 0 or more");
         out[key] = v;
     }
     return out;
@@ -262,6 +262,7 @@ std::vector<Component> realParts(const Component& c, const std::vector<RealKind>
     if (c.type == "R") {             // a - R - [ESL] - b, CPAR across
         const bool esl = v.at("esl") > 0;
         main.nodes = { a, esl ? n1 : b };
+        if (v.at("tc") != 0 && main.get("tc1") == 0) main.set("tc1", v.at("tc"));   // its drift with its temperature
         out.push_back(main);
         if (esl) out.push_back(part(c.id + "#esl", "L", n1, b, v.at("esl")));
         if (v.at("cpar") > 0) out.push_back(part(c.id + "#cpar", "C", a, b, v.at("cpar")));

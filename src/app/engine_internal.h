@@ -64,12 +64,15 @@ struct Engine::Impl {
         double avgP = 0, avgI = 0, peakV = 0, peakI = 0;
         double over = 0;                     // how long it has been at its burning point
         bool noted = false;                  // its going over the rating is reported once
+        double rth = 0, tau = 0, tmax = 0;   // self-heating: degC per W, thermal time constant (s), the hottest it survives
+        double tempSet = 0;                  // the temperature the simulator was last given
         Component original;                  // as it was before it burnt
     };
     std::vector<Rated> rated;
     std::vector<PartStress> events;          // since takeStressEvents()
     void rateParts();                        // builds `rated` from the components and the real kinds (restart)
     void rate();                             // one slice: the loads, burning what lasted too long
+    void heat(Rated& r, double power);       // one slice of a part's self-heating
 
     /// One probe's ring as a time-ordered sequence.
     struct Ring {

@@ -99,4 +99,14 @@ void Simulator::update(const Component& changed) {
     p->ctl.restart(st);   // the history starts again with a short backward Euler step
 }
 
+void Simulator::setTemperature(const std::string& id, double celsius) {
+    sim::Stepper& st = p->st;
+    const auto it = st.sys.deviceIndex.find(id);
+    if (it == st.sys.deviceIndex.end()) throw CircuitError("There is no part named " + id);
+    sim::Device& d = *st.sys.devices[static_cast<size_t>(it->second)];
+    d.temp = celsius + sim::kCtoK;   // the models scale their saturation currents, thresholds, mobility and tc1/tc2 from it
+    d.read();
+    p->ctl.restart(st);
+}
+
 }  // namespace ohm

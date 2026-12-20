@@ -10,13 +10,16 @@
 //
 // The numbers each type takes (all >= 0; 0 leaves it out):
 //   R  esl (series inductance, H)  cpar (parallel capacitance, F)  power (rating, W)  tol (tolerance, fraction)
+//      tc (temperature coefficient, 1/degC, may be negative: the part's tc1)  rth  tau (below)
 //   C  esr (series resistance)  esl  leak (parallel resistance, 0: none)  volts (rating, V)  tol
 //   L  dcr (winding resistance)  cpar  rpar (core loss as a parallel resistance, 0: none)  isat (rating, A)  tol
 //   V  rint (internal resistance)  amps (rating, A)
 //   I  rpar (output resistance, 0: none)
 //   D  NPN  PNP  NMOS  PMOS: ratings alone, nothing added but 1 mOhm leads where the model has no series resistance
 //      (so that a burnt part can open) - amps (D: average forward current; transistors: collector
-//      or drain current, A)  power (W).  Their part's model is the library's, so a kind is found by its model's name:
+//      or drain current, A)  power (W)  rth  tau.
+//   rth: degrees C per watt from the part to the air (self-heating; 0: none)  tau: its thermal time constant (s)
+//   tmax: the hottest it survives, degrees C (a junction's 150; 0: no limit)  Their part's model is the library's, so a kind is found by its model's name:
 //   models = LED*, 1N400*                  the library models it fits (* any letters, case ignored), before default
 #pragma once
 #include <map>

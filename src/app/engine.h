@@ -52,6 +52,9 @@ struct PartStress {
     bool canBurn = true;            ///< an inductor saturates and a supply runs out of current: they warn, never burn
     double burnAt = 2;              ///< the ratio that burns it when it lasts a screen (voltage: 1.5)
     bool burnt = false;             ///< it burnt out: open in the circuit until Restart or replace()
+    bool heats = false;             ///< self-heating: its kind has a thermal resistance (rth)
+    double temp = 27;               ///< its temperature, degrees C (the circuit's when it does not heat)
+    double ambient = 27;            ///< the circuit's temperature
 };
 
 class Engine {

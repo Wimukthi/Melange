@@ -53,9 +53,30 @@ void Engine::Impl::rateParts() {
         r.ratingP = num("power");
         r.ratingI = num(c.type == "L" ? "isat" : "amps");
         r.ratingV = num("volts");
-        if (r.ratingP <= 0 && r.ratingI <= 0 && r.ratingV <= 0) continue;
+        r.rth = num("rth");
+        if (r.ratingP <= 0 && r.ratingI <= 0 && r.ratingV <= 0 && r.rth <= 0) continue;
         r.s.canBurn = r.kind != 'L' && r.kind != 'V';
+        r.tau = num("tau");
+        r.tmax = num("tmax");
+        r.s.heats = r.rth > 0;
+        r.s.temp = r.s.ambient = r.tempSet = net.circuit.temp;
         rated.push_back(std::move(r));
+    }
+}
+
+void Engine::Impl::heat(Rated& r, double power) {
+    // The part warms towards rth x power above the air with its thermal time constant.  Real ones take seconds, which
+    // the live view (a screen in 2 s) would hardly show at a fast time base: the time constant is at most two screens,
+    // so the warming is seen at any time base and the temperature it settles at is the real one.
+    const double tauEff = std::max(sliceW, std::min(r.tau > 0 ? r.tau : 1.0, 20.0 * spDiv));
+    r.s.temp += std::min(1.0, sliceW / tauEff) * (r.s.ambient + r.rth * power - r.s.temp);
+    if (std::abs(r.s.temp - r.tempSet) < 0.02) return;   // the models are read again only when it has moved
+    r.tempSet = r.s.temp;
+    try {
+        sim->setTemperature(r.s.id, r.s.temp);
+        for (Ghost& g : ghosts)
+            if (g.sim) g.sim->setTemperature(r.s.id, r.s.temp);   // the builds share the heat, near enough
+    } catch (const CircuitError&) {
     }
 }
 
@@ -78,6 +99,7 @@ void Engine::Impl::rate() {
         r.avgI += a * (std::abs(i) - r.avgI);
         r.peakV = std::max(std::abs(vd), r.peakV * (1.0 - a));
         r.peakI = std::max(std::abs(i), r.peakI * (1.0 - a));
+        if (r.s.heats) heat(r, std::abs(vd * i));
         // The quantity nearest its limit: power and current on average (heat), a capacitor's voltage and an
         // inductor's current at their peak (breakdown, saturation).
         PartStress& s = r.s;
@@ -99,7 +121,13 @@ void Engine::Impl::rate() {
         }
         if (!s.canBurn) continue;
         r.over = s.ratio >= s.burnAt ? r.over + sliceW : 0;
-        if (r.over < screen) continue;
+        const bool cooked = r.s.heats && r.tmax > 0 && r.s.temp > r.tmax;   // too hot to survive, whatever its rating
+        if (cooked) {
+            s.what = "temperature";
+            s.value = r.s.temp;
+            s.rating = r.tmax;
+        }
+        if (r.over < screen && !cooked) continue;
         s.burnt = true;
         updateOne(*this, burntOf(r.original));
         events.push_back(s);
@@ -130,6 +158,9 @@ void Engine::replace(const std::string& part) {
         r.s.burnt = false;
         r.over = r.avgP = r.avgI = r.peakV = r.peakI = 0;
         r.noted = false;
+        r.s.temp = r.s.ambient;   // a new one is cold
+        r.tempSet = r.s.ambient + 1;
+        I.heat(r, 0);
         r.s.ratio = 0;
     }
 }

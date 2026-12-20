@@ -1,0 +1,45 @@
+Melange 2
+title Thermal runaway
+description Real mode with self-heating. Both BD139 transistors start near 45 mA. Q1 has a fixed base voltage: as it warms, its base-emitter voltage falls about 2 mV per degree, so it draws more current, warms more and runs away; past 150 degrees C its junction is cooked and it burns out. Q2 has a 22 Ohm emitter resistor: more current raises its emitter, which takes back the base drive, so it settles a little warm. The temperatures show under the parts, the scope rolls slowly (P3 and P4 are the currents). Choose Replace in Q1's menu to watch it again.
+dt 1e-05
+div 0.02
+real on
+trigger mode=3
+part V1 V 0 0 1 offset=12 wave=0
+part R1 R 6 -6 1 value=1500
+part R2 R 6 5 1 value=100
+part RC1 R 11 -6 1 value=22 model=Wirewound\s5\sW
+part Q1 NPN 10 0 0 is=3.773e-14 beta=110 re=0.04167 rc=0.1 model=BD139
+part R3 R 20 -6 1 value=2700
+part R4 R 20 5 1 value=470
+part RC2 R 25 -6 1 value=22 model=Wirewound\s5\sW
+part RE2 R 25 5 1 value=22
+part Q2 NPN 24 0 0 is=3.773e-14 beta=110 re=0.04167 rc=0.1 model=BD139
+ground GND1 14 12 0
+probe P1 14 -3 0
+probe P2 28 -3 0
+probe P3 34 -6 0 of=Q1
+probe P4 34 0 0 of=Q2
+wire 0 -2 0 -10
+wire 0 2 0 10
+wire 0 -10 25 -10
+wire 0 10 25 10
+wire 14 10 14 12
+wire 6 -10 6 -8
+wire 6 -4 6 3
+wire 6 0 8 0
+wire 6 7 6 10
+wire 11 -10 11 -8
+wire 11 -4 11 -2
+wire 11 -3 14 -3
+wire 11 2 11 10
+wire 20 -10 20 -8
+wire 20 -4 20 3
+wire 20 0 22 0
+wire 20 7 20 10
+wire 25 -10 25 -8
+wire 25 -4 25 -2
+wire 25 -3 28 -3
+wire 25 2 25 3
+wire 25 7 25 10
+end

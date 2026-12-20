@@ -5,6 +5,8 @@
 namespace ohm {
 
 std::string stressText(const PartStress& s) {
+    if (s.what == "temperature")
+        return std::to_string(static_cast<int>(std::lround(s.value))) + " \xC2\xB0" "C where it survives " + std::to_string(static_cast<int>(std::lround(s.rating))) + " \xC2\xB0" "C";
     const char* unit = s.what == "power" ? "W" : s.what == "voltage" ? "V" : "A";
     return formatValue(s.value, unit) + " where it is rated " + formatValue(s.rating, unit);
 }

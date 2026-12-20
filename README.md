@@ -47,7 +47,7 @@ It is meant for everyone from someone building their first LED circuit to an eng
 - Operating point, transient, AC, DC sweep, noise, transfer function, sensitivity
 - Trapezoidal and Gear-2 integration with error-controlled time steps
 - Every model and analysis checked against **ngspice 47** reference results
-- **Real mode**: capacitors with ESR, ESL and leakage, inductors with winding resistance, sources with their internal resistance, ratings (an overloaded part glows, one at twice its rating burns out and smokes), and tolerance ghosts: faint traces of eight builds spread by the parts' tolerances
+- **Real mode**: capacitors with ESR, ESL and leakage, inductors with winding resistance, sources with their internal resistance, ratings (an overloaded part glows, one at twice its rating burns out and smokes), self-heating with thermal runaway, and tolerance ghosts: faint traces of eight builds spread by the parts' tolerances
 
 </td>
 </tr>
@@ -104,7 +104,7 @@ The [Getting started](docs/getting-started.md) guide walks through a first circu
 | [Analyses](docs/analyses.md) | OP, transient, AC, DC, noise, TF, sensitivity; the waveform viewer |
 | [Digital parts and the microcontroller](docs/digital.md) | Gates, flip-flops, clocks, PWM, MCU programs, logic chips |
 | [Parts and libraries](docs/parts.md) | Every part type, the library files, adding your own models |
-| [Real parts](docs/real-parts.md) | Real mode: ESR, ESL, leakage, winding and source resistance, ratings and burnt parts, tolerance ghosts, from a file |
+| [Real parts](docs/real-parts.md) | Real mode: ESR, ESL, leakage, winding and source resistance, ratings and burnt parts, self-heating, tolerance ghosts, from a file |
 | [Import and export](docs/import-export.md) | KiCad, LTspice, SPICE; PDF, SVG, printing |
 | [Settings and colour schemes](docs/settings.md) | Every setting, schemes, Melange.ini |
 | [Keyboard and mouse](docs/shortcuts.md) | All shortcuts in one place |

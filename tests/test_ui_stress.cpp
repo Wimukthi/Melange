@@ -3,6 +3,7 @@
 #include "../src/app/app.h"
 #include "../src/app/engine.h"
 #include "../src/core/sch_file.h"
+#include "../src/app/app_internal.h"
 #include "check.h"
 #include <cmath>
 using namespace ohm;
@@ -154,4 +155,61 @@ TEST(ghosts_spread_by_tolerance) {
     eng.restart(exact);
     eng.simulate(0.01);
     CHECK(eng.scope()[0].ghosts.empty());
+}
+
+TEST(self_heating_resistor) {   // 10 V on 100 Ohm: about 1 W, 50 degC/W, -1000 ppm/degC: it settles where R(T) and P agree
+    Schematic s = loop(100);
+    std::vector<std::string> w;
+    s.realKinds = readRealKinds("[R: Hot]\ndefault = yes\npower = 10\ntc = -1e-3\nrth = 50\ntau = 1\n", w);
+    CHECK(w.empty());
+    Engine eng;
+    eng.restart(s);
+    eng.simulate(0.0004);
+    const PartStress* r = eng.stressOf("R1");
+    CHECK(r != nullptr && r->heats && std::abs(r->temp - 27) < 1);   // it starts cold
+    const double cold = eng.current("R1");
+    CHECK(std::abs(cold - 0.1) < 2e-4);
+    eng.simulate(0.4);   // ten time constants of 40 ms (two screens)
+    r = eng.stressOf("R1");
+    const double i = eng.current("R1"), p = 10 * i, rr = 10 / i;
+    CHECK_MSG(std::abs(r->temp - (27 + 50 * p)) < 0.6, std::to_string(r->temp) + " " + std::to_string(p));
+    CHECK_MSG(std::abs(rr - 100 * (1 - 1e-3 * (r->temp - 27))) < 0.1, std::to_string(rr));
+    CHECK(r->temp > 70 && i > cold * 1.04);   // hotter, so less resistance and more current
+    eng.replace("R1");   // not burnt: nothing changes
+    CHECK(std::abs(eng.stressOf("R1")->temp - r->temp) < 1e-9);
+}
+
+TEST(self_heating_diode_and_none) {   // a hot junction drops 1 to 3 mV/degC (here about 1.4, as SPICE has it)
+    Schematic s = loadSchematic("Melange 2\ntitle t\ndt 1e-05\ndiv 0.002\npart V1 V 0 0 1 offset=5\n"
+                                "part R1 R 4 -2 0 value=100\npart D1 D 8 0 1 is=1e-14 n=1\nground G1 0 2 0\n"
+                                "wire 0 -2 2 -2\nwire 6 -2 8 -2\nwire 8 2 0 2\nend\n");
+    s.real = true;
+    std::vector<std::string> w;
+    s.realKinds = readRealKinds("[R: Exact]\ndefault = yes\npower = 10\n[D: Hot]\ndefault = yes\namps = 1\nrth = 1500\ntau = 1\n", w);
+    Engine eng;
+    eng.restart(s);
+    CHECK_MSG(eng.error().empty(), eng.error());
+    eng.simulate(0.0004);
+    const double vCold = eng.pinVoltage("D1", 0) - eng.pinVoltage("D1", 1);
+    eng.simulate(0.4);
+    const PartStress* d = eng.stressOf("D1");
+    const double vHot = eng.pinVoltage("D1", 0) - eng.pinVoltage("D1", 1);
+    const double rise = d->temp - 27;
+    CHECK_MSG(rise > 30 && vHot < vCold - 0.0010 * rise && vHot > vCold - 0.0030 * rise,
+              std::to_string(rise) + " " + std::to_string(vCold) + " " + std::to_string(vHot));
+    CHECK(!eng.stressOf("R1")->heats && eng.stressOf("R1")->temp == 27);   // no rth: it stays at the air's
+}
+
+TEST(self_heating_cooks) {   // within its power rating, but 1 W at 200 degC/W is too hot for a 155 degC part
+    Schematic s = loop(100);
+    std::vector<std::string> w;
+    s.realKinds = readRealKinds("[R: Tiny]\ndefault = yes\npower = 2\nrth = 200\ntau = 1\ntmax = 155\n", w);
+    CHECK(w.empty());
+    Engine eng;
+    eng.restart(s);
+    eng.simulate(0.3);
+    const PartStress* r = eng.stressOf("R1");
+    CHECK(r != nullptr && r->burnt && r->what == "temperature" && r->value > 155 && r->rating == 155);
+    std::vector<PartStress> ev = eng.takeStressEvents();
+    CHECK(!ev.empty() && ev.back().burnt && stressText(ev.back()).find("where it survives 155") != std::string::npos);
 }
