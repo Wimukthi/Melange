@@ -1,9 +1,11 @@
 ﻿// tests/bench.cpp - how fast each example simulates: circuit time through the engine, as the app runs it.
-// melange_bench [filter|all] [screens] [--profile]
+// melange_bench [filter|all] [screens] [--profile] [--ghosts] [--bode]   (--ghosts: every example in Real mode with its ghosts)
 //   prints the wall time per screen, the engine steps and the time per step.  --profile samples the running thread
 //   every millisecond and prints where the time went, by function (needs a build with debug information).
 #include "../src/app/engine.h"
 #include "../src/core/schematic.h"
+#include "../src/app/editor_internal.h"
+#include "../src/core/library.h"
 
 #include <atomic>
 #include <chrono>
@@ -18,7 +20,9 @@
 #include <vector>
 
 #ifdef _WIN32
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <windows.h>
 #include <dbghelp.h>
 #include <timeapi.h>
@@ -75,9 +79,11 @@ struct Sampler {
 
 int main(int argc, char** argv) {
     std::vector<std::string> args;
-    bool profile = false;
+    bool profile = false, ghosts = false, bode = false;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--profile") == 0) profile = true;
+        else if (std::strcmp(argv[i], "--ghosts") == 0) ghosts = true;
+        else if (std::strcmp(argv[i], "--bode") == 0) bode = true;
         else args.push_back(argv[i]);
     }
     const std::string filter = !args.empty() && args[0] != "all" ? args[0] : "";
@@ -95,8 +101,22 @@ int main(int argc, char** argv) {
     for (const ohm::Example& e : ohm::examples()) {
         if (!filter.empty() && e.key.find(filter) == std::string::npos) continue;
         ohm::Engine g;
+        ohm::Schematic s = e.schematic;
+        if (ghosts) {
+            s.real = true;
+            s.ghosts = true;
+            ohm::ed::refreshRealKinds(s, ohm::standardLibrary());
+        }
+        if (bode) {   // the Bode panel's analysis instead: the operating point and 200 frequencies
+            const auto b0 = std::chrono::steady_clock::now();
+            const ohm::BodeData b = ohm::computeBode(s);
+            const double ms = std::chrono::duration<double>(std::chrono::steady_clock::now() - b0).count() * 1000;
+            total += ms / 1000;
+            std::printf("%-34s %10.2f ms bode%s\n", e.key.c_str(), ms, b.error.empty() ? "" : ("  " + b.error).c_str());
+            continue;
+        }
         const auto t0 = std::chrono::steady_clock::now();
-        g.restart(e.schematic);
+        g.restart(s);
         g.simulate(e.schematic.secondsPerDiv * 10 * screens);
         const double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         const long long steps = std::llround(g.time() / e.schematic.dt);   // the engine steps (each may take smaller ones inside)

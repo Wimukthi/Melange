@@ -54,6 +54,46 @@ void Engine::Impl::makeGhosts(const Schematic& s) {
         }
         ghosts.push_back(std::move(ghost));
     }
+    if (!ghosts.empty() && !workers) workers = std::make_unique<Workers>();
+}
+
+void Engine::Impl::startGhosts(long long steps) {
+    // Each ghost on its own: its steps, its samples and its slices, which end where the main run's do (the same dt,
+    // the same step count).  Nothing here touches the main run or another ghost.
+    ghostSteps = steps;
+    for (Ghost& g : ghosts) g.sliceT = curSliceT;
+    if (!ghostTask) {
+        ghostTask = [this](int i) {
+            Ghost& g = ghosts[static_cast<size_t>(i)];
+            for (long long k = 0; k < ghostSteps && g.sim; ++k) {
+                try {
+                    g.sim->step();
+                } catch (const CircuitError&) {
+                    g.sim.reset();   // this spread does not run: the others carry on
+                    break;
+                }
+                sampleInto(*g.sim, g.probes);
+                while (sliceW > 0 && g.sim->time() >= g.sliceT + sliceW) {
+                    pushInto(g.probes, g.sliceT);
+                    g.sliceT += sliceW;
+                }
+            }
+        };
+    }
+    workers->start(static_cast<int>(ghosts.size()), &ghostTask);
+}
+
+void Engine::Impl::finishGhosts() {
+    workers->wait();
+    for (const auto& [id, celsius] : ghostTemps)
+        for (Ghost& g : ghosts)
+            if (g.sim) {
+                try {
+                    g.sim->setTemperature(id, celsius);
+                } catch (const CircuitError&) {
+                }
+            }
+    ghostTemps.clear();
 }
 
 void Engine::Impl::updateGhosts(const Component& changed) {

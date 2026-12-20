@@ -74,8 +74,7 @@ void Engine::Impl::heat(Rated& r, double power) {
     r.tempSet = r.s.temp;
     try {
         sim->setTemperature(r.s.id, r.s.temp);
-        for (Ghost& g : ghosts)
-            if (g.sim) g.sim->setTemperature(r.s.id, r.s.temp);   // the builds share the heat, near enough
+        if (!ghosts.empty()) ghostTemps.emplace_back(r.s.id, r.s.temp);   // the builds share the heat, near enough (between chunks)
     } catch (const CircuitError&) {
     }
 }

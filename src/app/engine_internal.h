@@ -2,11 +2,13 @@
 #pragma once
 #include <algorithm>
 #include <chrono>
+#include <functional>
 #include <map>
 #include <memory>
 #include <string>
 #include <vector>
 #include "engine.h"
+#include "engine_workers.h"
 
 namespace ohm {
 
@@ -53,8 +55,14 @@ struct Engine::Impl {
         std::unique_ptr<Simulator> sim;
         std::vector<Probe> probes;
         std::map<std::string, double> factor;   // id -> its value's factor
+        double sliceT = 0;                       // the start of its slice being filled (as curSliceT, while it runs alone)
     };
     std::vector<Ghost> ghosts;
+    /// The ghosts step on these threads, each on its own, beside the main run: a chunk of steps at a time.
+    std::unique_ptr<Workers> workers;
+    /// Self-heating's temperatures for the ghosts, given to them between chunks, when no thread steps them.
+    std::vector<std::pair<std::string, double>> ghostTemps;
+    double stepCost = 1e-6;                      // seconds per step of the main run and its ghosts, for the chunk size
     void makeGhosts(const Schematic& s);         // restart: kGhosts ghosts when s.real and s.ghosts
     void updateGhosts(const Component& changed); // a value changed: the ghosts follow, with their factors
 
@@ -136,16 +144,14 @@ struct Engine::Impl {
     }
 
     void pushSlice() {
-        pushInto(probes);
-        for (Ghost& g : ghosts)
-            if (g.sim) pushInto(g.probes);
+        pushInto(probes, curSliceT);
         curSliceT += sliceW;
         if (!rated.empty()) rate();
     }
 
-    void pushInto(std::vector<Probe>& list) const {
+    static void pushInto(std::vector<Probe>& list, double t) {
         for (Probe& pr : list) {
-            const EngineSlice s{curSliceT, pr.curValid ? pr.curLo : pr.last, pr.curValid ? pr.curHi : pr.last};
+            const EngineSlice s{t, pr.curValid ? pr.curLo : pr.last, pr.curValid ? pr.curHi : pr.last};
             if (pr.count < kRingSize) {
                 pr.ring[static_cast<size_t>((pr.head + pr.count) % kRingSize)] = s;
                 ++pr.count;
@@ -162,37 +168,50 @@ struct Engine::Impl {
         while (sliceW > 0 && sim->time() >= curSliceT + sliceW) pushSlice();
     }
 
-    /// Run n steps, at most `budget` seconds of computing (checked every 16 steps).
-    /// Returns how many steps ran; a CircuitError stops the run and sets err.
+    /// Run n steps, at most `budget` seconds of computing.  Returns how many steps ran; a CircuitError stops the run
+    /// and sets err.  With ghosts, they run the same steps on the workers, in chunks of about a millisecond; the budget
+    /// is checked between chunks (without ghosts every 16 steps).
     int runSteps(long long n, double budget) {
         const auto start = std::chrono::steady_clock::now();
+        const auto elapsed = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(); };
         long long done = 0;
-        for (; done < n; ++done) {
-            try {
-                sim->step();
-            } catch (const CircuitError& e) {
-                err = e.what();
-                running = false;
-                break;
-            }
-            for (Ghost& g : ghosts) {
-                if (!g.sim) continue;
+        bool stop = false;
+        while (done < n && !stop) {
+            const bool withGhosts = !ghosts.empty();
+            const long long chunk = withGhosts ? std::min(n - done, std::clamp<long long>(static_cast<long long>(1e-3 / stepCost), 8, 4096)) : n - done;
+            if (withGhosts) startGhosts(chunk);
+            const auto t0 = std::chrono::steady_clock::now();
+            long long k = 0;
+            for (; k < chunk; ++k) {
                 try {
-                    g.sim->step();
-                } catch (const CircuitError&) {
-                    g.sim.reset();   // this spread does not run: the others carry on
+                    sim->step();
+                } catch (const CircuitError& e) {
+                    err = e.what();
+                    running = false;
+                    stop = true;
+                    break;
+                }
+                sampleInto(*sim, probes);
+                closeSlices();
+                if (!withGhosts && budget > 0 && ((done + k) & 15) == 15 && elapsed() > budget) {
+                    ++k;
+                    stop = true;
+                    break;
                 }
             }
-            sample();
-            closeSlices();
-            if (budget > 0 && (done & 15) == 15) {
-                const double elapsed =
-                    std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-                if (elapsed > budget) break;
+            if (withGhosts) {
+                finishGhosts();
+                if (k > 0) stepCost = std::max(1e-8, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() / static_cast<double>(k));
             }
+            done += k;
+            if (budget > 0 && elapsed() > budget) stop = true;
         }
         return static_cast<int>(done);
     }
+    void startGhosts(long long steps);   // engine_ghosts.cpp: each ghost `steps` steps, on the workers
+    void finishGhosts();                 // waits for them, then gives them the temperatures that came meanwhile
+    std::function<void(int)> ghostTask;  // the workers' task: ghost i
+    long long ghostSteps = 0;
 };
 
 }  // namespace ohm

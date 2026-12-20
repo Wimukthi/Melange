@@ -47,6 +47,20 @@ TEST(expr_derivatives) {   // every derivative against a central difference
             CHECK_MSG(std::fabs(num - g[k]) < 1e-6 * (1 + std::fabs(num)), std::string(t) + " var " + e.vars()[k].name);
         }
     }
+    // Shared parts (computed once) and a result that is an earlier node: the same values and slopes as written out.
+    for (const char* t : { "v(a) * v(b) + sin(v(a) * v(b)) + (v(a) * v(b))^2", "mc(v(a), 0.1)", "if(v(a) > 1, v(b) * v(b), v(b) * v(b) + 1)" }) {
+        const Expression e(t);
+        std::vector<double> x{ 1.7, 0.9 }, g(e.vars().size());
+        const double v = e.eval(x.data(), 0, g.data());
+        for (size_t k = 0; k < g.size(); ++k) {
+            std::vector<double> xp = x, xm = x, gp(g.size());
+            xp[k] += 1e-6; xm[k] -= 1e-6;
+            const double num = (e.eval(xp.data(), 0, gp.data()) - e.eval(xm.data(), 0, gp.data())) / 2e-6;
+            CHECK_MSG(std::fabs(num - g[k]) < 1e-6 * (1 + std::fabs(num)), t);
+        }
+        CHECK_MSG(std::isfinite(v), t);
+    }
+    NEAR(Expression("v(a) * v(b) + sin(v(a) * v(b)) + (v(a) * v(b))^2").eval(std::vector<double>{ 1.7, 0.9 }.data(), 0, std::vector<double>(2).data()), 1.53 + std::sin(1.53) + 1.53 * 1.53, 1e-12);
     const Expression e("v(a) + v(a) * i(V1) - v(a)");   // a repeated name is one var
     CHECK(e.vars().size() == 2 && !e.vars()[0].current && e.vars()[1].current && e.vars()[1].name == "V1");
 }

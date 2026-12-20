@@ -50,6 +50,14 @@ Each stage can be run alone, optionally with a test-name filter:
 The build copies `lib`, `examples` and `schemes` beside `Melange.exe`, so the program in the build folder runs as it
 is.
 
+`melange_bench.exe`, built beside the tests, times how fast each example simulates (`all` or a name filter, then the
+number of screens; `--ghosts` runs every example in Real mode with its tolerance ghosts, `--bode` times the Bode
+analysis instead, `--profile` prints where the time went in a build with debug information):
+
+```powershell
+C:\QwenProjects\Melange-build\melange_bench.exe all 10
+```
+
 Before every build, `tools\lint.py` checks the code rules below; a violation stops the build.
 
 ## Making the installer

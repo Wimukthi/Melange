@@ -121,7 +121,8 @@ spread a batch of real boards would have: a filter's corner, an oscillator's fre
 - The values are spread evenly over the tolerance, and the spreads are the same at every Restart, so a picture repeats.
 - Changing a part's value moves every build with it; each keeps its own offset from the value.
 - The ghosts follow the trigger and memory of the real trace, also on a stopped scope.
-- Each build is a whole simulation, so the circuit runs slower with them on.
+- Each build is a whole simulation, so the circuit runs slower with them on. They run on your processor's other cores,
+  beside the real one, so on a multi-core PC they cost far less than eight times the time.
 - A part whose kind has no `tol` (the Ideal kinds) doesn't spread. The setting is saved with the circuit.
 
 The example **Tolerance spread** shows it.

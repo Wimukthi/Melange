@@ -4,8 +4,11 @@
 #include "../src/app/engine.h"
 #include "../src/core/sch_file.h"
 #include "../src/app/app_internal.h"
+#include "../src/app/engine_workers.h"
 #include "check.h"
+#include <atomic>
 #include <cmath>
+#include <functional>
 using namespace ohm;
 namespace {
 /// 10 V across R1 (and, with a diode, an LED in series): 1 W in a 0.25 W resistor.
@@ -260,4 +263,32 @@ TEST(noise_thermal_and_shot) {   // the live simulation's noise against 4kTR and
     b.setNoise(true, 3);
     for (int i = 0; i < 100; ++i) { quiet.step(); a.step(); b.step(); }
     CHECK(quiet.voltage("a") == 0 && a.voltage("a") != 0 && a.voltage("a") == b.voltage("a"));
+}
+
+TEST(workers_run_every_task) {   // every index once per batch, batch after batch, with threads and without
+    for (int threads : { 0, 3, -1 }) {
+        Workers w(threads);
+        std::vector<std::atomic<int>> hits(37);
+        const std::function<void(int)> task = [&](int i) { hits[static_cast<size_t>(i)]++; };
+        for (int round = 0; round < 50; ++round) {
+            w.start(37, &task);
+            w.wait();
+        }
+        for (const auto& h : hits) CHECK(h.load() == 50);
+    }
+}
+
+TEST(ghosts_threads_match_one_by_one) {   // in chunks on the workers, by frames with a budget: the same traces as one long run
+    Engine a, b;
+    a.restart(rc(true));
+    b.restart(rc(true));
+    a.simulate(0.03);
+    for (int f = 0; f < 400 && b.time() < 0.03 - 1e-12; ++f) b.simulate(std::min(0.0007, 0.03 - b.time()));
+    const std::vector<Curve> ca = a.scope(), cb = b.scope();
+    CHECK(ca.size() == 1 && cb.size() == 1 && ca[0].ghosts.size() == 8 && cb[0].ghosts.size() == 8);
+    double worst = 0;
+    for (size_t g = 0; g < 8; ++g)
+        for (size_t i = 0; i < ca[0].ghosts[g].size() && i < cb[0].ghosts[g].size(); ++i)
+            worst = std::max(worst, std::abs(ca[0].ghosts[g][i].hi - cb[0].ghosts[g][i].hi));
+    CHECK_MSG(worst < 1e-9, std::to_string(worst));
 }

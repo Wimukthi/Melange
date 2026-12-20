@@ -109,3 +109,13 @@ TEST(sparse_refactor_speed) {    // the live-scope case: a 40 x 40 RC mesh (diag
     CHECK_MSG(lu.orderings() == orderings, "the recorded order is kept"); CHECK(g_allocations.load() == before); CHECK(b[0] > b[1] && b[1] > b[(size_t) n - 1] && b[(size_t) n - 1] > 0);
 }
 TEST(sparse_moves) { Pattern p(2); p.slot(0, 0); p.slot(1, 1); SparseLU<double> a(p); a.values()[1] = 2; a.values()[2] = 4; SparseLU<double> b(std::move(a)); CHECK(b.factor()); std::vector<double> x{2, 2}; b.solve(x); NEAR(x[0], 1, 1e-15); NEAR(x[1], 0.5, 1e-15); }
+TEST(sparse_switching_keeps_orders) {   // two states whose pivots each break the other's order: two searches, then reuse
+    Mat<double> t(2); t.add(0, 0, 5); t.add(0, 1, 1); t.add(1, 0, 1); t.add(1, 1, 0); SparseLU<double> lu(t.p);
+    for (int k = 0; k < 20; ++k) {
+        const bool on = k % 2 == 0;
+        std::get<2>(t.e[0]) = on ? 5 : 0; std::get<2>(t.e[3]) = on ? 0 : 4; t.fill(lu); CHECK(lu.factor());
+        std::vector<double> b{1, 5}; const auto want = denseSolve(t.dense(), b, 2); lu.solve(b); CHECK(worst(b, want) < 1e-12);
+    }
+    CHECK_MSG(lu.orderings() == 2, std::to_string(lu.orderings()) + " orderings");
+    t.fill(lu); CHECK(lu.factor()); std::vector<double> b{1, 5}; const auto want = denseSolve(t.dense(), b, 2); lu.solve(b); CHECK(worst(b, want) < 1e-12);   // the same matrix again: no work, the same answer
+}
