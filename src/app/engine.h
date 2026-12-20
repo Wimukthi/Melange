@@ -29,6 +29,16 @@ struct ScopeState {
     std::string source;             ///< the probe it looked at ("" when there is none)
 };
 
+/// The scope's whole memory, or one screen of it: per probe its slices in time order (x in seconds here).
+struct ScopeCapture {
+    std::vector<std::string> probes;
+    std::vector<std::vector<Curve::Point>> data;
+    double first = 0, end = 0;      ///< the time the memory covers
+    double t0 = 0, span = 0;        ///< the screen scope() showed: triggered as the trigger says
+};
+/// The curves of the window [t0, t0 + span) of a capture, measured, x in divisions (span / 10 each).
+std::vector<Curve> curvesOf(const ScopeCapture& c, double t0, double span);
+
 class Engine {
 public:
     Engine();
@@ -61,6 +71,8 @@ public:
     /// that still has its screen around it sits at `pos` across the screen.  Without one, or before one screen has
     /// passed: the newest data (state->triggered false).  The mode is the caller's: scope() always gives the newest.
     std::vector<Curve> scope(ScopeState* state = nullptr) const;
+    /// All the memory kept (20 screens at the time base it was taken at), for zooming into a stopped scope.
+    ScopeCapture capture(ScopeState* state = nullptr) const;
     void setTrigger(const ScopeTrigger& t);                    ///< kept across restart(), as the time base
     const ScopeTrigger& trigger() const;
 private:

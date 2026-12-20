@@ -10,9 +10,10 @@
 
 namespace ohm {
 
-/// About 2000 slices per screen, three screens long, allocated once per run.
+/// About 2000 slices per screen, twenty screens of memory, allocated once per run.
 inline constexpr int kSlicesPerScreen = 2000;
-inline constexpr int kRingSize = 3 * kSlicesPerScreen;
+inline constexpr int kMemoryScreens = 20;
+inline constexpr int kRingSize = kMemoryScreens * kSlicesPerScreen;
 
 /// One slice of one probe: the lowest and highest voltage in its time span.
 struct EngineSlice {
@@ -41,6 +42,24 @@ struct Engine::Impl {
         bool curValid = false;
     };
     std::vector<Probe> probes;
+
+    /// One probe's ring as a time-ordered sequence.
+    struct Ring {
+        const Probe& pr;
+        int size() const { return pr.count; }
+        const EngineSlice& operator[](int i) const { return pr.ring[static_cast<size_t>((pr.head + i) % kRingSize)]; }
+        int lower(double t) const {   ///< the first slice at or after t
+            int lo = 0, hi = pr.count;
+            while (lo < hi) {
+                const int m = (lo + hi) / 2;
+                if ((*this)[m].t < t) lo = m + 1;
+                else hi = m;
+            }
+            return lo;
+        }
+    };
+    static double screenStart(const Impl& I, ScopeState* state);                          ///< where scope()'s screen starts (engine_scope.cpp)
+    static ScopeCapture captureOf(const Impl& I, double from, double to, double t0);      ///< [from, to) of every probe
 
     double spDiv = 1e-3, dt = 0, sliceW = 0;
     double curSliceT = 0;                    // start of the slice being filled

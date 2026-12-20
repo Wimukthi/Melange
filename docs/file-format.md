@@ -106,7 +106,7 @@ trigger source=P2 slope=1 level=2.5 mode=1 pos=0.5
 
 Only what differs from the default is written, and without a line the trigger is the default: the first probe, rising
 edge, automatic level, Auto mode, at the left edge. `slope` is 0 rising, 1 falling, 2 either; `level` in volts (left out:
-automatic); `mode` 0 Auto, 1 Normal, 2 Single; `pos` from 0 (the left edge) to 1 (the right edge).
+automatic); `mode` 0 Auto, 1 Normal, 2 Single, 3 Roll; `pos` from 0 (the left edge) to 1 (the right edge).
 
 ## Real mode
 

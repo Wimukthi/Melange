@@ -118,7 +118,7 @@ public:
 
 private:
     Host& host_;
-    enum class DragKind { None, Maybe, Move, Box, Pan, Splitter, Probe, Channel, TrigLevel, TrigPos, ViewMaybe, ViewBox, ViewPan, ViewCursor } drag_ = DragKind::None;
+    enum class DragKind { None, Maybe, Move, Box, Pan, Splitter, Probe, Channel, TrigLevel, TrigPos, ScopePan, ViewMaybe, ViewBox, ViewPan, ViewCursor } drag_ = DragKind::None;
     MouseButton dragButton_ = MouseButton::Left;
     float downX_ = 0, downY_ = 0;               ///< where the button went down
     double panX_ = 0, panY_ = 0;                ///< the origin at that time
@@ -183,6 +183,16 @@ private:
     bool triggerDown(MouseButton b, float x, float y);
     void triggerMove(float x, float y);
     bool triggerDouble(float x, float y);
+    // A paused scope's memory (app_memory.cpp).
+    void setView(double t0, double span);       ///< the window of the memory shown
+    bool memoryWheel(float x, float y, int steps);
+    bool memoryDown(MouseButton b, float x, float y);
+    void memoryMove(float x);
+    bool scopeDragMove(float x, float y);       ///< a channel or trigger marker or the memory dragged: true when one was
+    bool scopeDragUp();
+    bool memoryDouble(float x, float y);
+    float panFromX_ = 0;
+    double panFromT_ = 0;
     std::vector<Curve> curves_;                 ///< scopeCurves' copy while running
     double chanFrom_ = 0;                       ///< the marker's position when its drag started
     Viewer viewFrom_;                           ///< the view when a pan started

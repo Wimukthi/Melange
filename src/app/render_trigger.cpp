@@ -48,6 +48,7 @@ void drawTrigger(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
         std::wstring text;
         uint32_t col = theme::kDim;
         if (s.singleArmed) text = L"Armed", col = theme::kAccent;
+        else if (t.mode == ScopeTrigger::Mode::Roll && !s.scopePaused) text = L"Roll";
         else if (s.scopePaused && t.mode == ScopeTrigger::Mode::Single) text = L"Stopped", col = theme::kWarning;
         else if (s.scopePaused) text = L"";
         else if (st.triggered) text = L"Trig'd", col = theme::kWirePos;
@@ -55,8 +56,9 @@ void drawTrigger(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
         else if (!curves.empty()) text = L"Auto";
         if (!text.empty()) drawText(rt, sc, text, b.r.x1 + 10, b.r.y0 + 2, col, theme::kFontSmall, 80.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     }
-    // The level marker, in the source's colour and on its scale.
-    for (size_t k = 0; k < curves.size(); ++k) {
+    // The level marker, in the source's colour and on its scale (none in Roll mode: there is no trigger).
+    const bool marks = t.mode != ScopeTrigger::Mode::Roll;
+    for (size_t k = 0; k < curves.size() && marks; ++k) {
         if (curves[k].probe != st.source || curves[k].points.empty()) continue;
         ID2D1SolidColorBrush* ink = sc.brush(rt, chans[k].shown ? theme::traceColor(static_cast<int>(k)) : theme::kPlotText);
         const float ly = std::clamp(plot.y0 + plot.h() / 2 - static_cast<float>(views[k].y(st.level) * (plot.h() / 8.0)), plot.y0, plot.y1);
@@ -68,8 +70,20 @@ void drawTrigger(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
     const float px = plot.x0 + static_cast<float>(t.pos) * plot.w();
     ID2D1SolidColorBrush* ink = sc.brush(rt, s.trigDrag == 2 ? theme::kAccent : theme::kText);
     const float big = s.trigDrag == 2 ? 2.0f : 0.0f;
-    triangle(rt, {px - 6 - big, plot.y0}, {px + 6 + big, plot.y0}, {px, plot.y0 + 9 + big}, ink);
-    if (s.trigDrag == 2 || (t.pos > 0 && st.triggered)) dashed(rt, {px, plot.y0 + 10}, {px, plot.y1}, sc.brush(rt, theme::mix(theme::kPlotGrid, theme::kText, 0.35)));
+    if (marks) triangle(rt, {px - 6 - big, plot.y0}, {px + 6 + big, plot.y0}, {px, plot.y0 + 9 + big}, ink);
+    if (marks && (s.trigDrag == 2 || (t.pos > 0 && st.triggered))) dashed(rt, {px, plot.y0 + 10}, {px, plot.y1}, sc.brush(rt, theme::mix(theme::kPlotGrid, theme::kText, 0.35)));
+    // A paused scope: where its window is in the memory, a strip along the bottom of the plot.
+    const ScopeCapture& m = s.memory;
+    if (s.scopePaused && m.end > m.first && s.viewSpan > 0) {
+        const float x0 = plot.x0 + 6, x1 = plot.x1 - 6, y = plot.y1 - 8;
+        const double whole = m.end - m.first;
+        const float a = x0 + static_cast<float>(std::clamp((s.viewT0 - m.first) / whole, 0.0, 1.0)) * (x1 - x0);
+        const float b = x0 + static_cast<float>(std::clamp((s.viewT0 + s.viewSpan - m.first) / whole, 0.0, 1.0)) * (x1 - x0);
+        rt.FillRectangle(D2D1::RectF(x0, y, x1, y + 4), sc.brush(rt, theme::mix(theme::kPlot, theme::kPlotGrid, 0.8)));
+        rt.FillRectangle(D2D1::RectF(a, y - 1, std::max(b, a + 3), y + 5), sc.brush(rt, theme::kAccent));
+        const std::wstring hint = L"Memory " + num(whole, "s") + L"  \u00B7  wheel zooms, drag pans, double-click returns";
+        drawText(rt, sc, hint, x0, y - 18, theme::kDim, theme::kFontSmall, x1 - x0);
+    }
 }
 
 }  // namespace ohm

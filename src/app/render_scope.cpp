@@ -98,7 +98,8 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     const Rc& panel = l.scope;
     const Rc& plot = l.plot;
     // The time base in the header, and PAUSED while the scope is paused.
-    const std::wstring tbText = num(g.secondsPerDiv(), "s") + L"/div";
+    const bool zoomed = s.scopePaused && s.viewSpan > 0;   // a paused scope shows its window of the memory
+    const std::wstring tbText = num(zoomed ? s.viewSpan / 10 : g.secondsPerDiv(), "s") + L"/div";
     float tbW = 0, tbH = 0;
     textSize(sc, tbText, theme::kFontSmall, DWRITE_FONT_WEIGHT_NORMAL, tbW, tbH);
     drawText(rt, sc, L"Time base  ", panel.x0 + 8, panel.y0 + 3, theme::kDim, theme::kFontSmall, 200.0f);
@@ -199,7 +200,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         }
     }
     rt.PopAxisAlignedClip();
-    drawTrigger(rt, sc, s, l, g, st, curves, chans, views);
+    drawTrigger(rt, sc, s, l, g, st, curves, chans, views);   // also the paused scope's memory strip
 
     // One block per probe: the name and the volts per division in the trace colour, then the
     // measurements in kText.  When the blocks do not fit into the height, one line per probe with

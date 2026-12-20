@@ -162,3 +162,59 @@ TEST(trigger_modes_and_mouse) {   // the menu sets it, the markers drag, Normal 
     // Saved with the file.
     CHECK(p.a.ed.whole().trigger.mode == ScopeTrigger::Mode::Auto);   // the editor's copy is not the trigger
 }
+
+TEST(scope_memory) {   // twenty screens are kept; a paused scope zooms and pans through them; Roll puts the newest at the right
+    Person p;
+    p.a.openExample("inverting-amp");
+    Engine& g = p.a.eng;
+    const double screen = 10 * g.secondsPerDiv();
+    g.simulate(screen * 25);
+    const ScopeCapture m = g.capture();
+    CHECK(!m.probes.empty());
+    NEAR(m.end - m.first, 20 * screen, screen * 0.01);
+    NEAR(m.end, g.time(), screen * 0.01);
+    const std::vector<Curve> a = g.scope(), b = curvesOf(m, m.t0, m.span);   // the screen shown is the capture's
+    CHECK(a.size() == b.size() && !a.empty());
+    if (!a.empty() && !b.empty()) { CHECK(a[0].points.size() == b[0].points.size()); NEAR(a[0].m.max, b[0].m.max, 0); }
+    // Paused: the wheel zooms out about the mouse, a drag pans, a double click returns.
+    p.a.tick(0.0);
+    const Button* pause = nullptr;
+    const UiLayout l = p.a.layout();
+    for (const Button& bt : l.buttons) if (bt.act == Act::Pause) pause = &bt;
+    CHECK(pause != nullptr);
+    if (pause == nullptr) return;
+    p.click((pause->r.x0 + pause->r.x1) / 2, (pause->r.y0 + pause->r.y1) / 2);
+    CHECK(p.a.ui.scopePaused && !p.a.ui.memory.probes.empty());
+    NEAR(p.a.ui.viewSpan, screen, screen * 1e-9);
+    const float cx = (l.plot.x0 + l.plot.x1) / 2, cy = (l.plot.y0 + l.plot.y1) / 2;
+    const double centre = p.a.ui.viewT0 + p.a.ui.viewSpan / 2;
+    p.a.wheel(cx, cy, 1, {});
+    NEAR(p.a.ui.viewSpan, screen / 2, screen * 1e-9);          // 1 ms/div to 500 us/div, about the time under the mouse
+    NEAR(p.a.ui.viewT0 + p.a.ui.viewSpan / 2, centre, screen * 1e-6);
+    p.a.wheel(cx, cy, -2, {});
+    NEAR(p.a.ui.viewSpan, 2 * screen, screen * 1e-9);          // 2 ms/div, kept inside the memory
+    CHECK(p.a.ui.viewT0 + p.a.ui.viewSpan <= p.a.ui.memory.end + 1e-12);
+    CHECK(!p.a.ui.frozen.empty() && p.a.ui.frozen[0].m.hasFreq);
+    if (!p.a.ui.frozen.empty()) NEAR(p.a.ui.frozen[0].m.freq, 1000, 10);   // measured over the zoomed window
+    for (int i = 0; i < 8; ++i) p.a.wheel(cx, cy, -1, {});
+    NEAR(p.a.ui.viewSpan, 20 * screen, screen * 1e-9);         // no further out than the whole memory
+    NEAR(p.a.ui.viewT0, p.a.ui.memory.first, screen * 1e-9);
+    for (int i = 0; i < 4; ++i) p.a.wheel(cx, cy, 1, {});
+    const double t0 = p.a.ui.viewT0, span = p.a.ui.viewSpan;
+    p.drag(cx, cy, cx - l.plot.w() / 10, cy);                   // one division to the left: later
+    NEAR(p.a.ui.viewT0, t0 + span / 10, span * 1e-6);
+    p.a.doubleClick(cx, cy, {});
+    NEAR(p.a.ui.viewT0, p.a.ui.memory.t0, 0); NEAR(p.a.ui.viewSpan, screen, 0);
+    p.click((pause->r.x0 + pause->r.x1) / 2, (pause->r.y0 + pause->r.y1) / 2);
+    CHECK(!p.a.ui.scopePaused && p.a.ui.memory.probes.empty());
+    // Roll: before a screen has passed the trace grows in from the right edge.
+    ScopeTrigger t;
+    t.mode = ScopeTrigger::Mode::Roll;
+    p.a.setTrigger(t);
+    p.a.command(Act::Restart);
+    g.simulate(screen * 0.4);
+    const std::vector<Curve> r = g.scope();
+    CHECK(!r.empty() && !r[0].points.empty());
+    if (!r.empty() && !r[0].points.empty()) { CHECK(r[0].points.front().x > 5.5); NEAR(r[0].points.back().x, 10, 0.05); }
+    EQ(formatTrigger(t), "mode=3");
+}

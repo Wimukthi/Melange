@@ -33,7 +33,7 @@ void App::setTrigger(const ScopeTrigger& t) {
 
 void App::scopeTick() {
     const ScopeTrigger& t = eng.trigger();
-    if (t.mode == ScopeTrigger::Mode::Auto || ui.scopePaused) return;
+    if (t.mode == ScopeTrigger::Mode::Auto || t.mode == ScopeTrigger::Mode::Roll || ui.scopePaused) return;
     if (t.mode == ScopeTrigger::Mode::Single && !ui.singleArmed) return;
     ScopeState st;
     std::vector<Curve> c = eng.scope(&st);
@@ -41,8 +41,7 @@ void App::scopeTick() {
     if (t.mode == ScopeTrigger::Mode::Normal) {
         ui.held = std::move(c);
     } else {   // Single: the screen of its edge stays, as a paused scope
-        ui.frozen = std::move(c);
-        ui.scopePaused = true;
+        freezeScope(*this);
         ui.singleArmed = false;
         dirtyPicture_ = true;
     }
@@ -54,6 +53,7 @@ void App::armSingle() {
     setTrigger(t);
     ui.scopePaused = false;
     ui.frozen.clear();
+    ui.memory = ScopeCapture{};
     ui.singleArmed = true;
     ui.armedAt = eng.time();
     if (!eng.running()) command(Act::Run);
@@ -84,6 +84,7 @@ void App::triggerMenu(float x, float y) {
     ui.menu.items.push_back(item("Auto: runs on without an edge", "trig:mode|0", t.mode == M::Auto));
     ui.menu.items.push_back(item("Normal: waits for an edge", "trig:mode|1", t.mode == M::Normal));
     ui.menu.items.push_back(item("Single: one capture, then stop", "trig:mode|2", t.mode == M::Single));
+    ui.menu.items.push_back(item("Roll: the newest at the right edge, no trigger", "trig:mode|3", t.mode == M::Roll));
     ui.menu.items.push_back(MenuItem{});
     ui.menu.items.push_back(item("Trigger at the left edge", "trig:pos|0", t.pos == 0));
     ui.menu.items.push_back(item("Trigger in the middle", "trig:pos|0.5", t.pos == 0.5));
@@ -103,7 +104,7 @@ void App::triggerCommand(const std::string& cmd) {
         t.autoLevel = val == "auto";
         if (!t.autoLevel) t.level = std::atof(val.c_str());
     } else if (key == "mode") {
-        const auto m = static_cast<ScopeTrigger::Mode>(std::clamp(std::atoi(val.c_str()), 0, 2));
+        const auto m = static_cast<ScopeTrigger::Mode>(std::clamp(std::atoi(val.c_str()), 0, 3));
         if (m == ScopeTrigger::Mode::Single) {
             armSingle();
             return;
@@ -115,7 +116,7 @@ void App::triggerCommand(const std::string& cmd) {
 }
 
 bool App::triggerMarks(float& levelY, float& posX) {
-    if (ui.tab != Tab::Scope) return false;
+    if (ui.tab != Tab::Scope || eng.trigger().mode == ScopeTrigger::Mode::Roll) return false;
     const UiLayout l = layoutUi(ui, ed, eng);
     ScopeState st;
     (void)eng.scope(&st);

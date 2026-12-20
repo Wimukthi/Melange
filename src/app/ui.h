@@ -94,7 +94,9 @@ struct UiState {
     int trigDrag = 0;                           ///< a trigger marker being dragged: 1 the level, 2 the position
     std::string chanDrag;                       ///< the probe whose trace marker is being dragged ("" for none) ...
     double chanDragPos = 0;                     ///< ... and the offset in divisions it has now (kept on release)
-    std::vector<Curve> frozen;                  ///< what the paused scope shows
+    std::vector<Curve> frozen;                  ///< what the paused scope shows: the window below of the memory
+    ScopeCapture memory;                        ///< paused: everything the scope kept
+    double viewT0 = 0, viewSpan = 0;            ///< paused: the window shown (zoomed and panned with the mouse)
     float mouseX = -1, mouseY = -1;             ///< -1: not over the window
     bool wireStarted = false, wireHorizontalFirst = true, wireBus = false;   ///< wireBus: the wire tool draws buses
     Pt wireStart;

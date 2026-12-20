@@ -47,7 +47,9 @@ inline bool isPort(const Part& p) { return p.type == Part::Type::Label && p.comp
 /// The scope's trigger ("trigger" line in the file, only what differs from the default).
 struct ScopeTrigger {
     enum class Slope { Rising, Falling, Either };
-    enum class Mode { Auto, Normal, Single };   ///< Auto: untriggered when there is no edge; Normal: the last triggered screen stays; Single: one capture, then stop
+    /// Auto: untriggered when there is no edge; Normal: the last triggered screen stays; Single: one capture, then stop;
+    /// Roll: no trigger, the newest at the right edge, the trace moving left.
+    enum class Mode { Auto, Normal, Single, Roll };
     std::string source;             ///< the probe whose edge triggers ("" or one not there: the first)
     Slope slope = Slope::Rising;
     bool autoLevel = true;          ///< the middle of the source's range ...

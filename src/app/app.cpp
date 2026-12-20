@@ -243,6 +243,7 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     wantRun_ = ui.prefs.runOnOpen != 0;
     ui.scopePaused = false;
     ui.frozen.clear();
+    ui.memory = ScopeCapture{};
     ui.boxing = false;
     ui.mode = Mode::Select;
     ui.wireStarted = false;

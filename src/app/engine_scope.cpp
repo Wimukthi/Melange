@@ -20,81 +20,24 @@ double midOf(const EngineSlice& s) { return 0.5 * (s.lo + s.hi); }
 void Engine::setTrigger(const ScopeTrigger& t) { p->trig = t; }
 const ScopeTrigger& Engine::trigger() const { return p->trig; }
 
-std::vector<Curve> Engine::scope(ScopeState* state) const {
-    const Impl& I = *p;
+std::vector<Curve> curvesOf(const ScopeCapture& cap, double t0, double span) {
     std::vector<Curve> out;
-    if (state != nullptr) *state = ScopeState{};
-    if (!I.sim || !I.err.empty() || I.probes.empty()) return out;
-    // The slices of every probe, in time order.
-    std::vector<std::vector<EngineSlice>> data(I.probes.size());
-    for (size_t k = 0; k < I.probes.size(); ++k) {
-        const Impl::Probe& pr = I.probes[k];
-        data[k].reserve(static_cast<size_t>(pr.count));
-        for (int i = 0; i < pr.count; ++i)
-            data[k].push_back(pr.ring[static_cast<size_t>((pr.head + i) % kRingSize)]);
-    }
-    if (data[0].empty()) return out;
-    const double screen = 10.0 * I.spDiv;
-    const double tFirst = data[0].front().t;
-    const double tEnd = data[0].back().t + I.sliceW;
-    // The source: the probe the trigger names, else the first.
-    size_t src = 0;
-    for (size_t k = 0; k < I.probes.size(); ++k)
-        if (I.probes[k].id == I.trig.source) src = k;
-    const std::vector<EngineSlice>& sd = data[src];
-    double level = I.trig.level;
-    if (I.trig.autoLevel) {   // the middle of what the source did in the history kept
-        double lo = std::numeric_limits<double>::max(), hi = -lo;
-        for (const EngineSlice& s : sd) {
-            lo = std::min(lo, s.lo);
-            hi = std::max(hi, s.hi);
-        }
-        level = sd.empty() ? 0.0 : 0.5 * (lo + hi);
-    }
-    if (state != nullptr) {
-        state->level = level;
-        state->source = I.probes[src].id;
-    }
-    double t0 = tEnd - screen;
-    if (tEnd - tFirst < screen) {
-        t0 = tFirst;  // before one screen has passed: the newest data
-    } else {
-        // The newest edge through the level whose screen - `pos` of it before the edge, the rest after - is all kept.
-        const double before = I.trig.pos * screen;
-        const bool up = I.trig.slope != ScopeTrigger::Slope::Falling, down = I.trig.slope != ScopeTrigger::Slope::Rising;
-        for (int i = static_cast<int>(sd.size()) - 1; i >= 1; --i) {
-            const EngineSlice& s0 = sd[static_cast<size_t>(i - 1)];
-            const EngineSlice& s1 = sd[static_cast<size_t>(i)];
-            const double v0 = midOf(s0), v1 = midOf(s1);
-            if ((up && v0 < level && v1 >= level) || (down && v0 > level && v1 <= level)) {
-                const double tc = s0.t + (level - v0) / (v1 - v0) * (s1.t - s0.t);
-                if (tc - before + screen <= tEnd && tc - before >= tFirst) {
-                    t0 = tc - before;
-                    if (state != nullptr) {
-                        state->triggered = true;
-                        state->edge = tc;
-                    }
-                    break;
-                }
-                if (tc - before < tFirst) break;   // older edges have even less history before them
-            }
-        }
-    }
-    // One curve per probe over the window [t0, t0 + screen).
-    for (size_t k = 0; k < I.probes.size(); ++k) {
+    const double perDiv = span / 10.0;
+    for (size_t k = 0; k < cap.probes.size() && k < cap.data.size(); ++k) {
         Curve curve;
-        curve.probe = I.probes[k].id;
-        std::vector<size_t> idx;
-        for (size_t i = 0; i < data[k].size(); ++i)
-            if (data[k][i].t >= t0 && data[k][i].t < t0 + screen) idx.push_back(i);
-        size_t stride = 1;
-        if (idx.size() > 2000) stride = (idx.size() + 1999) / 2000;  // at most 2000 points
-        for (size_t j = 0; j < idx.size(); j += stride) {
-            const EngineSlice& s = data[k][idx[j]];
-            Curve::Point pt;
-            pt.x = std::clamp((s.t - t0) / I.spDiv, 0.0, 10.0);
-            pt.lo = s.lo;
-            pt.hi = s.hi;
+        curve.probe = cap.probes[k];
+        const std::vector<Curve::Point>& d = cap.data[k];
+        const auto from = std::lower_bound(d.begin(), d.end(), t0, [](const Curve::Point& p, double t) { return p.x < t; });
+        const auto to = std::lower_bound(from, d.end(), t0 + span, [](const Curve::Point& p, double t) { return p.x < t; });
+        const size_t n = static_cast<size_t>(to - from);
+        const size_t stride = n > 2000 ? (n + 1999) / 2000 : 1;   // at most 2000 points, each the extremes of its group
+        for (size_t j = 0; j < n; j += stride) {
+            Curve::Point pt{std::clamp((from[static_cast<std::ptrdiff_t>(j)].x - t0) / perDiv, 0.0, 10.0), from[static_cast<std::ptrdiff_t>(j)].lo,
+                            from[static_cast<std::ptrdiff_t>(j)].hi};
+            for (size_t q = j + 1; q < std::min(n, j + stride); ++q) {
+                pt.lo = std::min(pt.lo, from[static_cast<std::ptrdiff_t>(q)].lo);
+                pt.hi = std::max(pt.hi, from[static_cast<std::ptrdiff_t>(q)].hi);
+            }
             curve.points.push_back(pt);
         }
         if (!curve.points.empty()) {
@@ -108,9 +51,9 @@ std::vector<Curve> Engine::scope(ScopeState* state) const {
             curve.m.max = hi;
             curve.m.mean = sum / static_cast<double>(curve.points.size());
             // The frequency: rising crossings of the middle level with 10 % hysteresis, interpolated.
-            const double span = hi - lo;
+            const double vspan = hi - lo;
             const double mid = 0.5 * (lo + hi);
-            const double hyst = 0.1 * span;
+            const double hyst = 0.1 * vspan;
             bool armed = 0.5 * (curve.points.front().lo + curve.points.front().hi) < mid;
             double first = 0, last = 0;
             int count = 0;
@@ -118,9 +61,7 @@ std::vector<Curve> Engine::scope(ScopeState* state) const {
                 const double v0 = 0.5 * (curve.points[i - 1].lo + curve.points[i - 1].hi);
                 const double v1 = 0.5 * (curve.points[i].lo + curve.points[i].hi);
                 if (v0 < mid && v1 >= mid && armed) {
-                    const double tc = t0 + (curve.points[i - 1].x + (mid - v0) / (v1 - v0) *
-                                                          (curve.points[i].x - curve.points[i - 1].x)) *
-                                              I.spDiv;
+                    const double tc = t0 + (curve.points[i - 1].x + (mid - v0) / (v1 - v0) * (curve.points[i].x - curve.points[i - 1].x)) * perDiv;
                     if (count == 0) first = tc;
                     last = tc;
                     ++count;
@@ -134,11 +75,11 @@ std::vector<Curve> Engine::scope(ScopeState* state) const {
             }
             // The 1-2-5 step that shows the curve in at most 7 divisions, around 0 when it fits.
             double vpd = 1;
-            if (span > 0) {
-                const double e = std::pow(10.0, std::floor(std::log10(span / 7.0)));
+            if (vspan > 0) {
+                const double e = std::pow(10.0, std::floor(std::log10(vspan / 7.0)));
                 vpd = 10.0 * e;
                 for (const double s : {1.0, 2.0, 5.0})
-                    if (span / (s * e) <= 7.0) {
+                    if (vspan / (s * e) <= 7.0) {
                         vpd = s * e;
                         break;
                     }
@@ -149,6 +90,88 @@ std::vector<Curve> Engine::scope(ScopeState* state) const {
         out.push_back(std::move(curve));
     }
     return out;
+}
+
+/// Where scope()'s screen starts, as the trigger says; the state filled in.  Reads the rings in place.
+double Engine::Impl::screenStart(const Impl& I, ScopeState* state) {
+    const Ring first{I.probes[0]};
+    const double screen = 10.0 * I.spDiv;
+    const double tFirst = first[0].t;
+    const double tEnd = first[first.size() - 1].t + I.sliceW;
+    size_t src = 0;   // the probe the trigger names, else the first
+    for (size_t k = 0; k < I.probes.size(); ++k)
+        if (I.probes[k].id == I.trig.source) src = k;
+    const Ring sd{I.probes[src]};
+    double level = I.trig.level;
+    if (I.trig.autoLevel) {   // the middle of what the source did in the last three screens
+        double lo = std::numeric_limits<double>::max(), hi = -lo;
+        for (int i = sd.lower(tEnd - 3 * screen); i < sd.size(); ++i) {
+            lo = std::min(lo, sd[i].lo);
+            hi = std::max(hi, sd[i].hi);
+        }
+        level = sd.size() == 0 ? 0.0 : 0.5 * (lo + hi);
+    }
+    if (state != nullptr) {
+        state->level = level;
+        state->source = I.probes[src].id;
+    }
+    if (I.trig.mode == ScopeTrigger::Mode::Roll) return tEnd - screen;   // the newest at the right edge, also before a screen has passed
+    if (tEnd - tFirst < screen) return tFirst;                         // before one screen has passed: the newest data
+    // The newest edge through the level whose screen - `pos` of it before the edge, the rest after - is all kept.
+    const double before = I.trig.pos * screen;
+    const bool up = I.trig.slope != ScopeTrigger::Slope::Falling, down = I.trig.slope != ScopeTrigger::Slope::Rising;
+    for (int i = sd.size() - 1; i >= 1; --i) {
+        const EngineSlice& s0 = sd[i - 1];
+        const EngineSlice& s1 = sd[i];
+        const double v0 = midOf(s0), v1 = midOf(s1);
+        if ((up && v0 < level && v1 >= level) || (down && v0 > level && v1 <= level)) {
+            const double tc = s0.t + (level - v0) / (v1 - v0) * (s1.t - s0.t);
+            if (tc - before + screen <= tEnd && tc - before >= tFirst) {
+                if (state != nullptr) {
+                    state->triggered = true;
+                    state->edge = tc;
+                }
+                return tc - before;
+            }
+            if (tc - before < tFirst) break;   // older edges have even less history before them
+        }
+    }
+    return tEnd - screen;
+}
+
+/// The capture of [from, to) of every probe, with the screen that starts at t0.
+ScopeCapture Engine::Impl::captureOf(const Impl& I, double from, double to, double t0) {
+    ScopeCapture cap;
+    cap.t0 = t0;
+    cap.span = 10.0 * I.spDiv;
+    const Ring first{I.probes[0]};
+    cap.first = first[0].t;
+    cap.end = first[first.size() - 1].t + I.sliceW;
+    for (const Probe& pr : I.probes) {
+        const Ring r{pr};
+        cap.probes.push_back(pr.id);
+        std::vector<Curve::Point>& d = cap.data.emplace_back();
+        const int b = r.lower(from), e = r.lower(to);
+        d.reserve(static_cast<size_t>(std::max(0, e - b)));
+        for (int i = b; i < e; ++i) d.push_back({r[i].t, r[i].lo, r[i].hi});
+    }
+    return cap;
+}
+
+std::vector<Curve> Engine::scope(ScopeState* state) const {
+    const Impl& I = *p;
+    if (state != nullptr) *state = ScopeState{};
+    if (!I.sim || !I.err.empty() || I.probes.empty() || I.probes[0].count == 0) return {};
+    const double t0 = Impl::screenStart(I, state), screen = 10.0 * I.spDiv;
+    return curvesOf(Impl::captureOf(I, t0, t0 + screen, t0), t0, screen);
+}
+
+ScopeCapture Engine::capture(ScopeState* state) const {
+    const Impl& I = *p;
+    if (state != nullptr) *state = ScopeState{};
+    if (!I.sim || !I.err.empty() || I.probes.empty() || I.probes[0].count == 0) return {};
+    const double t0 = Impl::screenStart(I, state);
+    return Impl::captureOf(I, -std::numeric_limits<double>::max(), std::numeric_limits<double>::max(), t0);
 }
 
 BodeData computeBode(const Schematic& s, const RunControl& control) {

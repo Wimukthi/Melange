@@ -22,10 +22,22 @@ inline Pt snapPt(Vec v) {
 double stepTimeBase(double v, int steps);
 
 /// Pause or resume the scope; the caller asks for a new picture.
+/// Pausing keeps the whole memory (UiState::memory) to zoom and pan through, starting at the screen shown.
+inline void freezeScope(App& a) {
+    a.ui.scopePaused = true;
+    a.ui.memory = a.eng.capture();
+    a.ui.viewT0 = a.ui.memory.t0;
+    a.ui.viewSpan = a.ui.memory.span;
+    a.ui.frozen = curvesOf(a.ui.memory, a.ui.viewT0, a.ui.viewSpan);
+}
 inline void togglePause(App& a) {
-    a.ui.scopePaused = !a.ui.scopePaused;
-    if (a.ui.scopePaused) a.ui.frozen = a.eng.scope();
-    else a.ui.frozen.clear();
+    if (!a.ui.scopePaused) {
+        freezeScope(a);
+        return;
+    }
+    a.ui.scopePaused = false;
+    a.ui.frozen.clear();
+    a.ui.memory = ScopeCapture{};
 }
 
 /// Enter place mode.  A fresh entry and the ground start the ghost at rotation 0; the other

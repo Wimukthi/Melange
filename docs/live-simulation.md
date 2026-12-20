@@ -29,7 +29,7 @@ Place a **probe** (key **T**) on any net; each probe gets its own colour and its
 | Trigger | on any probe's rising or falling edge, at an automatic or chosen level (see below) |
 | Readouts | min, max, peak-to-peak, mean and frequency of every trace |
 | Cursor readout | hover the scope to read time and voltage under the mouse |
-| Pause | the Pause button or **Space**: freezes the picture, the circuit keeps running |
+| Pause | the Pause button or **Space**: freezes the picture, the circuit keeps running; then zoom and pan through the memory (below) |
 
 ### Channels
 
@@ -70,10 +70,25 @@ in the scope's header shows its source, edge and level (`Trig P1 ↓ 500mV`); a 
 | **Auto** | triggers when it can; without an edge it still shows the newest signal, so you always see something |
 | **Normal** | shows only triggered screens: when the edges stop, the last one stays, and the plot says it is waiting |
 | **Single** | waits for the next edge, shows its screen and pauses the scope; press Single again for another, Pause to go on |
+| **Roll** | no trigger: the newest signal at the right edge, the trace moving left, as a chart recorder; for slow signals |
 
 The automatic level is the middle of what the source did recently. Beside the Single button the scope says what it is
-doing: **Trig'd**, **Auto** (running untriggered), **Waiting**, **Armed** or **Stopped**. The trigger is saved with the
-circuit, as the time base is.
+doing: **Trig'd**, **Auto** (running untriggered), **Waiting**, **Armed**, **Stopped** or **Roll**. The trigger is saved
+with the circuit, as the time base is.
+
+### Memory
+
+The scope keeps the last **20 screens** of every probe. Pause it (or let Single stop it) and the whole memory stays with
+the picture, to look through:
+
+| Do | Does |
+|---|---|
+| Wheel over the plot | zoom in or out in 1-2-5 steps about the time under the mouse, from a fiftieth of a screen to the whole memory |
+| Drag in the plot | pan through the memory |
+| Double-click the plot | back to the screen that was shown when it paused |
+
+The time base in the header shows the zoomed time per division, the readouts measure what is shown, and a strip along
+the bottom of the plot shows where the window is in the memory. Press Pause again to go back to the live picture.
 
 ## Seeing the circuit work
 

@@ -47,7 +47,8 @@ ScopeTrigger parseTrigger(const std::vector<std::string>& tokens) {
             t.source = val;
         } else if (key == "slope" || key == "mode") {
             const double v = read(key, val);
-            if (v != 0 && v != 1 && v != 2) throw CircuitError("the trigger's " + key + " is 0, 1 or 2");
+            const bool ok = v == 0 || v == 1 || v == 2 || (v == 3 && key == "mode");
+            if (!ok) throw CircuitError(key == "mode" ? "the trigger's mode is 0, 1, 2 or 3" : "the trigger's slope is 0, 1 or 2");
             if (key == "slope") t.slope = static_cast<ScopeTrigger::Slope>(static_cast<int>(v));
             else t.mode = static_cast<ScopeTrigger::Mode>(static_cast<int>(v));
         } else if (key == "level") {
