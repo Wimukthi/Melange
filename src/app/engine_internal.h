@@ -41,7 +41,10 @@ struct Engine::Impl {
         double curLo = 0, curHi = 0;
         double last = 0;                     // the newest sample: what an empty slice shows
         bool curValid = false;
+        int handle = kUnresolved;            // the simulator's handle of the node or part, found at the first sample
+        bool missing = false;                // the part is not there: it reads 0
     };
+    static constexpr int kUnresolved = -1000;
     std::vector<Probe> probes;
 
     /// Real mode's tolerance ghosts (engine_ghosts.cpp): the circuit again with each R, C and L value somewhere in its
@@ -111,15 +114,16 @@ struct Engine::Impl {
     static void sampleInto(const Simulator& from, std::vector<Probe>& list) {
         for (Probe& pr : list) {
             double v = 0;
-            if (!pr.part.empty()) {
+            if (pr.handle == kUnresolved && !pr.missing && (!pr.part.empty() || (!pr.ground && pr.node))) {
                 try {
-                    v = from.current(pr.part);
+                    pr.handle = !pr.part.empty() ? from.partHandle(pr.part) : from.nodeHandle(*pr.node);
                 } catch (const CircuitError&) {
-                    v = 0;   // a part that is gone: the circuit checks say so
+                    pr.missing = true;   // a part that is gone: the circuit checks say so
                 }
-            } else if (!pr.ground && pr.node) {
-                v = from.voltage(*pr.node);
             }
+            if (pr.missing || pr.handle == kUnresolved) v = 0;
+            else if (!pr.part.empty()) v = from.currentAt(pr.handle);
+            else v = from.voltageAt(pr.handle);
             pr.last = v;
             if (!pr.curValid) {
                 pr.curLo = pr.curHi = v;

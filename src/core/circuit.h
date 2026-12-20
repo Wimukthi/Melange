@@ -168,6 +168,12 @@ public:
     double time() const;
     double voltage(const std::string& node) const;                ///< 0 for "0"; throws CircuitError for an unknown node
     double current(const std::string& id) const;                  ///< the sign rules of Solution; throws CircuitError for an unknown id
+    /// The same without a lookup by name at every step: a handle once (throws CircuitError as above), then the value.
+    /// A handle stays good for this Simulator, update() and setTemperature() included.
+    int nodeHandle(const std::string& node) const;
+    double voltageAt(int handle) const;
+    int partHandle(const std::string& id) const;
+    double currentAt(int handle) const;
     void update(const Component& changed);                        ///< same id, type and nodes, new parameters; the state carries on
     void setTemperature(const std::string& id, double celsius);  ///< one part's own temperature (self-heating); throws CircuitError for an unknown id
     /// Transient noise: at every step each part's noise currents (thermal 4kT/R, shot 2qI, as the noise analysis has

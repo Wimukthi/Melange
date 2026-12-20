@@ -82,10 +82,26 @@ double Simulator::voltage(const std::string& node) const {
     return it->second >= 0 ? p->st.x[static_cast<size_t>(it->second)] : 0.0;
 }
 
-double Simulator::current(const std::string& id) const {
+int Simulator::nodeHandle(const std::string& node) const {
+    const auto& sys = p->st.sys;
+    const auto it = sys.nodeIndex.find(node);
+    if (it == sys.nodeIndex.end()) throw CircuitError("There is no node named " + node);
+    return it->second;
+}
+
+double Simulator::voltageAt(int handle) const { return handle >= 0 ? p->st.x[static_cast<size_t>(handle)] : 0.0; }
+
+int Simulator::partHandle(const std::string& id) const {
     const auto& sys = p->st.sys;
     const auto it = sys.deviceIndex.find(id);
     if (it == sys.deviceIndex.end()) throw CircuitError("There is no part named " + id);
+    return it->second;
+}
+
+double Simulator::current(const std::string& id) const { return currentAt(partHandle(id)); }
+
+double Simulator::currentAt(int handle) const {
+    const auto& sys = p->st.sys;
     sim::Pass pass;
     pass.mode = sim::Pass::Mode::Transient;
     pass.t = p->st.time;
@@ -93,7 +109,7 @@ double Simulator::current(const std::string& id) const {
     pass.trapezoidal = true;
     pass.gmin = sim::kGmin;
     pass.sourceScale = 1;
-    return sys.current(*sys.devices[static_cast<size_t>(it->second)], p->st.x, pass);
+    return sys.current(*sys.devices[static_cast<size_t>(handle)], p->st.x, pass);
 }
 
 void Simulator::update(const Component& changed) {

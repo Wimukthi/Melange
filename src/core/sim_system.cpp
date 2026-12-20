@@ -141,6 +141,10 @@ bool System::newton(const Pass& p, std::vector<double>& x, int maxIterations, bo
     double reach = 0;           // the length allowed, in the units of scale_
     int halvings = kHalvings;   // of the present search; kHalvings: there is none
     bool turned = false;
+    // Only linear parts (and no gates): the first solve is the solution, a second would only confirm it.  Asked at
+    // every run, as update() may give a part a nonlinear option.
+    bool linear = !digital;
+    for (size_t d = 0; d < devices.size() && linear; ++d) linear = devices[d]->linear();
     for (int it = 0; it < (turned ? 4 * maxIterations : maxIterations); ++it) {
         bool limited = false;
         load(p, x, limited);
@@ -155,7 +159,7 @@ bool System::newton(const Pass& p, std::vector<double>& x, int maxIterations, bo
         }
         matrix().solve(rhs_);  // rhs_ becomes the solution of this iteration
         bool converged = !limited;
-        for (int k = 0; k < dim_ && converged; ++k) {
+        for (int k = 0; k < dim_ && converged && !linear; ++k) {
             const double tol =
                 (k < nodes_ ? kNodeTol : kBranchTol) + 1e-6 * std::fabs(x[static_cast<size_t>(k)]);
             // Written as !(<=) so that a NaN never passes for converged.

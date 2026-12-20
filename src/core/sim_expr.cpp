@@ -4,6 +4,8 @@
 #include <cctype>
 #include <cmath>
 #include <cstring>
+#include <map>
+#include <tuple>
 #include "circuit.h"
 #include "sim_dev.h"
 
@@ -21,7 +23,8 @@ public:
         const int r = ternary();
         skip();
         if (p_ < s_.size()) fail(std::string("'") + s_[p_] + "' is not expected");
-        (void) r;
+        // The result is the last node: when it is an earlier one (shared, or mc(x, ...) giving x), a copy of it ends the list.
+        if (r != static_cast<int>(e_.nodes_.size()) - 1) e_.nodes_.push_back(e_.nodes_[static_cast<size_t>(r)]);
     }
 
 private:
@@ -49,11 +52,20 @@ private:
         if (p_ >= s_.size() || s_[p_] != ch) fail(std::string("needs '") + ch + "'");
         ++p_;
     }
+    /// A node, or the same one made before: every function here is pure, so a repeated part of the expression
+    /// (v(vdd, vss) eight times in a DAC) is computed once.
     int add(Op op, int a = -1, int b = -1, int c = -1, double k = 0) {
+        uint64_t bits = 0;
+        std::memcpy(&bits, &k, sizeof bits);
+        const auto key = std::make_tuple(static_cast<int>(op), a, b, c, bits);
+        if (const auto it = seen_.find(key); it != seen_.end()) return it->second;
         if (e_.nodes_.size() >= 100000) fail("is too long");
         e_.nodes_.push_back({ op, a, b, c, k });
-        return static_cast<int>(e_.nodes_.size()) - 1;
+        const int at = static_cast<int>(e_.nodes_.size()) - 1;
+        seen_.emplace(key, at);
+        return at;
     }
+    std::map<std::tuple<int, int, int, int, uint64_t>, int> seen_;
 
     int number(double v) { return add(Op::Const, -1, -1, -1, v); }
     /// if(c,a,b)  limit(x,a,b)  uplim(x,y,z) dnlim(x,y,z): x no higher (lower) than y, the corner z wide ...
@@ -281,141 +293,9 @@ private:
 Expression::Expression(const std::string& text) {
     ExpressionParser(*this, text).run();
     val_.assign(nodes_.size(), 0.0);
-    der_.assign(nodes_.size() * vars_.size(), 0.0);
-}
-
-namespace {
-
-/// The derivative of a one-operand function at x (0 where it has none).
-double slope(Expression::Op op, double x, double v) {
-    using Op = Expression::Op;
-    switch (op) {
-        case Op::Abs: return x > 0 ? 1.0 : x < 0 ? -1.0 : 0.0;   // ngspice: sgn(x)
-        case Op::Sqrt: return v > 0 ? 0.5 / v : 0.0;            // none at 0, where it would be infinite
-        case Op::Exp: return detail::safeExpSlope(x);
-        case Op::Ln: return 1.0 / x;
-        case Op::Log10: return 1.0 / (x * std::log(10.0));
-        case Op::Sin: return std::cos(x);
-        case Op::Cos: return -std::sin(x);
-        case Op::Tan: return 1.0 + v * v;
-        case Op::Asin: return 1.0 / std::sqrt(1.0 - x * x);
-        case Op::Acos: return -1.0 / std::sqrt(1.0 - x * x);
-        case Op::Atan: return 1.0 / (1.0 + x * x);
-        case Op::Sinh: return std::cosh(x);
-        case Op::Cosh: return std::sinh(x);
-        case Op::Tanh: return 1.0 - v * v;
-        case Op::Asinh: return 1.0 / std::sqrt(x * x + 1.0);
-        case Op::Acosh: return 1.0 / std::sqrt(x * x - 1.0);
-        case Op::Atanh: return 1.0 / (1.0 - x * x);
-        case Op::U2: return x > 0 && x < 1 ? 1.0 : 0.0;
-        case Op::Uramp: return x > 0 ? 1.0 : 0.0;
-        default: return 0.0;   // U Sgn Floor Ceil Nint
-    }
-}
-
-double apply(Expression::Op op, double x) {
-    using Op = Expression::Op;
-    switch (op) {
-        case Op::Abs: return std::fabs(x);
-        case Op::Sqrt: return std::sqrt(x);
-        case Op::Exp: return detail::safeExp(x);   // linear above e^80, like the junctions: no overflow in Newton
-        case Op::Ln: return std::log(x);
-        case Op::Log10: return std::log10(x);
-        case Op::Sin: return std::sin(x);
-        case Op::Cos: return std::cos(x);
-        case Op::Tan: return std::tan(x);
-        case Op::Asin: return std::asin(x);
-        case Op::Acos: return std::acos(x);
-        case Op::Atan: return std::atan(x);
-        case Op::Sinh: return std::sinh(x);
-        case Op::Cosh: return std::cosh(x);
-        case Op::Tanh: return std::tanh(x);
-        case Op::Asinh: return std::asinh(x);
-        case Op::Acosh: return std::acosh(x);
-        case Op::Atanh: return std::atanh(x);
-        case Op::U: return x > 0 ? 1.0 : x < 0 ? 0.0 : 0.5;
-        case Op::U2: return x <= 0 ? 0.0 : x >= 1 ? 1.0 : x;
-        case Op::Uramp: return x > 0 ? x : 0.0;
-        case Op::Sgn: return x > 0 ? 1.0 : x < 0 ? -1.0 : 0.0;
-        case Op::Floor: return std::floor(x);
-        case Op::Ceil: return std::ceil(x);
-        case Op::Nint: return std::nearbyint(x);
-        default: return 0.0;
-    }
-}
-
-}  // namespace
-
-double Expression::eval(const double* values, double time, double* grad) const {
-    const size_t nv = vars_.size();
-    for (size_t i = 0; i < nodes_.size(); ++i) {
-        const Node& n = nodes_[i];
-        double* d = der_.data() + i * nv;
-        const double a = n.a >= 0 && n.op != Op::Var ? val_[static_cast<size_t>(n.a)] : 0.0;
-        const double b = n.b >= 0 ? val_[static_cast<size_t>(n.b)] : 0.0;
-        const double* da = n.a >= 0 && n.op != Op::Var ? der_.data() + static_cast<size_t>(n.a) * nv : nullptr;
-        const double* db = n.b >= 0 ? der_.data() + static_cast<size_t>(n.b) * nv : nullptr;
-        auto zero = [&] { for (size_t k = 0; k < nv; ++k) d[k] = 0; };
-        auto lin = [&](double ca, double cb) {   // d = ca * da + cb * db, skipping zero terms (0 * inf)
-            for (size_t k = 0; k < nv; ++k) {
-                double s = 0;
-                if (ca != 0 && da[k] != 0) s += ca * da[k];
-                if (db != nullptr && cb != 0 && db[k] != 0) s += cb * db[k];
-                d[k] = s;
-            }
-        };
-        double v = 0;
-        switch (n.op) {
-            case Op::Const: v = n.k; zero(); break;
-            case Op::Time: v = time; zero(); break;
-            case Op::Temper: v = temper_; zero(); break;
-            case Op::Var:
-                v = values[n.a];
-                zero();
-                d[n.a] = 1;
-                break;
-            case Op::Neg: v = -a; lin(-1, 0); break;
-            case Op::Add: v = a + b; lin(1, 1); break;
-            case Op::Sub: v = a - b; lin(1, -1); break;
-            case Op::Mul: v = a * b; lin(b, a); break;
-            case Op::Div: v = a / b; lin(1 / b, -v / b); break;
-            case Op::Pow:
-                v = std::pow(a, b);
-                lin(b * std::pow(a, b - 1), a > 0 ? v * std::log(a) : 0.0);
-                break;
-            case Op::Pwr: {
-                const double s = a > 0 ? 1.0 : a < 0 ? -1.0 : 0.0, m = std::fabs(a);
-                v = s * std::pow(m, b);
-                lin(b * std::pow(m, b - 1), m > 0 ? v * std::log(m) : 0.0);
-                break;
-            }
-            case Op::Min: v = a <= b ? a : b; lin(a <= b ? 1 : 0, a <= b ? 0 : 1); break;
-            case Op::Max: v = a >= b ? a : b; lin(a >= b ? 1 : 0, a >= b ? 0 : 1); break;
-            case Op::Not: v = a == 0 ? 1 : 0; zero(); break;
-            case Op::Lt: v = a < b; zero(); break;
-            case Op::Gt: v = a > b; zero(); break;
-            case Op::Le: v = a <= b; zero(); break;
-            case Op::Ge: v = a >= b; zero(); break;
-            case Op::Eq: v = a == b; zero(); break;
-            case Op::Ne: v = a != b; zero(); break;
-            case Op::And: v = a != 0 && b != 0; zero(); break;
-            case Op::Or: v = a != 0 || b != 0; zero(); break;
-            case Op::Cond: {
-                const bool c = val_[static_cast<size_t>(n.c)] != 0;
-                v = c ? a : b;
-                lin(c ? 1 : 0, c ? 0 : 1);
-                break;
-            }
-            default:
-                v = apply(n.op, a);
-                lin(slope(n.op, a, v), 0);
-                break;
-        }
-        val_[i] = v;
-    }
-    const size_t last = nodes_.size() - 1;
-    for (size_t k = 0; k < nv; ++k) grad[k] = der_[last * nv + k];
-    return val_[last];
+    der_.assign(nodes_.size(), 0.0);
+    slopeA_.assign(nodes_.size(), 0.0);
+    slopeB_.assign(nodes_.size(), 0.0);
 }
 
 }  // namespace ohm::sim

@@ -59,7 +59,7 @@ public:
     int singularUnknown() const { return singular_; }
     /// Entries in L and U that are not in the pattern (fill-in) with the present pivot order.
     int fillIn() const { return fillIn_; }
-    /// How often the pivot order was chosen, the first time included.
+    /// How often the pivot order was chosen, the first time included (a kept order used again does not count).
     int orderings() const { return orderings_; }
 
     ~SparseLU();
@@ -70,9 +70,14 @@ public:
 
 private:
     struct Factor;                  ///< the factorisation's own storage, defined by the implementation
+    /// Pivot orders kept: a switching circuit goes to and fro between a few states, and each may need its own order.
+    static constexpr size_t kOrders = 4;
+    bool replayWith(Factor& f);     ///< refactors with f's recorded order; false when a pivot became too small
     int n_ = 0, singular_ = -1, fillIn_ = 0, orderings_ = 0;
     std::vector<T> values_;
-    std::unique_ptr<Factor> f_;
+    std::vector<T> factored_;       ///< the values of the factorisation in use: the same again needs no work
+    bool valid_ = false;            ///< factors_[0] holds the factorisation of factored_
+    std::vector<std::unique_ptr<Factor>> factors_;   ///< the pivot orders, the one in use first, then by last use
 };
 
 extern template class SparseLU<double>;

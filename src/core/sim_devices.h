@@ -11,6 +11,7 @@ namespace ohm::sim {
 class ResistorDevice final : public Device {
 public:
     explicit ResistorDevice(Component c) : Device(std::move(c)) {}
+    bool linear() const override { return true; }
     void read() override;
     void setup(Setup& s) override;
     void load(Load& l) override;
@@ -43,6 +44,7 @@ private:
 class CapacitorDevice final : public Device {
 public:
     explicit CapacitorDevice(Component c) : Device(std::move(c)) {}
+    bool linear() const override { return vh_ == 0; }
     void read() override;
     void setup(Setup& s) override;
     void load(Load& l) override;
@@ -63,6 +65,7 @@ private:
 class InductorDevice final : public Device {
 public:
     explicit InductorDevice(Component c) : Device(std::move(c)) {}
+    bool linear() const override { return k_ == 0; }
     int branchCount() const override { return 1; }
     void read() override;
     void setup(Setup& s) override;
@@ -100,6 +103,7 @@ private:
 class VoltageSourceDevice final : public Device {
 public:
     explicit VoltageSourceDevice(Component c) : Device(std::move(c)) {}
+    bool linear() const override { return ilim_ == 0; }
     int branchCount() const override { return 1; }
     void read() override;
     void setup(Setup& s) override;
@@ -118,6 +122,7 @@ private:
 class CurrentSourceDevice final : public Device {
 public:
     explicit CurrentSourceDevice(Component c) : Device(std::move(c)) {}
+    bool linear() const override { return true; }
     void read() override;
     void setup(Setup& s) override;
     void load(Load& l) override;
@@ -275,6 +280,7 @@ private:
 class ControlledDevice final : public Device {
 public:
     explicit ControlledDevice(Component c) : Device(std::move(c)) {}
+    bool linear() const override { return true; }
     int branchCount() const override { return comp.type == "E" || comp.type == "H" ? 1 : 0; }
     void link(System& s) override;
     void read() override;
@@ -318,6 +324,7 @@ private:
 class CouplingDevice final : public Device {
 public:
     explicit CouplingDevice(Component c) : Device(std::move(c)) {}
+    bool linear() const override { return true; }
     void link(System& s) override;
     void read() override { k_ = comp.get("k"); }
     double k() const { return k_; }

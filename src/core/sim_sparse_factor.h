@@ -62,6 +62,8 @@ struct SparseLU<T>::Factor {
     std::vector<int> updOff, updTgt, updSrc;          ///< record i: updOff[i] .. updOff[i+1] (target, source) pairs
     std::vector<int> lsOff, lsStep, lsPos;            ///< row r: lsOff[r] .. lsOff[r+1] the steps that eliminated it
     std::vector<int> finOff, finCol, finPos;          ///< row r: finOff[r] .. finOff[r+1] its final entries
+    std::vector<int> ubOff, ubPos, ubWork, ubDiag;    ///< step k of the backward solve: the entries off the pivot (value
+                                                      ///< position, work index) and the pivot's position
 
     std::vector<int> cols;                             ///< the remaining columns of the search, fewest entries first
     std::vector<std::pair<int, double>> scan;          ///< the candidates of one column during the search
@@ -331,6 +333,24 @@ struct SparseLU<T>::Factor {
             }
         }
         finOff[n] = f;
+        // The same per step for the backward solve, without the pivot and with the work index of every column.
+        ubOff.assign(static_cast<size_t>(n) + 1, 0);
+        ubPos.clear();
+        ubWork.clear();
+        ubDiag.assign(static_cast<size_t>(n), 0);
+        for (int k = 0; k < n; ++k) {
+            ubOff[k] = static_cast<int>(ubPos.size());
+            const int r = rowPerm[k];
+            for (int i = finOff[r]; i < finOff[r + 1]; ++i) {
+                if (finCol[i] == colPerm[k]) {
+                    ubDiag[k] = finPos[i];
+                } else {
+                    ubPos.push_back(finPos[i]);
+                    ubWork.push_back(colPos[finCol[i]]);
+                }
+            }
+        }
+        ubOff[n] = static_cast<int>(ubPos.size());
     }
 
     /// One elimination step of the refactor: the recorded arithmetic only.  False when the pivot has become too

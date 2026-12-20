@@ -1,5 +1,5 @@
 // src/core/sim_expr.h - the expressions of B sources, as ngspice reads them: parsed once, then evaluated with their
-// derivatives (forward mode) at every Newton iteration, allocating nothing.
+// derivatives (reverse mode: one backward pass, whatever the number of vars) at every Newton iteration, allocating nothing.
 //
 //   numbers with SPICE suffixes (1k 2meg 3m 4u 5n 6p 7f 1g 1t 1mil; letters after them are a unit and ignored)
 //   v(node) v(node, node) i(part)   time   temper (the circuit temperature, C)   pi
@@ -50,7 +50,8 @@ private:
     friend class ExpressionParser;
     std::vector<Node> nodes_;         ///< operands before their users; the last is the result
     std::vector<Var> vars_;
-    mutable std::vector<double> val_, der_;   ///< by node; der_ nodes x vars
+    mutable std::vector<double> val_, der_;   ///< by node: the value and the adjoint (d result / d node)
+    mutable std::vector<double> slopeA_, slopeB_;   ///< by node: d node / d its operand a, b
     double temper_ = 27;
 };
 

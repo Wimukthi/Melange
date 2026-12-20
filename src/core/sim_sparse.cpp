@@ -10,7 +10,8 @@
 // keeps the multiplier - has a fixed position in it.  The search records, per step, the rows it eliminates, the
 // position of each multiplier and the positions its updates write to, as flat int arrays.  A refactor with the
 // recorded order is then only arithmetic: zero the array, scatter values() into the slots' positions, replay the
-// steps.  No merging, no allocation.  When a pivot becomes too small the order is chosen again and rebuilt.
+// steps.  No merging, no allocation.  When a pivot becomes too small another kept order is tried (a switching circuit
+// goes to and fro between a few), then the order is chosen again.  The same matrix again is not factored at all.
 #include "sparse.h"
 
 #include <algorithm>
@@ -53,8 +54,8 @@ namespace ohm::sim {
 
 template <class T>
 SparseLU<T>::SparseLU(const Pattern& p) : n_(p.n()), values_(static_cast<size_t>(p.size())) {
-    f_ = std::make_unique<Factor>(n_, p.size());
-    f_->buildInit(p);
+    factors_.push_back(std::make_unique<Factor>(n_, p.size()));
+    factors_[0]->buildInit(p);
 }
 
 template <class T>
@@ -63,23 +64,52 @@ void SparseLU<T>::clear() {
 }
 
 template <class T>
+bool SparseLU<T>::replayWith(Factor& f) {
+    // The recorded order: zero the flat array, scatter the values into the slots' positions and eliminate in the
+    // recorded order.  Arithmetic only, no allocation.
+    std::fill(f.vals.begin(), f.vals.end(), T{});
+    for (int s = 1; s < f.patternSize; ++s)
+        f.vals[s - 1] = values_[s];
+    for (int k = 0; k < n_; ++k)
+        if (!f.replay(k)) return false;   // a pivot became too small for this order
+    return true;
+}
+
+template <class T>
 bool SparseLU<T>::factor() {
-    Factor& f = *f_;
-    if (f.recorded) {
-        // The recorded order: zero the flat array, scatter the values into the slots' positions and eliminate
-        // in the recorded order.  Arithmetic only, no allocation.
-        std::fill(f.vals.begin(), f.vals.end(), T{});
-        for (int s = 1; s < f.patternSize; ++s)
-            f.vals[s - 1] = values_[s];
-        for (int k = 0; k < n_; ++k)
-            if (!f.replay(k)) {
-                f.recorded = false;       // a pivot became too small: choose the order again
-                break;
-            }
-        if (f.recorded) return true;
+    // The same matrix as the factorisation in use (a linear circuit at a steady step): nothing to do.
+    if (valid_ && values_ == factored_) return true;
+    valid_ = false;
+    // The order in use, then the others kept, most recently used first: the first that keeps its pivots large
+    // enough is used and moves to the front.
+    for (size_t k = 0; k < factors_.size(); ++k) {
+        Factor& f = *factors_[k];
+        if (!f.recorded) continue;
+        if (replayWith(f)) {
+            if (k > 0) std::rotate(factors_.begin(), factors_.begin() + static_cast<std::ptrdiff_t>(k), factors_.begin() + static_cast<std::ptrdiff_t>(k) + 1);
+            factored_ = values_;
+            valid_ = true;
+            return true;
+        }
     }
-    // Choose the pivot order: from the values, step by step, recording the order and the whole structure.
+    // A new order, from the values, step by step, recording the order and the whole structure: in a Factor not used
+    // yet, a new one while fewer than kOrders are kept, else the one used longest ago.
+    size_t slot = factors_.size();
+    for (size_t k = 0; k < factors_.size(); ++k)
+        if (!factors_[k]->recorded) { slot = k; break; }
+    if (slot == factors_.size()) {
+        if (factors_.size() < kOrders) {
+            factors_.push_back(std::make_unique<Factor>(n_, factors_[0]->patternSize));
+            factors_.back()->initCol = factors_[0]->initCol;
+            factors_.back()->initSlot = factors_[0]->initSlot;
+        } else {
+            slot = factors_.size() - 1;
+        }
+    }
+    std::rotate(factors_.begin(), factors_.begin() + static_cast<std::ptrdiff_t>(slot), factors_.begin() + static_cast<std::ptrdiff_t>(slot) + 1);
+    Factor& f = *factors_[0];
     ++orderings_;
+    f.recorded = false;
     f.resetFrom(values_);
     f.prepareSearch();
     for (int k = 0; k < n_; ++k) {
@@ -97,12 +127,14 @@ bool SparseLU<T>::factor() {
     fillIn_ = f.nextPos - (f.patternSize - 1);
     singular_ = -1;
     f.recorded = true;
+    factored_ = values_;
+    valid_ = true;
     return true;
 }
 
 template <class T>
 void SparseLU<T>::solve(std::vector<T>& b) const {
-    Factor& f = *f_;
+    Factor& f = *factors_[0];
     const int n = n_;
     std::vector<T>& work = f.work;
     // Forward with L: b'[k] = b[rowPerm[k]], then subtract the multipliers of the steps that eliminated the row.
@@ -115,14 +147,10 @@ void SparseLU<T>::solve(std::vector<T>& b) const {
     }
     // Backward with U: the rows of U are the pivot rows, their final entries read from the flat array.
     for (int k = n - 1; k >= 0; --k) {
-        const int r = f.rowPerm[k];
-        const int diagCol = f.colPerm[k];
-        T s = work[k], diag{};
-        for (int i = f.finOff[r]; i < f.finOff[r + 1]; ++i) {
-            if (f.finCol[i] == diagCol) diag = f.vals[f.finPos[i]];
-            else s -= f.vals[f.finPos[i]] * work[f.colPos[f.finCol[i]]];
-        }
-        work[k] = s / diag;
+        T s = work[k];
+        for (int i = f.ubOff[k]; i < f.ubOff[k + 1]; ++i)
+            s -= f.vals[f.ubPos[i]] * work[f.ubWork[i]];
+        work[k] = s / f.vals[f.ubDiag[k]];
     }
     for (int k = 0; k < n; ++k)
         b[f.colPerm[k]] = work[k];

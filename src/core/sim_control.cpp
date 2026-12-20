@@ -109,23 +109,34 @@ double StepControl::errorRatio(const std::vector<double>& x, double t, int order
     const size_t nodes = nodes_;
     if (h.count < order + 1) return 0.0;
     const double step = t - h.t[0];
+    // The divisions by the time spans, once: the loop is then multiplications only and vectorises.
+    const double r01 = 1.0 / (t - h.t[0]), r12 = 1.0 / (h.t[0] - h.t[1]), r2 = 1.0 / (t - h.t[1]);
+    const double* x0 = h.x[0].data();
+    const double* x1 = h.x[1].data();
+    const size_t count = h.x[0].size();
+    const bool quiet = !quiet_.empty();
     double worst = 0.0;
-    for (size_t k = 0; k < h.x[0].size(); ++k) {
-        if (!quiet_.empty() && quiet_[k] != 0) continue;
-        // Divided differences over (t, x), (t0, x0), (t1, x1) [, (t2, x2)].
-        const double d01 = (x[k] - h.x[0][k]) / (t - h.t[0]);
-        const double d12 = (h.x[0][k] - h.x[1][k]) / (h.t[0] - h.t[1]);
-        const double dd2 = (d01 - d12) / (t - h.t[1]);
-        double lte;
-        if (order == 1) {
-            lte = step * step * std::fabs(dd2);   // h^2 / 2 * |v''|, v'' = 2 dd2
-        } else {
-            const double d23 = (h.x[1][k] - h.x[2][k]) / (h.t[1] - h.t[2]);
-            const double dd2b = (d12 - d23) / (h.t[0] - h.t[2]);
-            const double dd3 = (dd2 - dd2b) / (t - h.t[2]);
-            // trapezoidal h^3 / 12 |v'''|, Gear-2 2/9 h^3 |v'''|; v''' = 6 dd3
-            lte = step * step * step * (gear_ ? 4.0 / 3.0 : 0.5) * std::fabs(dd3);
+    if (order == 1) {
+        const double c = step * step;   // h^2 / 2 * |v''|, v'' = 2 dd2
+        for (size_t k = 0; k < count; ++k) {
+            if (quiet && quiet_[k] != 0) continue;
+            // Divided differences over (t, x), (t0, x0), (t1, x1).
+            const double d01 = (x[k] - x0[k]) * r01, d12 = (x0[k] - x1[k]) * r12, dd2 = (d01 - d12) * r2;
+            const double lte = c * std::fabs(dd2);
+            worst = std::max(worst, lte / (kLteRel * std::fabs(x[k]) + (k < nodes ? kLteVolts : kLteAmps)));
         }
+        return worst;
+    }
+    // trapezoidal h^3 / 12 |v'''|, Gear-2 2/9 h^3 |v'''|; v''' = 6 dd3
+    const double r23 = 1.0 / (h.t[1] - h.t[2]), r02 = 1.0 / (h.t[0] - h.t[2]), r3 = 1.0 / (t - h.t[2]);
+    const double c = step * step * step * (gear_ ? 4.0 / 3.0 : 0.5);
+    const double* x2 = h.x[2].data();
+    for (size_t k = 0; k < count; ++k) {
+        if (quiet && quiet_[k] != 0) continue;
+        // Divided differences over (t, x), (t0, x0), (t1, x1), (t2, x2).
+        const double d01 = (x[k] - x0[k]) * r01, d12 = (x0[k] - x1[k]) * r12, dd2 = (d01 - d12) * r2;
+        const double d23 = (x1[k] - x2[k]) * r23, dd2b = (d12 - d23) * r02, dd3 = (dd2 - dd2b) * r3;
+        const double lte = c * std::fabs(dd3);
         worst = std::max(worst, lte / (kLteRel * std::fabs(x[k]) + (k < nodes ? kLteVolts : kLteAmps)));
     }
     return worst;

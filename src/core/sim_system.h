@@ -182,6 +182,9 @@ public:
     /// A gate or flip-flop: itself.  See sim_digital.h.
     virtual LogicDevice* logic() { return nullptr; }
 
+    /// Its load is the same linear equation whatever l.x (no junction, limit, switch or expression): a circuit of only
+    /// such parts is solved exactly by one Newton iteration.
+    virtual bool linear() const { return false; }
     /// Op-amps: true.  See sim_snap.h.
     virtual bool snaps() const { return false; }
     /// Op-amps: whether the solution x is a true solution of the unsnapped circuit (an output at vmax needs
