@@ -1,5 +1,5 @@
 ﻿// tests/bench.cpp - how fast each example simulates: circuit time through the engine, as the app runs it.
-// melange_bench [filter|all] [screens] [--profile] [--ghosts] [--bode]   (--ghosts: every example in Real mode with its ghosts)
+// melange_bench [filter|all] [screens] [--profile] [--ghosts] [--bode] [--frames]   (--ghosts: every example in Real mode with its ghosts)
 //   prints the wall time per screen, the engine steps and the time per step.  --profile samples the running thread
 //   every millisecond and prints where the time went, by function (needs a build with debug information).
 #include "../src/app/engine.h"
@@ -79,11 +79,12 @@ struct Sampler {
 
 int main(int argc, char** argv) {
     std::vector<std::string> args;
-    bool profile = false, ghosts = false, bode = false;
+    bool profile = false, ghosts = false, bode = false, frames = false;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--profile") == 0) profile = true;
         else if (std::strcmp(argv[i], "--ghosts") == 0) ghosts = true;
         else if (std::strcmp(argv[i], "--bode") == 0) bode = true;
+        else if (std::strcmp(argv[i], "--frames") == 0) frames = true;
         else args.push_back(argv[i]);
     }
     const std::string filter = !args.empty() && args[0] != "all" ? args[0] : "";
@@ -113,6 +114,33 @@ int main(int argc, char** argv) {
             const double ms = std::chrono::duration<double>(std::chrono::steady_clock::now() - b0).count() * 1000;
             total += ms / 1000;
             std::printf("%-34s %10.2f ms bode%s\n", e.key.c_str(), ms, b.error.empty() ? "" : ("  " + b.error).c_str());
+            continue;
+        }
+        if (frames) {   // as the window runs it: 2 s of frames at 60 a second, each drawing for 4 ms with the engine held
+            double got[2] = { 0, 0 };
+            s.secondsPerDiv *= screens;   // here: that many times the circuit time per frame, to load the PC evenly
+            for (int threaded = 0; threaded < 2; ++threaded) {
+                ohm::Engine w;
+                w.setThreaded(threaded == 1);
+                w.restart(s);
+                w.setRunning(true);
+                const auto f0 = std::chrono::steady_clock::now();
+                auto last = f0;
+                for (int f = 1; std::chrono::steady_clock::now() - f0 < std::chrono::seconds(2); ++f) {
+                    const auto now = std::chrono::steady_clock::now();
+                    w.advance(std::chrono::duration<double>(now - last).count());   // the time since the last frame, as the window gives it
+                    last = now;
+                    {
+                        const ohm::Engine::Hold h(w);
+                        const auto d0 = std::chrono::steady_clock::now();
+                        while (std::chrono::steady_clock::now() - d0 < std::chrono::milliseconds(4)) {}
+                    }
+                    std::this_thread::sleep_until(f0 + std::chrono::microseconds(16667 * f));
+                }
+                const double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - f0).count();
+                got[threaded] = w.time() / (10 * s.secondsPerDiv) * 2.0 / wall;   // screens per 2 s of wall time
+            }
+            std::printf("%-34s %8.3f screens on the window's thread, %8.3f on its own (%.2fx; real time is 1)\n", e.key.c_str(), got[0], got[1], got[0] > 0 ? got[1] / got[0] : 0.0);
             continue;
         }
         const auto t0 = std::chrono::steady_clock::now();

@@ -3,8 +3,12 @@
 #include <algorithm>
 #include <chrono>
 #include <functional>
+#include <atomic>
+#include <condition_variable>
 #include <map>
 #include <memory>
+#include <mutex>
+#include <thread>
 #include <string>
 #include <vector>
 #include "engine.h"
@@ -63,6 +67,17 @@ struct Engine::Impl {
     /// Self-heating's temperatures for the ghosts, given to them between chunks, when no thread steps them.
     std::vector<std::pair<std::string, double>> ghostTemps;
     double stepCost = 1e-6;                      // seconds per step of the main run and its ghosts, for the chunk size
+
+    /// Threaded (Engine::setThreaded): everything above belongs to whoever holds `mtx`.  The window counts itself in
+    /// `want` while it waits for it, and the run gives way within 16 steps (a chunk with ghosts).
+    mutable std::recursive_mutex mtx;
+    mutable std::atomic<int> want{ 0 };
+    std::thread worker;
+    std::mutex wakeM;
+    std::condition_variable wake;
+    bool pending = false, quit = false, threaded = false;   // under wakeM (threaded: the GUI's own)
+    std::atomic<bool> stopping{ false };         // setThreaded(false): the thread ends its chunks at once
+    void workLoop();                             // engine.cpp: the thread's loop
     void makeGhosts(const Schematic& s);         // restart: kGhosts ghosts when s.real and s.ghosts
     void updateGhosts(const Component& changed); // a value changed: the ghosts follow, with their factors
 
@@ -178,7 +193,7 @@ struct Engine::Impl {
         bool stop = false;
         while (done < n && !stop) {
             const bool withGhosts = !ghosts.empty();
-            const long long chunk = withGhosts ? std::min(n - done, std::clamp<long long>(static_cast<long long>(1e-3 / stepCost), 8, 4096)) : n - done;
+            const long long chunk = withGhosts ? std::min(n - done, std::clamp<long long>(static_cast<long long>(1e-3 / stepCost), 1, 4096)) : n - done;
             if (withGhosts) startGhosts(chunk);
             const auto t0 = std::chrono::steady_clock::now();
             long long k = 0;
@@ -193,7 +208,7 @@ struct Engine::Impl {
                 }
                 sampleInto(*sim, probes);
                 closeSlices();
-                if (!withGhosts && budget > 0 && ((done + k) & 15) == 15 && elapsed() > budget) {
+                if (!withGhosts && ((done + k) & 15) == 15 && ((budget > 0 && elapsed() > budget) || want.load() > 0)) {
                     ++k;
                     stop = true;
                     break;
@@ -204,7 +219,7 @@ struct Engine::Impl {
                 if (k > 0) stepCost = std::max(1e-8, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() / static_cast<double>(k));
             }
             done += k;
-            if (budget > 0 && elapsed() > budget) stop = true;
+            if ((budget > 0 && elapsed() > budget) || want.load() > 0) stop = true;
         }
         return static_cast<int>(done);
     }

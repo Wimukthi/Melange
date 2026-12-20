@@ -47,6 +47,7 @@ int Window::run(const std::string& file) {
     else if (app_.ui.prefs.startWith == 1 && !app_.ui.prefs.lastFile.empty()) app_.load(app_.ui.prefs.lastFile);
     else if (app_.ui.prefs.runOnOpen == 0) app_.command(Act::Run);   // the example was opened before the settings were read
     updatesAtStart();
+    app_.eng.setThreaded(true);   // the live run on its own thread: it may use a whole core while the window draws
     SetTimer(hwnd_, 1, 100, nullptr);  // wakes the loop so that messages can expire
     double last = qpcSeconds(), lastPaint = last;
     int code = 0;

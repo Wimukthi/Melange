@@ -222,7 +222,7 @@ void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
 }
 
 bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g,
-                    const BodeData& bode, const std::vector<SimRun>& runs, Surface surface) {
+                    const BodeData& bode, const std::vector<SimRun>& runs, Surface surface, Engine::Hold* hold) {
     StyleCache& sc = p->sc;
     rt.BeginDraw();
     if (surface != Surface::Main) {   // a detached panel: only it, shifted to the window's origin
@@ -245,6 +245,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
         drawTip(rt, sc, s, l, surface);
         if (s.menu.open && surfaceAt(s, s.menu.x, s.menu.y) == surface) drawMenu(rt, sc, s);
         rt.SetTransform(D2D1::Matrix3x2F::Identity());
+        if (hold != nullptr) hold->release();   // all read: the simulation runs on while the frame waits for the display
         const HRESULT end = rt.EndDraw();
         if (FAILED(end)) forget();
         return SUCCEEDED(end);
@@ -318,6 +319,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     if (surfaceAt(s, s.edit.anchor.x0, s.edit.anchor.y0) == Surface::Main) drawEditCard(rt, sc, s);
     drawTip(rt, sc, s, l, Surface::Main);
     if (s.menu.open && surfaceAt(s, s.menu.x, s.menu.y) == Surface::Main) drawMenu(rt, sc, s);
+    if (hold != nullptr) hold->release();
     const HRESULT end = rt.EndDraw();
     if (FAILED(end)) forget();
     return SUCCEEDED(end);

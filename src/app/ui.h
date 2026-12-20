@@ -271,8 +271,9 @@ public:
     ~Renderer();
     /// False: the render target is lost; the caller makes a new one and draws again.
     /// `surface`: what this target shows (the main window, or a detached panel's window, drawn shifted to its origin).
+    /// `hold`: released once everything is drawn, before EndDraw waits for the display.
     bool draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g, const BodeData& bode,
-              const std::vector<SimRun>& runs = {}, Surface surface = Surface::Main);
+              const std::vector<SimRun>& runs = {}, Surface surface = Surface::Main, Engine::Hold* hold = nullptr);
     void forget();
 private:
     struct Impl;

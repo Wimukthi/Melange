@@ -6,6 +6,7 @@
 
 #include "render_internal.h"  // Renderer, wide()
 
+#include <optional>
 #include <shellapi.h>
 #include <shlobj.h>
 
@@ -198,14 +199,18 @@ bool Window::createTarget() {
 
 bool Window::paint() {
     if (target_ == nullptr && !createTarget()) return false;
+    // The simulation stands still while the frame reads it, and runs on while EndDraw waits for the display.
+    std::optional<Engine::Hold> hold(std::in_place, app_.eng);
     const UiLayout l = app_.layout();
-    bool ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs);
+    bool ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs, Surface::Main, &*hold);
     if (!ok) {
         // A lost target is created again and the frame drawn again.
         renderer_->forget();
         target_.Reset();
         if (!createTarget()) return false;
-        ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs);
+        hold.reset();
+        hold.emplace(app_.eng);
+        ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs, Surface::Main, &*hold);
     }
     // draw() ends with EndDraw, which presents the frame; with the default present option
     // that wait is for the display's refresh, so the frame rate is the display's.  The detached panels follow.

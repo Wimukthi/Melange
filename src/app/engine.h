@@ -71,11 +71,28 @@ public:
     bool running() const;
 
     /// Called once per frame.  Simulates `wall` seconds of real time: a full screen (10 divisions) passes in 2 s of real time, faster circuits never take more than `budget` seconds of computing.
+    /// Threaded: hands the time to the simulation's thread and returns at once.
     void advance(double wall, double budget = 0.008);
+    /// The live run on a thread of its own (the app): it steps whenever advance() has given it time, as fast as it
+    /// can, and lets go of the engine whenever the window asks for it.  Off (the default, tests and pictures): advance()
+    /// steps on the caller's thread.  Every call below takes the engine for its own time; a Hold keeps it for longer.
+    void setThreaded(bool on);
+    /// Keeps the simulation still while it lives, so that a whole frame reads one moment (the window draws inside
+    /// one).  The thread stops within a few steps when one is asked for.  Holds nest; release() ends one early.
+    class Hold {
+    public:
+        explicit Hold(const Engine& e);
+        ~Hold() { release(); }
+        void release();
+        Hold(const Hold&) = delete;
+        Hold& operator=(const Hold&) = delete;
+    private:
+        const Engine* e_ = nullptr;
+    };
     void simulate(double seconds);                              ///< exactly this much circuit time, no budget (screenshots and tests)
 
     double time() const;
-    const std::string& error() const;                           ///< "" when all is well
+    std::string error() const;                                  ///< "" when all is well
     const std::vector<std::string>& warnings() const;
     const Netlist& netlist() const;                             ///< as the sheet shown sees it (sheetView)
     /// Everything below and netlist() speak of this sheet's parts by their own names: its prefix (Editor::prefix).
@@ -104,6 +121,7 @@ public:
 private:
     struct Impl;
     std::unique_ptr<Impl> p;
+    friend class Hold;
 };
 
 /// Gain and phase from the first V or I source that is not DC to every probe, 10 Hz to 1 MHz, 200 logarithmic points.  error is set when there is no such source or the circuit cannot be solved.

@@ -8,9 +8,64 @@
 namespace ohm {
 
 Engine::Engine() : p(std::make_unique<Impl>()) {}
-Engine::~Engine() = default;
+Engine::~Engine() { setThreaded(false); }
+
+Engine::Hold::Hold(const Engine& e) : e_(&e) {
+    e.p->want.fetch_add(1);
+    e.p->mtx.lock();
+    e.p->want.fetch_sub(1);
+}
+
+void Engine::Hold::release() {
+    if (e_ == nullptr) return;
+    e_->p->mtx.unlock();
+    e_ = nullptr;
+}
+
+void Engine::setThreaded(bool on) {
+    Impl& I = *p;
+    if (on == I.threaded) return;
+    if (on) {
+        I.quit = false;
+        I.stopping = false;
+        I.threaded = true;
+        I.worker = std::thread([&I] { I.workLoop(); });
+        return;
+    }
+    I.stopping = true;
+    {
+        std::lock_guard lock(I.wakeM);
+        I.quit = true;
+    }
+    I.wake.notify_all();
+    I.worker.join();
+    I.threaded = false;
+}
+
+void Engine::Impl::workLoop() {
+    for (;;) {
+        {
+            std::unique_lock lock(wakeM);
+            wake.wait(lock, [this] { return quit || pending; });
+            if (quit) return;
+            pending = false;
+        }
+        // Steps while there is time owed, a few milliseconds at a time; between them, and within 16 steps when the
+        // window asks, the engine is free.
+        while (!stopping.load()) {
+            while (want.load() > 0) std::this_thread::yield();
+            std::lock_guard lock(mtx);
+            if (!running || !sim || !err.empty() || !(dt > 0)) break;
+            const long long n = static_cast<long long>(owed / dt);
+            if (n <= 0) break;
+            const int ran = runSteps(n, 0.004);
+            owed = std::max(0.0, owed - ran * dt);
+        }
+    }
+}
 
 void Engine::restart(const Schematic& s) {
+    const Hold hold(*this);
     Impl& I = *p;
     I.err.clear();
     I.warns.clear();
@@ -58,6 +113,7 @@ void Engine::restart(const Schematic& s) {
 }
 
 void Engine::update(const Component& whole) {
+    const Hold hold(*this);
     Impl& I = *p;
     if (!I.sim) return;
     // A real part's own parts follow its value (an electrolytic's ESR its capacitance): each is updated alike.
@@ -103,6 +159,7 @@ void Engine::Impl::updateOne(Impl& I, const Component& changed) {
 }
 
 void Engine::setSecondsPerDiv(double s) {
+    const Hold hold(*this);
     Impl& I = *p;
     if (!(s > 0) || !std::isfinite(s)) return;
     I.spDiv = s;  // keeps running; the history stays as far as it fits
@@ -111,12 +168,31 @@ void Engine::setSecondsPerDiv(double s) {
 
 double Engine::secondsPerDiv() const { return p->spDiv; }
 
-void Engine::setRunning(bool on) { p->running = on; }
-bool Engine::running() const { return p->running; }
+void Engine::setRunning(bool on) {
+    const Hold hold(*this);
+    p->running = on;
+}
+bool Engine::running() const {
+    const Hold hold(*this);
+    return p->running;
+}
 
 void Engine::advance(double wall, double budget) {
+    const Hold hold(*this);
     Impl& I = *p;
     if (!I.running || !I.sim || !I.err.empty() || !(I.dt > 0)) return;
+    if (I.threaded) {
+        // The thread has the time; what it could not do by the next frame is not owed for long, or a circuit too slow
+        // for this PC would collect a debt that keeps it at full load later.
+        const double add = wall * 5.0 * I.spDiv;
+        I.owed = std::min(I.owed + add, 2.0 * add + I.dt);
+        {
+            std::lock_guard lock(I.wakeM);
+            I.pending = true;
+        }
+        I.wake.notify_one();
+        return;
+    }
     I.owed += wall * 5.0 * I.spDiv;  // a full screen (10 divisions) passes in 2 s of real time
     const long long want = static_cast<long long>(I.owed / I.dt);
     if (want <= 0) return;
@@ -127,24 +203,33 @@ void Engine::advance(double wall, double budget) {
 }
 
 void Engine::simulate(double seconds) {
+    const Hold hold(*this);
     Impl& I = *p;
     if (!I.sim || !I.err.empty() || !(I.dt > 0)) return;
     const long long n = std::llround(seconds / I.dt);  // exactly this much circuit time
     if (n > 0) I.runSteps(n, 0);
 }
 
-double Engine::time() const { return p->sim ? p->sim->time() : 0.0; }
+double Engine::time() const {
+    const Hold hold(*this);
+    return p->sim ? p->sim->time() : 0.0;
+}
 
-const std::string& Engine::error() const { return p->err; }
+std::string Engine::error() const {
+    const Hold hold(*this);
+    return p->err;
+}
 const std::vector<std::string>& Engine::warnings() const { return p->warns; }
 const Netlist& Engine::netlist() const { return p->view; }
 
 void Engine::showSheet(const std::string& prefix) {
+    const Hold hold(*this);
     p->prefix = prefix;
     p->view = sheetView(p->net, prefix);
 }
 
 double Engine::nodeVoltage(const std::string& node) const {
+    const Hold hold(*this);
     const Impl& I = *p;
     if (!I.sim) return 0;
     try {
@@ -163,6 +248,7 @@ double Engine::pinVoltage(const std::string& part, int pin) const {
 }
 
 double Engine::current(const std::string& part) const {
+    const Hold hold(*this);
     const Impl& I = *p;
     if (!I.sim) return 0;
     try {

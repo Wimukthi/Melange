@@ -1,4 +1,5 @@
 // Acceptance tests of the editor and the engine.  Read-only.
+#include <thread>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -154,4 +155,24 @@ TEST(ed_mcu_program) {   // the program is a field of its own, checked before it
     const int k = e.place(Part::Type::Component, "Clock", {10, 0}, 0);
     for (const Field& x : e.fields(k)) if (x.key == "duty") EQ(x.text, "50");
     CHECK(e.setField(k, "duty", "25", err)); NEAR(e.doc().parts[k].comp.get("duty"), 0.25, 1e-12);
+}
+TEST(eng_threaded_keeps_pace) {   // on its own thread: about 5 divisions per second of wall time, as on the caller's
+    Engine g; g.setThreaded(true); const Schematic& s = ex("rc-charge"); g.restart(s); g.setRunning(true);
+    const auto t0 = std::chrono::steady_clock::now();
+    for (int i = 0; i < 60; ++i) { g.advance(1 / 60.0); std::this_thread::sleep_until(t0 + std::chrono::microseconds(16667 * (i + 1))); }
+    EQ(g.error(), ""); const double div = g.time() / s.secondsPerDiv; CHECK_MSG(div > 3.0 && div < 5.5, std::to_string(div) + " divisions in 1 s");
+    { const Engine::Hold h(g); const double t = g.time(); std::this_thread::sleep_for(std::chrono::milliseconds(60)); NEAR(g.time(), t, 0); }   // held: it stands still
+    g.setRunning(false); const double t = g.time(); g.advance(0.5); std::this_thread::sleep_for(std::chrono::milliseconds(50)); NEAR(g.time(), t, 0);   // stopped: it does not run
+}
+TEST(eng_threaded_same_run) {   // the thread steps the same steps: at the same time, the same voltages as one call of simulate()
+    for (const char* key : {"rc-charge", "astable", "magic-smoke"}) {
+        Engine a; a.setThreaded(true); a.restart(ex(key)); a.setRunning(true);
+        for (int i = 0; i < 20; ++i) { a.advance(1 / 60.0); std::this_thread::sleep_for(std::chrono::milliseconds(10)); }
+        a.setRunning(false); std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        const double t = a.time(); CHECK_MSG(t > 0, key);
+        Engine b; b.restart(ex(key)); b.simulate(t); NEAR(b.time(), t, 1e-12);
+        for (const auto& pn : a.netlist().pinNodes) for (const std::string& n : pn.second) CHECK_MSG(a.nodeVoltage(n) == b.nodeVoltage(n), std::string(key) + " " + n);
+        const auto ca = a.scope(), cb = b.scope(); CHECK(ca.size() == cb.size()); for (size_t k = 0; k < ca.size() && k < cb.size(); ++k) CHECK(ca[k].points.size() == cb[k].points.size());
+    }
+    { Engine c; c.setThreaded(true); c.restart(ex("buck")); c.setRunning(true); for (int i = 0; i < 5; ++i) c.advance(0.1); }   // destroyed while it runs: it stops
 }

@@ -162,6 +162,7 @@ void App::waitForJobs() {
 }
 
 bool App::tick(double wall) {
+    const Engine::Hold hold(eng);   // one moment of the run for everything below
     wall = std::clamp(wall, 0.0, 0.1);
     if (takeJobs() | takeRuns()) dirtyPicture_ = true;
     syncView();

@@ -134,6 +134,7 @@ void Engine::Impl::rate() {
 }
 
 std::vector<PartStress> Engine::stress() const {
+    const Hold hold(*this);
     std::vector<PartStress> out;
     for (const Impl::Rated& r : p->rated) {
         if (r.s.id.compare(0, p->prefix.size(), p->prefix) != 0) continue;   // on another sheet
@@ -143,13 +144,15 @@ std::vector<PartStress> Engine::stress() const {
     return out;
 }
 
-const PartStress* Engine::stressOf(const std::string& part) const {
+const PartStress* Engine::stressOf(const std::string& part) const {   // the caller holds the engine while it reads it
+    const Hold hold(*this);
     for (const Impl::Rated& r : p->rated)
         if (r.s.id == p->prefix + part) return &r.s;
     return nullptr;
 }
 
 void Engine::replace(const std::string& part) {
+    const Hold hold(*this);
     Impl& I = *p;
     for (Impl::Rated& r : I.rated) {
         if (r.s.id != I.prefix + part || !r.s.burnt) continue;
@@ -165,6 +168,7 @@ void Engine::replace(const std::string& part) {
 }
 
 std::vector<PartStress> Engine::takeStressEvents() {
+    const Hold hold(*this);
     std::vector<PartStress> out = std::move(p->events);
     p->events.clear();
     for (PartStress& s : out)

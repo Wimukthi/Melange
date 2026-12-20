@@ -176,8 +176,9 @@ void Window::paintFloat(int k) {
             D2D1_PRESENT_OPTIONS_IMMEDIATELY);
         if (factory_ == nullptr || FAILED(factory_->CreateHwndRenderTarget(props, hprops, &f.target))) return;
     }
+    Engine::Hold hold(app_.eng);
     const UiLayout l = app_.layout();
-    if (!f.renderer->draw(*f.target.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs, surfaceOf(k))) {
+    if (!f.renderer->draw(*f.target.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs, surfaceOf(k), &hold)) {
         f.renderer->forget();
         f.target.Reset();
     }

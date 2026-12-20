@@ -17,7 +17,10 @@ double midOf(const EngineSlice& s) { return 0.5 * (s.lo + s.hi); }
 
 }  // namespace
 
-void Engine::setTrigger(const ScopeTrigger& t) { p->trig = t; }
+void Engine::setTrigger(const ScopeTrigger& t) {
+    const Hold hold(*this);
+    p->trig = t;
+}
 const ScopeTrigger& Engine::trigger() const { return p->trig; }
 
 std::vector<Curve> curvesOf(const ScopeCapture& cap, double t0, double span) {
@@ -180,6 +183,7 @@ ScopeCapture Engine::Impl::captureOf(const Impl& I, double from, double to, doub
 }
 
 std::vector<Curve> Engine::scope(ScopeState* state) const {
+    const Hold hold(*this);
     const Impl& I = *p;
     if (state != nullptr) *state = ScopeState{};
     if (!I.sim || !I.err.empty() || I.probes.empty() || I.probes[0].count == 0) return {};
@@ -189,6 +193,7 @@ std::vector<Curve> Engine::scope(ScopeState* state) const {
 }
 
 ScopeCapture Engine::capture(ScopeState* state) const {
+    const Hold hold(*this);
     const Impl& I = *p;
     if (state != nullptr) *state = ScopeState{};
     if (!I.sim || !I.err.empty() || I.probes.empty() || I.probes[0].count == 0) return {};

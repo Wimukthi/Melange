@@ -52,7 +52,9 @@ is.
 
 `melange_bench.exe`, built beside the tests, times how fast each example simulates (`all` or a name filter, then the
 number of screens; `--ghosts` runs every example in Real mode with its tolerance ghosts, `--bode` times the Bode
-analysis instead, `--profile` prints where the time went in a build with debug information):
+analysis instead, `--frames` compares the live run on the window's thread with the run on its own thread, the screens
+number then making the time base that many times longer, `--profile` prints where the time went in a build with debug
+information):
 
 ```powershell
 C:\QwenProjects\Melange-build\melange_bench.exe all 10

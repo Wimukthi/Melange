@@ -122,6 +122,7 @@ void App::sheetMenu(float x, float y) {
     const bool canPlot = ui.tab == Tab::Results && viewerShown(ui.view) && shownRun(ui, runs) != nullptr;
     ui.menu.items = sheetMenuItems(ed, ui.menu.at, canPlot);
     if (ed.selectedParts().size() == 1) {   // a burnt part: Replace first
+        const Engine::Hold hold(eng);
         const PartStress* st = eng.stressOf(ed.doc().parts[static_cast<size_t>(ed.selectedParts()[0])].comp.id);
         if (st != nullptr && st->burnt && !ui.menu.items.empty()) ui.menu.items.insert(ui.menu.items.begin(), item("Replace the burnt part", "replace"));
     }
