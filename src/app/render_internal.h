@@ -124,6 +124,8 @@ void drawSignalRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool 
 /// The Messages tab (layout_messages.cpp, render_messages.cpp): its rows as PickMessage buttons (kind: "error",
 /// "warning" or "info"; shortcut: the source; tip: what a click does), the panel's text, one row.
 void layoutMessages(UiLayout& l, const UiState& s, const Editor& e);
+/// The scope's channel bar below l.plot (layout_scope.cpp): an Act::ChannelShow dot and an Act::Channel box per probe.
+void layoutChannels(UiLayout& l, const UiState& s, const Editor& e);
 void drawMessagesPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l);
 void drawMessageRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
 

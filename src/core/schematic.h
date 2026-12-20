@@ -81,6 +81,10 @@ bool sheetHolds(const Schematic& s, const std::string& outer, const std::string&
 
 /// "" when the text can name a net (1 to 40 letters, digits, _ + -; a bus ends in [0..7]), else a sentence saying why not.
 std::string checkLabelName(const std::string& name);
+/// A probe's scope channel, in its comp.params (only what differs from the default is kept): show 0/1 (1), vdiv volts per
+/// division (0: automatic), pos the trace's offset in divisions (-8..8, 0), coupling 0 DC, 1 AC, 2 ground (0), invert 0/1
+/// (0).  "" when the setting may have this value, else a sentence saying why not.
+std::string probeSettingError(const std::string& name, double v);
 
 struct Netlist {
     Circuit circuit;

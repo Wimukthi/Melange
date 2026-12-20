@@ -151,8 +151,8 @@ std::vector<Field> Editor::fields(int part) const {
     const Part& q = p->doc.parts[part];
     if (q.type == Part::Type::Note) return ed::annotationFields(q);
     out.push_back(makeField("id", "Name", "", q.comp.id, false));
-    if (q.type == Part::Type::Label) {
-        for (const Field& f : ed::annotationFields(q)) out.push_back(f);
+    if (q.type == Part::Type::Label || q.type == Part::Type::Probe) {
+        for (const Field& f : q.type == Part::Type::Probe ? ed::probeFields(q) : ed::annotationFields(q)) out.push_back(f);
         return out;
     }
     if (q.type != Part::Type::Component) return out;
@@ -217,14 +217,16 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
         I.pushUndo();
         return true;
     }
-    if (q.type == Part::Type::Label || q.type == Part::Type::Note) {
+    if (q.type == Part::Type::Label || q.type == Part::Type::Note || q.type == Part::Type::Probe) {
         Part changedPart = q;
         bool changed = false;
-        if (!ed::setAnnotationField(changedPart, key, text, error, changed)) return false;
+        const bool probe = q.type == Part::Type::Probe;
+        if (!(probe ? ed::setProbeField(changedPart, key, text, error, changed)
+                    : ed::setAnnotationField(changedPart, key, text, error, changed))) return false;
         if (!changed) return true;
         I.preEdit = I.doc;
         q = std::move(changedPart);
-        ++I.structureRev;   // a net's name changes the netlist
+        ++(probe ? I.valueRev : I.structureRev);   // a net's name changes the netlist, a probe's channel only the scope
         I.pushUndo();
         return true;
     }
@@ -359,6 +361,14 @@ void Editor::stepField(int part, const std::string& key, int steps) {
     Impl& I = *p;
     if (steps == 0 || part < 0 || part >= static_cast<int>(I.doc.parts.size())) return;
     Part& q = I.doc.parts[part];
+    if (q.type == Part::Type::Probe) {
+        const Schematic before = I.doc;
+        if (!ed::stepProbeField(q, key, steps)) return;
+        I.preEdit = before;
+        ++I.valueRev;
+        I.pushUndo();
+        return;
+    }
     if (q.type != Part::Type::Component) return;
     Component& c = q.comp;
     if (key == "model" && ed::hasModel(c)) {

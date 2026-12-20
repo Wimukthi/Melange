@@ -1,6 +1,8 @@
-// src/app/render_scope.cpp - the oscilloscope (grid, filled curve bands, zero markers, readouts,
-// the value at the mouse) and the Bode plot (gain solid, phase dashed, the -3 dB point).
+// src/app/render_scope.cpp - the oscilloscope: grid, filled curve bands shown as their channels say (engine_channels.h),
+// trace markers, readouts, the value at the mouse and the channel bar.  The Bode plot is in render_bode.cpp.
 #include "render_internal.h"
+
+#include "engine_channels.h"
 
 #include <algorithm>
 #include <cmath>
@@ -32,13 +34,6 @@ void fillTriangle(ID2D1RenderTarget& rt, const D2D1_POINT_2F& a, const D2D1_POIN
     rt.FillGeometry(geo.Get(), ink);
 }
 
-/// The trace colour of a probe, in the document order of the probes.
-uint32_t probeColor(const Editor& e, const std::string& id) {
-    const std::vector<std::string> ids = e.probeIds();
-    const auto it = std::find(ids.begin(), ids.end(), id);
-    return theme::traceColor(it == ids.end() ? 0 : static_cast<int>(it - ids.begin()));
-}
-
 /// The voltage a curve shows at a position in divisions, interpolated.  NaN when there is none.
 double valueAtDiv(const Curve& c, double xdiv) {
     if (c.points.empty()) return std::nan("");
@@ -53,11 +48,53 @@ double valueAtDiv(const Curve& c, double xdiv) {
     return mid(c.points.back());
 }
 
+/// The channel bar: per probe a box in its colour with the dot that shows or hides it, its name, volts per division,
+/// coupling and INV.  A hidden channel is drawn faint.
+void drawChannelBar(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const std::vector<Curve>& curves,
+                    const std::vector<Channel>& chans, const std::vector<TraceView>& views) {
+    int index = 0;
+    for (const Button& b : l.buttons) {
+        if (b.act != Act::Channel) continue;
+        const int order = index++;
+        size_t k = 0;
+        while (k < curves.size() && curves[k].probe != b.key) ++k;
+        const bool found = k < curves.size();
+        const Channel ch = found ? chans[k] : Channel{};
+        const uint32_t col = theme::traceColor(found ? static_cast<int>(k) : order);
+        const bool hover = b.r.has(s.mouseX, s.mouseY);
+        const D2D1_ROUNDED_RECT box = D2D1::RoundedRect(D2D1::RectF(b.r.x0 + 0.5f, b.r.y0 + 0.5f, b.r.x1 - 0.5f, b.r.y1 - 0.5f), 4, 4);
+        rt.FillRoundedRectangle(box, sc.brush(rt, theme::mix(theme::kPlot, col, ch.shown ? (hover ? 0.22f : 0.13f) : (hover ? 0.08f : 0.03f))));
+        rt.DrawRoundedRectangle(box, sc.brush(rt, ch.shown ? col : theme::kPlotGrid), 1.0f);
+        const float cy = 0.5f * (b.r.y0 + b.r.y1);
+        const D2D1_ELLIPSE dot = D2D1::Ellipse({b.r.x0 + 11, cy}, 4.5f, 4.5f);
+        if (ch.shown) rt.FillEllipse(dot, sc.brush(rt, col));
+        else rt.DrawEllipse(dot, sc.brush(rt, theme::kPlotText), 1.2f);
+        const uint32_t ink = ch.shown ? theme::kText : theme::kPlotText;
+        std::wstring text = wide(b.key);
+        float tw = 0, th = 0;
+        textSize(sc, text, theme::kFontSmall, DWRITE_FONT_WEIGHT_SEMI_BOLD, tw, th);
+        const float tx = b.r.x0 + 22, ty = cy - th / 2;
+        drawText(rt, sc, text, tx, ty, ch.shown ? col : theme::kPlotText, theme::kFontSmall, b.r.x1 - tx - 4, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        std::wstring rest;
+        if (found && !curves[k].points.empty()) rest = wide(vdivText(views[k]));
+        else rest = ch.vdiv > 0 ? num(ch.vdiv, "V") + L"/div" : L"Auto";
+        if (b.r.w() < 120 && rest.rfind(L"Auto ", 0) == 0) rest = rest.substr(5);
+        std::wstring tags = wide(couplingText(ch.coupling));
+        if (ch.invert) tags += tags.empty() ? L"INV" : L" INV";
+        const float rx = tx + tw + 8;
+        drawText(rt, sc, rest, rx, ty, ink, theme::kFontSmall, std::max(0.0f, b.r.x1 - rx - 4));
+        if (!tags.empty() && b.r.w() >= 120) {
+            float gw = 0, gh = 0;
+            textSize(sc, tags, theme::kFontTiny, DWRITE_FONT_WEIGHT_SEMI_BOLD, gw, gh);
+            drawText(rt, sc, tags, b.r.x1 - gw - 7, cy - gh / 2, theme::kWarning, theme::kFontTiny, gw + 4, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        }
+    }
+}
+
 }  // namespace
 
 void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
                     const Engine& g) {
-    (void)e;  // the readout rows take their names from the curves
     const Rc& panel = l.scope;
     const Rc& plot = l.plot;
     // The time base in the header, and PAUSED while the scope is paused.
@@ -86,11 +123,21 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     rt.DrawRectangle(D2D1::RectF(plot.x0 + 0.5f, plot.y0 + 0.5f, plot.x1 - 0.5f, plot.y1 - 0.5f), gridInk, 1.0f);
 
     const std::vector<Curve>& curves = s.scopePaused ? s.frozen : g.scope();
+    // Each curve as its channel shows it; a marker being dragged shows its new place at once.
+    const Schematic& whole = e.whole();
+    std::vector<Channel> chans(curves.size());
+    std::vector<TraceView> views(curves.size());
+    for (size_t k = 0; k < curves.size(); ++k) {
+        chans[k] = channelFor(whole, curves[k].probe);
+        if (s.chanDrag == curves[k].probe) chans[k].pos = s.chanDragPos;
+        views[k] = traceView(curves[k], chans[k]);
+    }
+    drawChannelBar(rt, sc, s, l, curves, chans, views);
     bool any = false;
-    for (const Curve& c : curves)
-        if (!c.points.empty()) any = true;
+    for (size_t k = 0; k < curves.size(); ++k)
+        if (!curves[k].points.empty() && chans[k].shown) any = true;
     if (!any) {
-        drawText(rt, sc, L"No signal yet.  Place a probe with T, then press Run.", plot.x0 + 12,
+        drawText(rt, sc, curves.empty() ? L"No signal yet.  Place a probe with T, then press Run." : L"Every channel is hidden: click a dot below to show one.", plot.x0 + 12,
                  plot.y0 + plot.h() / 2 - 8, theme::kPlotText, theme::kFontSmall, plot.w() - 24);
         return;
     }
@@ -109,13 +156,13 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         if (fac && FAILED(fac->CreateStrokeStyle(&sp, nullptr, 0, &stroke))) stroke.Reset();
         for (size_t k = 0; k < curves.size(); ++k) {
             const Curve& c = curves[k];
-            if (c.points.empty() || !fac) continue;
-            const double vpd = c.voltsPerDiv > 0 ? c.voltsPerDiv : 1.0;
+            if (c.points.empty() || !fac || !chans[k].shown) continue;
+            const TraceView& view = views[k];
             const auto xFor = [&](const Curve::Point& p) {
                 return plot.x0 + static_cast<float>(p.x) * divW;
             };
             const auto yFor = [&](double v) {
-                return plot.y0 + plot.h() / 2 - static_cast<float>((v - c.centre) / vpd * (plot.h() / 8.0));
+                return plot.y0 + plot.h() / 2 - static_cast<float>(view.y(v) * (plot.h() / 8.0));
             };
             ID2D1SolidColorBrush* ink = sc.brush(rt, theme::traceColor(static_cast<int>(k)));
             ComPtr<ID2D1PathGeometry> geo;
@@ -133,10 +180,16 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
             if (stroke && s.prefs.glow != 0)
                 for (const float spread : { 9.0f, 5.0f }) rt.DrawGeometry(geo.Get(), sc.brush(rt, (theme::traceColor(static_cast<int>(k)) & 0x00FFFFFFu) | 0x26000000u), width + spread, stroke.Get());
             if (stroke) rt.DrawGeometry(geo.Get(), ink, width, stroke.Get());
-            // The zero marker at the left edge, in the trace colour.
-            const float zy = yFor(0.0);
-            if (zy >= plot.y0 && zy <= plot.y1)
-                fillTriangle(rt, {plot.x0, zy - 4}, {plot.x0 + 7, zy}, {plot.x0, zy + 4}, ink);
+            // The trace's marker at the left edge, where its zero is; drag it to move the trace.  Off the screen: an
+            // arrow at the top or bottom edge.
+            const float zy = plot.y0 + plot.h() / 2 - static_cast<float>(view.zeroY() * (plot.h() / 8.0));
+            const float big = s.chanDrag == c.probe ? 2.0f : 0.0f;
+            if (zy < plot.y0 + 4)
+                fillTriangle(rt, {plot.x0 + 1, plot.y0 + 9}, {plot.x0 + 6, plot.y0 + 1}, {plot.x0 + 11, plot.y0 + 9}, ink);
+            else if (zy > plot.y1 - 4)
+                fillTriangle(rt, {plot.x0 + 1, plot.y1 - 9}, {plot.x0 + 6, plot.y1 - 1}, {plot.x0 + 11, plot.y1 - 9}, ink);
+            else
+                fillTriangle(rt, {plot.x0, zy - 6 - big}, {plot.x0 + 10 + big, zy}, {plot.x0, zy + 6 + big}, ink);
         }
     }
     rt.PopAxisAlignedClip();
@@ -149,25 +202,28 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     const float colW = colAll - 16;
     const float lineH = 15.0f;
     const float blockH = 3 * lineH + 6;
-    const bool compact = curves.size() * blockH > plot.h();
+    size_t visible = 0;
+    for (const Channel& ch : chans) visible += ch.shown;
+    const bool compact = visible * blockH > plot.h();
     float ry = plot.y0 + 4;
     for (size_t k = 0; k < curves.size(); ++k) {
+        if (!chans[k].shown) continue;
         const Curve& c = curves[k];
+        const Measurement m = shownMeasurement(c, views[k]);
         const uint32_t col = theme::traceColor(static_cast<int>(k));
-        const double pp = c.m.max - c.m.min;
+        const double pp = m.max - m.min;
         const double noise = std::max(1e-9, 1e-5 * pp);
         const auto shown = [&](double v) { return std::abs(v) < noise ? 0.0 : v; };
+        const std::wstring vdiv = num(views[k].vpd, "V") + L"/div";
         if (compact) {
-            drawText(rt, sc, wide(c.probe) + L"   " + num(c.voltsPerDiv, "V") + L"/div   p-p " + num(pp, "V"),
-                     colX, ry, col, theme::kFontSmall, colW);
+            drawText(rt, sc, wide(c.probe) + L"   " + vdiv + L"   p-p " + num(pp, "V"), colX, ry, col, theme::kFontSmall, colW);
             ry += lineH;
             continue;
         }
-        drawText(rt, sc, wide(c.probe) + L"   " + num(c.voltsPerDiv, "V") + L"/div" +
-                             (c.m.hasFreq ? L"   " + num(c.m.freq, "Hz") : std::wstring()),
+        drawText(rt, sc, wide(c.probe) + L"   " + vdiv + (m.hasFreq ? L"   " + num(m.freq, "Hz") : std::wstring()),
                  colX, ry, col, theme::kFontSmall, colW);
-        const std::wstring l2 = L"min " + num(shown(c.m.min), "V") + L"   max " + num(shown(c.m.max), "V");
-        const std::wstring l3 = L"p-p " + num(pp, "V") + L"   mean " + num(shown(c.m.mean), "V");
+        const std::wstring l2 = L"min " + num(shown(m.min), "V") + L"   max " + num(shown(m.max), "V");
+        const std::wstring l3 = L"p-p " + num(pp, "V") + L"   mean " + num(shown(m.mean), "V");
         drawText(rt, sc, l2, colX, ry + lineH, theme::kText, theme::kFontSmall, colW);
         drawText(rt, sc, l3, colX, ry + 2 * lineH, theme::kText, theme::kFontSmall, colW);
         ry += blockH;
@@ -181,9 +237,12 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         std::wstring head = num(div, "") + L" div";
         std::vector<std::wstring> rows;
         rows.reserve(curves.size());
+        std::vector<int> rowCol;
         for (size_t k = 0; k < curves.size(); ++k) {
+            if (!chans[k].shown) continue;
             const double v = valueAtDiv(curves[k], div);
             rows.push_back(wide(curves[k].probe) + L"  " + (v == v ? num(showV(v), "V") : std::wstring(L"--")));
+            rowCol.push_back(static_cast<int>(k));
         }
         float maxW = 60;
         float hh = 0;
@@ -201,145 +260,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         drawText(rt, sc, head, tx, ty, theme::kPlotText, theme::kFontTiny, maxW + 10);
         for (size_t k = 0; k < rows.size(); ++k)
             drawText(rt, sc, rows[k], tx, ty + hh * static_cast<float>(k + 1),
-                     theme::traceColor(static_cast<int>(k)), theme::kFontTiny, maxW + 10);
-    }
-}
-
-void drawBodePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
-                   const BodeData& b) {
-    const Rc& panel = l.scope;
-    const Rc& plot = l.plot;
-    drawText(rt, sc, L"Bode plot", panel.x0 + 8, panel.y0 + 3, theme::kDim, theme::kFontSmall, 200.0f);
-    if (!b.source.empty())
-        drawText(rt, sc, L"sweep " + wide(b.source), panel.x0 + 84, panel.y0 + 3, theme::kText, theme::kFontSmall,
-                 300.0f);
-
-    if (!b.error.empty() || b.freqs.size() < 2) {
-        const std::wstring msg = !b.error.empty() ? wide(b.error)
-                                 : b.computing    ? L"Computing..."
-                                                  : L"Nothing to measure: the circuit has no AC source.";
-        drawText(rt, sc, msg, plot.x0 + 12, plot.y0 + plot.h() / 2 - 8,
-                 !b.error.empty() ? theme::kError : theme::kDim, theme::kFontSmall, plot.w() - 24);
-        return;
-    }
-
-    // The ranges: decades on x, dB on the left, degrees on the right.
-    double fLo = 1e30, fHi = -1e30;
-    for (double f : b.freqs) {
-        fLo = std::min(fLo, f);
-        fHi = std::max(fHi, f);
-    }
-    const double lLo = std::log10(fLo), lHi = std::log10(fHi);
-    double dbLo = 1e30, dbHi = -1e30, phLo = 1e30, phHi = -1e30;
-    for (const auto& kv : b.db)
-        for (double v : kv.second) {
-            dbLo = std::min(dbLo, v);
-            dbHi = std::max(dbHi, v);
-        }
-    for (const auto& kv : b.phaseDeg)
-        for (double v : kv.second) {
-            phLo = std::min(phLo, v);
-            phHi = std::max(phHi, v);
-        }
-    if (dbHi - dbLo < 20) {
-        const double m = (dbHi + dbLo) / 2;
-        dbLo = m - 10;
-        dbHi = m + 10;
-    }
-    dbLo = std::floor((dbLo - 4) / 10) * 10;
-    dbHi = std::ceil((dbHi + 4) / 10) * 10;
-    if (phHi - phLo < 90) {
-        const double m = (phHi + phLo) / 2;
-        phLo = m - 45;
-        phHi = m + 45;
-    }
-    phLo = std::floor((phLo - 10) / 45) * 45;
-    phHi = std::ceil((phHi + 10) / 45) * 45;
-
-    const auto xFor = [&](double f) {
-        return plot.x0 + static_cast<float>((std::log10(f) - lLo) / (lHi - lLo) * plot.w());
-    };
-    const auto yDb = [&](double v) {
-        return plot.y1 - static_cast<float>((v - dbLo) / (dbHi - dbLo) * plot.h());
-    };
-    const auto yDeg = [&](double v) {
-        return plot.y1 - static_cast<float>((v - phLo) / (phHi - phLo) * plot.h());
-    };
-
-    // The grid and the axis labels.
-    rt.FillRectangle(D2D1::RectF(plot.x0, plot.y0, plot.x1, plot.y1), sc.brush(rt, theme::kPlot));
-    ID2D1SolidColorBrush* gridInk = sc.brush(rt, theme::kPlotGrid);
-    for (int dec = static_cast<int>(std::ceil(lLo)); dec <= static_cast<int>(std::floor(lHi)); ++dec) {
-        const float x = xFor(std::pow(10.0, dec));
-        rt.DrawLine({x, plot.y0}, {x, plot.y1}, gridInk, 1.0f);
-        const std::wstring lab = dec == static_cast<int>(std::ceil(lLo)) ? num(std::pow(10.0, dec)) + L" Hz"
-                                                                          : num(std::pow(10.0, dec));
-        float w = 0, h = 0;
-        textSize(sc, lab, theme::kFontTiny, DWRITE_FONT_WEIGHT_NORMAL, w, h);
-        drawText(rt, sc, lab, x - w / 2, plot.y1 + 3, theme::kDim, theme::kFontTiny, 80.0f);
-    }
-    const double dbStep = dbHi - dbLo > 80 ? 20.0 : 10.0;
-    for (double v = std::ceil(dbLo / dbStep) * dbStep; v <= dbHi + 0.01; v += dbStep) {
-        const float y = yDb(v);
-        rt.DrawLine({plot.x0, y}, {plot.x1, y}, gridInk, 1.0f);
-        const std::wstring lab = num(v, "") + L" dB";
-        float w = 0, h = 0;
-        textSize(sc, lab, theme::kFontTiny, DWRITE_FONT_WEIGHT_NORMAL, w, h);
-        drawText(rt, sc, lab, plot.x0 - w - 5, y - h / 2, theme::kDim, theme::kFontTiny, 40.0f);
-    }
-    for (double v = phLo; v <= phHi + 0.01; v += 45.0) {
-        const float y = yDeg(v);
-        const std::wstring lab = num(v, "") + L"\u00B0";
-        float w = 0, h = 0;
-        textSize(sc, lab, theme::kFontTiny, DWRITE_FONT_WEIGHT_NORMAL, w, h);
-        drawText(rt, sc, lab, plot.x1 + 5, y - h / 2, theme::kDim, theme::kFontTiny, 40.0f);
-    }
-    rt.DrawRectangle(D2D1::RectF(plot.x0 + 0.5f, plot.y0 + 0.5f, plot.x1 - 0.5f, plot.y1 - 0.5f), gridInk, 1.0f);
-
-    // The dashed stroke for the phase curves.
-    ComPtr<ID2D1Factory> fac;
-    rt.GetFactory(fac.GetAddressOf());
-    ComPtr<ID2D1StrokeStyle> dash;
-    const D2D1_STROKE_STYLE_PROPERTIES sp = D2D1::StrokeStyleProperties(
-        D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND, 10.0f,
-        D2D1_DASH_STYLE_DASH, 0.0f);
-    if (fac && FAILED(fac->CreateStrokeStyle(&sp, nullptr, 0, &dash))) dash.Reset();
-
-    // Gain solid, phase dashed, and the -3 dB point when there is one.
-    for (const auto& kv : b.db) {
-        const uint32_t col = probeColor(e, kv.first);
-        const std::vector<double>& db = kv.second;
-        std::vector<D2D1_POINT_2F> pts;
-        pts.reserve(db.size());
-        for (size_t i = 0; i < db.size() && i < b.freqs.size(); ++i) pts.push_back({xFor(b.freqs[i]), yDb(db[i])});
-        ID2D1SolidColorBrush* gainInk = sc.brush(rt, col);
-        for (size_t i = 0; i + 1 < pts.size(); ++i) rt.DrawLine(pts[i], pts[i + 1], gainInk, 0.5f + static_cast<float>(s.prefs.traceWidth));
-
-        const auto it = b.phaseDeg.find(kv.first);
-        if (it != b.phaseDeg.end() && it->second.size() >= 2 && dash) {
-            std::vector<D2D1_POINT_2F> ph;
-            ph.reserve(it->second.size());
-            for (size_t i = 0; i < it->second.size() && i < b.freqs.size(); ++i)
-                ph.push_back({xFor(b.freqs[i]), yDeg(it->second[i])});
-            ID2D1SolidColorBrush* phInk = sc.brush(rt, theme::mix(col, theme::kPlot, 0.45f));
-            for (size_t i = 0; i + 1 < ph.size(); ++i) rt.DrawLine(ph[i], ph[i + 1], phInk, 1.6f, dash.Get());
-        }
-
-        // The -3 dB point: the first falling crossing of 3 dB below the largest gain.
-        double ref = -1e30;
-        for (double v : db) ref = std::max(ref, v);
-        for (size_t i = 1; i < db.size(); ++i) {
-            if (db[i] <= ref - 3.0 && db[i - 1] > ref - 3.0) {
-                const double u = (ref - 3.0 - db[i - 1]) / (db[i] - db[i - 1]);
-                const double f = b.freqs[i - 1] + u * (b.freqs[i] - b.freqs[i - 1]);
-                const float mx = xFor(f), my = yDb(ref - 3.0);
-                ID2D1SolidColorBrush* ink = sc.brush(rt, col);
-                rt.DrawEllipse(D2D1::Ellipse({mx, my}, 4.5f, 4.5f), ink, 1.6f);
-                const std::wstring lab = num(f, "Hz");
-                drawText(rt, sc, lab, std::min(mx + 8, plot.x1 - 60), my - 16, col, theme::kFontTiny, 90.0f);
-                break;
-            }
-        }
+                     theme::traceColor(rowCol[k]), theme::kFontTiny, maxW + 10);
     }
 }
 

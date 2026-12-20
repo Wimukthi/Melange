@@ -212,6 +212,8 @@ void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
             drawSignalRow(rt, sc, b, hover, s.view);
         } else if (b.act == Act::Field) {
             drawFieldRow(rt, sc, b, e, s, hover);
+        } else if (b.act == Act::Channel || b.act == Act::ChannelShow) {
+            // the scope draws its channel bar (render_scope.cpp)
         } else {
             drawPlainButton(rt, sc, b, hover, l.toolbar.has(b.r.x0, b.r.y0));
         }

@@ -97,6 +97,11 @@ bool modelFits(const Component& c, const LibraryModel& m);
 std::vector<Field> annotationFields(const Part& p);
 /// Sets one; false with an error for bad text.  `changed`: the document changed (one undo step for the caller).
 bool setAnnotationField(Part& p, const std::string& key, const std::string& text, std::string& error, bool& changed);
+/// A probe's scope channel as fields (editor_probe.cpp): show, vdiv, pos, coupling, invert.  set: false with an error for
+/// bad text; step: the wheel or a click on a choice; both say whether the part changed.
+std::vector<Field> probeFields(const Part& p);
+bool setProbeField(Part& p, const std::string& key, const std::string& text, std::string& error, bool& changed);
+bool stepProbeField(Part& p, const std::string& key, int steps);
 /// The way a new label at `at` points: away from the part whose pin is there, else `rot`.
 int labelDirection(const Schematic& s, Pt at, int rot);
 /// A new label's name: NET1, NET2 ... the first no label of the document has.

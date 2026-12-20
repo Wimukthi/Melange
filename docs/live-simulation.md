@@ -25,11 +25,29 @@ Place a **probe** (key **T**) on any net; each probe gets its own colour and its
 | Feature | How |
 |---|---|
 | Time base | the − and + buttons, or the wheel over the scope (1-2-5 steps) |
-| Volts per division | chosen for each trace automatically, shown by its name |
+| Volts per division | automatic for each trace, or fixed per channel (see below) |
 | Trigger | on the first probe's rising edge, so periodic signals stand still |
 | Readouts | min, max, peak-to-peak, mean and frequency of every trace |
 | Cursor readout | hover the scope to read time and voltage under the mouse |
 | Pause | the Pause button or **Space**: freezes the picture, the circuit keeps running |
+
+### Channels
+
+Every probe is a channel of the scope, with a box in the **channel bar** under the plot, as on a bench scope.
+
+![The channel bar: P2 AC coupled, inverted and moved up two divisions; P3 at a fixed 2 V/div](images/scope-channels.png)
+
+| Do | Does |
+|---|---|
+| Click the dot in a channel's box | show or hide its trace |
+| Wheel over a channel's box | volts per division in 1-2-5 steps (away from you: a bigger trace) |
+| Click or right-click the box | the channel's menu: automatic or fixed volts/div, DC, AC or ground coupling, invert, reset position, select the probe |
+| Drag a trace's marker (the triangle at the left edge) | move the trace up or down; double-click it to put it back |
+
+The marker sits where the trace's 0 V is; when that is off the screen, it becomes an arrow at the top or bottom edge.
+**AC** coupling takes away the mean, **ground** shows a flat line at the trace's zero, and the readouts follow what the
+channel shows. The same settings are in the properties panel when a probe is selected. They are saved with the circuit
+and undone like any other change.
 
 ## Seeing the circuit work
 

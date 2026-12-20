@@ -115,7 +115,7 @@ public:
 
 private:
     Host& host_;
-    enum class DragKind { None, Maybe, Move, Box, Pan, Splitter, Probe, ViewMaybe, ViewBox, ViewPan, ViewCursor } drag_ = DragKind::None;
+    enum class DragKind { None, Maybe, Move, Box, Pan, Splitter, Probe, Channel, ViewMaybe, ViewBox, ViewPan, ViewCursor } drag_ = DragKind::None;
     MouseButton dragButton_ = MouseButton::Left;
     float downX_ = 0, downY_ = 0;               ///< where the button went down
     double panX_ = 0, panY_ = 0;                ///< the origin at that time
@@ -160,6 +160,21 @@ private:
     void viewUp(MouseButton b, float x, float y);
     bool viewWheel(float x, float y, double notches, Mods m);
     bool viewDouble(float x, float y);
+    // The scope's channels (app_scope.cpp).  The bool ones: true when the event was theirs.
+    const std::vector<Curve>& scopeCurves();    ///< what the scope shows now (the frozen screen while paused)
+    double shownVdiv(const std::string& probe); ///< the volts per division its trace has now, automatic or not
+    bool setChannel(const std::string& probe, const std::string& key, const std::string& text);   ///< a probe's channel field (Editor::setField), also in another sheet
+    void channelPress(const Button& b);         ///< Act::Channel opens its menu, Act::ChannelShow shows or hides it
+    void channelMenu(const std::string& probe, float x, float y);
+    void channelCommand(const std::string& cmd);   ///< a menu item "ch:ID|key|text"
+    std::string markerAt(float x, float y, double& pos);   ///< the trace marker at the left edge of the plot there, "" for none
+    bool scopeDown(MouseButton b, float x, float y);
+    void scopeMove(float y);
+    void scopeUp();
+    bool scopeDouble(float x, float y);
+    bool scopeWheel(float x, float y, int steps);
+    std::vector<Curve> curves_;                 ///< scopeCurves' copy while running
+    double chanFrom_ = 0;                       ///< the marker's position when its drag started
     Viewer viewFrom_;                           ///< the view when a pan started
     int viewPane_ = -1, viewCursor_ = 0;        ///< the pane of the drag; the cursor dragged (1 A, 2 B)
     bool viewSpace_ = false;                    ///< the space bar was down at the press: a left drag pans

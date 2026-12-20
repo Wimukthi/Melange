@@ -80,6 +80,7 @@ inline constexpr float kStatusH = 24;     ///< the status bar at the bottom
 inline constexpr float kSplitterH = 6;    ///< the strip above the scope that resizes it
 inline constexpr float kFieldRowH = 34;   ///< one row of the properties panel
 inline constexpr float kScopeHeaderH = 20;
+inline constexpr float kChannelBarH = 28;   // the scope's channel bar under the plot
 inline constexpr float kBodeMarginL = 46, kBodeMarginR = 46, kBodeMarginT = 24, kBodeMarginB = 22;
 
 /// The width of the scope readouts' column: 230, or 170 when the scope is narrower than 560.

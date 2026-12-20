@@ -202,13 +202,22 @@ Schematic loadSchematic(const std::string& text) {
             have = true;
         } else if (key == "ground" || key == "probe") {
             if (static_cast<int>(parts().size()) >= kMaxParts) fail(ln, "too many parts");
-            if (t.size() != 5) fail(ln, key + " takes an id, x, y and rot");
+            const bool probe = key == "probe";
+            if (t.size() < 5 || (!probe && t.size() != 5)) fail(ln, key + " takes an id, x, y and rot");
             Part p;
-            p.type = key == "ground" ? Part::Type::Ground : Part::Type::Probe;
+            p.type = probe ? Part::Type::Probe : Part::Type::Ground;
             p.comp.id = unescape(t[1], true, ln);
             p.pos = {parseInt(t[2], ln, "x"), parseInt(t[3], ln, "y")};
             p.rot = parseInt(t[4], ln, "rot");
             if (p.rot < 0 || p.rot > 3) fail(ln, "rot must be 0 to 3");
+            for (size_t k = 5; k < t.size(); ++k) {   // the scope channel's settings (probeSettingError)
+                const size_t eq = t[k].find('=');
+                if (eq == std::string::npos || eq == 0) fail(ln, "expected key=value: " + t[k]);
+                const std::string name = t[k].substr(0, eq);
+                const double v = parseDouble(t[k].substr(eq + 1), ln, name.c_str());
+                if (const std::string why = probeSettingError(name, v); !why.empty()) fail(ln, why);
+                p.comp.params[name] = v;
+            }
             parts().push_back(std::move(p));
         } else if (key == "sheet") {
             if (t.size() != 2) fail(ln, "sheet takes a name");

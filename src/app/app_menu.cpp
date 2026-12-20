@@ -40,6 +40,10 @@ void App::openMenu(float x, float y) {
     const UiLayout l = layoutUi(ui, ed, eng);
     for (const Button& b : l.buttons) {
         if (!b.r.has(x, y)) continue;
+        if (b.act == Act::Channel || b.act == Act::ChannelShow) {
+            channelMenu(b.key, x, y);
+            return;
+        }
         if (b.act != Act::ToggleTrace) return;   // other buttons have no menu
         syncView();
         Viewer& v = ui.view;
@@ -234,6 +238,8 @@ void App::runMenu(int index) {
     } else if (c == "print") {
         printPicture(true);
     // The viewer.
+    } else if (c.rfind("ch:", 0) == 0) {
+        channelCommand(c);
     } else if (c.rfind("trace:", 0) == 0) {
         viewCommand(Act::ToggleTrace, c.substr(6));
     } else if (c.rfind("newpane:", 0) == 0) {

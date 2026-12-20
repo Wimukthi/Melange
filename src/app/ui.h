@@ -17,7 +17,9 @@ enum class Tab { Scope, Bode, Results, Messages };
 enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, Wire, PlaceKind, PlaceGround, PlaceProbe, Field, TabScope, TabBode, Slower, Faster, Pause, Splitter,
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
-                 Overview, DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, MakeSheet, GoSheet, Settings, About, Dialog, PaletteGroup };   ///< PickMessage: key is the row's index in messageList   ///< Detach*: the panel into its own window, or back
+                 Overview, DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, MakeSheet, GoSheet, Settings, About, Dialog, PaletteGroup,
+                 Channel, ChannelShow };   ///< PickMessage: key is the row's index in messageList   ///< Detach*: the panel into its own window, or back
+/// Act::Channel: the scope channel of probe `key` (a click or right click: its menu; the wheel: volts/div); Act::ChannelShow: shows or hides it.
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
 inline constexpr int kAnalysisEdit = 1 << 20;
@@ -86,6 +88,8 @@ struct UiState {
     int logScroll = 0;                          ///< Messages tab: the first row shown
     float paletteScroll = 0;                    ///< pixels of the palette scrolled away at its top
     bool scopePaused = false;
+    std::string chanDrag;                       ///< the probe whose trace marker is being dragged ("" for none) ...
+    double chanDragPos = 0;                     ///< ... and the offset in divisions it has now (kept on release)
     std::vector<Curve> frozen;                  ///< what the paused scope shows
     float mouseX = -1, mouseY = -1;             ///< -1: not over the window
     bool wireStarted = false, wireHorizontalFirst = true, wireBus = false;   ///< wireBus: the wire tool draws buses

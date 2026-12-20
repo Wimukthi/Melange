@@ -303,6 +303,10 @@ void App::press(const Button& b, float, float) {
         case Act::ToggleTrace:
             viewCommand(b.act, b.key);
             break;
+        case Act::Channel:
+        case Act::ChannelShow:
+            channelPress(b);
+            break;
         case Act::PaletteGroup:
             togglePaletteGroup(ui.prefs, b.key);
             dirtyPicture_ = true;
@@ -499,6 +503,8 @@ void App::command(Act a) {
         case Act::PickMessage:
         case Act::PickWave:
         case Act::GoSheet:
+        case Act::Channel:
+        case Act::ChannelShow:
         case Act::Dialog:
         case Act::CloseDialog:
         case Act::Splitter:

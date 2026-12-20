@@ -56,7 +56,11 @@ void saveDrawing(std::string& out, const std::vector<Part>& parts, const std::ve
         if (p.type == Part::Type::Ground)
             out += "ground " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + std::to_string(p.rot) + "\n";
         else if (p.type == Part::Type::Probe)
-            out += "probe " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + std::to_string(p.rot) + "\n";
+        {
+            out += "probe " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + std::to_string(p.rot);
+            for (const auto& [name, v] : p.comp.params) out += " " + name + "=" + fmtDouble(v);   // its scope channel
+            out += "\n";
+        }
         else if (p.type == Part::Type::Label)
             out += std::string(isPort(p) ? "port " : "label ") + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + std::to_string(p.rot) + " " +
                    escape(p.comp.expr, true) + "\n";

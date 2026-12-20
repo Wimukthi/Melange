@@ -46,6 +46,15 @@ std::vector<std::string> busNets(const std::string& name) {
     }
 }
 
+std::string probeSettingError(const std::string& name, double v) {
+    const bool flag = v == 0 || v == 1;
+    if (name == "show" || name == "invert") return flag ? "" : "a probe's " + name + " is 0 or 1";
+    if (name == "coupling") return v == 0 || v == 1 || v == 2 ? "" : "a probe's coupling is 0 (DC), 1 (AC) or 2 (ground)";
+    if (name == "pos") return v >= -8 && v <= 8 ? "" : "a probe's pos is -8 to 8 divisions";
+    if (name == "vdiv") return v == 0 || (v >= 1e-9 && v <= 1e6) ? "" : "a probe's vdiv is 0 (automatic) or 1n to 1MEG";
+    return "a probe has no setting named " + name;
+}
+
 std::string checkLabelName(const std::string& name) {
     if (name.empty()) return "A net label needs a name";
     if (name.size() > 40) return "A net name has at most 40 characters";
