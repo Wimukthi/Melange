@@ -42,6 +42,7 @@ void Engine::restart(const Schematic& s) {
                 pr.node = &it->second;
                 pr.ground = it->second == "0";
             }
+            if (auto it = I.net.probeParts.find(pr.id); it != I.net.probeParts.end()) pr.part = it->second;
             pr.ring.resize(kRingSize);
             I.probes.push_back(std::move(pr));
         }

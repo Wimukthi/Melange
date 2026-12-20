@@ -74,6 +74,7 @@ public:
     /// `model`: the library model (or the X's subcircuit) it takes; "" or one the library does not have: none (the first).
     /// An X with model "sheet:" is the block of a new sheet, with "sheet:NAME" of that one (-1 when it would hold
     /// itself).  A Label with model "port" is a port.
+    /// `model`: a library model; for a probe the part whose current it measures ("" for its net's voltage).
     int place(Part::Type what, const std::string& type, Pt at, int rot, const std::string& model = std::string());
     void addWire(Pt a, Pt b, bool horizontalFirst, bool bus = false);             ///< straight, or two wires with one corner; a == b: nothing
     void deleteSelection();

@@ -262,7 +262,7 @@ Netlist buildNetlist(const Schematic& drawn) {
             for (; pin < pins.size() && pins[pin].scope == static_cast<int>(sc) && pins[pin].part == i; ++pin) {
                 nodes.push_back(pins[pin].bus ? std::string() : names.at(uf.find(pins[pin].el)));
                 // A pin whose net holds nothing else here and touches no wire is unconnected: a warning, not an error.
-                if (!onSomeWire[pin] && !(p.type == Part::Type::Component && findType(p.comp.type) != nullptr && !findType(p.comp.type)->digital.empty() && mayFloat(p.comp.type, static_cast<int>(pins[pin].k))) && pinsPerNet[{ static_cast<int>(sc), uf.find(pins[pin].el) }] == 1) n.warnings.push_back(id + " has an unconnected pin");
+                if (!onSomeWire[pin] && !(p.type == Part::Type::Probe && !p.comp.model.empty()) && !(p.type == Part::Type::Component && findType(p.comp.type) != nullptr && !findType(p.comp.type)->digital.empty() && mayFloat(p.comp.type, static_cast<int>(pins[pin].k))) && pinsPerNet[{ static_cast<int>(sc), uf.find(pins[pin].el) }] == 1) n.warnings.push_back(id + " has an unconnected pin");
             }
             if (p.type == Part::Type::Component && !isBlock(p)) {
                 if (findType(p.comp.type) == nullptr) throw CircuitError(id + ": there is no part type " + p.comp.type);
@@ -284,6 +284,11 @@ Netlist buildNetlist(const Schematic& drawn) {
             } else if (p.type == Part::Type::Probe) {
                 n.probes[id] = nodes[0];
                 n.probeIds.push_back(id);
+                if (!p.comp.model.empty()) {   // it measures that part's current
+                    n.probeParts[id] = prefix + p.comp.model;
+                    const bool there = std::any_of(parts.begin(), parts.end(), [&](const Part& q) { return q.type == Part::Type::Component && q.comp.id == p.comp.model; });
+                    if (!there) n.warnings.push_back(id + " measures the current of " + p.comp.model + ", which is not on its sheet");
+                }
             }
             if (!nodes.empty()) n.pinNodes[id] = std::move(nodes);
         }

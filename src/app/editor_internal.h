@@ -100,8 +100,11 @@ bool setAnnotationField(Part& p, const std::string& key, const std::string& text
 /// A probe's scope channel as fields (editor_probe.cpp): show, vdiv, pos, coupling, invert.  set: false with an error for
 /// bad text; step: the wheel or a click on a choice; both say whether the part changed.
 std::vector<Field> probeFields(const Part& p);
-bool setProbeField(Part& p, const std::string& key, const std::string& text, std::string& error, bool& changed);
-bool stepProbeField(Part& p, const std::string& key, int steps);
+/// `doc` is the sheet the probe is on: "of" (Measures) names one of its parts, whose current the probe shows.
+bool setProbeField(const Schematic& doc, Part& p, const std::string& key, const std::string& text, std::string& error, bool& changed);
+bool stepProbeField(const Schematic& doc, Part& p, const std::string& key, int steps);
+/// The parts of the sheet a probe can measure the current of, in part order.
+std::vector<std::string> currentParts(const Schematic& doc);
 /// Real mode (editor_real.cpp): the kinds the document uses copied into it (none when Real mode is off); the kind
 /// names of a type; a part's "Real part" field and its kind's note; setting and stepping it (Component::model, "" for
 /// the automatic kind).

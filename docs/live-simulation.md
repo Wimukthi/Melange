@@ -49,6 +49,16 @@ The marker sits where the trace's 0 V is; when that is off the screen, it become
 channel shows. The same settings are in the properties panel when a probe is selected. They are saved with the circuit
 and undone like any other change.
 
+### Current probes
+
+A probe can show a **part's current** instead of its net's voltage: right-click a part and choose **Probe its current
+on the scope**, or set a probe's **Measures** field to the part (type `R1`, or step through the parts). The probe is
+labelled `I(R1)` on the drawing, its trace reads in amps (`50 µA/div`), and it needs no wire: it may stand anywhere on
+the sheet. The current is positive into the part's first pin, the convention of the Results tab. A rename of the part
+carries its probes along.
+
+![P2 shows the current through R1: 100 µA peak, 1 V across 10 kΩ](images/scope-current.png)
+
 ### Trigger
 
 The trigger holds a periodic signal still: every screen starts at the same point of the waveform. The **Trig** button

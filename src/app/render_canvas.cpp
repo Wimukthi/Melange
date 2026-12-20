@@ -167,9 +167,10 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             std::wstring id = wide(q.comp.id);
             std::wstring value;
             uint32_t color = theme::kLabel;
-            if (q.type == Part::Type::Probe)
+            if (q.type == Part::Type::Probe) {
                 color = labelColor[i];
-            else
+                if (!q.comp.model.empty()) value = L"I(" + wide(q.comp.model) + L")";   // a current probe
+            } else
                 value = mainValue(q.comp);
             if (s.prefs.showNames == 0 && q.type != Part::Type::Probe) id.clear();
             if (s.prefs.showValues == 0) value.clear();

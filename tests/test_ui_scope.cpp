@@ -106,8 +106,8 @@ TEST(scope_channel_fields) {   // a selected probe shows its channel in the prop
     CHECK(probe >= 0);
     std::vector<std::string> keys;
     for (const Field& f : p.a.ed.fields(probe)) keys.push_back(f.key);
-    CHECK((keys == std::vector<std::string>{ "id", "show", "vdiv", "pos", "coupling", "invert" }));
-    EQ(p.a.ed.fields(probe)[2].text, std::string("Auto"));
+    CHECK((keys == std::vector<std::string>{ "id", "of", "show", "vdiv", "pos", "coupling", "invert" }));
+    EQ(p.a.ed.fields(probe)[3].text, std::string("Auto"));
     const int structure = p.a.ed.structureRevision();
     std::string err;
     CHECK(p.a.ed.setField(probe, "vdiv", "500m", err));
@@ -175,4 +175,44 @@ TEST(scope_channel_bar) {   // a box per probe; the dot hides, the menu and the 
     p.a.ed.redo();
     p.a.doubleClick(l.plot.x0 + 4, p.marker(ids[0]), {});
     NEAR(p.ch(ids[0]).pos, 0, 0);
+}
+
+TEST(scope_current_probe) {   // a probe with of=R1 shows R1's current in amps; the part's menu places one; a rename follows
+    const std::string text = "Melange 2\ntitle t\ndt 1e-05\ndiv 0.001\nprobe P1 0 0 0 of=R1 vdiv=1e-04\nend\n";
+    const Schematic s = loadSchematic(text);
+    EQ(saveSchematic(s), text);
+    EQ(channelOf(s.parts[0]).of, "R1");
+    EQ(std::string(unitOf(channelOf(s.parts[0]))), "A");
+    Person p;
+    p.a.openExample("inverting-amp");   // 1 V at 1 kHz into R1 = 10k at the virtual ground: 100 uA peak
+    int r1 = -1;
+    for (size_t k = 0; k < p.a.ed.doc().parts.size(); ++k) if (p.a.ed.doc().parts[k].comp.id == "R1") r1 = static_cast<int>(k);
+    CHECK(r1 >= 0);
+    if (r1 < 0) return;
+    const Pt at = p.a.ed.doc().parts[static_cast<size_t>(r1)].pos;
+    p.click(p.a.ui.sx(at.x), p.a.ui.sy(at.y), MouseButton::Right);
+    CHECK(p.a.ui.menu.open && p.menu("Probe its current on the scope"));
+    const std::vector<std::string> ids = p.a.ed.probeIds();
+    CHECK(ids.size() == 2);
+    if (ids.size() != 2) return;
+    const Schematic whole = p.a.ed.whole();
+    const Part* probe = findProbe(whole, ids[1]);
+    CHECK(probe != nullptr && probe->comp.model == "R1");
+    p.a.eng.simulate(p.a.eng.secondsPerDiv() * 25);
+    const std::vector<Curve> c = p.a.eng.scope();
+    CHECK(c.size() == 2);
+    if (c.size() == 2) { NEAR(c[1].m.max, 1e-4, 2e-6); NEAR(c[1].m.min, -1e-4, 2e-6); }
+    EQ(traceName(ids[1], p.ch(ids[1])), ids[1] + " I(R1)");
+    // The properties: Measures steps and types; a rename of R1 carries the probe along.
+    int pi = -1;
+    for (size_t k = 0; k < p.a.ed.doc().parts.size(); ++k) if (p.a.ed.doc().parts[k].comp.id == ids[1]) pi = static_cast<int>(k);
+    std::string err;
+    CHECK(p.a.ed.setField(pi, "of", "Voltage", err) && p.a.ed.doc().parts[static_cast<size_t>(pi)].comp.model.empty());
+    CHECK(p.a.ed.setField(pi, "of", "I(r2)", err) && p.a.ed.doc().parts[static_cast<size_t>(pi)].comp.model == "R2");
+    CHECK(!p.a.ed.setField(pi, "of", "R9", err) && !err.empty());
+    CHECK(p.a.ed.setField(r1, "id", "Rin", err));
+    CHECK(p.a.ed.setField(pi, "of", "Rin", err));
+    CHECK(p.a.ed.setField(r1, "id", "R1", err) && p.a.ed.doc().parts[static_cast<size_t>(pi)].comp.model == "R1");
+    p.a.ed.stepField(pi, "of", 1);
+    CHECK(p.a.ed.doc().parts[static_cast<size_t>(pi)].comp.model != "R1");
 }

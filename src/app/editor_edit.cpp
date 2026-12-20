@@ -125,6 +125,7 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot, 
     if (port) part.comp.type = "port";
     if (type == Part::Type::Label) part.comp.expr = ed::freeNetName(I.doc, port ? "IO" : "NET");
     if (type == Part::Type::Note) part.comp.expr = "Text";
+    if (type == Part::Type::Probe) part.comp.model = model;   // a current probe: the part it measures
     if (type == Part::Type::Note) part.rot = 0;   // never turned
     if (type == Part::Type::Label) part.rot = ed::labelDirection(I.doc, at, part.rot);
     part.comp.id = ed::nextFreeId(I.doc, type, part.comp.type);

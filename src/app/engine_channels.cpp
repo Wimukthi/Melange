@@ -24,8 +24,8 @@ double autoStep(double span) {
 }
 
 /// "500 mV", "2 V": the value with an SI prefix, as the scope writes it.
-std::string volts(double v) {
-    std::string t = formatValue(v, "V");
+std::string volts(double v, const char* unit = "V") {
+    std::string t = formatValue(v, unit);
     // formatValue writes "500mV"; the scope puts a space before the unit.
     size_t k = 0;
     while (k < t.size() && (std::isdigit(static_cast<unsigned char>(t[k])) || t[k] == '.' || t[k] == '-')) ++k;
@@ -44,6 +44,7 @@ Channel channelOf(const Part& probe) {
     const int k = static_cast<int>(param(probe, "coupling", 0));
     c.coupling = k == 1 ? Coupling::AC : k == 2 ? Coupling::Ground : Coupling::DC;
     c.invert = param(probe, "invert", 0) != 0;
+    c.of = probe.comp.model;
     return c;
 }
 
@@ -115,8 +116,8 @@ Measurement shownMeasurement(const Curve& c, const TraceView& v) {
     return m;
 }
 
-std::string vdivText(const TraceView& v) {
-    return (v.automatic ? std::string("Auto ") : std::string()) + volts(v.vpd) + "/div";
+std::string vdivText(const TraceView& v, const char* unit) {
+    return (v.automatic ? std::string("Auto ") : std::string()) + volts(v.vpd, unit) + "/div";
 }
 
 std::string couplingText(Coupling c) {

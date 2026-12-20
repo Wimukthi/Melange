@@ -115,8 +115,10 @@ std::vector<OverviewRow> overviewRows(const UiState& s, const Editor& e, const E
         for (const Part& p : doc.parts) {
             if (p.type != Part::Type::Probe) continue;
             const auto it = g.netlist().probes.find(p.comp.id);
-            const std::wstring v = it == g.netlist().probes.end() ? L"not connected" : num(showV(g.nodeVoltage(it->second)), "V");
-            if (!add(OverviewRow::Kind::Row, wide(p.comp.id), v, "p:" + p.comp.id)) break;
+            std::wstring v = it == g.netlist().probes.end() ? L"not connected" : num(showV(g.nodeVoltage(it->second)), "V");
+            if (!p.comp.model.empty()) v = num(showV(g.current(p.comp.model)), "A");   // a current probe
+            const std::wstring label = p.comp.model.empty() ? wide(p.comp.id) : wide(p.comp.id) + L" I(" + wide(p.comp.model) + L")";
+            if (!add(OverviewRow::Kind::Row, label, v, "p:" + p.comp.id)) break;
         }
     }
 

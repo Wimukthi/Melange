@@ -58,6 +58,7 @@ void saveDrawing(std::string& out, const std::vector<Part>& parts, const std::ve
         else if (p.type == Part::Type::Probe)
         {
             out += "probe " + escape(p.comp.id, true) + " " + std::to_string(p.pos.x) + " " + std::to_string(p.pos.y) + " " + std::to_string(p.rot);
+            if (!p.comp.model.empty()) out += " of=" + escape(p.comp.model, true);           // a current probe
             for (const auto& [name, v] : p.comp.params) out += " " + name + "=" + fmtDouble(v);   // its scope channel
             out += "\n";
         }

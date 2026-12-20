@@ -214,6 +214,11 @@ Schematic loadSchematic(const std::string& text) {
                 const size_t eq = t[k].find('=');
                 if (eq == std::string::npos || eq == 0) fail(ln, "expected key=value: " + t[k]);
                 const std::string name = t[k].substr(0, eq);
+                if (probe && name == "of") {   // a current probe: the part whose current it measures
+                    p.comp.model = unescape(t[k].substr(eq + 1), true, ln);
+                    if (p.comp.model.empty()) fail(ln, "of= names a part");
+                    continue;
+                }
                 const double v = parseDouble(t[k].substr(eq + 1), ln, name.c_str());
                 if (const std::string why = probeSettingError(name, v); !why.empty()) fail(ln, why);
                 p.comp.params[name] = v;

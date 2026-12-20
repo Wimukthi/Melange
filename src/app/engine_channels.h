@@ -19,7 +19,12 @@ struct Channel {
     double pos = 0;                 ///< the trace's offset, in divisions up
     Coupling coupling = Coupling::DC;
     bool invert = false;
+    std::string of;                 ///< a current probe: the part whose current it shows (in amps); "" for its net's voltage
 };
+/// "A" for a current probe, else "V".
+inline const char* unitOf(const Channel& c) { return c.of.empty() ? "V" : "A"; }
+/// The name a trace goes by: "P1", or "P2 I(R1)" for a current probe.
+inline std::string traceName(const std::string& probe, const Channel& c) { return c.of.empty() ? probe : probe + " I(" + c.of + ")"; }
 
 /// The settings kept in a probe part's comp.params.
 Channel channelOf(const Part& probe);
@@ -54,7 +59,7 @@ TraceView traceView(const Curve& c, const Channel& ch);
 Measurement shownMeasurement(const Curve& c, const TraceView& v);
 
 /// "2 V/div", "Auto 500 mV/div"; "AC", "GND" or "" for DC; for the channel bar and its tips.
-std::string vdivText(const TraceView& v);
+std::string vdivText(const TraceView& v, const char* unit = "V");
 std::string couplingText(Coupling c);
 
 }  // namespace ohm

@@ -196,6 +196,7 @@ BodeData computeBode(const Schematic& s, const RunControl& control) {
         b.source = source;
         b.freqs = std::move(freqs);
         for (const auto& [probe, node] : net.probes) {
+            if (net.probeParts.count(probe) != 0) continue;   // a current probe: the Bode plot shows voltages
             const auto it = ac.db.find(node);
             const auto phase = ac.phaseDeg.find(node);
             if (it == ac.db.end() || phase == ac.phaseDeg.end()) continue;

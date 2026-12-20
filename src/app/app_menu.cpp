@@ -100,6 +100,10 @@ std::vector<MenuItem> sheetMenuItems(const Editor& ed, Vec at, bool canPlot) {
         m.push_back(item("Delete", "delete", "Del"));
         m.push_back(separator());
         if (h.type == Hit::Type::Wire || h.type == Hit::Type::Pin) m.push_back(item("Net label here", "label"));
+        if (parts.size() == 1 && wires.empty()) {
+            const Part& p = ed.doc().parts[static_cast<size_t>(parts[0])];
+            if (p.type == Part::Type::Component && !isBlock(p) && p.comp.type != "X") m.push_back(item("Probe its current on the scope", "probecurrent"));
+        }
         if (canPlot) m.push_back(item(h.type == Hit::Type::Part ? "Plot its current" : "Plot this voltage", "plot"));
         if (m.back().label.empty()) m.pop_back();
     } else {
@@ -197,6 +201,13 @@ void App::runMenu(int index) {
         command(c == "makesheet" ? Act::MakeSheet : c == "newsheet" ? Act::PlaceSheet : c == "port" ? Act::PlacePort : Act::WireBus);
     } else if (c == "find") {
         openFinder(-1);
+    } else if (c == "probecurrent" && ed.selectedParts().size() == 1) {   // a probe beside the part, measuring its current
+        const Part& q = ed.doc().parts[static_cast<size_t>(ed.selectedParts()[0])];
+        const std::string of = q.comp.id;
+        ed.place(Part::Type::Probe, "", {q.pos.x + 2, q.pos.y - 3}, 0, of);
+        sync();
+        ui.message = "The new probe shows the current of " + of + " on the scope";
+        ui.messageIsError = false;
     } else if (c == "rotate") {
         key('R', ctrl, false);
     } else if (c == "mirror") {

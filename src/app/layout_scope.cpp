@@ -4,6 +4,8 @@
 // Single.
 #include "render_internal.h"
 
+#include "engine_channels.h"
+
 #include <algorithm>
 
 namespace ohm {
@@ -17,7 +19,7 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine
         const char* slope = t.slope == ScopeTrigger::Slope::Rising ? "\xE2\x86\x91" : t.slope == ScopeTrigger::Slope::Falling ? "\xE2\x86\x93" : "\xE2\x86\x95";
         Button tb;
         tb.label = t.mode == ScopeTrigger::Mode::Roll ? std::string("Roll mode")
-                                                      : "Trig " + src + " " + slope + " " + (t.autoLevel ? std::string("Auto") : formatValue(t.level, "V"));
+                                                      : "Trig " + src + " " + slope + " " + (t.autoLevel ? std::string("Auto") : formatValue(t.level, unitOf(channelFor(e.whole(), src))));
         const float x0 = l.scope.x0 + 214, w = 22 + 6.6f * static_cast<float>(tb.label.size() - 2);
         tb.r = {x0, l.scope.y0 + 1, x0 + w, l.scope.y0 + theme::kScopeHeaderH - 1};
         tb.act = Act::Trigger;

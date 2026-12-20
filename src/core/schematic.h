@@ -115,6 +115,7 @@ struct Netlist {
     std::map<std::string, std::vector<std::string>> pinNodes;   ///< part id -> node of each pin (Ground and Probe included)
     std::map<std::string, std::string> probes;                  ///< probe id -> node
     std::vector<std::string> probeIds;                          ///< in part order, the main drawing's first; their colours follow it
+    std::map<std::string, std::string> probeParts;              ///< current probes ("of=R1" on the probe, comp.model): probe id -> the part
     std::vector<std::string> warnings;                          ///< e.g. "R3 has an unconnected pin"; not fatal
 };
 /// Connection rules: pins at the same point connect; a pin anywhere on a wire connects; a wire end touching another wire anywhere connects;

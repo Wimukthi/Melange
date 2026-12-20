@@ -35,6 +35,7 @@ struct Engine::Impl {
         std::string id;
         const std::string* node = nullptr;   // prepared in restart(), read in the step loop
         bool ground = false;
+        std::string part;                    // a current probe: the part whose current it records
         std::vector<EngineSlice> ring;       // kRingSize slices, allocated once
         int head = 0, count = 0;
         double curLo = 0, curHi = 0;
@@ -73,7 +74,16 @@ struct Engine::Impl {
 
     void sample() {
         for (Probe& pr : probes) {
-            const double v = pr.ground || !pr.node ? 0.0 : sim->voltage(*pr.node);
+            double v = 0;
+            if (!pr.part.empty()) {
+                try {
+                    v = sim->current(pr.part);
+                } catch (const CircuitError&) {
+                    v = 0;   // a part that is gone: the circuit checks say so
+                }
+            } else if (!pr.ground && pr.node) {
+                v = sim->voltage(*pr.node);
+            }
             pr.last = v;
             if (!pr.curValid) {
                 pr.curLo = pr.curHi = v;

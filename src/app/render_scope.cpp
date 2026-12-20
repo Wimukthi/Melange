@@ -76,8 +76,8 @@ void drawChannelBar(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         const float tx = b.r.x0 + 22, ty = cy - th / 2;
         drawText(rt, sc, text, tx, ty, ch.shown ? col : theme::kPlotText, theme::kFontSmall, b.r.x1 - tx - 4, DWRITE_FONT_WEIGHT_SEMI_BOLD);
         std::wstring rest;
-        if (found && !curves[k].points.empty()) rest = wide(vdivText(views[k]));
-        else rest = ch.vdiv > 0 ? num(ch.vdiv, "V") + L"/div" : L"Auto";
+        if (found && !curves[k].points.empty()) rest = wide(vdivText(views[k], unitOf(ch)));
+        else rest = ch.vdiv > 0 ? num(ch.vdiv, unitOf(ch)) + L"/div" : L"Auto";
         if (b.r.w() < 120 && rest.rfind(L"Auto ", 0) == 0) rest = rest.substr(5);
         std::wstring tags = wide(couplingText(ch.coupling));
         if (ch.invert) tags += tags.empty() ? L"INV" : L" INV";
@@ -222,16 +222,18 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         const double pp = m.max - m.min;
         const double noise = std::max(1e-9, 1e-5 * pp);
         const auto shown = [&](double v) { return std::abs(v) < noise ? 0.0 : v; };
-        const std::wstring vdiv = num(views[k].vpd, "V") + L"/div";
+        const char* u = unitOf(chans[k]);
+        const std::wstring vdiv = num(views[k].vpd, u) + L"/div";
+        const std::wstring name = wide(traceName(c.probe, chans[k]));
         if (compact) {
-            drawText(rt, sc, wide(c.probe) + L"   " + vdiv + L"   p-p " + num(pp, "V"), colX, ry, col, theme::kFontSmall, colW);
+            drawText(rt, sc, name + L"   " + vdiv + L"   p-p " + num(pp, u), colX, ry, col, theme::kFontSmall, colW);
             ry += lineH;
             continue;
         }
-        drawText(rt, sc, wide(c.probe) + L"   " + vdiv + (m.hasFreq ? L"   " + num(m.freq, "Hz") : std::wstring()),
+        drawText(rt, sc, name + L"   " + vdiv + (m.hasFreq ? L"   " + num(m.freq, "Hz") : std::wstring()),
                  colX, ry, col, theme::kFontSmall, colW);
-        const std::wstring l2 = L"min " + num(shown(m.min), "V") + L"   max " + num(shown(m.max), "V");
-        const std::wstring l3 = L"p-p " + num(pp, "V") + L"   mean " + num(shown(m.mean), "V");
+        const std::wstring l2 = L"min " + num(shown(m.min), u) + L"   max " + num(shown(m.max), u);
+        const std::wstring l3 = L"p-p " + num(pp, u) + L"   mean " + num(shown(m.mean), u);
         drawText(rt, sc, l2, colX, ry + lineH, theme::kText, theme::kFontSmall, colW);
         drawText(rt, sc, l3, colX, ry + 2 * lineH, theme::kText, theme::kFontSmall, colW);
         ry += blockH;
@@ -249,7 +251,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         for (size_t k = 0; k < curves.size(); ++k) {
             if (!chans[k].shown) continue;
             const double v = valueAtDiv(curves[k], div);
-            rows.push_back(wide(curves[k].probe) + L"  " + (v == v ? num(showV(v), "V") : std::wstring(L"--")));
+            rows.push_back(wide(curves[k].probe) + L"  " + (v == v ? num(showV(v), unitOf(chans[k])) : std::wstring(L"--")));
             rowCol.push_back(static_cast<int>(k));
         }
         float maxW = 60;

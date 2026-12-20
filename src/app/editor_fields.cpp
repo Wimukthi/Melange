@@ -210,9 +210,11 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
             }
         if (q.comp.id == text) return true;  // nothing changes
         I.preEdit = I.doc;
-        for (Part& other : I.doc.parts)   // the parts that name this one follow the new name
+        for (Part& other : I.doc.parts) {   // the parts that name this one follow the new name, current probes too
             for (std::string& r : other.comp.refs)
                 if (r == q.comp.id) r = text;
+            if (other.type == Part::Type::Probe && other.comp.model == q.comp.id) other.comp.model = text;
+        }
         q.comp.id = text;
         ++I.structureRev;  // node names are built from ids, so the simulation must restart
         I.pushUndo();
@@ -222,12 +224,12 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
         Part changedPart = q;
         bool changed = false;
         const bool probe = q.type == Part::Type::Probe;
-        if (!(probe ? ed::setProbeField(changedPart, key, text, error, changed)
+        if (!(probe ? ed::setProbeField(I.doc, changedPart, key, text, error, changed)
                     : ed::setAnnotationField(changedPart, key, text, error, changed))) return false;
         if (!changed) return true;
         I.preEdit = I.doc;
         q = std::move(changedPart);
-        ++(probe ? I.valueRev : I.structureRev);   // a net's name changes the netlist, a probe's channel only the scope
+        ++(probe && key != "of" ? I.valueRev : I.structureRev);   // a net's name or a probe's part changes the netlist, a channel only the scope
         I.pushUndo();
         return true;
     }
@@ -375,9 +377,9 @@ void Editor::stepField(int part, const std::string& key, int steps) {
     Part& q = I.doc.parts[part];
     if (q.type == Part::Type::Probe) {
         const Schematic before = I.doc;
-        if (!ed::stepProbeField(q, key, steps)) return;
+        if (!ed::stepProbeField(I.doc, q, key, steps)) return;
         I.preEdit = before;
-        ++I.valueRev;
+        ++(key == "of" ? I.structureRev : I.valueRev);
         I.pushUndo();
         return;
     }

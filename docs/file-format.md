@@ -72,7 +72,7 @@ part ID TYPE X Y ROT [key=value ...]
 | Line | Meaning |
 |---|---|
 | `ground ID X Y ROT` | a ground |
-| `probe ID X Y ROT [key=value ...]` | a probe; its scope channel's settings, only those that differ from the default: `show=0` hidden, `vdiv=` volts per division (absent: automatic), `pos=` offset in divisions (-8 to 8), `coupling=1` AC or `2` ground, `invert=1` |
+| `probe ID X Y ROT [key=value ...]` | a probe; its scope channel's settings, only those that differ from the default: `show=0` hidden, `vdiv=` volts per division (absent: automatic), `pos=` offset in divisions (-8 to 8), `coupling=1` AC or `2` ground, `invert=1`; `of=R1` makes it a current probe, showing part R1's current in amps |
 | `label ID X Y ROT NAME` | a net label; every label with the same NAME is one net, `0` is ground |
 | `port ID X Y ROT NAME` | a port: a pin of the sheet it is on |
 | `note ID X Y TEXT` | a text note (escaped, at most 500 characters) |
