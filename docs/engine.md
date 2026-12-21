@@ -26,7 +26,7 @@ half-drawn circuits still solve.
 
 **Time steps.** The transient chooses its own steps from an estimate of the local truncation error (trapezoidal
 h³/12·|x‴|, backward Euler h²/2·|x″|), kept below 1e-4·|x| + 10 µV or 100 nA. Steps land exactly on every output point
-and every corner of a source, after which the integration restarts with a short backward-Euler step. A node that
+and every corner of a source, and where such a corner arrives at the other end of a line, after which the integration restarts with a short backward-Euler step. A node that
 starts to zigzag gets backward-Euler steps until it settles. Gear-2 (variable-step BDF2) is an option.
 
 **Live mode.** The live simulator advances by the circuit's fixed output step per call, but through the same
@@ -44,6 +44,8 @@ slices of at most 8 ms per frame. Analyses run on a pool of worker threads, so t
 | JFET | SPICE JFET (jfetload): VTO BETA LAMBDA, B, RD RS, gate junctions with CGS CGD PB FC |
 | E G F H K | SPICE's linear controlled sources and coupled inductors |
 | B | SPICE's behavioural source, with exact derivatives (forward-mode) for Newton and AC |
+| T | a delay line with the waves of both ends kept in a history. Lossless: exact. Resistance: a quarter at each end and half in the middle in transients, spread along the line in AC |
+| Laplace | a ratio of polynomials in *s* as a chain of integrators, scaled by its poles, with a delay; exact in AC |
 | Digital | event-driven gates, flip-flops, clock, PWM, MCU and logic blocks, with analog bridges |
 
 **Temperature.** One circuit temperature (27 °C by default); each model's parameters are adjusted from its TNOM by

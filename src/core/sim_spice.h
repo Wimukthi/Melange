@@ -122,6 +122,7 @@ void spiceAddStep(SpiceDeckBuilder& b, const StepAxis& ax, int line);
 
 /// One element line (R C L V I D Q M); throws on anything the subset does not allow.
 void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);
+void spiceCable(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);   ///< T and O
 void spiceLogicElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);
 
 /// One dot line; true when the deck ends there (.end).
@@ -133,6 +134,7 @@ bool spiceOutputLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens
 std::vector<std::vector<std::string>> spiceDialect(const std::vector<std::string>& tokens, int line);
 /// A diode whose model is LTspice's ideal one (RON ROFF VFWD VREV) becomes a B source; false for any other.
 /// The area of a D or Q element: its currents and capacitances times it, its resistances divided by it.
+void spiceLine(const SpiceDeckBuilder::Pending& pe, const SpiceDeckBuilder::ModelDef& md, Component& comp);   ///< an O element with its LTRA model
 void spiceArea(const SpiceDeckBuilder::Pending& pe, Component& comp);
 bool spiceIdealDiode(const SpiceDeckBuilder::ModelDef& md, Component& comp);
 

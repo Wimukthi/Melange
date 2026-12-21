@@ -24,8 +24,13 @@ std::string fieldHint(const std::string& key, const std::string& unit, const std
     if (key == "pwmfreq") return "The frequency of an output the program sets with pwm1..pwm4." + kPrefixes;
     if (key == "high" && type != "Logic")
         return "Its high level while its + and - pins are open. Wire them to a supply and it switches between those instead.";
-    if (key == "td") return "How long it stays low before the first period." + kPrefixes;
+    if (key == "td" && type != "T") return "How long it stays low before the first period." + kPrefixes;
     if (key == "expr" && type == "B") return "A formula. V(name) is the voltage of a net or probe, I(R1) the current of a part, time the time in seconds.";
+    if (key == "expr" && type == "Laplace")
+        return "The gain from input to output, as a ratio of powers of s. 1/(1+s*T) is a low-pass with the time constant T, s*T/(1+s*T) a high-pass, 1/s an integrator, exp(-s*T) a delay of T.";
+    if (key == "z0") return "The impedance a wave meets in the line: 50 or 75 ohms for coax, about 100 for a twisted pair. A load of the same value sends nothing back.";
+    if (key == "td" && type == "T") return "How long a signal takes from one end to the other: about 5 ns for each metre of cable." + kPrefixes;
+    if (key == "r" && type == "T") return "The resistance of the conductor from end to end. 0: no losses." + kPrefixes;
     if (key == "expr") return "The corners of the waveform: a time, its value, the next time, its value, and so on.";
     if (key.rfind("ref", 0) == 0) return type == "K" ? "The name of one of the two coupled inductors." : "The name of the voltage source whose current controls this.";
     if (key == "source") return "The name of the source that is varied.";
@@ -78,6 +83,11 @@ std::vector<EditHelp::Example> fieldExamples(const std::string& key, const std::
                  { "if (in1 && !last) count = count + 1; last = in1; out2 = count >= 3", "Counts the rising edges at in1" } };
     if (key == "expr" && type == "B")
         return { { "2 * V(in)", "Twice the voltage of the net in" }, { "sin(2*pi*1000*time)", "A 1 kHz sine" }, { "V(a) > V(b) ? 5 : 0", "A comparator: 5 V or 0 V" } };
+    if (key == "expr" && type == "Laplace")
+        return { { "1/(1+s*1m)", "Low-pass, 159 Hz: like 1 k and 1 uF" }, { "1/(1+s*0.2m+(s*0.2m)^2)", "Second-order low-pass, 796 Hz" }, { "s*1m/(1+s*1m)", "High-pass, 159 Hz" },
+                 { "2+100/s", "A controller: proportional 2, integral 100" }, { "exp(-s*1m)", "A delay of 1 ms" } };
+    if (key == "z0") return { { "50", "Coax, instruments" }, { "75", "Television coax" }, { "100", "Twisted pair" } };
+    if (key == "td" && type == "T") return { { "5n", "1 m of cable" }, { "500n", "100 m of cable" }, { "150p", "2 cm of track" } };
     if (key == "expr") return { { "0 0 1m 5 2m 0", "Up to 5 in 1 ms, down again by 2 ms" }, { "0 0 1m 0 1m 5", "A step to 5 after 1 ms" } };
     if (key == "stepList") return { { "1k 2.2k 4.7k 10k", "Four resistances" }, { "10n 100n 1u", "Three capacitances" }, { "4.5 5 5.5", "A 5 V supply and 10 % either way" } };
     if (key == "stepRuns") return { { "5", "A few curves" }, { "20", "A dense family" } };
@@ -132,6 +142,8 @@ std::string placeTip(Act act, const std::string& kind) {
         { "H", "Current-controlled voltage: output = r x a source's current" },
         { "K", "Coupling: makes a transformer of two inductors" },
         { "B", "Formula source: its voltage or current is a formula you type" },
+        { "T", "Transmission line: a cable, with its delay and reflections" },
+        { "Laplace", "Transfer function: a filter or controller given by its formula in s" },
         { "OpAmp", "Op-amp: amplifies the difference of its two inputs" },
         { "Switch", "Switch: double-click it to open or close it" },
         { "Gate", "Logic gate: AND, OR, NAND, NOR, XOR or XNOR, chosen in its properties" },

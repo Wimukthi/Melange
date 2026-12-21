@@ -37,6 +37,7 @@ std::wstring num(double v, const char* unit = "");
 
 /// The value shown beside a part's id, empty when the id alone is enough: R, C, L their value;
 /// V, I their DC offset or "amplitude frequency"; Switch "open" or "closed".
+std::wstring prettyField(const Field& f);   ///< a field's text and unit as shown: "68 kΩ"
 std::wstring mainValue(const Component& c);
 
 /// The measured voltage or current to show: 0 when it is below the noise floor (1e-9 V, 1e-12 A).

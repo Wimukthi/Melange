@@ -154,10 +154,14 @@ private:
 
     /// One element line of an instance (the identity at the top level), renamed into `out`; an X line expands.
     void line(const SpiceLogical& l, const Scope& scope, const Names& names, int depth, std::vector<SpiceLogical>& out) {
-        std::vector<std::string> t = spiceTokens(braces(spiceTightEquals(spiceLower(l.text)), scope, l.number));
-        if (t.empty()) return;
+        std::vector<std::vector<std::string>> lines = laplaceLines(spiceTightEquals(spiceLower(l.text)), scope, l.number);
+        std::vector<std::string> t;
+        if (lines.empty()) {
+            t = spiceTokens(braces(spiceTightEquals(spiceLower(l.text)), scope, l.number));
+            if (t.empty()) return;
+            lines = spiceDialect(t, l.number);
+        }
         {
-            std::vector<std::vector<std::string>> lines = spiceDialect(t, l.number);
             t = lines.empty() ? std::vector<std::string>() : lines[0];
             for (size_t k = 1; k < lines.size(); ++k) line({ l.number, spiceJoin(lines[k]) }, scope, names, depth, out);
             if (t.empty()) return;
@@ -203,7 +207,8 @@ private:
                 }
                 break;
             }
-            case 's': nodes(1, 5); model(5); break;
+            case 's': case 'o': nodes(1, 5); model(5); break;
+            case 't': nodes(1, 5); break;
             case 'u': {   // a logic block: its nodes up to the word logic
                 size_t k = 1;
                 while (k < t.size() && t[k] != "logic") ++k;
@@ -223,33 +228,6 @@ private:
         }
         t[0] = names.part(t[0]);
         out.push_back({ l.number, spiceJoin(t) });
-    }
-
-    /// U name nodes... logic outputs=N code=NAME [high= delay= ...]: a logic block whose program is the definition's
-    /// .code NAME, its first N nodes outputs, the rest inputs, each by the name the line gives it.  The line with
-    /// program=#k for the program, which the builder keeps.
-    std::string logicBlock(const Def& d, const std::string& low, int number) {
-        std::vector<std::string> u = spiceTokens(spiceTightEquals(low));
-        size_t k = 1;
-        while (k < u.size() && u[k] != "logic") ++k;
-        if (k >= u.size()) SpiceDeckBuilder::fail(number, u[0] + ": a U line is a logic block: U name nodes... logic outputs=N code=NAME");
-        size_t outs = 0;
-        std::string code;
-        std::vector<std::string> kept(u.begin(), u.begin() + static_cast<long long>(k) + 1);
-        for (size_t j = k + 1; j < u.size(); ++j) {
-            if (spiceStartsWith(u[j], "outputs=")) outs = static_cast<size_t>(std::max(std::atoi(u[j].c_str() + 8), 0));
-            else if (spiceStartsWith(u[j], "code=")) code = u[j].substr(5);
-            else kept.push_back(u[j]);
-        }
-        const auto it = d.codes.find(code);
-        if (it == d.codes.end()) SpiceDeckBuilder::fail(number, u[0] + ": there is no .code " + code + " in its subcircuit");
-        if (outs < 1 || outs > k - 1) SpiceDeckBuilder::fail(number, u[0] + ": outputs= must be between 1 and its number of nodes");
-        std::string text = "outputs";
-        for (size_t j = 1; j < k; ++j) text += (j == outs + 1 ? "\ninputs " : " ") + u[j];
-        if (outs == k - 1) text += "\ninputs";
-        b_.programs.push_back(text + "\n" + it->second);
-        kept.push_back("program=#" + std::to_string(b_.programs.size() - 1));
-        return spiceJoin(kept);
     }
 
     /// X name nodes... subckt [params:] a=1 ...
@@ -294,7 +272,7 @@ private:
             if (dot == ".backanno" || dot == ".drawing" || dot == ".ic" || dot == ".nodeset" || dot == ".option" || dot == ".options") continue;   // for LTspice's own solver
             if (low[0] == '.') SpiceDeckBuilder::fail(l.number, sub + ": " + spiceTokens(low)[0] + " is not supported inside a subcircuit");
             if (low[0] == 'u') {
-                line({ l.number, logicBlock(d, low, l.number) }, scope, inner, depth + 1, out);
+                line({ l.number, logicBlock(b_, d.codes, low, l.number) }, scope, inner, depth + 1, out);
                 continue;
             }
             line(l, scope, inner, depth + 1, out);

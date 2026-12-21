@@ -1,0 +1,11 @@
+A lossless line and a lossy one (LTRA) in a chain, over frequency
+* melange-tolerance abs=1e-3 rel=1e-3
+V1 s 0 AC 1
+RS s a 30
+T1 a 0 b 0 Z0=75 F=100Meg NL=0.4
+RM b c 10
+O1 c 0 d 0 COAX
+.model COAX LTRA(R=2 L=250n G=0 C=100p LEN=3)
+RL d 0 100
+.ac lin 101 5Meg 505Meg
+.end

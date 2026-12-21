@@ -67,6 +67,7 @@ void Simulator::step() {
         st.sys.prev = p->keepPrev;
         if (st.sys.digital) st.sys.digital->state = p->keepLogic;
         st.time = t0;
+        for (sim::Device* d : st.delays) d->rewind(t0);
         p->ctl.restart(st);
         throw;
     }
@@ -121,7 +122,7 @@ void Simulator::update(const Component& changed) {
     if (d.comp.nodes != changed.nodes) throw CircuitError(changed.id + ": an update must keep the nodes of the part");
     if (d.comp.refs != changed.refs) throw CircuitError(changed.id + ": an update must keep the parts it names");
     if (d.comp.expr != changed.expr) throw CircuitError(changed.id + ": an update must keep the expression");
-    if (d.comp.type == "B" && d.comp.get("output") != changed.get("output"))
+    if ((d.comp.type == "B" || d.comp.type == "Laplace") && d.comp.get("output") != changed.get("output"))
         throw CircuitError(changed.id + ": an update cannot turn a voltage source into a current source");
     const std::string error = checkComponent(changed);
     if (!error.empty()) throw CircuitError(error);

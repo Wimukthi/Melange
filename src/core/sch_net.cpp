@@ -33,6 +33,10 @@ std::vector<Pt> pinPositions(const Part& p) {
         pins = {turned({1, -2}), turned({-2, 0}), turned({1, 2}), turned({2, 0})};
     else if (p.comp.type == "E" || p.comp.type == "G")
         pins = {turned({-2, 0}), turned({2, 0}), turned({-2, -2}), turned({2, -2})};
+    else if (p.comp.type == "T")
+        pins = {turned({-3, -1}), turned({-3, 1}), turned({3, -1}), turned({3, 1})};
+    else if (p.comp.type == "Laplace")
+        pins = {turned({3, -1}), turned({3, 1}), turned({-3, -1}), turned({-3, 1})};
     else if (p.comp.type == "K")
         pins = {};
     else if (p.comp.type == "OpAmp")

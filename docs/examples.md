@@ -186,6 +186,14 @@ The Sallen-Key low-pass built 200 times, every resistor within 1 % and every cap
 
 File: `examples/01-Basic/22-monte-carlo.ohm`
 
+### Echoes in a cable
+
+![Echoes in a cable](images/examples/23-cable-echoes.png)
+
+The same 5 V square wave goes down two 4 m cables (T1, T2) to a load that hardly draws current. The upper driver has 10 Ohm: every edge comes back from the far end, returns from the driver, and P1 rings to more than 8 V. The lower one has 50 Ohm, the impedance of the cable, and P2 is clean. Change R2 to see the ringing return, or R3 to 50 Ohm to stop the echo at the far end instead.
+
+File: `examples/01-Basic/23-cable-echoes.ohm`
+
 ## Advanced
 
 ### Class AB power amplifier
@@ -251,3 +259,11 @@ File: `examples/02-Advanced/17-r2r-dac.ohm`
 A 500 Hz sine (P1) goes into ADC8, which converts it at each rising edge of K1, 20,000 times a second. DAC8 turns the eight bits back into a voltage: the steps of P2. R1 and C1 smooth the steps into a sine again (P3), a little late. Lower K1's frequency to see the steps grow, or feed the DAC from a counter.
 
 File: `examples/02-Advanced/18-sampling.ohm`
+
+### Control loop from transfer functions
+
+![Control loop from transfer functions](images/examples/19-control-loop.png)
+
+A loop drawn as its formulas. H2 is the thing to control, slow (1 ms) and late (0.2 ms): exp(-s*0.2m)/(1+s*1m). H1 compares it with the wanted value P1 and is a PI controller, 2+2000/s; P3 is what it orders. P2 follows without overshoot. Select H1 and try 7+7000/s, close to the limit, which rings, or 2 alone, which stops at two thirds. The AC sweep shows the closed loop.
+
+File: `examples/02-Advanced/19-control-loop.ohm`

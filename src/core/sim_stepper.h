@@ -36,7 +36,10 @@ struct Stepper {
         sys.startTransient(x, false);  // the simulation starts from the ic values, no operating point
         if (sys.digital) sys.digital->start(false);
         for (const std::unique_ptr<Device>& d : sys.devices)
+        {
             if (d->snaps()) opAmps = true;
+            if (d->remembers()) delays.push_back(d.get());
+        }
     }
 
     /// The operating point first, then the state follows from it: what a transient without uic does.
@@ -65,6 +68,7 @@ struct Stepper {
         sys.prev2 = savePrev2;
         if (sys.digital) sys.digital->state = saveLogic;
         time = savedTime;
+        for (Device* d : delays) d->rewind(time);
         lastH = savedLastH;
     }
 
@@ -104,6 +108,7 @@ struct Stepper {
         }
         sys.accept();  // the state of every C and L moves to the end of the step
         time += h;
+        for (Device* d : delays) d->accepted(time, x.data());
         lastH = h;
         watchRinging(backwardEuler || gear);   // Gear-2 damps the fast modes itself
         return true;
@@ -148,6 +153,7 @@ struct Stepper {
     double cutAt = Digital::kNever;      ///< see runStep
     SettleBuffers settleBuffers;
     bool opAmps = false;
+    std::vector<Device*> delays;         ///< the parts with a history of their own (Device::remembers)
     bool search = false;                 ///< see Pass::search; only for a step that fails in every other way
     std::vector<double> lastDelta;       ///< every node's change in the last step, for watchRinging()
     std::vector<unsigned char> flipped;  ///< 1: the node's change reversed in the last step

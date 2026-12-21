@@ -1,0 +1,46 @@
+Melange 2
+title Echoes in a cable
+description The same 5 V square wave goes down two 4 m cables (T1, T2) to a load that hardly draws current. The upper driver has 10 Ohm: every edge comes back from the far end, returns from the driver, and P1 rings to more than 8 V. The lower one has 50 Ohm, the impedance of the cable, and P2 is clean. Change R2 to see the ringing return, or R3 to 50 Ohm to stop the echo at the far end instead.
+dt 5e-10
+div 1e-07
+part V1 V 0 0 1 wave=4 v1=0 v2=5 td=2e-08 tr=2e-09 tf=2e-09 pw=5e-07 per=1e-06
+part R1 R 7 -5 0 value=10
+part T1 T 16 -4 0 z0=50 td=2e-08
+part R3 R 25 -3 1 value=100000
+part R2 R 7 3 0 value=50
+part T2 T 16 4 0 z0=50 td=2e-08
+part R4 R 25 5 1 value=100000
+ground GND1 0 5 0
+ground GND2 12 -1 0
+ground GND3 20 -1 0
+ground GND4 25 0 0
+ground GND5 12 7 0
+ground GND6 20 7 0
+ground GND7 25 8 0
+probe P1 28 -5 0
+probe P2 28 3 0
+wire 0 -2 0 -5
+wire 0 -5 3 -5
+wire 3 -5 5 -5
+wire 3 -5 3 3
+wire 3 3 5 3
+wire 0 2 0 5
+wire 9 -5 13 -5
+wire 13 -3 12 -3
+wire 12 -3 12 -1
+wire 19 -3 20 -3
+wire 20 -3 20 -1
+wire 19 -5 25 -5
+wire 25 -5 28 -5
+wire 25 -1 25 0
+wire 9 3 13 3
+wire 13 5 12 5
+wire 12 5 12 7
+wire 19 5 20 5
+wire 20 5 20 7
+wire 19 3 25 3
+wire 25 3 28 3
+wire 25 7 25 8
+analysis tran tstop=1e-06 tstep=1e-09 tmax=0 uic=0 gear=0
+analysis ac source=V1 scale=1 start=100000 stop=100000000 points=100 output= outputRef=
+end

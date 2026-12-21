@@ -28,7 +28,7 @@ Density densityOf(const Settings& prefs) {
 const std::map<std::string, const char*>& shortNames() {
     static const std::map<std::string, const char*> names = {
         {"V", "Voltage"}, {"I", "Current"}, {"NPN", "NPN"}, {"PNP", "PNP"}, {"NMOS", "NMOS"}, {"PMOS", "PMOS"}, {"NJFET", "N-JFET"}, {"PJFET", "P-JFET"}, {"E", "VCVS (E)"}, {"G", "VCCS (G)"},
-        {"F", "CCCS (F)"}, {"H", "CCVS (H)"}, {"K", "Coupling (K)"}, {"B", "Behavioural"}, {"OpAmp", "Op-amp"}, {"Gate", "Logic gate"},
+        {"F", "CCCS (F)"}, {"H", "CCVS (H)"}, {"K", "Coupling (K)"}, {"B", "Behavioural"}, {"T", "Transm. line"}, {"Laplace", "Laplace H(s)"}, {"OpAmp", "Op-amp"}, {"Gate", "Logic gate"},
         {"DFF", "D flip-flop"}, {"JKFF", "JK flip-flop"}, {"MCU", "Micro (MCU)"}, {"X", "Subcircuit"}};
     return names;
 }
@@ -42,9 +42,9 @@ const std::map<std::string, const char*>& keys() {
 /// The group of a part type, by its index in paletteGroups.
 int groupOf(const TypeInfo& t) {
     static const std::map<std::string, int> groups = {
-        {"R", 1}, {"C", 1}, {"L", 1}, {"Switch", 1}, {"K", 1}, {"V", 2}, {"I", 2}, {"D", 3}, {"NPN", 3}, {"PNP", 3}, {"NMOS", 3},
+        {"R", 1}, {"C", 1}, {"L", 1}, {"Switch", 1}, {"K", 1}, {"T", 1}, {"V", 2}, {"I", 2}, {"D", 3}, {"NPN", 3}, {"PNP", 3}, {"NMOS", 3},
         {"PMOS", 3}, {"NJFET", 3}, {"PJFET", 3}, {"NMOS4", 3}, {"PMOS4", 3}, {"NVDMOS", 3}, {"PVDMOS", 3}, {"OpAmp", 4}, {"X", 4},
-        {"E", 6}, {"G", 6}, {"F", 6}, {"H", 6}, {"B", 6}};
+        {"E", 6}, {"G", 6}, {"F", 6}, {"H", 6}, {"B", 6}, {"Laplace", 6}};
     const auto it = groups.find(t.name);
     return it != groups.end() ? it->second : !t.digital.empty() ? 5 : 4;
 }

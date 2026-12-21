@@ -57,6 +57,34 @@ engine) come from library models and SPICE files, and are kept and saved.
 | CCCS `F` | out+, out− | current gain; the controlling voltage source |
 | CCVS `H` | out+, out− | transresistance; the controlling voltage source |
 | Behavioural source `B` | +, − | an expression (`v(a)*2`, `if(time > 1m, 5, 0)`), voltage or current output |
+| Transfer function `H` | out+, out−, in+, in− | its formula H(s), gain, voltage or current output |
+
+#### Transfer functions: a part given by its formula
+
+**Laplace H(s)** in the palette is a filter, a controller or a whole subsystem written as a formula in *s*, before
+there is a circuit for it:
+
+| H(s) | What it does |
+|---|---|
+| `1/(1+s*1m)` | low-pass with the time constant 1 ms (159 Hz), like 1 kΩ and 1 µF |
+| `s*1m/(1+s*1m)` | high-pass, 159 Hz |
+| `1/(1+s*0.2m+(s*0.2m)^2)` | second-order low-pass, 796 Hz |
+| `2+100/s` | a PI controller |
+| `exp(-s*1m)` | a delay of 1 ms |
+
+It takes numbers, `s`, `pi`, `+ - * /`, whole powers up to 20 (`^` or `**`) and delays `exp(-s*T)`. A gain that would
+grow without end, such as `s*1m` alone, needs a limit: `s*1m/(1+s*1u)`. Roots of `s` are refused.
+See the example [Control loop from transfer functions](examples.md#control-loop-from-transfer-functions).
+
+#### Transmission lines
+
+**Transm. line** `T` (pins a+, a−, b+, b−) is a cable or a long track. Its settings are the characteristic impedance
+(50 Ω), the delay from end to end (about 5 ns per metre of cable) and the resistance of the whole line. A signal
+arrives after the delay, and echoes come back from an end whose load differs from the impedance: see the example
+[Echoes in a cable](examples.md#echoes-in-a-cable).
+
+The line carries what flows between its own two conductors. For the outside of a coax, which carries a current of its
+own, add a second line.
 
 ### Digital
 

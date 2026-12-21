@@ -89,6 +89,7 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot, 
             if (typeName == "F" || typeName == "H") part.comp.refs = {"V1"};   // to be named by the person; a start that loads
             if (typeName == "K") part.comp.refs = {"L1", "L2"};
             if (typeName == "B") part.comp.expr = "1";
+            if (typeName == "Laplace") part.comp.expr = "1/(1+s*1m)";
             if (typeName == "X" && model.rfind("sheet:", 0) == 0) {
                 std::string name = model.substr(6);
                 if (name.empty()) {
@@ -381,6 +382,19 @@ void Editor::cancelMove() {
     I.doc = I.moveBase;
     I.selWires = I.moveWires;
     I.moveOffset = {0, 0};
+}
+
+void Editor::toggleSwitch(int part) {
+    Impl& I = *p;
+    if (part < 0 || part >= static_cast<int>(I.doc.parts.size())) return;
+    Part& q = I.doc.parts[part];
+    if (q.type != Part::Type::Component || q.comp.type != "Switch") return;
+    I.preEdit = I.doc;
+    const auto it = q.comp.params.find("closed");
+    const double closed = it == q.comp.params.end() ? 0 : it->second;
+    q.comp.params["closed"] = closed == 0 ? 1 : 0;
+    ++I.valueRev;
+    I.pushUndo();
 }
 
 }  // namespace ohm

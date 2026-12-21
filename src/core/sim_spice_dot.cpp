@@ -42,6 +42,8 @@ ModelKey modelKey(const std::string& type, const std::string& key) {
                        ((type == "npn" || type == "pnp") && std::find(std::begin(kBjt), std::end(kBjt), key) != std::end(kBjt)) ||
                        ((type == "nmos" || type == "pmos") && std::find(std::begin(kMos), std::end(kMos), key) != std::end(kMos)) ||
                        ((type == "njf" || type == "pjf") && std::find(std::begin(kJfet), std::end(kJfet), key) != std::end(kJfet));
+    static const char* const kLine[] = { "r", "l", "g", "c", "len" };
+    if (type == "ltra") return std::find(std::begin(kLine), std::end(kLine), key) != std::end(kLine) ? ModelKey::Known : ModelKey::NoEffect;   // the rest is for SPICE's solver
     if ((type == "sw" || type == "csw") && std::find(std::begin(kSwitch), std::end(kSwitch), key) != std::end(kSwitch)) return ModelKey::Known;
     if (known) return ModelKey::Known;
     return std::find(std::begin(kNoEffect), std::end(kNoEffect), key) != std::end(kNoEffect) ? ModelKey::NoEffect : ModelKey::Unknown;
@@ -127,7 +129,7 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
         for (char& ch : paramsText)
             if (ch == '(' || ch == ')' || ch == ',') ch = ' ';
         if (type != "d" && type != "npn" && type != "pnp" && type != "nmos" && type != "pmos" && type != "njf" && type != "pjf" &&
-            familyOf(type) != "sw" && familyOf(type) != "csw" && !isVdmos(type))
+            familyOf(type) != "sw" && familyOf(type) != "csw" && !isVdmos(type) && type != "ltra")
             b.fail(line, ".model " + tokens[1] + ": " + type + " is not a model type");
         SpiceDeckBuilder::ModelDef md;
         md.type = familyOf(type);
@@ -145,6 +147,7 @@ bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
                 if (word == "pchan") md.params["pchan"] = 1;
                 continue;
             }
+            if (eq == std::string::npos && md.type == "ltra") continue;   // "nocontrol", "linearinterp"
             if (eq == std::string::npos)
                 b.fail(line, ".model " + tokens[1] + ": " + word + " is not a parameter");
             const std::string key = word.substr(0, eq);
@@ -281,7 +284,7 @@ std::string spiceTidyModel(const std::string& line, std::vector<std::string>& ig
     const std::vector<std::string> t = spiceTokens(spiceTightEquals(flat));
     if (t.size() < 3) return line;
     const std::string type = spiceLower(t[2]) == "lpnp" ? "pnp" : spiceLower(t[2]);   // LTspice's lateral PNP
-    static const char* const kTypes[] = { "d", "npn", "pnp", "nmos", "pmos", "njf", "pjf", "vdmos", "vdmosn", "vdmosp", "sw", "csw", "vswitch", "iswitch" };
+    static const char* const kTypes[] = { "d", "npn", "pnp", "nmos", "pmos", "njf", "pjf", "vdmos", "vdmosn", "vdmosp", "sw", "csw", "vswitch", "iswitch", "ltra" };
     if (std::find(std::begin(kTypes), std::end(kTypes), type) == std::end(kTypes)) return line;
     std::string out = t[0] + " " + t[1] + " " + (type == "pnp" ? type : t[2]);
     for (size_t k = 3; k < t.size(); ++k) {

@@ -8,6 +8,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
+#include <utility>
 #include <vector>
 
 namespace ohm {
@@ -205,6 +207,41 @@ void behavioural(const Ctx& c, bool current) {
     c.poly({{-0.7, 0}, {0, -0.7}, {0.7, 0}, {0, 0.7}, {-0.7, 0}});
 }
 
+/// The leads of a two-port: + above, - below, left and right.
+void ports(const Ctx& c, double x) {
+    for (int side : {-1, 1})
+        for (int y : {-1, 1}) c.line(3 * side, y, x * side, y);
+}
+
+/// T: a piece of cable.
+void cable(const Ctx& c) {
+    std::vector<std::pair<double, double>> left, right;
+    for (int k = 0; k <= 24; ++k) {
+        const double a = k * std::numbers::pi / 12;
+        left.push_back({-2 + 0.4 * std::cos(a), 1.5 * std::sin(a)});
+        if (k <= 12) right.push_back({2 + 0.4 * std::sin(a), -1.5 * std::cos(a)});
+    }
+    c.poly(left);
+    c.poly(right);
+    c.line(-2, -1.5, 2, -1.5);
+    c.line(-2, 1.5, 2, 1.5);
+    c.line(-3, -1, -2, -1);
+    c.line(-3, 1, -2, 1);
+    c.line(2.3, -1, 3, -1);
+    c.line(2.3, 1, 3, 1);
+}
+
+/// Laplace: a box with a gain that falls with the frequency.
+void transfer(const Ctx& c) {
+    ports(c, 2);
+    c.poly({{-2, -1.6}, {2, -1.6}, {2, 1.6}, {-2, 1.6}, {-2, -1.6}});
+    c.poly({{-1.1, 0.8}, {1.1, 0.8}});
+    c.poly({{-1.1, 0.8}, {-1.1, -0.9}});
+    c.poly({{-1.1, -0.5}, {-0.1, -0.5}, {0.25, -0.35}, {0.95, 0.6}});
+    c.sign(-1.6, -1, true);
+    c.sign(1.6, -1, true);
+}
+
 /// K: the two bars of a transformer core; it has no pins, its label names the inductors.
 void coupling(const Ctx& c) {
     c.line(-0.2, -1, -0.2, 1);
@@ -303,6 +340,8 @@ void drawSymbol(ID2D1RenderTarget& rt, const SymbolSpec& d) {
     else if (t == "H") controlled(c, true, false);
     else if (t == "K") coupling(c);
     else if (t == "B") behavioural(c, d.current);
+    else if (t == "T") cable(c);
+    else if (t == "Laplace") transfer(c);
     else if (t == "OpAmp") opAmp(c, false);
     else if (t == "Switch") swapSwitch(c);
     else if (t == "Gate") gate(c);

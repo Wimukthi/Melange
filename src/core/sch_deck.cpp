@@ -159,11 +159,11 @@ void Reader::modelLines(std::vector<Line>& lines) {
     for (Item& item : items_) {
         const std::vector<std::string> t = spiceTokens(spiceTightEquals(lower(item.line)));
         const char letter = t.empty() ? ' ' : t[0][0];
-        if (std::string("dqjmsw").find(letter) == std::string::npos) continue;
+        if (std::string("dqjmswo").find(letter) == std::string::npos) continue;
         size_t at = item.pins.size() + 1;
         if (item.pins.empty()) {   // a line without a symbol
             const auto word = [&](size_t k) { return k < t.size() && t[k].find('=') == std::string::npos && std::isalpha(static_cast<unsigned char>(t[k][0])); };
-            at = letter == 'd' ? 3 : letter == 's' ? 5 : 4;
+            at = letter == 'd' ? 3 : letter == 's' || letter == 'o' ? 5 : 4;
             if (letter == 'm' && t.size() > 5 && t[5].find('=') == std::string::npos) at = 5;
             if (letter == 'q' && have.count(t.size() > 4 ? t[4] : "") == 0 && word(5) && t[5] != "off") at = 5;
         }
@@ -173,7 +173,7 @@ void Reader::modelLines(std::vector<Line>& lines) {
             item.line = t[0] + " " + t[1] + " " + t[2] + " " + t[3] + " " + t[3] + " " + spiceJoin(t, 4);
         if (have.count(name) != 0) continue;
         std::string line = defs_.model(name);
-        if (line.empty() && letter != 's' && letter != 'w') line = ltspiceModel(name);
+        if (line.empty() && letter != 's' && letter != 'w' && letter != 'o') line = ltspiceModel(name);
         if (!line.empty()) {
             std::vector<std::string> ignored;
             line = spiceTidyModel(line, ignored);
@@ -182,7 +182,7 @@ void Reader::modelLines(std::vector<Line>& lines) {
             have.insert(name);
             continue;
         }
-        if (letter == 's' || letter == 'w') continue;
+        if (letter == 's' || letter == 'w' || letter == 'o') continue;
         const std::string symbol = lower(item.symbol.lib) + " " + name;
         const bool p = symbol.find("pnp") != std::string::npos || symbol.find("pmos") != std::string::npos || symbol.find("pjf") != std::string::npos;
         const char* type = letter == 'd' ? "D" : letter == 'q' ? (p ? "PNP" : "NPN") : letter == 'j' ? (p ? "PJF" : "NJF") : (p ? "PMOS" : "NMOS");

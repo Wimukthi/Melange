@@ -166,6 +166,10 @@ SpiceDeck SpiceDeckBuilder::finish() {
             spiceSwitch(*this, pe, md, comp);
             continue;
         }
+        if (pe.letter == 'o') {
+            spiceLine(pe, md, comp);
+            continue;
+        }
         if (pe.letter == 'd' && md.type == "d" && spiceIdealDiode(md, comp)) continue;
         comp.set("tnom", md.params.count("tnom") ? md.params.at("tnom") : tnom);   // every semiconductor has TNOM
         setModelParam(md, "kf", "kf", comp);   // and the flicker noise

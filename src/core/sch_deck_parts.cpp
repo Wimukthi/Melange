@@ -27,7 +27,7 @@ public:
             size_t at = SIZE_MAX;
             std::string end;
             if (byName.count(c.id) != 0) at = byName[c.id];
-            else if (c.id.rfind("b_", 0) == 0 && byName.count(c.id.substr(2)) != 0) at = byName[c.id.substr(2)];
+            else if ((c.id.rfind("b_", 0) == 0 || (c.type == "Laplace" && c.id.size() > 2 && c.id[1] == '_')) && byName.count(c.id.substr(2)) != 0) at = byName[c.id.substr(2)];
             else if (c.id.size() > 4 && byName.count(c.id.substr(1, c.id.size() - 4)) != 0)   // "rc1_rs": the resistance inside c1
                 at = byName[c.id.substr(1, c.id.size() - 4)], end = c.id.substr(c.id.size() - 3);
             component(std::move(c), at, end);

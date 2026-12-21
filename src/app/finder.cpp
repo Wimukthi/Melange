@@ -27,6 +27,7 @@ const char* wordsFor(const std::string& type) {
         { "PMOS", "mosfet fet" }, { "NMOS4", "nmos fet body" }, { "PMOS4", "pmos fet body" }, { "NVDMOS", "nmos mosfet fet vdmos switch" }, { "PVDMOS", "pmos mosfet fet vdmos switch" }, { "NJFET", "fet" }, { "PJFET", "fet" },
         { "E", "vcvs gain" }, { "G", "vccs transconductance" }, { "F", "cccs" }, { "H", "ccvs transresistance" },
         { "K", "transformer mutual inductance" }, { "B", "arbitrary expression math multiplier bsource" },
+        { "T", "transmission line coax cable delay reflection impedance tline ltra" }, { "Laplace", "transfer function filter pole zero integrator control pid hs delay" },
         { "OpAmp", "operational amplifier opamp comparator" }, { "Switch", "button contact" }, { "Gate", "and nand or nor xor xnor digital logic" }, { "Inverter", "not gate buffer schmitt digital logic" },
         { "DFF", "flipflop latch register counter digital logic" }, { "JKFF", "flipflop toggle counter digital logic" }, { "Clock", "oscillator square wave pulse timer digital" },
         { "PWM", "pulse width modulation duty motor dimmer digital" }, { "MCU", "microcontroller arduino program code chip processor digital" }, { "X", "subckt library block" } };

@@ -58,8 +58,8 @@ part ID TYPE X Y ROT [key=value ...]
 ```
 
 - `ID` is the part's name (`R1`, `Rload`).
-- `TYPE` is a part type: `R C L V I D NPN PNP NMOS PMOS NMOS4 PMOS4 NVDMOS PVDMOS NJFET PJFET E G F H K B OpAmp Switch
-  Gate Inverter DFF JKFF Clock PWM MCU X`.
+- `TYPE` is a part type: `R C L V I D NPN PNP NMOS PMOS NMOS4 PMOS4 NVDMOS PVDMOS NJFET PJFET E G F H K B T Laplace OpAmp
+  Switch Gate Inverter DFF JKFF Clock PWM MCU X`.
 - `ROT` is 0 to 3 for a quarter turn each; add 4 to mirror the part left to right first.
 - `key=value` pairs are the part's parameters; a parameter left out has its default. Library models add
   `model=NAME`. References to other parts are `ref=NAME`, in order (the controlling source of F and H, the two

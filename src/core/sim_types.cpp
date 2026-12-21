@@ -79,6 +79,12 @@ TypeInfo withExpression(TypeInfo t) {
     return t;
 }
 
+/// The type's parts have a transfer function: see TypeInfo::transfer.
+TypeInfo withTransfer(TypeInfo t) {
+    t.transfer = true;
+    return t;
+}
+
 /// The type's parts name other parts: see TypeInfo::refs.
 TypeInfo withRefs(TypeInfo t, std::initializer_list<const char*> refs) {
     for (const char* r : refs) t.refs.push_back(r);
@@ -198,6 +204,11 @@ const std::vector<TypeInfo>& partTypes() {
                       { stepBy(pd("k", "Coupling coefficient", "", 1, Rule::Fraction, Wheel::Add), 0.01) }), { "Inductor 1", "Inductor 2" }),
         withExpression(type("B", "Behavioural source", "B", { "+", "-" }, "",
                             { withChoices(pd("output", "Output", "", 0, Rule::Choice, Wheel::Next), { "Voltage", "Current" }) })),
+        type("T", "Transmission line", "T", { "a+", "a-", "b+", "b-" }, "",
+             { pd("z0", "Characteristic impedance", "Ohm", 50, Rule::Positive, Wheel::E12), pd("td", "Delay, end to end", "s", 10e-9, Rule::NonNegative, Wheel::Percent),
+               pd("r", "Resistance of the whole line", "Ohm", 0, Rule::NonNegative, Wheel::Percent) }),
+        withTransfer(type("Laplace", "Transfer function", "TF", { "out+", "out-", "in+", "in-" }, "",
+             { pd("gain", "Gain", "", 1, Rule::Any, Wheel::Percent), withChoices(pd("output", "Output", "", 0, Rule::Choice, Wheel::Next), { "Voltage", "Current" }) })),
         type("OpAmp", "Op-amp", "U", { "out", "in+", "in-" }, "",
              { pd("gain", "Open-loop gain", "", 1e5, Rule::Positive, Wheel::Percent),
                pd("vmax", "Output maximum", "V", 15, Rule::Any, Wheel::Percent),

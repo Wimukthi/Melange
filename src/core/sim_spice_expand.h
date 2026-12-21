@@ -42,4 +42,12 @@ std::vector<std::string> spiceParamWords(const std::string& low);
 /// {expr} and 'expr' in a line: a constant becomes its number, an expression of the circuit stays (without spaces).
 std::string braces(const std::string& text, const Scope& scope, int line);
 
+/// A U line (U name nodes... logic outputs=N code=NAME [high= delay= ...]), a logic block whose program is the definition's
+/// .code NAME, its first N nodes outputs, the rest inputs, each by the name the line gives it: the line with program=#k
+/// for the program, which the builder keeps.
+std::string logicBlock(SpiceDeckBuilder& b, const std::map<std::string, std::string>& codes, const std::string& low, int number);
+/// An E, G or B line (lower case) with LTspice's Laplace= or PSpice's LAPLACE {} = {}: E or G out+ out- in+ in- laplace=H(s),
+/// with a B source for an input that is an expression.  Nothing for any other line.
+std::vector<std::vector<std::string>> laplaceLines(const std::string& low, const Scope& scope, int line);
+
 }  // namespace ohm::spicex

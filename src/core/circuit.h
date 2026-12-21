@@ -62,6 +62,7 @@ struct TypeInfo {
     bool palette = true;            ///< false: not in the palette (NMOS4, PMOS4 until the part search of Phase 4)
     std::vector<std::string> refs;  ///< what each of Component::refs is, for people: F {"Controlling source"}, K {"Inductor 1", "Inductor 2"}
     bool expression = false;        ///< B: the part has an expression (Component::expr)
+    bool transfer = false;          ///< Laplace: the part has a transfer function (Component::expr, sim_transfer.h)
     std::string digital;            ///< a digital part: the group it is in ("gate", "flip-flop", "clock", "microcontroller"); "" for an analog part
     bool program = false;           ///< MCU: the part has a program (Component::expr, sim_mcu.h)
 };
@@ -103,6 +104,7 @@ std::string formatPwl(const std::vector<std::pair<double, double>>& points);
 ///   NMOS: vth 2, kp 0.1 (level 1: saturation Id = kp/2 * (Vgs-vth)^2; works with drain and source swapped).
 ///   OpAmp: gain 1e5, vmax 15, vmin -15 (out = gain*(in+ - in-) limited to vmin..vmax, no input current, no output resistance).
 ///   Switch: closed 0 (closed = 10 milliohm, open = 1 gigaohm).
+///   T {a+, a-, b+, b-}: z0 50, td 10n, r 0.   Laplace {out+, out-, in+, in-}: gain 1, output 0 (1: a current); expr is H(s).
 ///   Gate {out, in1, in2}, Inverter {out, in}, DFF {q, qn, d, clk, set, reset}, JKFF {q, qn, j, clk, k, set, reset}:
 ///   digital, outputs first (sim_digital.h); a pin connected to nothing reads low.
 struct Component {

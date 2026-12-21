@@ -65,6 +65,22 @@ TEST(ltspice_drawing) {   // its symbols, a subcircuit and a model from files be
     THROWS(importLtspice(kDir + "none.asc", standardLibrary()));
 }
 
+TEST(ltspice_cable_and_laplace) {   // a tline, and an E line with Laplace= written on the sheet
+    setLtspiceFiles({ {}, std::string(MELANGE_SOURCE) + "/lib/ltspice-symbols.txt" });
+    const KicadImport k = importLtspice(kDir + "cable.asc", standardLibrary());
+    CHECK_MSG(k.notes.empty(), notesOf(k));
+    const Schematic s = loadSchematic(saveSchematic(k.schematic));
+    EQ(part(s, "T1").type, "T");
+    NEAR(part(s, "T1").get("td"), 30e-9, 1e-18);
+    NEAR(part(s, "T1").get("z0"), 150, 1e-9);
+    EQ(part(s, "E1").type, "Laplace");
+    const Netlist n = buildNetlist(s);
+    EQ(n.pinNodes.at("T1")[0], "in");
+    EQ(n.pinNodes.at("T1")[1], "0");
+    EQ(n.pinNodes.at("T1")[2], "out");
+    EQ(n.pinNodes.at("E1")[2], "out");
+}
+
 TEST(netlist_drawing) {   // placed, and wired
     const KicadImport k = importNetlist(kDir + "amp.cir", standardLibrary());
     CHECK_MSG(k.parts == 11, std::to_string(k.parts));

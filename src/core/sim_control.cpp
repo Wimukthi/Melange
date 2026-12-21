@@ -76,12 +76,13 @@ void StepControl::History::push(const std::vector<double>& now, double time) {
 }
 
 StepControl::StepControl(const Stepper& st, double hmax)
-    : gear_(st.gear), nodes_(static_cast<size_t>(st.sys.nodeCount())), hmax_(hmax), hmin_(hmax * kMinStep), h_(hmax * kRestart), lastH_(h_) {
+    : delays_(st.delays), gear_(st.gear), nodes_(static_cast<size_t>(st.sys.nodeCount())), whole_(hmax), hmax_(hmax), hmin_(hmax * kMinStep), h_(hmax * kRestart), lastH_(h_) {
     for (const auto& dev : st.sys.devices)
         if (dev->comp.type == "V" || dev->comp.type == "I") {
             const Wave w = dev->comp.wave();
             if (w.type != Wave::Type::DC && (w.type != Wave::Type::Sine || w.td > 0)) waves_.push_back(w);
         }
+    setStepCap(0);
     for (auto& v : hist_.x) v.assign(static_cast<size_t>(st.sys.dim()), 0.0);
     if (st.sys.digital) quiet_ = st.sys.digital->quiet;
     hist_.restart(st.x, st.time);
@@ -91,10 +92,25 @@ StepControl::StepControl(const Stepper& st, double hmax)
 double StepControl::nextBreak(double t) const {
     double b = std::numeric_limits<double>::infinity();
     for (const Wave& w : waves_) b = std::min(b, nextCorner(w, t));
+    for (const Device* d : delays_) b = std::min(b, d->nextArrival(t));
     return b;
 }
 
+void StepControl::cornerAt(double t) {
+    for (Device* d : delays_) d->corner(t, hmax_);
+}
+
+void StepControl::setStepCap(int steps) {
+    cap_ = steps;
+    double delay = whole_;
+    for (const Device* d : delays_) delay = std::min(delay, d->longestStep());
+    hmax_ = delay * (steps > 0 ? 0.5 * steps : 1000.0) >= whole_ ? delay : whole_;   // a line too short to be seen is no reason to crawl
+    hmin_ = hmax_ * kMinStep;
+    h_ = lastH_ = hmax_ * kRestart;
+}
+
 void StepControl::restart(Stepper& st) {
+    setStepCap(cap_);   // a changed line has another delay
     hist_.restart(st.x, st.time);
     st.beNext = true;
     h_ = hmax_ * kRestart;
@@ -144,6 +160,7 @@ double StepControl::errorRatio(const std::vector<double>& x, double t, int order
 
 void StepControl::advance(Stepper& st, double target) {
     int taken = 0, failed = 0, cuts = 0;
+    for (Device* d : delays_) d->forget(st.time);
     double cut = Digital::kNever;   // where a step has to end because of a gate that it makes change
     while (st.time < target - 1e-9 * hmin_) {
         // Past the cap the rest is taken in whole steps, whatever their error (see setStepCap).
@@ -201,6 +218,7 @@ void StepControl::advance(Stepper& st, double target) {
                 st.time = end;
                 lastH_ = span / 8;
                 failed = 0;
+                cornerAt(st.time);
                 if (std::isfinite(brk_) && end >= brk_) brk_ = nextBreak(st.time);
                 hist_.restart(st.x, st.time);
                 st.beNext = true;
@@ -227,10 +245,12 @@ void StepControl::advance(Stepper& st, double target) {
             hist_.restart(st.x, st.time);
             st.beNext = true;
             h_ = hmax_ * kRestart;
+            cornerAt(st.time);
             if (landsOnBreak) brk_ = nextBreak(st.time);
             continue;
         }
         hist_.push(st.x, st.time);
+        if (!delays_.empty()) brk_ = nextBreak(st.time);   // the step after a corner may have found one that arrives later
         const double grow = ratio > 0 ? 0.9 * std::pow(ratio, -1.0 / (order + 1)) : 2.0;
         h_ = std::min(hmax_, step * std::min(2.0, std::max(0.1, grow)));
     }

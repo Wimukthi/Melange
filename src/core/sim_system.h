@@ -10,6 +10,7 @@
 #pragma once
 #include <cmath>
 #include <complex>
+#include <limits>
 #include <map>
 #include <memory>
 #include <string>
@@ -176,6 +177,18 @@ public:
     /// Adds the device's noise currents at the operating point x and the frequency f (Hz): thermal 4kT/R of its
     /// resistances, shot 2qI and flicker KF I^AF / f of its junctions and channels, as ngspice (sim_noise.cpp).
     virtual void noise(const double* x, double f, std::vector<NoiseSource>& out) const { (void) x; (void) f; (void) out; }
+
+    /// T, and Laplace with a delay: it keeps a history of its own (sim_dev_delay.h), which follows the steps by the calls below.
+    virtual bool remembers() const { return false; }
+    /// The step to time t is accepted, with the solution x.
+    virtual void accepted(double t, const double* x) { (void) t; (void) x; }
+    /// The steps after t are taken back; no step will be taken back to before t.
+    virtual void rewind(double t) { (void) t; }
+    virtual void forget(double t) { (void) t; }
+    /// The solution has a corner at t, the present; `h` is the largest step.  Asked back: when the next one arrives.
+    virtual void corner(double t, double h) { (void) t; (void) h; }
+    virtual double nextArrival(double t) const { (void) t; return std::numeric_limits<double>::infinity(); }
+    virtual double longestStep() const { return std::numeric_limits<double>::infinity(); }
 
     /// B: the unknowns its expression reads, beside its pins (after link()).
     virtual const std::vector<int>* reads() const { return nullptr; }

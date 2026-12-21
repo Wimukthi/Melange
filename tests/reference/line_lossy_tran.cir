@@ -1,0 +1,10 @@
+A line with losses (LTRA), 6 ohms against 50, driven by a pulse
+* melange-tolerance abs=5e-3 rel=5e-3
+V1 s 0 PULSE(0 1 5.3n 2n 2n 60n 300n)
+RS s a 20
+O1 a 0 b 0 COAX
+.model COAX LTRA(R=2 L=250n G=0 C=100p LEN=3)
+RL b 0 200
+.options trtol=1
+.tran 0.5n 300n 0 0.1n
+.end

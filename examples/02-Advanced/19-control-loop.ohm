@@ -1,0 +1,35 @@
+Melange 2
+title Control loop from transfer functions
+description A loop drawn as its formulas. H2 is the thing to control, slow (1 ms) and late (0.2 ms): exp(-s*0.2m)/(1+s*1m). H1 compares it with the wanted value P1 and is a PI controller, 2+2000/s; P3 is what it orders. P2 follows without overshoot. Select H1 and try 7+7000/s, close to the limit, which rings, or 2 alone, which stops at two thirds. The AC sweep shows the closed loop.
+dt 1e-05
+div 0.002
+part V1 V 0 1 1 wave=2 offset=0.5 amplitude=0.5 freq=50 duty=0.5
+part H1 Laplace 10 -1 0 expr=2+2000/s
+part H2 Laplace 23 -1 0 expr=exp(-s*0.2m)/(1+s*1m)
+ground GND1 0 6 0
+ground GND2 14 2 0
+ground GND3 19 2 0
+ground GND4 27 2 0
+probe P1 3 -2 0
+probe P2 30 -2 0
+probe P3 16 -2 0
+wire 0 -1 0 -2
+wire 0 -2 3 -2
+wire 3 -2 7 -2
+wire 0 3 0 6
+wire 13 -2 16 -2
+wire 16 -2 20 -2
+wire 13 0 14 0
+wire 14 0 14 2
+wire 20 0 19 0
+wire 19 0 19 2
+wire 26 0 27 0
+wire 27 0 27 2
+wire 26 -2 30 -2
+wire 30 -2 30 5
+wire 30 5 6 5
+wire 6 5 6 0
+wire 6 0 7 0
+analysis tran tstop=0.04 tstep=2e-05 tmax=0 uic=0 gear=0
+analysis ac source=V1 scale=1 start=10 stop=10000 points=60 output= outputRef=
+end

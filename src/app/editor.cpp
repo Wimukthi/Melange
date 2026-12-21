@@ -222,6 +222,7 @@ Box partBox(const Part& p) {
     else if (p.comp.type == "V" || p.comp.type == "I") b = {-2, -1.3, 2, 1.3};
     else if (p.comp.type == "E" || p.comp.type == "G") b = {-2, -2.3, 2, 1.1};
     else if (p.comp.type == "F" || p.comp.type == "H" || p.comp.type == "B") b = {-2, -1.1, 2, 1.1};
+    else if (p.comp.type == "T" || p.comp.type == "Laplace") b = {-3, -1.6, 3, 1.6};
     else if (p.comp.type == "K") b = {-0.6, -1.2, 0.6, 1.2};
     else if (isAmp(p.comp)) b = {-3, -2, 3, 2};
     else if (p.comp.type == "X") {   // the box grows with the pins of its longer side

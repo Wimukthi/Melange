@@ -3,6 +3,7 @@
 // finished, so that the order of the lines does not matter.
 #include "sim_spice.h"
 
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -47,6 +48,15 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
         case 'v':
         case 'i': {
             if (tokens.size() < 4) b.fail(line, id + ": too few nodes");
+            // AC mag [phase] may stand before the wave: it goes to the end.
+            const auto ac = std::find(tokens.begin() + 3, tokens.end(), "ac");
+            const auto wave = std::find_if(ac, tokens.end(), [](const std::string& t) { return t.find('(') != std::string::npos || t == "pwl" || t == "dc"; });
+            if (wave != tokens.end()) {
+                std::vector<std::string> turned(tokens.begin(), ac);
+                turned.insert(turned.end(), wave, tokens.end());
+                turned.insert(turned.end(), ac, wave);
+                return spiceElement(b, turned, line);
+            }
             Component comp;
             comp.id = id;
             comp.type = letter == 'v' ? "V" : "I";
@@ -227,6 +237,16 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
                 break;
             }
             if (letter == 'f' || letter == 'h') goto currentControlled;
+            if (tokens.size() == 6 && tokens[5].rfind("laplace=", 0) == 0) {   // laplaceLines() has made it so
+                Component comp;
+                comp.id = id;
+                comp.type = "Laplace";
+                comp.nodes = { tokens[1], tokens[2], tokens[3], tokens[4] };
+                comp.set("output", letter == 'e' ? 0 : 1);
+                comp.expr = tokens[5].substr(8);
+                b.addComponent(std::move(comp), line);
+                break;
+            }
             {   // E/G out+ out- in+ in- value
             if (tokens.size() < 6) b.fail(line, id + ": needs four nodes and a value");
             if (tokens.size() > 6 || tokens[3].rfind("poly", 0) == 0) b.fail(line, id + ": this form is not supported yet");
@@ -249,6 +269,10 @@ void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, i
             b.addComponent(std::move(comp), line);
             break;
         }
+        case 't':
+        case 'o':
+            spiceCable(b, tokens, line);
+            break;
         case 'k': {   // K L1 L2 coupling
             if (tokens.size() != 4) b.fail(line, id + ": needs two inductors and the coupling");
             Component comp;

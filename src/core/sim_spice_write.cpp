@@ -37,6 +37,8 @@ char letterOf(const Component& c) {
     if (t == "OpAmp") return 'B';   // its exact function as a behavioural source
     if (t == "Gate" || t == "Inverter") return 'B';   // its levels without its delay
     if (t == "Switch") return 'R';  // its resistance: 10 milliohm closed, 1 gigaohm open
+    if (t == "Laplace") return c.get("output") != 0 ? 'G' : 'E';
+    if (t == "T" && c.get("r") > 0) return 'O';
     return t[0];
 }
 
@@ -201,6 +203,15 @@ std::string writeSpice(const Circuit& c, const std::vector<Analysis>& analyses, 
             line += " " + spiceFmt(comp.get(t == "E" ? "gain" : "gm"));
         } else if (t == "F" || t == "H") {
             line += " " + (parts.count(comp.refs.at(0)) ? parts[comp.refs[0]] : comp.refs[0]) + " " + spiceFmt(comp.get(t == "F" ? "gain" : "r"));
+        } else if (t == "T" && comp.get("r") > 0) {   // SPICE's lossy line, of length 1
+            const std::string model = unique(clean("m_" + comp.id), takenModels);
+            const double z0 = comp.get("z0"), td = comp.get("td");
+            out += ".model " + model + " LTRA(LEN=1 R=" + spiceFmt(comp.get("r")) + " L=" + spiceFmt(z0 * td) + " G=0 C=" + spiceFmt(td / z0) + ")\n";
+            line += " " + model;
+        } else if (t == "T") {
+            line += " Z0=" + spiceFmt(comp.get("z0")) + " TD=" + spiceFmt(comp.get("td"));
+        } else if (t == "Laplace") {   // as LTspice writes it; ngspice has no such source
+            line += " Laplace=" + (comp.get("gain") == 1 ? comp.expr : spiceFmt(comp.get("gain")) + "*(" + comp.expr + ")");
         } else if (t == "K") {
             line += " " + parts[comp.refs.at(0)] + " " + parts[comp.refs.at(1)] + " " + spiceFmt(comp.get("k"));
         } else if (t == "B") {

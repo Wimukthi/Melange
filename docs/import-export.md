@@ -45,7 +45,9 @@ become labels, and a router draws the wires. A net it cannot route gets labels; 
 Melange reads the part of SPICE its parts can represent, and refuses anything else with a line number, so nothing is
 ever simulated differently from what the netlist says:
 
-- R, C, L, K, V, I, D, Q, M, J, E, F, G, H, B, S, X lines
+- R, C, L, K, V, I, D, Q, M, J, E, F, G, H, B, S, W, X lines
+- T lines (`Z0=` with `TD=` or `F= NL=`), and O lines with an LTRA model that has L and C
+- E, G and B lines with LTspice's `Laplace=H(s)`, and PSpice's `LAPLACE {V(in)} = {H(s)}`
 - `.model`, `.subckt` (nested, with `params:`), `.include`, `.lib file section`
 - `.param` and `{expression}` values; POLY and VALUE forms of E, F, G, H become behavioural sources
 - PULSE, PWL (including `PWL FILE=`), SIN and the SPICE number suffixes
@@ -65,6 +67,7 @@ circuit, with a `.tran` of its time step over ten scope divisions.
 - Every semiconductor gets its own `.model` with the parameters that differ from the defaults.
 - Subcircuit definitions come first.
 - The op-amp is written as a clamped behavioural source and the switch as a 10 mΩ or 1 GΩ resistor.
+- A transfer function is written with LTspice's `Laplace=`, which LTspice and Melange read and ngspice does not.
 - Gates and inverters are written as behavioural sources without their delay. Flip-flops, clocks, PWM generators and
   the microcontroller cannot be written; such circuits are refused with a message.
 

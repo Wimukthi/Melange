@@ -1,0 +1,12 @@
+Two unequal lossless lines with a capacitor and an inductor: reflections of a pulse, and a sine burst
+* melange-tolerance abs=4e-3 rel=2e-3
+V1 s 0 PULSE(0 1 5n 2n 2n 40n 200n)
+RS s a 30
+T1 a 0 b 0 Z0=50 TD=13n
+C1 b 0 20p
+T2 b 0 c 0 Z0=90 TD=7n
+RL c d 60
+L1 d 0 100n
+.options trtol=1
+.tran 0.5n 300n 0 0.1n
+.end

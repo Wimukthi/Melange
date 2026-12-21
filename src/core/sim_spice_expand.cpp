@@ -3,6 +3,9 @@
 
 #include "sim_expr.h"
 
+#include <algorithm>
+#include <cstdlib>
+
 namespace ohm::spicex {
 
 /// An expression with every parameter of the scope put in as its value and the names inside v() and i() renamed.
@@ -140,6 +143,104 @@ std::string braces(const std::string& text, const Scope& scope, int line) {
         }
         p = close;
     }
+    return out;
+}
+
+std::string logicBlock(SpiceDeckBuilder& b, const std::map<std::string, std::string>& codes, const std::string& low, int number) {
+    std::vector<std::string> u = spiceTokens(spiceTightEquals(low));
+    size_t k = 1;
+    while (k < u.size() && u[k] != "logic") ++k;
+    if (k >= u.size()) SpiceDeckBuilder::fail(number, u[0] + ": a U line is a logic block: U name nodes... logic outputs=N code=NAME");
+    size_t outs = 0;
+    std::string code;
+    std::vector<std::string> kept(u.begin(), u.begin() + static_cast<long long>(k) + 1);
+    for (size_t j = k + 1; j < u.size(); ++j) {
+        if (spiceStartsWith(u[j], "outputs=")) outs = static_cast<size_t>(std::max(std::atoi(u[j].c_str() + 8), 0));
+        else if (spiceStartsWith(u[j], "code=")) code = u[j].substr(5);
+        else kept.push_back(u[j]);
+    }
+    const auto it = codes.find(code);
+    if (it == codes.end()) SpiceDeckBuilder::fail(number, u[0] + ": there is no .code " + code + " in its subcircuit");
+    if (outs < 1 || outs > k - 1) SpiceDeckBuilder::fail(number, u[0] + ": outputs= must be between 1 and its number of nodes");
+    std::string text = "outputs";
+    for (size_t j = 1; j < k; ++j) text += (j == outs + 1 ? "\ninputs " : " ") + u[j];
+    if (outs == k - 1) text += "\ninputs";
+    b.programs.push_back(text + "\n" + it->second);
+    kept.push_back("program=#" + std::to_string(b.programs.size() - 1));
+    return spiceJoin(kept);
+}
+
+namespace {
+
+/// The group that starts a text, "{...}" or "(...)", without its braces; the text after it into `rest`.
+std::string group(const std::string& s, std::string& rest) {
+    const char open = s.empty() ? ' ' : s[0], close = open == '{' ? '}' : ')';
+    if (open == '{' || open == '(') {
+        int depth = 0;
+        for (size_t p = 0; p < s.size(); ++p) {
+            depth += s[p] == open ? 1 : s[p] == close ? -1 : 0;
+            if (depth != 0) continue;
+            rest = spiceTrim(s.substr(p + 1));
+            return s.substr(1, p - 1);
+        }
+    }
+    const size_t eq = std::min(s.find('='), s.size());
+    rest = s.substr(eq);
+    return s.substr(0, eq);
+}
+
+/// An expression without braces, quotes and blanks, the parameters in.
+std::string bareExpr(const std::string& e, const Scope& scope) {
+    std::string plain, out;
+    bool quoted = false;
+    for (char c : e) {
+        if (c == '\'') plain += quoted ? ')' : '(', quoted = !quoted;
+        else plain += c == '{' ? '(' : c == '}' ? ')' : c;
+    }
+    for (char c : rewriteExpr(plain, scope, Names{}))
+        if (c != ' ' && c != '\t') out += c;
+    return out;
+}
+
+}  // namespace
+
+std::vector<std::vector<std::string>> laplaceLines(const std::string& low, const Scope& scope, int line) {
+    if (low.empty() || (low[0] != 'e' && low[0] != 'g' && low[0] != 'b')) return {};
+    size_t at = low.find("laplace");
+    if (at == std::string::npos || (low[at - 1] != ' ' && low[at - 1] != '\t')) return {};
+    std::string rest = spiceTrim(low.substr(at + 7)), in, h;
+    if (rest.empty() || (rest[0] != '=' && rest[0] != '{' && rest[0] != '(' && rest[0] != 'v' && rest[0] != 'i')) return {};
+    std::vector<std::string> t = spiceSplitPairs(spiceTokens(braces(low.substr(0, at), scope, line)));
+    if (rest[0] == '=') {   // LTspice: ... in+ in- Laplace=H(s) [window= nfft= mtol=], or B1 a b V=... Laplace=H(s)
+        h = rest.substr(1);
+        for (const char* key : { " window=", " nfft=", " mtol=", " cache=" }) h = h.substr(0, h.find(key));
+        if (t.size() > 3 && t[3].find('=') != std::string::npos) in = spiceJoin(t, 3), in = in.substr(in.find('=') + 1);
+        else if (t.size() != 5) SpiceDeckBuilder::fail(line, t[0] + ": Laplace= needs four nodes before it");
+    } else {   // PSpice: E1 a b LAPLACE {V(in)} = {H(s)}
+        in = group(rest, h);
+        while (!h.empty() && (h[0] == '=' || h[0] == ' ')) h.erase(0, 1);
+    }
+    const bool current = low[0] == 'g' || (low[0] == 'b' && t.size() > 3 && t[3][0] == 'i');
+    if (t.size() < 3) SpiceDeckBuilder::fail(line, t[0] + ": too few nodes");
+    std::vector<std::vector<std::string>> out(1);
+    std::string a = t.size() > 3 ? t[3] : "", b = t.size() > 4 ? t[4] : "";
+    if (!in.empty()) {
+        in = bareExpr(in, scope);
+        const size_t close = in.find(')');
+        if (in.rfind("v(", 0) == 0 && close + 1 == in.size() && in.find('(', 2) == std::string::npos) {   // the voltage of a node or between two
+            const std::string names = in.substr(2, close - 2);
+            const size_t comma = names.find(',');
+            a = names.substr(0, comma);
+            b = comma == std::string::npos ? "0" : names.substr(comma + 1);
+        } else {   // any other expression by a source of its own
+            a = t[0] + "_in", b = "0";
+            out.push_back({ "b_" + t[0] + "_in", a, b, "v=" + in });
+        }
+    }
+    Scope own = scope;
+    own.erase("s");
+    const std::string id = low[0] == 'b' ? (current ? "g_" : "e_") + t[0] : t[0];
+    out[0] = { id, t[1], t[2], a, b, "laplace=" + bareExpr(h, own) };
     return out;
 }
 

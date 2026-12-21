@@ -4,6 +4,7 @@
 #include "editor_internal.h"
 #include "../core/sim_expr.h"
 #include "../core/sim_mcu.h"
+#include "../core/sim_transfer.h"
 
 #include <algorithm>
 #include <cmath>
@@ -174,6 +175,7 @@ std::vector<Field> Editor::fields(int part) const {
         return out;
     }
     if (ti->expression) out.push_back(makeField("expr", "Expression", "", c.expr, false));   // B
+    if (ti->transfer) out.push_back(makeField("expr", "H(s)", "", c.expr, false));           // Laplace
     if (ti->program) out.push_back(makeField("expr", "Program", "", c.expr, false));         // MCU
     if (isPwl(c)) out.push_back(makeField("expr", "Points", "", c.expr, false));
     for (size_t k = 0; k < ti->refs.size(); ++k)   // F H K: the parts it names, as text
@@ -275,10 +277,12 @@ bool Editor::setField(int part, const std::string& key, const std::string& text,
         return true;
     }
     const TypeInfo* ti = findType(c.type);
-    if (key == "expr" && ti != nullptr && (ti->expression || ti->program)) {   // B, MCU: checked before it is kept
+    if (key == "expr" && ti != nullptr && (ti->expression || ti->program || ti->transfer)) {   // B, MCU: checked before it is kept
         try {
             if (ti->program) {
                 const sim::McuProgram program(text);
+            } else if (ti->transfer) {
+                (void) sim::parseTransfer(text);
             } else {
                 const sim::Expression e(text);
             }
@@ -433,19 +437,6 @@ void Editor::stepField(int part, const std::string& key, int steps) {
     if (c.type == "X") ++I.structureRev;
     else ++I.valueRev;
     if (c.type != "X" && pd->rule != Rule::Choice && pd->rule != Rule::Flag) c.model.clear();
-    I.pushUndo();
-}
-
-void Editor::toggleSwitch(int part) {
-    Impl& I = *p;
-    if (part < 0 || part >= static_cast<int>(I.doc.parts.size())) return;
-    Part& q = I.doc.parts[part];
-    if (q.type != Part::Type::Component || q.comp.type != "Switch") return;
-    I.preEdit = I.doc;
-    const auto it = q.comp.params.find("closed");
-    const double closed = it == q.comp.params.end() ? 0 : it->second;
-    q.comp.params["closed"] = closed == 0 ? 1 : 0;
-    ++I.valueRev;
     I.pushUndo();
 }
 

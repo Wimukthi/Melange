@@ -3,6 +3,7 @@
 #include "circuit.h"
 #include "sim_expr.h"
 #include "sim_mcu.h"
+#include "sim_transfer.h"
 
 #include <cmath>
 #include <string>
@@ -71,6 +72,12 @@ std::string checkComponent(const Component& c) {
     if (t->expression) {
         try {
             const sim::Expression e(c.expr);
+        } catch (const CircuitError& e) {
+            return c.id + ": " + e.what();
+        }
+    } else if (t->transfer) {
+        try {
+            (void) sim::parseTransfer(c.expr);
         } catch (const CircuitError& e) {
             return c.id + ": " + e.what();
         }

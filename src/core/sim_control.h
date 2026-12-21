@@ -10,6 +10,8 @@
 //     a short backward Euler step (kRestart of the largest step).
 //   - A step ends where the output of a gate begins to change and where its ramp ends (sim_digital.h), and the history
 //     starts again.
+//   - A step is no longer than the shortest delay of a transmission line (unless that is below 1/1000 of the largest
+//     step, or the live Simulator could not keep up), and ends where a corner arrives at the other end.
 //   - A step that does not converge is taken again 8 times shorter.  Below the smallest step (kMinStep of the largest)
 //     a step is accepted whatever its error, and the history starts again: an ideal switch (an op-amp that snaps to a
 //     rail) has no finite step that meets the tolerance.
@@ -34,7 +36,7 @@ public:
     double lastStep() const { return lastH_; }   ///< the last accepted internal step
     /// At most `steps` controlled steps per advance() (0: no limit); past them the rest of the way is taken in whole
     /// steps whatever their error, as a fixed-step simulation would.  The live Simulator must keep up with the screen.
-    void setStepCap(int steps) { cap_ = steps; }
+    void setStepCap(int steps);
 
 private:
     struct History {
@@ -46,13 +48,16 @@ private:
     };
     double errorRatio(const std::vector<double>& x, double t, int order) const;
     double nextBreak(double t) const;
+    void cornerAt(double t);   ///< the parts with a delay learn of a corner
 
+    std::vector<Device*> delays_;   ///< Stepper::delays
     std::vector<Wave> waves_;   ///< the sources whose waveform has corners
     History hist_;
     bool gear_ = false;   ///< the stepper integrates with Gear-2: its error constant
     size_t nodes_ = 0;
     std::vector<std::uint8_t> quiet_;   ///< per unknown: 1 for a digital net, which has levels and no truncation error; empty: none
     int cap_ = 0;
+    double whole_;   ///< the largest step without the lines' delays
     double hmax_, hmin_, h_, lastH_, brk_;
 };
 
