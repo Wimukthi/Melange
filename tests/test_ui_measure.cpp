@@ -44,7 +44,7 @@ struct Person {
         for (const Button& b : l.buttons) if (b.act == act && (key.empty() || b.key == key)) return &b;
         return nullptr;
     }
-    void press(const Button* b) { if (b != nullptr) click((b->r.x0 + b->r.x1) / 2, (b->r.y0 + b->r.y1) / 2); }
+    void press(const Button* b, MouseButton m = MouseButton::Left) { if (b != nullptr) click((b->r.x0 + b->r.x1) / 2, (b->r.y0 + b->r.y1) / 2, m); }
     bool menu(const std::string& label) {
         const MenuGeom g = menuGeom(a.ui);
         for (size_t i = 0; i < a.ui.menu.items.size() && i < g.rows.size(); ++i)
@@ -123,11 +123,11 @@ TEST(measure_file) {   // measure lines go into the file and back; nonsense is r
 TEST(measure_menu_and_statistics) {   // the menu adds them, a screen at a time they gather statistics, the table removes them
     Person p;
     p.a.openExample("inverting-amp");
-    p.press(p.button(Act::Measure));
+    p.press(p.button(Act::Measure), MouseButton::Right);
     CHECK(p.a.ui.menu.open && p.menu("Time: frequency, rise, duty\xE2\x80\xA6"));
     CHECK(p.a.ui.menu.open && p.menu("Frequency of P1"));
     CHECK(p.a.ui.measures.size() == 1);
-    p.press(p.button(Act::Measure));
+    p.press(p.button(Act::Measure), MouseButton::Right);
     CHECK(p.menu("Amplitude: max, min, RMS, mean\xE2\x80\xA6") && p.menu("Cycle RMS of P1"));
     CHECK(p.a.ui.measures.size() == 2);
     // The plot made room for the table.
@@ -148,7 +148,7 @@ TEST(measure_menu_and_statistics) {   // the menu adds them, a screen at a time 
     p.press(p.button(Act::MeasureRemove, "0"));
     CHECK(p.a.ui.measures.size() == 1 && p.a.ui.measures[0].kind == "crms");
     // A second click on a measurement's row in the menu removes it.
-    p.press(p.button(Act::Measure));
+    p.press(p.button(Act::Measure), MouseButton::Right);
     CHECK(p.menu("Amplitude: max, min, RMS, mean\xE2\x80\xA6") && p.menu("Cycle RMS of P1"));
     CHECK(p.a.ui.measures.empty());
 }

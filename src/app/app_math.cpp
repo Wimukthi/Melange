@@ -1,6 +1,6 @@
 // src/app/app_math.cpp - the scope's math channel with the mouse: the Math menu in pages (what it computes; the first
-// and the second signal; the FFT's window), from the header's Math button, the math channel's box and each channel's
-// menu.  The setting is the document's, saved with it like the measurements; scope_math.h computes it.
+// and the second signal; the FFT's window), from a right click on the math channel's box and each
+// channel's menu (a click opens the settings on the right, page.h).  The setting is the document's, saved with it like the measurements; scope_math.h computes it.
 #include "app_internal.h"
 
 #include "render_internal.h"
@@ -143,8 +143,8 @@ void App::xyCommand(const std::string& cmd) {
 void App::mathPress(const Button& b) {
     if (FrameDesk::press(*this, b)) return;
     if (b.act == Act::Cursors || b.act == Act::XY) {
-        if (b.act == Act::XY) xyMenu(b.r.x0, b.r.y1 + 2, "");
-        else cursorMenu(b.r.x0, b.r.y1 + 2);
+        if (b.act == Act::Cursors && !ui.cursors.time && !ui.cursors.volts) ui.cursors.time = true;   // something to drag at once
+        FrameDesk::open(*this, b.act == Act::XY ? "screen" : "cursors");
         return;
     }
     if (b.key.rfind("refdot|", 0) == 0) {
@@ -152,7 +152,7 @@ void App::mathPress(const Button& b) {
         return;
     }
     if (b.key == "ref" || b.key.rfind("refbox|", 0) == 0) {   // the header's Ref button, a reference's box
-        refMenu(b.r.x0, b.r.y1 + 2);
+        FrameDesk::open(*this, "refs");
         return;
     }
     if (b.key.rfind("split|", 0) == 0) {   // a tab's icon: beside the scope, or back from the second panel
@@ -169,6 +169,7 @@ void App::mathPress(const Button& b) {
         if (ui.math.op == ScopeMath::Op::FFT) {
             ui.math.op = ScopeMath::Op::Off;
         } else {
+            FrameDesk::open(*this, "math");
             ui.math.op = ScopeMath::Op::FFT;
             const std::vector<std::string> ids = ed.probeIds();
             if (std::find(ids.begin(), ids.end(), ui.math.a) == ids.end()) ui.math.a = ids.empty() ? "" : ids.front();
@@ -196,15 +197,15 @@ void App::mathPress(const Button& b) {
         return;
     }
     if (b.key == "glow") {   // the header's Afterglow button
-        glowMenu(b.r.x0, b.r.y1 + 2);
+        FrameDesk::open(*this, "screen");
         return;
     }
     if (b.key == "off") {
         ui.math.op = ScopeMath::Op::Off;
-            dirtyPicture_ = true;
+        dirtyPicture_ = true;
         return;
     }
-    mathMenu(b.r.x0, b.key == "box" ? b.r.y0 - 2 : b.r.y1 + 2, "");
+    FrameDesk::open(*this, "math");
 }
 
 }  // namespace ohm

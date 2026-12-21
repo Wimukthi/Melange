@@ -1,5 +1,6 @@
 // src/app/overview.cpp - overviewRows of overview.h.
 #include "overview.h"
+#include "page.h"
 #include "render_internal.h"
 #include "../core/sch_analysis.h"
 #include "theme.h"
@@ -57,6 +58,7 @@ std::vector<OverviewRow> overviewRows(const UiState& s, const Editor& e, const E
     const auto add = [&](OverviewRow::Kind kind, std::wstring text, std::wstring value = L"", std::string key = "",
                          LogEntry::Kind tone = LogEntry::Kind::Info) { return list.add(kind, std::move(text), std::move(value), std::move(key), tone); };
 
+    if (!pageTopic(s, e).empty()) return out;   // page.h has the panel
     if (const PanelTarget t = panelTarget(s, e); t.part >= 0 || t.analysis >= 0) {   // below the fields
         y = panel.y0 + 34 + theme::kFieldRowH * static_cast<float>(panelFields(s, e).size());
         if (t.part >= 0) {

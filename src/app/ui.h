@@ -18,8 +18,9 @@ enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, W
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
                  Overview, DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, MakeSheet, GoSheet, Settings, About, Dialog, PaletteGroup,
-                 Channel, ChannelShow, RealMode, Trigger, Single, Measure, MeasureRemove, MeasureReset, Ghosts, PanelGrip, DetachPalette, ResetPanels, Cursors, Math, XY };   ///< PickMessage: key: its row in messageList
-/// Act::Channel: probe `key`'s channel (click: its menu; wheel: volts/div); Act::ChannelShow: shows or hides it.
+                 Channel, ChannelShow, RealMode, Trigger, Single, Measure, MeasureRemove, MeasureReset, Ghosts, PanelGrip, DetachPalette, ResetPanels, Cursors, Math, XY, Page };   ///< PickMessage: key: its row in messageList
+/// Act::Page: the right panel's settings page (page.h), key: what it does.
+/// Act::Channel: probe `key`'s channel (click: its page; wheel: volts/div); Act::ChannelShow: shows or hides it.
 
 /// UiState::editPart while a setting of the chosen analysis is typed (above any part index).
 inline constexpr int kAnalysisEdit = 1 << 20;
@@ -67,6 +68,8 @@ struct UiState {
     AutoRun autoRun;
     RunFacts facts;
     double viewT0 = 0, viewSpan = 0;            ///< paused: the window shown (zoomed and panned with the mouse)
+    std::string topic;                          ///< whose settings the right panel shows ("" the part, analysis or circuit): page.h
+    float pageScroll = 0;                       ///< pixels of them scrolled away
     float mouseX = -1, mouseY = -1;             ///< -1: not over the window
     bool wireStarted = false, wireHorizontalFirst = true, wireBus = false;   ///< wireBus: the wire tool draws buses
     Pt wireStart;

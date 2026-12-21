@@ -85,6 +85,11 @@ net and voltage of each pin, and what the part is for.
 - the analyses; click one to open its tab
 - the most useful keys, when there is room
 
+**Something of the bottom panel clicked**, such as a trace, the trigger or the cursors: its settings, until you press Esc
+or click in the drawing.
+
+![The trigger's settings in the right panel](images/panel-trigger.png)
+
 **Several things selected**: how many, and what you can do to them (rotate, mirror, copy, delete, make a sheet).
 
 The panel's **Undock** button moves it into a window of its own, for example on a second monitor.
@@ -97,8 +102,10 @@ Everything you measure is here, and every view works the same way. Read it from 
    has a tab of its own, and **+ Analysis** adds one.
 2. **The row of controls** runs it, sets its range, and holds the tools. Lost? **Auto set** finds the signal for you.
 3. **The plot.**
-4. **The boxes under the plot**, one for each trace, in the trace's colour. The dot hides or shows it; a click on the box
-   opens what you can do with it. **+ Add** puts something new in the view.
+4. **The boxes under the plot**, one for each trace, in the trace's colour. The dot hides or shows it. **+ Add** puts
+   something new in the view.
+5. **Click anything here to change it**: a trace, a box, the time, the trigger. Its settings open in the right panel, with
+   a line that says what each is for, and stay there while you work.
 
 ![The live view: tabs, controls, plot, and a box for each trace](images/window.png)
 
@@ -111,6 +118,7 @@ Everything you measure is here, and every view works the same way. Read it from 
 | add, subtract or multiply two traces | **+ Add › Math** |
 | get a number such as frequency or RMS | **+ Add › A value to measure** |
 | compare before and after a change | **+ Add › Reference**, then change something |
+| change a trace's scale, or do more with it | click the trace or its box: everything is on the right |
 | know if every board you build would work | **+ Analysis › Tolerances (Monte Carlo)** |
 
 ![+ Add on the live view: each line says what it does](images/add-live.png)
@@ -147,7 +155,8 @@ theme.
 Right-click anything to see what you can do there. A part offers Toggle (for a switch), Edit value, Choose a model,
 Edit waveform, Rotate, Copy, Duplicate, Delete, Net label here and, with a plot open, Plot this voltage or Plot its
 current. The empty sheet offers Paste, Select all, Draw wire, Ground, Net label, Text note, Fit and Renumber parts. A
-pane of the waveform viewer has its own menu for cursors, axes, panes and export.
+pane of the waveform viewer has its own menu for cursors, axes, panes and export. The boxes and buttons of the live scope
+have short menus of what their settings on the right offer.
 
 ![A part's context menu](images/context-menu.png)
 

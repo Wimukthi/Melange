@@ -19,7 +19,7 @@
 | Ctrl+R | rotate the selection, or the part being placed |
 | Ctrl+M | mirror the selection, or the part being placed |
 | Ctrl+F or / | find a part |
-| Esc | back to Select; closes menus and dialogs |
+| Esc | back to Select; closes menus, dialogs and the settings in the right panel |
 | Enter | go into the selected sheet block |
 | Backspace | come out of a sheet |
 | Menu key, Shift+F10 | the context menu |

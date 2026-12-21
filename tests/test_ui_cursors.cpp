@@ -29,6 +29,13 @@ struct Person {
         click((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2);
         return true;
     }
+    bool rpress(Act act) {   // a right click: its menu
+        const Button* b = button(act);
+        if (b == nullptr) return false;
+        const Rc r = b->r;
+        click((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, MouseButton::Right);
+        return true;
+    }
     bool menu(const std::string& label) {
         const MenuGeom g = menuGeom(a.ui);
         for (size_t i = 0; i < a.ui.menu.items.size() && i < g.rows.size(); ++i)
@@ -139,7 +146,7 @@ TEST(cursor_mouse) {   // the Cursors button's menu turns them on; the lines dra
     p.a.openExample("inverting-amp");
     p.a.eng.setRunning(true);
     for (int i = 0; i < 40; ++i) p.a.tick(0.03);
-    CHECK(p.press(Act::Cursors));
+    CHECK(p.rpress(Act::Cursors));
     CHECK(p.a.ui.menu.open && p.menu("Time cursors (X1, X2)"));
     CHECK(p.a.ui.cursors.time && !p.a.ui.cursors.volts);
     const Button* cb = p.button(Act::Cursors);
@@ -160,7 +167,7 @@ TEST(cursor_mouse) {   // the Cursors button's menu turns them on; the lines dra
     NEAR(p.a.ui.cursors.x2, 10, 0);
     // The voltage lines, from a channel's menu.
     const std::string id = p.a.ed.probeIds().front();
-    CHECK(p.press(Act::Channel));                  // the first channel's box: its menu
+    CHECK(p.rpress(Act::Channel));                  // the first channel's box: its menu
     CHECK(p.menu("Voltage cursors on " + id));
     CHECK(p.a.ui.cursors.volts && p.a.ui.cursors.source == id);
     const float y1 = mid - 2 * divH;
@@ -180,9 +187,9 @@ TEST(cursor_mouse) {   // the Cursors button's menu turns them on; the lines dra
     NEAR(r.t2 - r.t1, (p.a.ui.cursors.x2 - p.a.ui.cursors.x1) * p.a.eng.secondsPerDiv(), 1e-12);
     CHECK(!r.rows.empty() && r.source >= 0);
     // Put back, then hidden; hidden lines are not caught by the mouse.
-    CHECK(p.press(Act::Cursors) && p.menu("Put the cursors back"));
+    CHECK(p.rpress(Act::Cursors) && p.menu("Put the cursors back"));
     NEAR(p.a.ui.cursors.x1, 3, 0); NEAR(p.a.ui.cursors.y1, 2, 0);
-    CHECK(p.press(Act::Cursors) && p.menu("Hide the cursors"));
+    CHECK(p.rpress(Act::Cursors) && p.menu("Hide the cursors"));
     CHECK(!p.a.ui.cursors.time && !p.a.ui.cursors.volts);
     CHECK((p.a.cursorAt(l.plot.x0 + 3 * divW, mid)) == (0));
     // A paused scope's drag over empty plot still pans; over a line it moves the line.

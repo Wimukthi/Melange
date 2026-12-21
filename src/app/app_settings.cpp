@@ -80,7 +80,9 @@ void App::settingTyped(const std::string& key, const std::string& textIn) {
     std::string text = textIn, error;
     while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back()))) text.pop_back();
     while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front()))) text.erase(text.begin());
-    if (key == "hex") {
+    if (key.rfind("page:", 0) == 0) {   // the right panel's page
+        FrameDesk::typed(*this, key, text);
+    } else if (key == "hex") {
         uint32_t c = 0;
         if (!parseColour(text, c)) {
             say("A colour is six digits 0 to 9 and A to F, two each for red, green and blue", true);

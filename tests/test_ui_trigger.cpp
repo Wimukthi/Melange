@@ -112,10 +112,10 @@ TEST(trigger_modes_and_mouse) {   // the menu sets it, the markers drag, Normal 
     CHECK(tb != nullptr && p.button(Act::Single) != nullptr);
     if (tb == nullptr) return;
     const Rc r = tb->r;
-    p.click((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2);
+    p.click((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, MouseButton::Right);
     CHECK(p.a.ui.menu.open && p.menu("Falling edge"));
     CHECK(p.a.eng.trigger().slope == ScopeTrigger::Slope::Falling);
-    p.click((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2);
+    p.click((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, MouseButton::Right);
     CHECK(p.menu("Trigger in the middle"));
     NEAR(p.a.eng.trigger().pos, 0.5, 0);
     // The position marker, dragged to 2 divisions.
@@ -137,7 +137,7 @@ TEST(trigger_modes_and_mouse) {   // the menu sets it, the markers drag, Normal 
     p.a.doubleClick(l.plot.x1 - 4, ly2, {});
     CHECK(p.a.eng.trigger().autoLevel);
     // Normal: when the edges stop, the last triggered screen stays.
-    p.click((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2);
+    p.click((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, MouseButton::Right);
     CHECK(p.menu("Normal: waits for an edge"));
     p.a.eng.simulate(p.a.eng.secondsPerDiv() * 25);   // live, the scope sweeps only a few divisions a second
     p.a.tick(0.03);

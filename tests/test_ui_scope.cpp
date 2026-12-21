@@ -142,17 +142,17 @@ TEST(scope_channel_bar) {   // a box per probe; the dot hides, the menu and the 
     CHECK(!p.ch(ids[1]).shown && p.ch(ids[0]).shown);
     p.click((dot.x0 + dot.x1) / 2, (dot.y0 + dot.y1) / 2);
     CHECK(p.ch(ids[1]).shown);
-    // The menu: a click on the box, or a right click.
-    p.click(box.x0 + 60, (box.y0 + box.y1) / 2);
+    // The menu: a right click on the box.
+    p.click(box.x0 + 60, (box.y0 + box.y1) / 2, MouseButton::Right);
     CHECK(p.a.ui.menu.open);
     CHECK(p.menu("Invert") && p.ch(ids[1]).invert);
     p.click(box.x0 + 60, (box.y0 + box.y1) / 2, MouseButton::Right);
     CHECK(p.a.ui.menu.open && p.menu("AC coupling") && p.ch(ids[1]).coupling == Coupling::AC);
-    p.click(box.x0 + 60, (box.y0 + box.y1) / 2);
+    p.click(box.x0 + 60, (box.y0 + box.y1) / 2, MouseButton::Right);
     const double vpd = p.vpd(ids[1]);
     CHECK(p.menu("More volts/div"));
     NEAR(p.ch(ids[1]).vdiv, stepVdiv(vpd, 1), 1e-15);
-    p.click(box.x0 + 60, (box.y0 + box.y1) / 2);
+    p.click(box.x0 + 60, (box.y0 + box.y1) / 2, MouseButton::Right);
     CHECK(p.menu("Automatic volts/div") && p.ch(ids[1]).vdiv == 0);
     // The wheel over the box: away from the person makes the trace bigger.
     const double before = p.vpd(ids[1]);

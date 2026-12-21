@@ -25,7 +25,7 @@ MenuItem item(const std::string& label, const std::string& cmd, const std::strin
     return it;
 }
 
-void open(App& a, float x, float y, std::vector<MenuItem> items) {
+void showMenu(App& a, float x, float y, std::vector<MenuItem> items) {
     a.ui.menu = ContextMenu{};
     a.ui.menu.x = x;
     a.ui.menu.y = y;
@@ -99,17 +99,17 @@ std::vector<MenuItem> addItems(const UiState& ui, const Editor& ed, const SimRun
         m.push_back(item("A voltage", "add:voltage", "then click a wire in the circuit"));
         m.push_back(item("A current\xE2\x80\xA6", "add:current|0", "of a part you choose"));
         m.push_back(MenuItem{});
-        m.push_back(item("Math\xE2\x80\xA6", "math:page|", "add, subtract, multiply or divide two traces", any, ui.math.op != ScopeMath::Op::Off && !fft));
+        m.push_back(item("Math\xE2\x80\xA6", "page:open|math", "add, subtract, multiply or divide two traces", any, ui.math.op != ScopeMath::Op::Off && !fft));
         m.push_back(item("Spectrum (FFT)", "add:fft", "which frequencies are in a trace", any, fft));
-        m.push_back(item("Reference\xE2\x80\xA6", "ref:menu|", "keep a trace to compare later ones with", any, !ui.refs.empty()));
-        m.push_back(item("A value to measure\xE2\x80\xA6", "add:measure", "frequency, RMS, rise time and more", any));
+        m.push_back(item("Reference\xE2\x80\xA6", "page:open|refs", "keep a trace to compare later ones with", any, !ui.refs.empty()));
+        m.push_back(item("A value to measure\xE2\x80\xA6", "page:open|meas", "frequency, RMS, rise time and more", any));
     }
     return m;
 }
 
 void FrameDesk::addMenu(App& a, float x, float y, const std::string& what, size_t from) {
     if (a.ui.tab == Tab::Results) a.syncView();
-    open(a, x, y, addItems(a.ui, a.ed, shownRun(a.ui, a.runs), what, from));
+    showMenu(a, x, y, addItems(a.ui, a.ed, shownRun(a.ui, a.runs), what, from));
     a.dirtyPicture_ = true;
 }
 
@@ -126,14 +126,14 @@ bool FrameDesk::press(App& a, const Button& b) {
         std::vector<MenuItem> m;
         const std::vector<std::string> names = analysisTabs(a.ed.doc());
         for (size_t k = 0; k < names.size(); ++k) m.push_back(item(names[k], "add:tab|" + std::to_string(k), "", true, static_cast<int>(k) == ui.analysis));
-        open(a, b.r.x0, b.r.y1, std::move(m));
+        showMenu(a, b.r.x0, b.r.y1, std::move(m));
     } else if (b.key.rfind("tracedot|", 0) == 0) {   // hidden, it keeps its place and its colour
         const std::string n = b.key.substr(9);
         std::vector<std::string>& h = ui.view.hidden;
         if (hiddenTrace(ui.view, n)) h.erase(std::remove(h.begin(), h.end(), n), h.end());
         else h.push_back(n);
     } else if (b.key.rfind("trace|", 0) == 0) {
-        traceMenu(a, b.key.substr(6), b.r.x0, b.r.y0 - 2);
+        open(a, "trace:" + b.key.substr(6));
     } else {
         return false;
     }
@@ -144,13 +144,27 @@ bool FrameDesk::press(App& a, const Button& b) {
 void FrameDesk::traceMenu(App& a, const std::string& n, float x, float y) {
     const Viewer& v = a.ui.view;
     if (!viewerShown(v)) return;
-    open(a, x, y, { item(hiddenTrace(v, n) ? "Show " + n : "Hide " + n, "add:hide|" + n), item("Remove it from the plot", "add:drop|" + n), MenuItem{},
+    showMenu(a, x, y, { item(hiddenTrace(v, n) ? "Show " + n : "Hide " + n, "add:hide|" + n), item("Remove it from the plot", "add:drop|" + n), MenuItem{},
                     item("Show in a new pane", "newpane:" + n, "", v.panes.size() < 6) });
 }
 
 bool FrameDesk::menuOf(App& a, const Button& b, float x, float y) {
     if (b.act == Act::Math && (b.key.rfind("trace|", 0) == 0 || b.key.rfind("tracedot|", 0) == 0)) {
         traceMenu(a, b.key.substr(b.key.find('|') + 1), x, y);
+    } else if (b.act == Act::Trigger) {
+        a.triggerMenu(x, y);
+    } else if (b.act == Act::Cursors) {
+        a.cursorMenu(x, y);
+    } else if (b.act == Act::XY) {
+        a.xyMenu(x, y, "");
+    } else if (b.act == Act::Measure) {
+        measureMenu(a, x, y, "");
+    } else if (b.act == Act::Math && b.key == "glow") {
+        a.glowMenu(x, y);
+    } else if (b.act == Act::Math && b.key == "box") {
+        a.mathMenu(x, y, "");
+    } else if (b.act == Act::Math && b.key.rfind("refbox|", 0) == 0) {
+        a.refMenu(x, y);
     } else if (b.act == Act::TabMessages) {
         a.tabMenu(Tab::Messages, x, y);
     } else if (b.act == Act::PickAnalysis) {
@@ -166,6 +180,7 @@ bool FrameDesk::menuOf(App& a, const Button& b, float x, float y) {
 }
 
 bool FrameDesk::command(App& a, const std::string& c) {
+    if (pageCommand(a, c)) return true;
     UiState& ui = a.ui;
     if (c.rfind("tool:", 0) == 0 || c.rfind("vtool:", 0) == 0) {   // a tool from a More menu: as its button
         const bool viewer = c[0] == 'v';
@@ -189,7 +204,6 @@ bool FrameDesk::command(App& a, const std::string& c) {
     else if (key == "probe") probeCurrent(a, val);
     else if (key == "formula") a.viewCommand(Act::AddMath, "");
     else if (key == "pane") a.viewCommand(Act::AddPane, "");
-    else if (key == "measure") measureMenu(a, ui.menu.x, ui.menu.y, "");
     else if (key == "fft") {
         Button b;
         b.act = Act::Math;

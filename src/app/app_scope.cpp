@@ -76,11 +76,11 @@ bool App::setChannel(const std::string& id, const std::string& key, const std::s
         }
     }
     if (away) ed.show(back);
-    if (!error.empty()) {
+    sync();
+    if (!error.empty()) {   // after sync, which clears it
         ui.message = error;
         ui.messageIsError = true;
     }
-    sync();
     dirtyPicture_ = true;
     return ok;
 }
@@ -90,7 +90,7 @@ void App::channelPress(const Button& b) {
         setChannel(b.key, "show", channelFor(ed.whole(), b.key).shown ? "no" : "yes");
         return;
     }
-    channelMenu(b.key, b.r.x0, b.r.y0 - 2);
+    FrameDesk::open(*this, "ch:" + b.key);
 }
 
 void App::channelMenu(const std::string& id, float x, float y) {
@@ -199,6 +199,7 @@ bool App::scopeDouble(float x, float y) {
 }
 
 bool App::scopeWheel(float x, float y, int steps) {
+    if (FrameDesk::wheel(*this, x, y, steps)) return true;
     if (ui.tab != Tab::Scope) return false;
     for (const Button& b : layoutUi(ui, ed, eng).buttons)
         if ((b.act == Act::Channel || b.act == Act::ChannelShow) && b.r.has(x, y)) {

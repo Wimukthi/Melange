@@ -74,7 +74,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
     // The options of SPEC.md, parsed strictly.
     std::vector<std::wstring> sets;   // --set key=value: settings
     int mouseX = -1, mouseY = -1;
-    std::wstring outPath, find, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate, printer;
+    std::wstring outPath, find, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate, printer, topic;
     bool plot = false;   // --tab or --simulate given: a vector picture is of the plot
     bool add = false, haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false, finder = false, source = false, about = false;
     double runSeconds = -1, scale = 1.0;
@@ -147,6 +147,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             need(sheet);
         } else if (a == L"--source") {   // the --select source's waveform editor
             source = true;
+        } else if (a == L"--topic") {   // the right panel's settings page (page.h): ch:P1, time, trig ...
+            need(topic);
         } else if (a == L"--add") {   // + Add's menu
             add = true;
         } else if (a == L"--menu") {   // the --select part's menu (else the sheet's)
@@ -240,6 +242,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         ui.measureStats = stats;
         ui.math = sch.math, ui.xy = sch.xy;
         ui.cursors.time = ui.cursors.volts = cursors;
+        ui.topic = narrow(topic);
+        if (!topic.empty()) ed.clearSelection();
         std::vector<SimRun> runs;
         if (ui.tab == Tab::Results) {
             if (!pictureRun(ui, ed, narrow(simulate), cursors, runs)) return report(L"--simulate must be op, tran, ac, dc, noise, tf, sens or spectrum, with :N for a histogram");

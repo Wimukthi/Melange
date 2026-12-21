@@ -52,7 +52,7 @@ void drawChannelBar(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         const bool hover = b.r.has(s.mouseX, s.mouseY);
         const D2D1_ROUNDED_RECT box = D2D1::RoundedRect(D2D1::RectF(b.r.x0 + 0.5f, b.r.y0 + 0.5f, b.r.x1 - 0.5f, b.r.y1 - 0.5f), 4, 4);
         rt.FillRoundedRectangle(box, sc.brush(rt, theme::mix(theme::kPlot, col, ch.shown ? (hover ? 0.22f : 0.13f) : (hover ? 0.08f : 0.03f))));
-        rt.DrawRoundedRectangle(box, sc.brush(rt, ch.shown ? col : theme::kPlotGrid), 1.0f);
+        rt.DrawRoundedRectangle(box, sc.brush(rt, ch.shown ? col : theme::kPlotGrid), b.kind.empty() ? 1.0f : 2.2f);
         const float cy = 0.5f * (b.r.y0 + b.r.y1);
         const D2D1_ELLIPSE dot = D2D1::Ellipse({b.r.x0 + 11, cy}, 4.5f, 4.5f);
         if (ch.shown) rt.FillEllipse(dot, sc.brush(rt, col));

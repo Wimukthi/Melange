@@ -127,7 +127,7 @@ void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
             drawOverviewRow(rt, sc, b, hover);
         } else if (b.act == Act::Field) {
             drawFieldRow(rt, sc, b, e, s, hover);
-        } else if (b.act == Act::Channel || b.act == Act::ChannelShow || (b.act == Act::Math && (b.key == "off" || b.key == "box" || b.key.find('|') != std::string::npos))) {
+        } else if ((b.act == Act::Page && !b.kind.empty()) || b.act == Act::Channel || b.act == Act::ChannelShow || (b.act == Act::Math && (b.key == "off" || b.key == "box" || b.key.find('|') != std::string::npos))) {
             // the scope draws its channel bar (render_scope.cpp), the math box too (render_math.cpp)
         } else {
             drawPlainButton(rt, sc, b, hover, l.toolbar.has(b.r.x0, b.r.y0));

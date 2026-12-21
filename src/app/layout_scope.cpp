@@ -1,7 +1,8 @@
 // src/app/layout_scope.cpp - the scope's channel bar under the plot: one box per probe, as bench scopes show their
-// channels.  The dot at its left shows or hides the trace; the box opens the channel's menu, the wheel over it steps the
+// channels.  The dot at its left shows or hides the trace; the box opens the channel's settings, the wheel over it steps the
 // volts per division.  The drawing (render_scope.cpp) writes into the boxes.  The tools of the live view's control row.
 #include "render_internal.h"
+#include "page.h"
 
 #include <algorithm>
 
@@ -33,6 +34,7 @@ std::vector<Button> scopeTools(const UiState& s, const Editor& e) {
 
 void layoutChannels(UiLayout& l, const UiState& s, const Editor& e) {
     const std::vector<std::string> ids = e.probeIds();
+    const std::string topic = pageTopic(s, e);   // the box whose settings are open is drawn stronger
     if (!s.measures.empty()) {   // the measurement table: a remove button at the end of each row, Reset in the heading
         const float y = l.plot.y1 + theme::kChannelBarH, x1 = l.scope.x1 - 8;
         Button reset;
@@ -70,7 +72,8 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e) {
         box.r = {x, y0, x + w, y1};
         box.act = Act::Channel;
         box.key = id;
-        box.tip = "Channel " + id + ": click for its settings; the mouse wheel here makes it taller or flatter";
+        if (topic == "ch:" + id) box.kind = "open";
+        box.tip = "Channel " + id + ": click for its settings on the right; the mouse wheel here makes it taller or flatter";
         Button dot;
         dot.r = {x + 3, y0 + 2, x + 19, y1 - 2};
         dot.act = Act::ChannelShow;
@@ -80,7 +83,7 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e) {
         l.buttons.push_back(box);
         x += w + gap;
     }
-    if (s.math.op != ScopeMath::Op::Off && x + w <= l.plot.x0 + avail + 1) {   // the math channel's box: its menu; the dot turns it off
+    if (s.math.op != ScopeMath::Op::Off && x + w <= l.plot.x0 + avail + 1) {   // the math channel's box: its settings; the dot turns it off
         Button dot, box;
         dot.r = {x + 3, y0 + 2, x + 19, y1 - 2};
         dot.act = box.act = Act::Math;
@@ -88,12 +91,13 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e) {
         dot.tip = "Turn the math off";
         box.r = {x, y0, x + w, y1};
         box.key = "box";
-        box.tip = "The math channel: click for what it computes";
+        if (topic == "math") box.kind = "open";
+        box.tip = "The math trace: click for what it computes";
         l.buttons.push_back(dot);
         l.buttons.push_back(box);
         x += w + gap;
     }
-    for (const ScopeRef& r : s.refs) {   // each reference's box: its menu; the dot shows or hides it
+    for (const ScopeRef& r : s.refs) {   // each reference's box: its settings; the dot shows or hides it
         if (x + w > l.plot.x0 + avail + 1) break;
         Button dot, box;
         dot.r = {x + 3, y0 + 2, x + 19, y1 - 2};
@@ -102,7 +106,8 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e) {
         dot.tip = "Show or hide " + r.name;
         box.r = {x, y0, x + w, y1};
         box.key = "refbox|" + r.name;
-        box.tip = r.name + ": " + r.probe + " as it was when saved; click for the references' menu";
+        if (topic == "refs") box.kind = "open";
+        box.tip = r.name + ": " + r.probe + " as it was when kept; click for the copies' settings";
         l.buttons.push_back(dot);
         l.buttons.push_back(box);
         x += w + gap;

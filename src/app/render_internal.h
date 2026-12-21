@@ -201,6 +201,8 @@ void drawDockMarkers(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);  
 void drawSplitIcons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Rc* within);
 std::wstring tabDragHint(const UiState& s);
 /// The properties panel's title, or the help when nothing is selected (render_props.cpp).
+/// The right panel's page of settings (render_page.cpp).
+void drawPage(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g);
 void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g);
 /// A row of the overview (overview.h): a check (b.on; b.kind "e" an error, "w" a warning: a dot of its colour), a probe with its
 /// reading (b.shortcut) at the right, or an analysis.

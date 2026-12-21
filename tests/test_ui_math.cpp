@@ -32,6 +32,13 @@ struct Person {
         click((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2);
         return true;
     }
+    bool rpress(Act act, const std::string& key = "") {   // a right click: its menu
+        const Button* b = button(act, key);
+        if (b == nullptr) return false;
+        const Rc r = b->r;
+        click((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, MouseButton::Right);
+        return true;
+    }
     bool add(const std::string& label) { return press(Act::Math, "add") && menu(label); }   // + Add under the plot, then the item
     bool menu(const std::string& label) {
         const MenuGeom g = menuGeom(a.ui);
@@ -161,24 +168,23 @@ TEST(math_mouse) {   // the Math button's menu; the math box; the FFT pane above
     p.a.eng.setRunning(true);
     for (int i = 0; i < 30; ++i) p.a.tick(0.03);
     const Rc plot0 = p.a.layout().plot;
-    CHECK(p.add("Math\xE2\x80\xA6"));
-    CHECK(p.a.ui.menu.open && p.menu("P1 + P2"));
+    CHECK(p.add("Math\xE2\x80\xA6") && p.a.ui.topic == "math" && p.press(Act::Page, "math:op|add"));
     CHECK(p.a.ui.math.op == ScopeMath::Op::Add);
     CHECK(p.button(Act::Math, "box") != nullptr && p.button(Act::Math, "off") != nullptr);
     // The second signal from its page.
-    CHECK(p.add("Math\xE2\x80\xA6") && p.menu("Second signal: P2\xE2\x80\xA6"));
+    CHECK(p.rpress(Act::Math, "box") && p.menu("Second signal: P2\xE2\x80\xA6"));
     CHECK(p.a.ui.menu.open && p.menu("Second signal: P3"));
     EQ(p.a.ui.math.b, "P3");
     // The box opens the same menu: the spectrum of P1 instead.
-    CHECK(p.press(Act::Math, "box"));
+    CHECK(p.rpress(Act::Math, "box"));
     CHECK(p.menu("FFT of P1 (its spectrum)"));
     CHECK(p.a.ui.math.op == ScopeMath::Op::FFT);
     const UiLayout l = p.a.layout();
     CHECK(l.fft.h() > 100 && l.fft.y0 == plot0.y0 && l.plot.y0 > l.fft.y1 && l.plot.y1 == plot0.y1);
-    CHECK(p.add("Math\xE2\x80\xA6") && p.menu("FFT window: Hann\xE2\x80\xA6"));
+    CHECK(p.rpress(Act::Math, "box") && p.menu("FFT window: Hann\xE2\x80\xA6"));
     CHECK(p.menu("Flat top (truest amplitudes)"));
     CHECK(p.a.ui.math.window == 5);
-    CHECK(p.add("Math\xE2\x80\xA6") && p.menu("FFT frequencies in decades"));
+    CHECK(p.rpress(Act::Math, "box") && p.menu("FFT frequencies in decades"));
     CHECK(!p.a.ui.math.logFreq);
     // Saved with the circuit, and read back with it.
     Schematic s = p.a.ed.whole();
@@ -189,7 +195,7 @@ TEST(math_mouse) {   // the Math button's menu; the math box; the FFT pane above
     CHECK(p.a.ui.math.op == ScopeMath::Op::Off);
     CHECK(p.a.layout().fft.h() == 0);
     // A channel's menu leads there too.
-    CHECK(p.press(Act::Channel, "P1"));
+    CHECK(p.rpress(Act::Channel, "P1"));
     CHECK(p.menu("Math and FFT\xE2\x80\xA6"));
     CHECK(p.a.ui.menu.open && p.menu("P1 \xC3\x97 P3"));
     CHECK(p.a.ui.math.op == ScopeMath::Op::Mul);
@@ -238,13 +244,13 @@ TEST(xy_mouse) {   // the XY button's menu turns it on; across and up from their
     p.a.eng.setRunning(true);
     for (int i = 0; i < 30; ++i) p.a.tick(0.03);
     p.a.ui.cursors.time = true;
-    CHECK(p.press(Act::XY));
+    CHECK(p.rpress(Act::XY));
     CHECK(p.a.ui.menu.open && p.menu("XY: P1 across, P2 up"));
     CHECK(p.a.ui.xy.on && p.button(Act::XY) != nullptr && p.button(Act::XY)->on);
-    CHECK(p.press(Act::XY) && p.menu("Up: P2\xE2\x80\xA6"));
+    CHECK(p.rpress(Act::XY) && p.menu("Up: P2\xE2\x80\xA6"));
     CHECK(p.menu("Up: P4"));
     EQ(p.a.ui.xy.y, "P4");
-    CHECK(p.press(Act::XY) && p.menu("Swap across and up"));
+    CHECK(p.rpress(Act::XY) && p.menu("Swap across and up"));
     CHECK(p.a.ui.xy.x == "P4" && p.a.ui.xy.y == "P1");
     // No cursor, trigger or channel marker to catch in XY mode.
     const UiLayout l = p.a.layout();
@@ -252,7 +258,7 @@ TEST(xy_mouse) {   // the XY button's menu turns it on; across and up from their
     float ly = 0, px = 0;
     CHECK(!p.a.triggerMarks(ly, px));
     // From a channel's menu too; back to time.
-    CHECK(p.press(Act::Channel, "P1") && p.menu("XY mode\xE2\x80\xA6"));
+    CHECK(p.rpress(Act::Channel, "P1") && p.menu("XY mode\xE2\x80\xA6"));
     CHECK(p.a.ui.menu.open && p.menu("Time across (normal)"));
     CHECK(!p.a.ui.xy.on);
     CHECK(p.a.triggerMarks(ly, px));
@@ -295,10 +301,9 @@ TEST(afterglow) {   // screens kept while new and within the persistence; paused
     // The header's Afterglow button (or More's menu where it does not fit): its menu sets the setting; Clear empties it.
     screens(10);
     const auto glowMenu = [&]() {
-        if (p.press(Act::Math, "glow")) return true;
-        for (const Button& m : p.a.layout().buttons)
-            if (m.act == Act::Math && m.key.rfind("more:", 0) == 0) return p.press(Act::Math, m.key) && p.menu("Afterglow\xE2\x80\xA6");
-        return false;
+        if (p.rpress(Act::Math, "glow")) return true;
+        p.a.glowMenu(100, 100);                        // it does not fit: its menu all the same
+        return p.a.ui.menu.open;
     };
     CHECK(glowMenu() && p.menu("Long afterglow (3 s)"));
     NEAR(p.a.ui.prefs.afterglow, 3, 0);
@@ -339,14 +344,14 @@ TEST(reference_traces) {   // saved as Ref A..D, at most four; drawn after the p
     NEAR(curves.back().points.back().x, refs[0].curve.points.back().x / 2, 1e-9);
     EQ(refLabel(refs, "Ref A"), "Ref A (P1)");
     // The channel menu saves; the box's dot hides; the box opens the menu; four at most; Clear all.
-    CHECK(p.press(Act::Channel, "P1") && p.menu("Save as a reference trace"));
+    CHECK(p.rpress(Act::Channel, "P1") && p.menu("Save as a reference trace"));
     CHECK(refs.size() == 2);
     EQ(refs[1].name, "Ref B");
     CHECK(p.press(Act::Math, "refdot|Ref A"));
     CHECK(!refs[0].shown);
-    CHECK(p.press(Act::Math, "refbox|Ref B") && p.menu("Show Ref A (P1)"));
+    CHECK(p.rpress(Act::Math, "refbox|Ref B") && p.menu("Show Ref A (P1)"));
     CHECK(refs[0].shown);
-    CHECK(p.press(Act::Math, "refbox|Ref B") && p.menu("Clear Ref A"));
+    CHECK(p.rpress(Act::Math, "refbox|Ref B") && p.menu("Clear Ref A"));
     CHECK(refs.size() == 1);
     EQ(refs[0].name, "Ref B");
     CHECK(p.a.saveRef("P1"));
@@ -356,7 +361,7 @@ TEST(reference_traces) {   // saved as Ref A..D, at most four; drawn after the p
     // Kept across circuits, until cleared.
     p.a.openExample("rlc-ringing");
     CHECK(refs.size() == 4);
-    CHECK(p.press(Act::Math, "refbox|Ref A") && p.menu("Clear all references"));
+    CHECK(p.rpress(Act::Math, "refbox|Ref A") && p.menu("Clear all references"));
     CHECK(refs.empty());
 }
 
@@ -382,7 +387,7 @@ TEST(cursors_on_a_reference) {   // the Cursors menu and the references' menu of
     appendRefs(p.a.ui.refs, g.secondsPerDiv(), probed, curves, chans, views);
     CHECK(cursorSource(p.a.ui.cursors, curves, chans) == static_cast<int>(probed));
     // From the reference's box too; hidden, the reading falls back to a shown channel.
-    CHECK(p.press(Act::Math, "refbox|Ref A") && p.menu("Voltage cursors on Ref A"));
+    CHECK(p.rpress(Act::Math, "refbox|Ref A") && p.menu("Voltage cursors on Ref A"));
     EQ(p.a.ui.cursors.source, "Ref A");
     chans.back().shown = false;
     CHECK(cursorSource(p.a.ui.cursors, curves, chans) == 0);
@@ -424,8 +429,7 @@ TEST(scope_header_tools) {   // the tools in order of use; those that do not fit
         if (!here.empty() && more.empty()) {
             more = here;
             CHECK(p.press(Act::Math, more) && p.a.ui.menu.items.size() == all - shown);
-            CHECK(p.menu("Afterglow\xE2\x80\xA6") && p.a.ui.menu.open && !p.a.ui.menu.items.empty());   // the tool's own menu opens
-            p.a.ui.menu.open = false;
+            CHECK(p.menu("Afterglow\xE2\x80\xA6") && p.a.ui.topic == "screen");   // the tool does what its button does
         }
     }
     CHECK(!more.empty());

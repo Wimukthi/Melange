@@ -97,8 +97,8 @@ TEST(frame_trace_boxes) {   // the dot hides a trace in every pane and keeps its
     CHECK(p.press(Act::Math, "tracedot|" + first));
     CHECK(v.hidden == std::vector<std::string>{first} && v.panes[0].signals[0] == first && !p.button(Act::Math, "trace|" + first)->on && p.button(Act::Math, "trace|" + next)->on);
     CHECK(p.press(Act::Math, "tracedot|" + first) && v.hidden.empty());
-    CHECK(p.press(Act::Math, "trace|" + first) && p.menu("Hide " + first) && v.hidden.size() == 1);
-    CHECK(p.press(Act::Math, "trace|" + first) && p.menu("Remove it from the plot"));
+    CHECK(p.press(Act::Math, "trace|" + first) && p.a.ui.topic == "trace:" + first && p.press(Act::Page, "add:hide|" + first) && v.hidden.size() == 1);
+    CHECK(p.press(Act::Page, "add:drop|" + first));
     CHECK(v.hidden.empty() && v.panes[0].signals[0] == next && v.panes[1].signals[0] == next && p.button(Act::Math, "trace|" + first) == nullptr);
     CHECK(p.press(Act::Math, "add") && p.menu(first) && v.panes[static_cast<size_t>(v.active)].signals.back() == first);
     // + Add stays inside the panel however many there are.
@@ -118,7 +118,7 @@ TEST(frame_add_live) {   // + Add on the live scope: a voltage by a click on a w
     const size_t n = p.a.ed.probeIds().size();
     CHECK(p.press(Act::Math, "add") && p.menu("A current\xE2\x80\xA6") && p.a.ui.menu.open && p.menu("R1"));
     CHECK(p.a.ed.probeIds().size() == n + 1);
-    CHECK(p.press(Act::Math, "add") && p.menu("A current\xE2\x80\xA6") && p.menu("\xE2\x80\xB9 Back") && p.menu("A value to measure\xE2\x80\xA6") && p.a.ui.menu.open);
+    CHECK(p.press(Act::Math, "add") && p.menu("A current\xE2\x80\xA6") && p.menu("\xE2\x80\xB9 Back") && p.menu("A value to measure\xE2\x80\xA6") && p.a.ui.topic == "meas");
 }
 
 TEST(frame_auto_set) {   // lost: a wrong time base, a fixed level, a scale and an offset of its own; one click shows it

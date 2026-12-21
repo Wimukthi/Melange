@@ -5,6 +5,7 @@
 #include "render_internal.h"
 
 #include "engine_channels.h"
+#include "page.h"
 #include "viewer.h"
 #include "../core/sch_analysis.h"
 
@@ -159,7 +160,8 @@ void liveRow(Flow& f, const UiState& s, const Editor& e, const Engine& g) {
     f.need(200);
     f.say("Time", 32, 0);
     f.add(made("\xE2\x88\x92", Act::Faster, "", 24, "Less time across the screen: see it closer"), 2);
-    f.say(spaced(formatValue(zoomed ? s.viewSpan / 10 : g.secondsPerDiv(), "s")) + "/div", 64, 1);
+    const std::string topic = pageTopic(s, e);
+    f.add(made(spaced(formatValue(zoomed ? s.viewSpan / 10 : g.secondsPerDiv(), "s")) + "/div", Act::Page, "page:open|time", 76, "How long one square of the screen lasts: click for its settings on the right, or turn the wheel over the screen", topic == "time"), 2);
     f.add(made("+", Act::Slower, "", 24, "More time across the screen: see more of it"), 12);
     if (ids.empty()) return;
     const ScopeTrigger& t = g.trigger();
@@ -167,7 +169,7 @@ void liveRow(Flow& f, const UiState& s, const Editor& e, const Engine& g) {
     const char* slope = t.slope == ScopeTrigger::Slope::Rising ? "\xE2\x86\x91" : t.slope == ScopeTrigger::Slope::Falling ? "\xE2\x86\x93" : "\xE2\x86\x95";
     const std::string trig = t.mode == ScopeTrigger::Mode::Roll ? std::string("Trigger: off (roll)")
                              : "Trigger " + src + " " + slope + " " + (t.autoLevel ? std::string("Auto") : spaced(formatValue(t.level, unitOf(channelFor(e.whole(), src)))));
-    f.add(made(trig, Act::Trigger, "", textW(trig) + 18, "The trigger keeps a repeating picture still: which trace, which edge, at what level (or drag the T markers on the screen)"), 12);
+    f.add(made(trig, Act::Trigger, "", textW(trig) + 18, "The trigger keeps a repeating picture still: which trace, which edge, at what level: click for its settings on the right (or drag the triangles at the edges of the screen)", topic == "trig"), 12);
     f.add(made("Auto set", Act::Math, "auto", 64, "Lost? This finds the signal: a time base, scales and a trigger that suit it"), 12);
     f.tools(scopeTools(s, e), "more:");
 }
@@ -218,7 +220,7 @@ std::vector<TraceBox> traceBoxes(const Viewer& v) {
 }
 
 /// The boxes under an analysis's plot: one for each trace, in whichever pane, and + Add.
-static void layoutTraces(UiLayout& l, const UiState& s) {
+static void layoutTraces(UiLayout& l, const UiState& s, const std::string& topic) {
     const std::vector<TraceBox> boxes = traceBoxes(s.view);
     const float y0 = l.plot.y1 + 5, y1 = y0 + theme::kChannelBarH - 6, gap = 6;
     const float room = l.plot.w() - kAddBoxW - gap;
@@ -227,7 +229,8 @@ static void layoutTraces(UiLayout& l, const UiState& s) {
     float x = l.plot.x0;
     for (const TraceBox& t : boxes) {
         if (x + w > l.plot.x0 + room + 1) break;
-        Button dot = made("", Act::Math, "tracedot|" + t.name, 0, (t.shown ? "Hide " : "Show ") + t.name, t.shown), box = made(t.name, Act::Math, "trace|" + t.name, 0, t.name + ": click for what you can do with it", t.shown);
+        Button dot = made("", Act::Math, "tracedot|" + t.name, 0, (t.shown ? "Hide " : "Show ") + t.name, t.shown), box = made(t.name, Act::Math, "trace|" + t.name, 0, t.name + ": click for its settings on the right", t.shown);
+        if (topic == "trace:" + t.name) box.kind = "open";
         dot.r = {x + 3, y0 + 2, x + 19, y1 - 2};
         box.r = {x, y0, x + w, y1};
         l.buttons.push_back(dot);   // first, so that a click on the dot is the dot's
@@ -274,7 +277,7 @@ void layoutFrame(UiLayout& l, const UiState& s, const Editor& e, const Engine& g
     } else {
         const bool plots = viewerShown(s.view);
         l.plot = {sh.x0 + 8, top + 2, sh.x1 - 8, sh.y1 - 6 - (plots ? theme::kChannelBarH : 0.0f)};
-        if (plots) layoutTraces(l, s);
+        if (plots) layoutTraces(l, s, pageTopic(s, e));
     }
 }
 

@@ -212,6 +212,7 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     ui.frozen.clear();
     ui.memory = ScopeCapture{};
     ui.boxing = false;
+    ui.topic.clear();
     ui.mode = Mode::Select;
     ui.wireStarted = false;
     ui.wireHorizontalFirst = true;
@@ -254,7 +255,7 @@ void App::press(const Button& b, float, float) {
         case Act::PickAnalysis:
             showTab(Tab::Results);
             ui.analysis = std::atoi(b.key.c_str());
-            ed.clearSelection();   // the properties show the analysis
+            FrameDesk::open(*this, "");   // the right panel shows the analysis
             syncView();
             dirtyPicture_ = true;
             break;
@@ -283,13 +284,14 @@ void App::press(const Button& b, float, float) {
             channelPress(b);
             break;
         case Act::Trigger:
-            triggerMenu(b.r.x0, b.r.y1 + 2);
+            FrameDesk::open(*this, "trig");
             break;
+        case Act::Page: FrameDesk::run(*this, b.key, b.r.x0, b.r.y1 + 2); break;
         case Act::Single:
             armSingle();
             break;
         case Act::Measure:
-            measureMenu(*this, b.r.x0, b.r.y1 + 2, "");
+            FrameDesk::open(*this, "meas");
             break;
         case Act::Cursors:
         case Act::XY:
@@ -465,8 +467,7 @@ void App::command(Act a) {
         }
         case Act::Slower:
         case Act::Faster:
-            eng.setSecondsPerDiv(stepTimeBase(eng.secondsPerDiv(), a == Act::Slower ? 1 : -1));
-            dirtyPicture_ = true;
+            FrameDesk::timeStep(*this, a == Act::Slower ? 1 : -1);
             break;
         case Act::Pause:
             togglePause(*this);

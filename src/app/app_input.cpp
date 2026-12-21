@@ -97,6 +97,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
     if (b == MouseButton::Left && !m.space && l.canvas.has(x, y) && probeDown(x, y)) return;
 
     if (!l.canvas.has(x, y)) return;  // the scope and the status bar take no drawing clicks
+    ui.topic.clear();
     const Vec g = ui.toGrid(x, y);
 
     if (b == MouseButton::Middle) return;  // the middle button pans once it has travelled
@@ -249,11 +250,12 @@ void App::mouseUp(MouseButton b, float x, float y, Mods m) {
     ui.mouseX = x;
     ui.mouseY = y;
     if (colourDragged()) return;
-    if (menuPress_) {   // released inside the menu: the item under the mouse
+    if (menuPress_) {   // the menu item under the mouse
         menuPress_ = false;
         if (ui.menu.open) runMenu(menuItemAt(ui, x, y));
         return;
     }
+    FrameDesk::released(*this, b, x, y);
     if (b != dragButton_ || drag_ == DragKind::None || SecondGuard::tabDrop(*this, x, y)) return;
     if (drag_ == DragKind::Probe) {
         probeUp(x, y);

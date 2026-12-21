@@ -6,6 +6,7 @@
 #include "viewer.h"
 #include "help_text.h"
 #include "overview.h"
+#include "page.h"
 #include "palette.h"
 
 #include <algorithm>
@@ -37,6 +38,7 @@ Button textButton(Rc r, Act act, const char* label, const char* shortcut, bool e
 
 PanelTarget panelTarget(const UiState& s, const Editor& e) {
     PanelTarget t;
+    if (!pageTopic(s, e).empty()) return t;   // the settings of what was clicked in the bottom panel
     const std::vector<int>& sel = e.selectedParts();
     if (sel.size() == 1) t.part = sel[0];
     else if (sel.empty() && e.selectedWires().empty() && tabShown(s, Tab::Results) && s.analysis >= 0 &&
@@ -163,6 +165,19 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
                 l.buttons.push_back(textButton({l.props.x0 + 8, y + 4, l.props.x1 - 8, y + 34}, Act::EditSource, "Edit waveform", ""));
                 l.buttons.back().tip = "Edit the waveform with a preview of it (or double-click the source)";
             }
+        }
+        for (const PageItem& it : pageOf(s, e, g, l.props, false).items) {
+            if (it.cmd.empty() && it.tip.empty()) continue;
+            Button b;
+            b.r = it.r;
+            b.act = Act::Page;
+            b.kind = "item";   // drawn by the page (render_page.cpp)
+            b.key = it.cmd;
+            b.label = it.text;
+            b.tip = it.tip;
+            b.on = it.on;
+            b.enabled = it.enabled;
+            l.buttons.push_back(b);
         }
         for (const OverviewRow& r : overviewRows(s, e, g, l.props)) {   // the overview's rows, or those below the fields
             if (r.kind != OverviewRow::Kind::Row) continue;

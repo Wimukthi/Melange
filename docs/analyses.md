@@ -151,7 +151,9 @@ At first the probes are shown (an AC run gets a gain pane in dB and a phase pane
 frequency axis).
 
 **Choosing traces.** Each trace has a box under the plot, in its colour. The dot hides or shows it, in every pane; a click
-on the box offers more. **+ Add** puts another one in the chosen pane (the one you last clicked):
+on the box opens its settings in the right panel: hide it, show it in dB or as a phase, read its values, combine it with another in
+a formula, give it a plot of its own, or remove it. A click on the empty plot or on the tab brings the analysis's settings back.
+**+ Add** puts another one in the chosen pane (the one you last clicked):
 
 | + Add › | Does |
 |---|---|

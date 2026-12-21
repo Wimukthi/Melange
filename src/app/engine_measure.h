@@ -20,6 +20,9 @@ struct MeasureInfo {
     bool two;                       ///< of two channels: delay and phase
     const char* tip;                ///< how it is measured, one sentence
 };
+/// The ones of a single trace, for the menu and the settings page.
+inline constexpr const char* kAmplitudeMeasures[] = {"max", "min", "pkpk", "top", "base", "amp", "mean", "cmean", "rms", "crms", "acrms"};
+inline constexpr const char* kTimeMeasures[] = {"freq", "period", "pwidth", "nwidth", "duty", "nduty", "rise", "fall", "over", "pre", "edges"};
 const std::vector<MeasureInfo>& measureInfos();
 const MeasureInfo* measureInfo(const std::string& key);
 

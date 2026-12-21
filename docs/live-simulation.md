@@ -21,6 +21,24 @@ file. A new circuit starts with the ones in Settings › Simulation.
 Press **+ Add** under the plot, choose **A voltage** and click a wire: that places a **probe** (key **T** does the same).
 Each probe gets its own colour, its own trace and its own box under the plot.
 
+**To change anything, click it.** Its settings open in the right panel and stay there while you work, each with a line
+that says what it is for:
+
+| Click | And set |
+|---|---|
+| a trace, or its box | its scale, position and coupling; trigger on it, measure it, show its spectrum, combine it, keep a copy |
+| the time (`2 ms/div`) | how much time the screen shows |
+| **Trigger**, or a triangle at the top or right edge | what keeps the picture still |
+| **Cursors**, or a cursor line | the lines that read times and heights |
+| **Measure** | the numbers in the table |
+| the math's or a reference's box | what it computes; the kept copies |
+| the empty screen, **XY** or **Afterglow** | how the screen draws |
+
+![A click on P1's box: its settings on the right](images/panel-trace.png)
+
+Type into a value or turn the wheel over it. When there is more than fits, the wheel scrolls the rest. **Esc**, the
+**×** or a click in the drawing closes the settings. A right click on the same things gives a short menu instead.
+
 ![The scope with three probes on a microcontroller circuit](images/mcu.png)
 
 | Feature | How |
@@ -43,7 +61,8 @@ Every probe is a channel of the scope, with a box in the **channel bar** under t
 |---|---|
 | Click the dot in a channel's box | show or hide its trace |
 | Wheel over a channel's box | volts per division in 1-2-5 steps (away from you: a bigger trace) |
-| Click or right-click the box | the channel's menu: automatic or fixed volts/div, DC, AC or ground coupling, invert, reset position, select the probe |
+| Click the box or the trace | its settings on the right: automatic or fixed volts/div, position, DC, AC or ground coupling, upside down, and what else can be done with it |
+| Right-click the box | the same as a menu |
 | Drag a trace's marker (the triangle at the left edge) | move the trace up or down; double-click it to put it back |
 
 The marker sits where the trace's 0 V is; when that is off the screen, it becomes an arrow at the top or bottom edge.
@@ -64,24 +83,25 @@ carries its probes along.
 ### Trigger
 
 The trigger holds a periodic signal still: every screen starts at the same point of the waveform. The **Trigger** button
-above the plot shows its source, edge and level (`Trigger P1 ↓ 500 mV`); a click opens its menu.
+above the plot shows its source, edge and level (`Trigger P1 ↓ 500 mV`); a click opens its settings on the
+right.
 
 ![Triggered on the falling edge of P1 through 0.5 V, 30 % across the screen](images/scope-trigger.png)
 
 | Do | Does |
 |---|---|
-| Trigger menu › Trigger on P1, P2... | the probe whose edges trigger |
-| Trigger menu › Rising, Falling or Either edge | which way the signal must cross the level |
+| Trace to watch | the probe whose edges trigger |
+| Which crossing: Rising, Falling or Both | which way the signal must cross the level |
 | Drag the level marker (the triangle at the right edge, in the source's colour) | a level of your own, in fiftieths of a division; double-click it for the automatic level again |
 | Drag the position marker (the triangle on the top edge) | where the trigger sits across the screen: at the left edge you see what came after it, in the middle also what came before; double-click it to put it back |
-| Trigger menu › Auto, Normal or Single | the mode, below |
+| When to draw a screen: Auto, Normal, Once or Roll | the mode, below |
 | **Single** button | capture one screen at the next edge, then stop |
 
 | Mode | What the scope does |
 |---|---|
 | **Auto** | triggers when it can; without an edge it still shows the newest signal, so you always see something |
 | **Normal** | shows only triggered screens: when the edges stop, the last one stays, and the plot says it is waiting |
-| **Single** | waits for the next edge, shows its screen and pauses the scope; press Single again for another, Pause to go on |
+| **Once** (Single) | waits for the next edge, shows its screen and pauses the scope; press Single again for another, Pause to go on |
 | **Roll** | no trigger: the newest signal at the right edge, the trace moving left, as a chart recorder; for slow signals |
 
 The automatic level is the middle of what the source did recently. Beside the Single button the scope says what it is
@@ -90,19 +110,19 @@ with the circuit, as the time base is.
 
 ### Measurements
 
-**+ Add › A value to measure**, or the **Measure** button (also **Measurements of P1…** in a channel's menu) adds automatic
+**+ Add › A value to measure**, or the **Measure** button (also **Measure it** in a trace's settings) adds automatic
 measurements, up to eight. Each gets a row in a table under the channel bar: its value on the screen now and, since it
 was added, the **mean, minimum, maximum, standard deviation** and how many screens it has counted.
 
 ![Frequency, duty cycle, rise and fall time and peak-to-peak of an astable multivibrator, with their statistics](images/scope-measure.png)
 
-The menu opens on the channel to measure (**Measure P1**, **Measure P2**...) and three pages:
+Choose the trace, then what to measure of it:
 
-| Page | Measurements |
+| Group | Measurements |
 |---|---|
-| **Amplitude** | Maximum, Minimum, Peak-to-peak, Top, Base, Amplitude, Mean, Cycle mean, RMS, Cycle RMS, AC RMS |
-| **Time** | Frequency, Period, +Width, -Width, +Duty, -Duty, Rise time, Fall time, Overshoot, Preshoot, Rising edges |
-| **Between two channels** | Delay and Phase from one channel to another |
+| **How high** | Maximum, Minimum, Peak-to-peak, Top, Base, Amplitude, Mean, Cycle mean, RMS, Cycle RMS, AC RMS |
+| **How long, how often** | Frequency, Period, +Width, -Width, +Duty, -Duty, Rise time, Fall time, Overshoot, Preshoot, Rising edges |
+| **Against another trace** | Delay and Phase from one channel to another |
 
 Choose one again to remove it, or press its **×** in the table; **Reset** starts the statistics again.
 
@@ -123,12 +143,13 @@ The measurements are saved with the circuit.
 ### Cursors
 
 For a number the automatic measurements don't give, such as the time between two particular peaks or the height of one
-step, use the cursors. The **Cursors** button above the plot turns them on:
+step, use the cursors. The **Cursors** button above the plot shows the time lines at once and opens their
+settings:
 
-- **Time cursors** are two dashed vertical lines, **X1** and **X2** (their tabs are at the bottom of the plot).
-- **Voltage cursors** are two dashed horizontal lines, **Y1** and **Y2**, in the colour of the channel they measure
-  (their tabs are at the right). The menu chooses the channel (**Voltage cursors on P2**), and so does a channel's own
-  menu.
+- The **upright lines** are two dashed vertical lines, **X1** and **X2** (their tabs are at the bottom of the plot).
+- The **level lines** are two dashed horizontal lines, **Y1** and **Y2**, in the colour of the channel they measure
+  (their tabs are at the right). **Read the level lines on** chooses the channel, and so does **Read values on it**
+  in a trace's settings.
 
 Drag a line anywhere along its length; the mouse pointer turns into a double arrow over one. The box at the top left of
 the plot reads:
@@ -143,8 +164,8 @@ the plot reads:
 ![The time and voltage cursors on the ringing of an RLC circuit, with their readout at the top left](images/scope-cursors.png)
 
 The cursors stay where they are on the screen while the traces move under them, and they work on a paused scope too: a
-drag on a line moves the line, a drag anywhere else pans the memory. **Put the cursors back** returns them to their
-first places and **Hide the cursors** turns both pairs off. They are a way of looking, so they are not saved with the
+drag on a line moves the line, a drag anywhere else pans the memory. **Put the lines back** returns them to their
+first places and **Hide the lines** turns both pairs off. They are a way of looking, so they are not saved with the
 circuit.
 
 ### The tools
@@ -157,21 +178,22 @@ a spectrum or a reference, is in **+ Add** under the plot.
 ### Math and FFT
 
 **+ Add › Spectrum (FFT)** shows a trace's spectrum: the first probe's, above the traces. Choose it
-again to close it. Its box in the channel bar picks another channel or a different window.
+again to close it. Its settings on the right pick another trace or a different window; **Show its spectrum** in a trace's
+settings starts with that trace.
 
-**+ Add › Math** (also **Math and FFT…** in a channel's menu) adds one computed channel. It is saved with the
-circuit.
+**+ Add › Math** (also **Combine it with another** in a trace's settings) opens the math's settings: pick what to show and
+it appears at once, as one computed channel. It is saved with the circuit.
 
 | Choose | Shows |
 |---|---|
 | **P1 + P2**, **P1 − P2** | the sum or difference as a trace **M**: the voltage across a part between two probes, or a differential signal |
 | **P1 × P2** | the product: with a voltage probe and a current probe, the power in watts |
 | **P1 ÷ P2** | the ratio: a voltage over a current gives ohms, two voltages a gain |
-| **FFT of P1** | the spectrum of the channel: which frequencies it holds, and how strong each is |
+| **Spectrum of P1** | the spectrum of the channel: which frequencies it holds, and how strong each is |
 
-**First signal** and **Second signal** choose the channels (at first the first two probes). The trace M has its own box
+**First trace** and **Second trace** choose the channels (at first the first two probes). The trace M has its own box
 in the channel bar, in its own colour, and its own scale; the readouts, the cursors and the mouse read it like any other
-trace. A click on the box opens the Math menu, and the square at its left turns the math off.
+trace. A click on the box opens its settings, and the square at its left turns the math off.
 
 ![The spectrum of the crossover's output: its three tones at 150 Hz, 1 kHz and 8 kHz](images/scope-fft.png)
 
@@ -179,13 +201,13 @@ The FFT gets its own pane above the traces:
 
 - **Up and down**: the level in dBV (the RMS voltage: 0 dBV is 1 V RMS, a 1 V peak sine is −3 dBV), 20 dB per
   division down from the top line. A current probe's spectrum is in dBA.
-- **Across**: the frequency in decades (10 Hz, 100 Hz, 1 kHz...) from the lowest step to the highest. Turn off **FFT
-  frequencies in decades** for a linear axis from 0.
+- **Across**: the frequency in decades (10 Hz, 100 Hz, 1 kHz...) from the lowest step to the highest. **Frequencies
+  across: Evenly** gives a linear axis from 0.
 - The strongest frequency is marked with its value, and the mouse reads the level at any frequency.
 - The heading gives the window and **Δf**, the step between frequencies. Δf is one over the time on the screen: for finer
   steps, choose a slower time base.
 
-The FFT reads what the screen shows, so a paused scope's zoomed window gets its own spectrum. The **FFT window** shapes
+The FFT reads what the screen shows, so a paused scope's zoomed window gets its own spectrum. The **window** shapes
 the screen's ends so that a tone that doesn't fit a whole number of times doesn't smear out:
 
 | Window | For |
@@ -201,11 +223,11 @@ the screen's ends so that a tone that doesn't fit a whole number of times doesn'
 ### XY mode
 
 Normally time runs across the screen. In **XY mode** one channel moves the trace across and another moves it up, as on
-an analog scope with its time base switched off. The **XY** button above the plot (also **XY mode…** in a channel's
-menu) switches it on:
+an analog scope with its time base switched off. The **XY** button above the plot (or a click on the empty
+screen) opens the screen's settings:
 
-- **XY: P1 across, P2 up** turns it on, and **Time across (normal)** turns it off.
-- **Across** and **Up** choose the channels (at first the first two probes); **Swap across and up** exchanges them.
+- **From left to right: Another trace (XY)** turns it on, and **Time** turns it off.
+- **Across** and **Up** choose the channels (at first the first two probes); **Swap them** exchanges them.
 
 Each channel keeps its own scale: its volts per division, position, coupling and inversion apply across as they do up.
 The heading at the top left names both with their scales, a dot marks where the trace is now, and the mouse reads both
@@ -231,8 +253,8 @@ same: each earlier screen stays behind the newest one and fades out. A signal th
 without it, but anything that changes from screen to screen shows: jitter as a widened edge, noise as a band, a slow
 drift as a fan of traces, and a rare glitch as a faint trace you would otherwise miss.
 
-The **Afterglow** button above the plot chooses how long the screens last: **Short** (0.3 s), **Medium** (1 s),
-**Long** (3 s) or **Very long** (10 s); **No afterglow** turns it off and **Clear the afterglow** starts it fresh. It
+The **Afterglow** button above the plot opens the screen's settings, where you choose how long the screens last: **0.3 s**,
+**1 s**, **3 s** or **10 s**; **Off** turns it off. A right click on the button also has **Clear the afterglow**. It
 works in XY mode too, where it leaves the earlier figures behind. The choice is a setting (**Settings → Drawing →
 Scope afterglow**), so it stays the next time Melange starts.
 
@@ -248,16 +270,15 @@ A **reference trace** is a channel's screen saved to compare later ones with, li
 Save one, change the circuit (a resistor, a part's model, Real mode) and the new trace runs over the old, so you see at
 a glance what the change did.
 
-To save one, open a channel's menu (click its box below the scope) and choose **Save as a reference trace**, or use
-**+ Add › Reference**. Up to four are kept, **Ref A** to **Ref D**. Each is drawn near
+To save one, click the trace and choose **Keep a copy of it**, or use **+ Add › Reference**. Up to four are kept, **Ref A** to **Ref D**. Each is drawn near
 white, tinted by the channel it came from, and has its own box in the channel bar: the ring in the box shows or hides it,
-and the box opens the references' menu (save another, show or hide, **Clear Ref A**, **Clear all references**).
+and the box opens the kept copies' settings (keep another, show or hide, **Forget it**, **Forget them all**).
 
 ![Reference traces: Ref A, saved with R1 at 10 ohms, rings on where the live trace with 40 ohms has settled](images/scope-reference.png)
 
 A reference keeps its time: when the time base changes, it is stretched to match, so its edges stay where they
 happened. It takes its channel's present scale and position when that channel is on the scope, so moving the channel
-moves its reference with it. The measurement table reads references like any channel, and the voltage cursors can be put on one (**Voltage cursors on Ref A** in the Cursors menu or the references' menu). They are
+moves its reference with it. The measurement table reads references like any channel, and the voltage cursors can be put on one (**Read values** beside it in the settings). They are
 kept while Melange runs, also when another circuit is opened, until you clear them.
 
 ### Memory

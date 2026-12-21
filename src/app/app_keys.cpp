@@ -107,7 +107,8 @@ bool App::key(int k, Mods m, bool repeat) {
             dirtyPicture_ = true;
             return true;
         }
-        if (ed.selectedParts().empty() && ed.selectedWires().empty()) return false;
+        if (ed.selectedParts().empty() && ed.selectedWires().empty() && ui.topic.empty()) return false;
+        ui.topic.clear();
         ed.clearSelection();
         dirtyPicture_ = true;
         return true;

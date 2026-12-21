@@ -56,6 +56,16 @@ struct FrameDesk {
     static void traceMenu(App& a, const std::string& name, float x, float y);
     static void probeCurrent(App& a, const std::string& part);
     static void autoSet(App& a);
+    /// The right panel's page of settings (app_page.cpp, page.h): opened on a topic; a command as if from a menu at
+    /// (x, y); a "page:..." command (true: it was one); a value typed; the wheel; a click let go in the bottom panel.
+    static void open(App& a, const std::string& topic);
+    static void run(App& a, const std::string& cmd, float x, float y);
+    static bool pageCommand(App& a, const std::string& cmd);
+    static void edit(App& a, const std::string& what);
+    static void typed(App& a, const std::string& key, std::string text);
+    static bool wheel(App& a, float x, float y, int steps);
+    static void released(App& a, MouseButton b, float x, float y);
+    static void timeStep(App& a, int steps);
     /// The named layouts of the View menu: the panels as docks says (their windows keep their sizes until they have new
     /// ones) with the whole circuit shown again; the box that asks for a name; a line in the status bar.
     static void arrange(App& a, const Docks& docks, float share);

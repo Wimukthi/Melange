@@ -35,7 +35,7 @@ void drawMathBox(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
     const bool hover = r.has(s.mouseX, s.mouseY);
     const D2D1_ROUNDED_RECT rr = D2D1::RoundedRect(D2D1::RectF(r.x0 + 0.5f, r.y0 + 0.5f, r.x1 - 0.5f, r.y1 - 0.5f), 4, 4);
     rt.FillRoundedRectangle(rr, sc.brush(rt, theme::mix(theme::kPlot, col, hover ? 0.22f : 0.13f)));
-    rt.DrawRoundedRectangle(rr, sc.brush(rt, col), 1.0f);
+    rt.DrawRoundedRectangle(rr, sc.brush(rt, col), box->kind.empty() ? 1.0f : 2.2f);
     const float cy = 0.5f * (r.y0 + r.y1);
     // The dot turns the math off: drawn as a filled square, the math's mark.
     rt.FillRectangle(D2D1::RectF(r.x0 + 7, cy - 4, r.x0 + 15, cy + 4), sc.brush(rt, col));
@@ -62,7 +62,7 @@ void drawRefBoxes(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const
         const Rc& r = b.r;
         const D2D1_ROUNDED_RECT rr = D2D1::RoundedRect(D2D1::RectF(r.x0 + 0.5f, r.y0 + 0.5f, r.x1 - 0.5f, r.y1 - 0.5f), 4, 4);
         rt.FillRoundedRectangle(rr, sc.brush(rt, theme::mix(theme::kPlot, col, shown ? (hover ? 0.18f : 0.09f) : (hover ? 0.07f : 0.03f))));
-        rt.DrawRoundedRectangle(rr, sc.brush(rt, shown ? col : theme::kPlotGrid), 1.0f);
+        rt.DrawRoundedRectangle(rr, sc.brush(rt, shown ? col : theme::kPlotGrid), b.kind.empty() ? 1.0f : 2.2f);
         const float cy = 0.5f * (r.y0 + r.y1);
         // The dot shows or hides it: a ring, the reference's mark.
         rt.DrawEllipse(D2D1::Ellipse({r.x0 + 11, cy}, 4.0f, 4.0f), sc.brush(rt, shown ? col : theme::kPlotText), 1.6f);

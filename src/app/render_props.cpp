@@ -3,6 +3,7 @@
 #include "render_internal.h"
 #include "../core/sch_analysis.h"
 #include "overview.h"
+#include "page.h"
 
 namespace ohm {
 
@@ -21,6 +22,7 @@ std::wstring partName(Part::Type type, const std::string& typeName) {
 }  // namespace
 
 void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g) {
+    if (!pageTopic(s, e).empty()) return drawPage(rt, sc, s, l, e, g);
     const std::vector<int>& sel = e.selectedParts();
     if (sel.size() == 1 && sel[0] >= 0 && sel[0] < static_cast<int>(e.doc().parts.size())) {
         const Part& q = e.doc().parts[static_cast<size_t>(sel[0])];

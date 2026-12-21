@@ -12,9 +12,6 @@ namespace ohm {
 
 namespace {
 
-const char* const kAmplitude[] = {"max", "min", "pkpk", "top", "base", "amp", "mean", "cmean", "rms", "crms", "acrms"};
-const char* const kTime[] = {"freq", "period", "pwidth", "nwidth", "duty", "nduty", "rise", "fall", "over", "pre", "edges"};
-
 MenuItem item(const std::string& label, const std::string& cmd, bool checked = false, bool enabled = true) {
     MenuItem it;
     it.label = label;
@@ -51,8 +48,8 @@ void measureMenu(App& a, float x, float y, const std::string& page) {
             const bool on = has(ui, {key, src, ""});
             m.push_back(item(std::string(info->label) + " of " + src, std::string("meas:add|") + key, on, on || !full));
         };
-        if (page == "amp") for (const char* k : kAmplitude) add(k);
-        else for (const char* k : kTime) add(k);
+        if (page == "amp") for (const char* k : kAmplitudeMeasures) add(k);
+        else for (const char* k : kTimeMeasures) add(k);
     } else if (page == "two") {
         m.push_back(item("\xE2\x80\xB9 Back", "meas:page|"));
         m.push_back(MenuItem{});
