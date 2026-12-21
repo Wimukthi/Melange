@@ -46,7 +46,7 @@ std::vector<double> ticks(const Axis& a, int n) {
 
 constexpr int kNoColumn = std::numeric_limits<int>::min();
 
-float clampPx(float v) { return std::clamp(v, -1e5f, 1e5f); }
+float clampPx(float v) { return std::clamp(v, -kFarPx, kFarPx); }
 
 /// One trace: every point when there are few, else per pixel column the lowest and highest point, joined.
 void drawTrace(ID2D1RenderTarget& rt, ID2D1SolidColorBrush* ink, const Dataset& d, const Signal& s, const Pane& p, const Axis& ax,

@@ -153,6 +153,7 @@ void Window::buildMenu() {
     AppendMenuW(view, MF_STRING, kCmdResults, L"Analyses");
     AppendMenuW(view, MF_STRING, kCmdPause, L"Pause\tSpace");
     AppendMenuW(view, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(view, MF_POPUP, reinterpret_cast<UINT_PTR>(layoutsMenu()), L"Layout");
     AppendMenuW(view, MF_STRING, kCmdUndockScope, L"Scope in its own window");
     AppendMenuW(view, MF_STRING, kCmdUndockProps, L"Properties in their own window");
     AppendMenuW(view, MF_STRING, kCmdUndockPalette, L"Parts in their own window");
@@ -299,6 +300,7 @@ void Window::menuCommand(int id) {
             MessageBoxW(hwnd_, kKeysText, L"Melange keys", MB_OK | MB_ICONINFORMATION);
             break;
         default: {
+            if (layoutCommand(id)) break;
             if (id >= kCmdSim0 && id <= kCmdSim0 + static_cast<int>(Analysis::Type::Sens)) {
                 app_.simulate(static_cast<Analysis::Type>(id - kCmdSim0));
                 break;

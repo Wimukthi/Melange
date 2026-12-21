@@ -119,7 +119,7 @@ The [Getting started](docs/getting-started.md) guide walks through a first circu
 ## Requirements
 
 - Windows 10 or Windows 11, 64-bit
-- Nothing else: no runtime, no .NET, no Python. Melange is one executable plus its `lib`, `examples` and `schemes` folders.
+- Nothing else: no runtime, no .NET, no Python. Melange is one executable plus its `lib`, `examples`, `schemes` and `layouts` folders.
 
 ## Status
 

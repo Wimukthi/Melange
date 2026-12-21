@@ -39,14 +39,14 @@ void fillBetween(ID2D1RenderTarget& rt, ID2D1Brush* ink, const std::vector<doubl
         }
         run.clear();
     };
-    const auto py = [&](double v) { return std::clamp(ay.px(v), -1e5f, 1e5f); };
+    const auto py = [&](double v) { return std::clamp(ay.px(v), -kFarPx, kFarPx); };
     const bool dense = k1 > k0 && static_cast<float>(k1 - k0) > 2 * std::abs(ax.p1 - ax.p0);
     for (size_t k = k0; k <= k1 && k < lo.re.size(); ++k) {
         if (!std::isfinite(lo.re[k]) || !std::isfinite(hi.re[k]) || (ax.log && !(x[k] > 0)) || (ay.log && !(hi.re[k] > 0))) {
             flush();
             continue;
         }
-        Col c{ std::clamp(ax.px(x[k]), -1e5f, 1e5f), py(hi.re[k]), ay.log && !(lo.re[k] > 0) ? ay.p0 : py(lo.re[k]) };
+        Col c{ std::clamp(ax.px(x[k]), -kFarPx, kFarPx), py(hi.re[k]), ay.log && !(lo.re[k] > 0) ? ay.p0 : py(lo.re[k]) };
         if (dense) c.x = std::floor(c.x) + 0.5f;
         if (dense && !run.empty() && run.back().x == c.x) {
             run.back().top = std::min(run.back().top, c.top);

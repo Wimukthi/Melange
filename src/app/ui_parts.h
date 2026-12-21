@@ -141,6 +141,9 @@ struct ContextMenu {
 /// Tabs: the second tabbed panel, of the tabs moved out of the scope panel (Docks::moved); there only while it has one.
 enum class Surface { Main, Scope, Props, Palette, Tabs };
 inline constexpr float kScopeFloatX = 100000, kPropsFloatX = 200000, kPaletteFloatX = 300000, kTabsFloatX = 400000;
+/// Positions computed from values are kept within this, so that a huge one cannot upset the drawing: beyond every panel.
+inline constexpr float kFarPx = 600000;
+static_assert(kFarPx > kTabsFloatX + 100000 && kFarPx > kPaletteFloatX + 100000);
 inline constexpr Surface kPanels[4] = {Surface::Palette, Surface::Scope, Surface::Props, Surface::Tabs};
 enum class Tab { Scope, Results = 2, Messages };   ///< 1 was the Bode tab, now the AC sweep in Results; saved layouts keep the numbers
 inline constexpr unsigned tabBit(Tab t) { return 1u << static_cast<unsigned>(t); }

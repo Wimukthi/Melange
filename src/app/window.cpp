@@ -92,6 +92,7 @@ Window::Window(HINSTANCE instance, bool visible) : instance_(instance), app_(*th
     loadSettings();
     loadLibraries();
     loadExamples();
+    loadLayouts();
     if (!registerClass(instance)) return;
 
     // The first size: 1600 x 1000 device-independent pixels, never larger than the work area.

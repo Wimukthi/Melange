@@ -56,6 +56,12 @@ struct FrameDesk {
     static void traceMenu(App& a, const std::string& name, float x, float y);
     static void probeCurrent(App& a, const std::string& part);
     static void autoSet(App& a);
+    /// The named layouts of the View menu: the panels as docks says (their windows keep their sizes until they have new
+    /// ones) with the whole circuit shown again; the box that asks for a name; a line in the status bar.
+    static void arrange(App& a, const Docks& docks, float share);
+    static void nameLayout(App& a);
+    static bool layoutNamed(App& a, const std::string& name);   ///< typed; false: it cannot be, a message says why
+    static void tell(App& a, const std::string& text);
 };
 void measureTick(App& a);                                    ///< after each advance: counts a new screen's values
 

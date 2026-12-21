@@ -39,6 +39,7 @@ Name: "ohmfiles"; Description: "Open .ohm circuits with Melange"
 Source: "{#BuildDir}\Melange.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\examples\*"; DestDir: "{app}\examples"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\schemes\*"; DestDir: "{app}\schemes"; Flags: ignoreversion
+Source: "..\layouts\*"; DestDir: "{app}\layouts"; Flags: ignoreversion
 Source: "..\lib\*"; DestDir: "{app}\lib"; Flags: ignoreversion
 
 [Icons]

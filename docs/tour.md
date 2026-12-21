@@ -137,7 +137,7 @@ theme.
 |---|---|
 | **File** | New, Open, Save, Save as, Export SPICE netlist, Export circuit or plot as a picture, Print circuit or plot, Exit |
 | **Edit** | Undo, Redo, Copy, Paste, Duplicate, Select all, Rotate, Delete, Find a part, New sheet, Make a sheet of the selection, Renumber parts, Settings |
-| **View** | Fit, the live scope, the Bode plot (AC sweep), the analyses, Pause, each panel in its own window, Reset the panels |
+| **View** | Fit, the live scope, the Bode plot (AC sweep), the analyses, Pause, the layouts, each panel in its own window, Reset the panels |
 | **Simulate** | Operating point, Transient, AC sweep, DC sweep, Noise, Transfer function, Sensitivity, run the chosen analysis, Cancel |
 | **Examples** | the example circuits by group, and your own in Documents\Melange\Examples |
 | **Help** | Keys (a list of the shortcuts), About Melange |
@@ -170,6 +170,32 @@ its controls on more rows.
 **Undock**, **Dock**, the View menu or closing a panel's window also move a panel: Dock puts it back where it was last
 docked. **View > Reset the panels** puts everything back where it started. The drawing keeps its middle whatever
 moves, and Melange remembers the layout between runs.
+
+### Layouts, and two monitors
+
+**View › Layout** arranges all the panels in one click:
+
+| Layout | Puts |
+|---|---|
+| **Standard** | parts left, settings right, measurements below: as Melange starts |
+| **Large scope** | the measurements over most of the window |
+| **Scope beside analyses** | the live scope and the analyses side by side below the drawing |
+| **Wide screen** | the measurements at the right, full height |
+| **Two monitors** | the drawing on this monitor; on the other one the live scope above and the analyses below it |
+
+The main window stays where it is, and the whole circuit is fitted to its new place. With a single monitor, **Two
+monitors** docks its panels instead.
+
+![Two monitors: the drawing at the left, the live scope and an AC sweep on the other screen](images/two-monitors.png)
+
+To keep an arrangement of your own, put the panels where you want them, on any monitor, and choose **View › Layout › Save
+this layout…**. Type a name, and the layout is in the same menu from then on. Saving under the
+same name replaces it.
+
+Every layout is a small text file in the `layouts` folder beside the program (your own, for an installed Melange, in
+`%LOCALAPPDATA%\Melange\layouts`), so you can copy one to another computer; delete the file
+and the layout is gone the next time Melange starts (Messages says where a layout was saved). A panel's window is kept in percent of its
+monitor, so it fits a screen of another size too.
 
 ### Analyze
 

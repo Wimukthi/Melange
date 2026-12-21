@@ -89,6 +89,10 @@ void App::settingTyped(const std::string& key, const std::string& textIn) {
         ui.prefs.colours[ui.settings.colour] = c;
         applyTheme(ui.prefs);
         chooseColour(ui.settings.colour);
+    } else if (key == "savelayout") {
+        if (!text.empty()) FrameDesk::layoutNamed(*this, text);
+        dirtyPicture_ = true;
+        return;
     } else if (key == "savescheme") {
         dirtyPicture_ = true;
         if (text.empty()) return;

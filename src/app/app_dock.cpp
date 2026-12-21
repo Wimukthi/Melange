@@ -127,4 +127,41 @@ void App::panelCommand(Act a) {
     dirtyPicture_ = true;
 }
 
+void FrameDesk::arrange(App& a, const Docks& docks, float share) {
+    if (a.ui.editPart >= 0) a.editCancelled();
+    UiState& u = a.ui;
+    u.menu.open = false;
+    const Docks before = u.docks;
+    u.docks = docks;
+    u.docks.swapped = false;
+    u.docks.drag = {};
+    for (const Surface p : kPanels) {
+        u.docks.of(p).fw = before.of(p).fw;
+        u.docks.of(p).fh = before.of(p).fh;
+    }
+    u.scopeShare = share;
+    if ((docks.moved & tabBit(u.tab)) != 0) u.tab = Tab::Scope;   // it is in the second panel now
+    fitView(u, a.ed, a.eng);
+    a.dirtyPicture_ = true;
+}
+
+void FrameDesk::tell(App& a, const std::string& text) { a.say(text, false); }
+
+void FrameDesk::nameLayout(App& a) {
+    const Rc c = layoutUi(a.ui, a.ed, a.eng).canvas;
+    EditHelp h;
+    h.title = "Save this layout";
+    h.hint = "Give it a name. Melange keeps where every panel is, also those in windows of their own and on another monitor. Find it again under View > Layout. An own layout of the same name is replaced.";
+    h.own = true;
+    h.examples = {{"My layout", ""}, {"Drawing", "for drawing circuits"}, {"Measuring", "for looking at the scope"}};
+    const float x = std::max(c.x0 + 6, (c.x0 + c.x1) / 2 - 240), y = c.y0 + 24;
+    a.openEdit(kSettingEdit, "savelayout", {x, y, x + 20, y + 4}, "", h);
+}
+
+bool FrameDesk::layoutNamed(App& a, const std::string& name) {
+    const std::string wrong = a.host_.saveLayout(name);
+    a.say(wrong.empty() ? "Saved the layout " + name + ": it is under View > Layout" : wrong, !wrong.empty());
+    return wrong.empty();
+}
+
 }  // namespace ohm

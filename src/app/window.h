@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "app.h"
+#include "layouts.h"
 
 struct ID2D1Factory;
 struct ID2D1HwndRenderTarget;
@@ -62,9 +63,11 @@ enum MenuCmd {
     kCmdExportPlot,
     kCmdPrintCircuit,
     kCmdPrintPlot,
+    kCmdSaveLayout,
     kCmdKeys = 100,
     kCmdExample0 = 200,
     kCmdSim0 = 300,       ///< + Analysis::Type: the Simulate menu's analyses
+    kCmdLayout0 = 400,    ///< + its index: View > Layout
 };
 
 class Window : public Host {
@@ -103,6 +106,7 @@ public:
     void installUpdate() override;
     void openLink(const std::string& url) override;
     bool saveScheme(const std::string& name, const std::string& text) override;
+    std::string saveLayout(const std::string& name) override;   ///< window_layouts.cpp
     void dragPanel(Surface p, float gx, float gy) override;   ///< window_float.cpp
     void placePanel(Surface p, float x, float y) override;
     bool mouseInMain(float& x, float& y) override;
@@ -174,6 +178,14 @@ private:
     void loadSettings();               ///< Melange.ini and the colour schemes (window_settings.cpp)
     void saveSettings();
     void themeChanged();
+    void rebuildMenu();
+    bool writeOwn(const wchar_t* into, const std::string& name, const std::string& text);
+    std::vector<NamedLayout> layouts_;   ///< the program's, then the person's own (window_layouts.cpp)
+    void loadLayouts();
+    HMENU layoutsMenu() const;
+    void applyLayout(const NamedLayout& n);
+    bool layoutCommand(int id);        ///< false: not one of the Layout menu's
+    std::vector<ScreenRect> monitors() const;   ///< the work areas, that of the main window's monitor first
     void lookForUpdates(bool automatic);   ///< window_update.cpp
     void updatesAtStart();
     bool updateMessage(UINT msg, LPARAM lp);

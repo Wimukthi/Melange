@@ -26,6 +26,7 @@ public:
     virtual void endEdit() {}                                           ///< as if Enter were pressed in it
     virtual void settingsChanged() {}                                   ///< a setting changed: write the file, colour the window
     virtual bool saveScheme(const std::string&, const std::string&) { return false; }   ///< a colour scheme's name and file text
+    virtual std::string saveLayout(const std::string&) { return "Cannot save a layout here"; }   ///< the panels as they are, under this name; "" done, else why not
     virtual void checkUpdates() {}
     virtual void installUpdate() {}
     virtual void openLink(const std::string&) {}

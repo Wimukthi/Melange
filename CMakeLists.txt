@@ -32,7 +32,7 @@ endif()
 set(UI ${APP})
 list(FILTER UI EXCLUDE REGEX "/(main|window[a-z_]*)[.]cpp$|[.]rc$")
 if(EXISTS ${CMAKE_SOURCE_DIR}/src/app/app.cpp)
-  add_executable(ui_tests tests/main.cpp tests/files_all.cpp tests/test_ui.cpp tests/test_ui_analysis.cpp tests/test_viewer.cpp tests/test_probe.cpp tests/test_ui_annotate.cpp tests/test_ui_menu.cpp tests/test_ui_float.cpp tests/test_ui_dock.cpp tests/test_ui_messages.cpp tests/test_ui_finder.cpp tests/test_ui_sheets.cpp tests/test_ui_settings.cpp tests/test_ui_scope.cpp tests/test_ui_trigger.cpp tests/test_ui_measure.cpp tests/test_ui_cursors.cpp tests/test_ui_math.cpp tests/test_ui_tabs.cpp tests/test_ui_frame.cpp tests/test_ui_analyze.cpp tests/test_ui_step.cpp tests/test_ui_spread.cpp tests/test_ui_stress.cpp tests/test_update.cpp tests/test_export.cpp ${SIM} ${SCH} ${UI})
+  add_executable(ui_tests tests/main.cpp tests/files_all.cpp tests/test_ui.cpp tests/test_ui_analysis.cpp tests/test_viewer.cpp tests/test_probe.cpp tests/test_ui_annotate.cpp tests/test_ui_menu.cpp tests/test_ui_float.cpp tests/test_ui_dock.cpp tests/test_ui_messages.cpp tests/test_ui_finder.cpp tests/test_ui_sheets.cpp tests/test_ui_settings.cpp tests/test_ui_scope.cpp tests/test_ui_trigger.cpp tests/test_ui_measure.cpp tests/test_ui_cursors.cpp tests/test_ui_math.cpp tests/test_ui_tabs.cpp tests/test_ui_frame.cpp tests/test_layouts.cpp tests/test_ui_analyze.cpp tests/test_ui_step.cpp tests/test_ui_spread.cpp tests/test_ui_stress.cpp tests/test_update.cpp tests/test_export.cpp ${SIM} ${SCH} ${UI})
   target_link_libraries(ui_tests bcrypt d2d1 dwrite windowscodecs ole32)
 endif()
 if(EXISTS ${CMAKE_SOURCE_DIR}/src/app/main.cpp)
@@ -41,8 +41,9 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/src/app/main.cpp)
   target_link_libraries(Melange bcrypt winhttp d2d1 dwrite windowscodecs comctl32 comdlg32 dwmapi uxtheme ole32 shell32)
   add_custom_command(TARGET Melange POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/examples $<TARGET_FILE_DIR:Melange>/examples
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/schemes $<TARGET_FILE_DIR:Melange>/schemes
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/layouts $<TARGET_FILE_DIR:Melange>/layouts
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/lib $<TARGET_FILE_DIR:Melange>/lib)
   # A changed file of these folders is copied also when nothing is compiled.
-  file(GLOB_RECURSE BESIDE CONFIGURE_DEPENDS examples/*.ohm schemes/*.ini lib/*.lib lib/*.txt)
+  file(GLOB_RECURSE BESIDE CONFIGURE_DEPENDS examples/*.ohm schemes/*.ini layouts/*.ini lib/*.lib lib/*.txt)
   set_property(TARGET Melange APPEND PROPERTY LINK_DEPENDS ${BESIDE})
 endif()

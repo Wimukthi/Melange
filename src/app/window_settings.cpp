@@ -116,12 +116,23 @@ void Window::saveSettings() {
     }
 }
 
-bool Window::saveScheme(const std::string& name, const std::string& text) {
+bool Window::saveScheme(const std::string& name, const std::string& text) { return writeOwn(L"schemes", name, text); }
+
+void Window::loadLayouts() {
+    layouts_.clear();
+    std::vector<std::string> warnings;
+    readLayouts(utf8(exeFolder() / L"layouts"), layouts_, warnings);
+    readLayouts(utf8(localFolder() / L"layouts"), layouts_, warnings);
+    for (const std::string& w : warnings) app_.note(LogEntry::Kind::Warning, "File", w);
+}
+
+/// A file NAME.ini of the person's in that folder: beside the program, or where it cannot be, in %LOCALAPPDATA%\Melange.
+bool Window::writeOwn(const wchar_t* into, const std::string& name, const std::string& text) {
     const fs::path file = wide(name) + L".ini";
     for (const fs::path& folder : ownFolders()) {
         std::error_code ec;
-        fs::create_directories(folder / L"schemes", ec);
-        if (writeAll(folder / L"schemes" / file, text)) return true;
+        fs::create_directories(folder / into, ec);
+        if (writeAll(folder / into / file, text)) return true;
     }
     return false;
 }
@@ -141,6 +152,15 @@ void Window::themeChanged() {
     if (editBrush_ != nullptr) DeleteObject(editBrush_);
     editBrush_ = nullptr;
     if (hwnd_ == nullptr) return;
+    rebuildMenu();
+    for (const HWND w : { hwnd_, floats_[0].hwnd, floats_[1].hwnd, floats_[2].hwnd, floats_[3].hwnd }) {
+        darkTitle(w);
+        if (w != nullptr) SetWindowPos(w, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    }
+}
+
+void Window::rebuildMenu() {
+    if (hwnd_ == nullptr) return;
     const HMENU old = GetMenu(hwnd_);
     const HBRUSH oldBrush = menuBrush_;
     buildMenu();
@@ -148,10 +168,6 @@ void Window::themeChanged() {
     darkenMenus();
     if (old != nullptr) DestroyMenu(old);
     if (oldBrush != nullptr) DeleteObject(oldBrush);
-    for (const HWND w : { hwnd_, floats_[0].hwnd, floats_[1].hwnd, floats_[2].hwnd }) {
-        darkTitle(w);
-        if (w != nullptr) SetWindowPos(w, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
-    }
     DrawMenuBar(hwnd_);
 }
 
