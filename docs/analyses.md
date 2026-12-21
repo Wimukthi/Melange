@@ -87,7 +87,7 @@ With **Cursors** on, a left click puts cursor A there; a right click offers A or
 readout gives A, B, B − A and 1 / (B − A) for time (B / A on a log axis), and every trace's values at both cursors
 with their difference.
 
-![A transient with both cursors](images/results-tran.png)
+![A MOSFET switching: the gate and drain of a transient, with both cursors](images/results-tran.png)
 
 ### Probing the schematic
 

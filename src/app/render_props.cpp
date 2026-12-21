@@ -32,8 +32,6 @@ void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
         const Analysis& a = e.doc().analyses[static_cast<size_t>(t.analysis)];
         drawText(rt, sc, wide(std::string("Analysis: ") + analysisName(a.type)), l.props.x0 + 10, l.props.y0 + 9, theme::kText, theme::kFont,
                  l.props.w() - 20);
-        if (analysisParams(a).empty())
-            drawText(rt, sc, L"It has no settings.", l.props.x0 + 10, l.props.y0 + 34, theme::kDim, theme::kFontSmall, l.props.w() - 20);
     }
     {   // the overview, or what there is to say below the fields
         for (const OverviewRow& r : overviewRows(s, e, g, l.props)) {

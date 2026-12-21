@@ -144,7 +144,7 @@ std::vector<OverviewRow> overviewRows(const UiState& s, const Editor& e, const E
     // The analyses: a click shows one in the Results tab.
     add(OverviewRow::Kind::Heading, L"Analyses");
     if (doc.analyses.empty()) {
-        add(OverviewRow::Kind::Text, L"None yet: the Results tab below adds");
+        add(OverviewRow::Kind::Text, L"None yet: Analyze on the toolbar adds");
         add(OverviewRow::Kind::Text, L"one (Bode plot, DC sweep, noise, ...).");
     }
     for (size_t k = 0; k < doc.analyses.size(); ++k)

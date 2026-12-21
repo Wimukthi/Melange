@@ -1,0 +1,23 @@
+Melange 2
+title RLC ringing
+description Press Run: the 10 V step rings the series RLC circuit and the probe shows the damped oscillation on the capacitor. Change R1 to change the damping, or L1 and C1 the frequency.
+dt 2e-06
+div 5e-04
+part V1 V 0 0 1 amplitude=5 duty=0.5 freq=100 offset=5 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=2
+part R1 R 6 -8 0 value=10
+part L1 L 12 -8 0 value=0.01
+part C1 C 18 0 1 value=1e-06
+ground GND1 0 4 0
+ground GND2 18 4 0
+probe P1 22 -2 0
+probe P2 0 -8 0
+trigger source=P2 level=5
+wire 0 -2 0 -8
+wire 0 -8 4 -8
+wire 8 -8 10 -8
+wire 14 -8 18 -8
+wire 18 -8 18 -2
+wire 18 -2 22 -2
+wire 0 2 0 4
+wire 18 2 18 4
+end

@@ -113,6 +113,13 @@ These are checked by `tools\lint.py` or by review:
 - Parts, examples and schemes are **files**, never compiled in.
 - A new model or analysis is finished only when an ngspice reference deck for it passes.
 
+## The pictures in these documents
+
+`py -3 -I tools\doc_shots.py` retakes them all with the built program in under a minute, and
+`py -3 -I tools\doc_shots.py results-ac hero` only those named. Run it after a change to the look of the program. The
+last few are pictures of the real window, so the screen must not be locked. The circuits made only for a picture are in
+`tools\doc-shots`.
+
 ## Adding a part type
 
 A part type is one entry in `partTypes()` (its name, title, id prefix, pins and parameters), one device class in its

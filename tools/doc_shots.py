@@ -1,0 +1,107 @@
+# Retakes the pictures of docs/ with the built program: py -3 -I tools/doc_shots.py [name ...]   (no names: all of them)
+# Most are drawn off the screen, several at once.  The last few are of the real window, which must not be locked
+# away; the program's Melange.ini is put back after them.  Circuits made only for a picture are in tools/doc-shots.
+import concurrent.futures, os, pathlib, shutil, struct, subprocess, sys
+
+root = pathlib.Path(__file__).resolve().parent.parent
+build = pathlib.Path(os.environ.get('MELANGE_BUILD', 'C:/QwenProjects/Melange-build'))
+exe, images, own = build / 'Melange.exe', root / 'docs' / 'images', root / 'tools' / 'doc-shots'
+
+def example(key): return str(next((root / 'examples').glob(f'*/*-{key}.ohm')))
+def shot(circuit, size, *more): return ['--file', str(own / circuit) if circuit.endswith('.ohm') else example(circuit), '--size', size, *more]
+
+pictures = {   # name: the arguments of --screenshot
+    'hero': shot('class-ab-amp', '1600x950', '--run', '0.005'),
+    'window': shot('ce-amp', '1600x950'),
+    'pin-tag': shot('cmos-12v', '1500x900', '--mouse', '932x357'),
+    'bode': shot('sallen-key', '1500x900', '--simulate', 'ac'),
+    'results-ac': shot('sallen-key', '1500x900', '--simulate', 'ac', '--cursors'),
+    'results-tran': shot('mosfet-switch', '1500x900', '--simulate', 'tran', '--cursors'),
+    'results-op': shot('ce-amp', '1500x900', '--simulate', 'op'),
+    'results-noise': shot('ce-amp', '1500x900', '--simulate', 'noise'),
+    'spectrum': shot('crossover', '1600x1000', '--simulate', 'spectrum'),
+    'panel-analysis': shot('crossover', '1600x1000', '--simulate', 'ac'),
+    'messages': shot('microcontroller', '1500x900', '--tab', 'messages'),
+    'find-part': shot('ce-amp', '1500x900', '--find', '2N'),
+    'waveform-editor': shot('rc-charge', '1500x900', '--select', 'V1', '--source'),
+    'context-menu': shot('ce-amp', '1500x900', '--select', 'R1', '--menu'),
+    'settings-schemes': shot('ce-amp', '1500x900', '--settings', 'Schemes'),
+    'settings-drawing': shot('ce-amp', '1500x900', '--settings', 'Drawing'),
+    'about': shot('ce-amp', '1500x900', '--about'),
+    'mcu': shot('microcontroller', '1500x900'),
+    'digital-12v': shot('cmos-12v', '1500x900'),
+    'sampling': shot('sampling', '1500x900'),
+    'sheet-inside': shot('r2r-dac', '1500x900', '--sheet', 'X1'),
+    'palette-compact': shot('cmos-12v', '1500x900', '--set', 'paletteSize=Compact'),
+    'palette-icons': shot('cmos-12v', '1500x900', '--set', 'paletteSize=Icons only'),
+    'real-off': shot('rlc-ringing', '1400x900', '--run', '0.02'),
+    'real-on': shot('rlc-real.ohm', '1400x900', '--run', '0.02'),
+    'real-smoke': shot('magic-smoke', '1400x900', '--run', '0.08'),
+    'real-heat': shot('thermal-runaway', '1400x900', '--run', '1.2'),
+    'real-noise': shot('noise', '1400x900'),
+    'real-saturation': shot('saturation', '1400x900'),
+    'real-ghosts': shot('tolerance-spread', '1400x900'),
+    'scope-channels': shot('channels.ohm', '1600x1000', '--run', '0.02', '--mouse', '300x780'),
+    'scope-current': shot('current.ohm', '1400x900'),
+    'scope-trigger': shot('trigger.ohm', '1400x900'),
+    'scope-measure': shot('measure.ohm', '1400x900'),
+    'scope-cursors': shot('rlc-ringing', '1600x1000', '--cursors'),
+    'scope-fft': shot('fft.ohm', '1600x1000'),
+    'scope-math': shot('math.ohm', '1600x1000'),
+    'scope-xy': shot('xy.ohm', '1600x1000'),
+}
+for scheme in ('Paper', 'Nord', 'Amber CRT', 'Solarized Light', 'Synthwave', 'Blueprint'):
+    pictures['scheme-' + scheme.replace(' ', '-').lower()] = shot('astable', '1200x720', '--scheme', scheme)
+for f in sorted((root / 'examples').glob('*/*.ohm')):
+    if (images / 'examples' / (f.stem + '.png')).exists(): pictures['examples/' + f.stem] = ['--file', str(f), '--size', '1200x720']
+
+windows = {   # name: the arguments of --window-shot, and what is added to the picture's name
+    'scope-afterglow': (['--file', str(own / 'beat.ohm'), '--afterglow', '3'], ''),
+    'scope-reference': (['--ref-from', str(own / 'rlc10.ohm'), '--file', str(own / 'rlc40.ohm')], ''),
+    'second-panel': (['--example', 'crossover', '--move-tab', 'results', '--simulate'], ''),
+    'tab-drag': (['--example', 'crossover', '--tab-drag', '700', '800'], ''),
+    'docking': (['--example', 'rc-charge', '--dock-hover', 'palette', '1570', '510'], '-moving'),
+}
+
+def run(args):
+    r = subprocess.run([str(exe), *args], capture_output=True, text=True, timeout=120)
+    return '' if r.returncode == 0 else f'exit {r.returncode} {(r.stdout + r.stderr).strip()}'
+
+def size(p):
+    b = p.read_bytes()[:24]
+    return struct.unpack('>II', b[16:24]) if b[:4] == b'\x89PNG' else None
+
+wanted = sys.argv[1:] or [*pictures, 'circuit-ce-amp', *windows]
+bad = 0
+def report(name, wrong):
+    global bad
+    if wrong: bad += 1
+    if wrong: print('FAIL', name, wrong)
+
+with concurrent.futures.ThreadPoolExecutor(max(2, (os.cpu_count() or 4) // 3)) as pool:
+    jobs = {n: pool.submit(run, ['--screenshot', str(images / (n + '.png')), *pictures[n]]) for n in wanted if n in pictures}
+    if 'circuit-ce-amp' in wanted: jobs['circuit-ce-amp'] = pool.submit(run, ['--screenshot', str(images / 'circuit-ce-amp.svg'), '--file', example('ce-amp')])
+    for n, j in jobs.items(): report(n, j.result())
+
+shots = build / 'doc-shots'
+shots.mkdir(exist_ok=True)
+ini, kept = build / 'Melange.ini', shots / 'Melange.ini.kept'
+if any(n in windows for n in wanted):
+    if ini.exists(): shutil.copy2(ini, kept)
+    try:
+        for n in wanted:
+            if n not in windows: continue
+            args, suffix = windows[n]
+            out = shots / (n + '.png')
+            made = shots / (n + suffix + '.png')
+            made.unlink(missing_ok=True)
+            wrong = run(['--window-shot', str(out), *args])
+            if not wrong and (not made.exists() or made.stat().st_size < 60000): wrong = 'blank: is the screen locked?'
+            if not wrong: shutil.copy2(made, images / (n + '.png'))
+            report(n, wrong)
+    finally:
+        if kept.exists(): shutil.copy2(kept, ini)
+for n in wanted:
+    if n not in pictures and n not in windows and n != 'circuit-ce-amp': report(n, 'no such picture')
+print(len(wanted), 'pictures,', bad, 'problems')
+sys.exit(1 if bad else 0)

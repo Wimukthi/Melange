@@ -1,0 +1,23 @@
+Melange 2
+title Inverting amplifier
+description The op-amp inverts and doubles the input: the probe shows the output. Change R1 or R2 to change the gain, or the source frequency to see it.
+dt 2e-06
+div 0.001
+part V1 V 0 2 1 amplitude=1 duty=0.5 freq=1000 offset=0 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=1
+part R1 R 6 0 0 value=10000
+part R2 R 15 -4 0 value=20000
+part U1 OpAmp 16 0 0
+ground GND1 13 4 0
+ground GND2 0 6 0
+probe P1 23 0 0
+probe P2 8 -3 0 of=R1
+wire 0 0 4 0
+wire 8 0 13 0
+wire 13 0 13 -1
+wire 13 -4 13 -1
+wire 17 -4 19 -4
+wire 19 -4 19 0
+wire 13 1 13 4
+wire 0 4 0 6
+wire 19 0 23 0
+end

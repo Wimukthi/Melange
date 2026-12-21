@@ -81,7 +81,7 @@ void drawResultsPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, c
         return;
     }
     char took[48];
-    std::snprintf(took, sizeof took, "   %zu points, %.3g s", run->data.x.size(), run->seconds);
+    std::snprintf(took, sizeof took, "   %zu point%s, %.3g s", run->data.x.size(), run->data.x.size() == 1 ? "" : "s", run->seconds);
     drawText(rt, sc, wide(run->title + took), l.list.x1 + 8, l.scope.y0 + 3, theme::kDim, theme::kFontSmall, l.scope.x1 - l.list.x1 - 300);
     if (!plotsRun(run)) {
         drawResultTable(rt, sc, r, run->data);

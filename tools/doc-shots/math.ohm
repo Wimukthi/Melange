@@ -1,0 +1,116 @@
+Melange 2
+title Class AB power amplifier
+description A discrete power amplifier: a long-tailed pair, a voltage amplifier stage (Q3, with its Miller capacitor), a bias spreader (Q4), drivers and complementary output transistors into an 8 ohm load, gain 23 set by Rf and Rg. Probe P1 is the output. Try a larger input, or change RA to move the output stage between class B and class A.
+dt 2e-06
+div 2e-04
+math op=sub
+analysis tran tstop=0.004 tstep=2e-06 tmax=0 uic=0 gear=0
+analysis op
+part V2 V -6 0 1 amplitude=0 duty=0.5 freq=1000 offset=24 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=0
+label NL1 -6 -3 3 VCC
+ground GND1 -6 2 0
+part V3 V -6 10 3 amplitude=0 duty=0.5 freq=1000 offset=24 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=0
+label NL2 -6 7 3 VEE
+ground GND2 -6 12 0
+part V1 V 0 10 1 amplitude=0.5 duty=0.5 freq=1000 offset=0 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=1
+label NL3 0 6 3 IN
+ground GND3 0 12 0
+part Q1 NPN 12 2 0
+part Q2 NPN 22 2 0
+part RC1 R 13 -3 1 value=1000
+label NL4 13 -6 3 VCC
+part RC2 R 23 -3 1 value=1000
+label NL5 23 -6 3 VCC
+label NL6 21 -1 2 VAS
+part RE1 R 13 7 1 value=100
+part RE2 R 23 7 1 value=100
+part RT R 18 13 1 value=11000
+label NL7 18 16 1 VEE
+part RF R 6 2 0 value=22000
+label NL8 2 2 2 OUT
+part RG R 9 6 1 value=1000
+ground GND4 9 8 0
+label NL9 18 2 2 IN
+part RB R 19 6 1 value=22000
+ground GND5 19 8 0
+part Q3 PNP 28 -6 2
+part RVE R 27 -11 1 value=100
+label NL10 27 -14 3 VCC
+label NL11 31 -6 0 VAS
+part CDOM C 31 -3 1 value=1e-10
+part Q4 NPN 33 5 0
+part RA R 30 3 1 value=2700
+part RBB R 30 7 1 value=1000
+label NL12 36 9 0 VB-
+part I1 I 34 12 1 amplitude=0 duty=0.5 freq=1000 offset=0.004 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=0
+label NL13 34 15 1 VEE
+part Q5 NPN 40 -2 0
+label NL14 41 -5 3 VCC
+part Q7 NPN 47 -2 0 beta=60 is=1e-12
+label NL15 48 -5 3 VCC
+part RD1 R 43 2 1 value=100
+part RE3 R 48 3 1 value=0.22
+part RE4 R 48 7 1 value=0.22
+part Q8 PNP 49 11 2 beta=60 is=1e-12
+label NL16 48 14 1 VEE
+part Q6 PNP 55 13 2
+label NL17 54 16 1 VEE
+label NL18 58 13 0 VB-
+part RD2 R 53 8 1 value=100
+label NL19 61 5 0 OUT
+part RL R 58 8 1 value=8
+ground GND6 58 10 0
+probe P1 56 5 0
+probe P2 0 7 0
+wire -6 -2 -6 -3
+wire -6 8 -6 7
+wire 0 8 0 6
+wire 13 -1 13 0
+wire 13 -5 13 -6
+wire 23 -1 23 0
+wire 23 -5 23 -6
+wire 23 -1 21 -1
+wire 13 4 13 5
+wire 23 4 23 5
+wire 13 9 13 10
+wire 13 10 23 10
+wire 23 10 23 9
+wire 18 10 18 11
+wire 18 15 18 16
+wire 8 2 10 2
+wire 4 2 2 2
+wire 9 2 9 4
+wire 20 2 18 2
+wire 19 2 19 4
+wire 27 -9 27 -8
+wire 27 -13 27 -14
+wire 30 -6 31 -6
+wire 31 -6 31 -5
+wire 31 -1 31 1
+wire 27 -4 27 1
+wire 27 1 36 1
+wire 34 1 34 3
+wire 30 5 31 5
+wire 34 7 34 9
+wire 30 9 36 9
+wire 34 9 34 10
+wire 34 14 34 15
+wire 36 1 36 -2
+wire 36 -2 38 -2
+wire 41 -4 41 -5
+wire 41 0 43 0
+wire 43 0 43 -2
+wire 43 -2 45 -2
+wire 48 -4 48 -5
+wire 43 4 43 5
+wire 48 0 48 1
+wire 48 13 48 14
+wire 51 11 54 11
+wire 54 15 54 16
+wire 57 13 58 13
+wire 53 10 53 11
+wire 53 6 53 5
+wire 43 5 58 5
+wire 58 5 61 5
+wire 58 6 58 5
+end
