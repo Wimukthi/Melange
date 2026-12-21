@@ -2,6 +2,7 @@
 // their place.  Wherever a selected thing touched another one, a net label takes the place of the touch on both sides
 // (the sheet's first of each net is its port, and the block's pin gets one too), so every connection stays.
 #include "editor_internal.h"
+#include "../core/sch_analysis.h"
 
 #include <map>
 #include <set>
@@ -239,9 +240,14 @@ bool Editor::makeSheet(std::string& error) {
         std::set<std::string> moved;
         for (size_t i = 0; i < nParts; ++i)
             if (in[i]) moved.insert(before.parts[i].comp.id);
-        for (Analysis& an : rest.analyses)
+        for (Analysis& an : rest.analyses) {
+            std::vector<OwnTolerance> own = ownTolerances(an.step.own);
+            for (OwnTolerance& o : own)
+                if (moved.count(o.part) != 0) o.part = id + "." + o.part;
+            an.step.own = ownText(own);
             for (std::string* name : { &an.part, &an.source, &an.step.part, &an.output, &an.outputRef })
                 if (moved.count(name->substr(0, name->find('.'))) != 0) *name = id + "." + *name;
+        }
     }
     I.doc = std::move(rest);
     I.preEdit = before;

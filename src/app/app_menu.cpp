@@ -221,6 +221,8 @@ void App::runMenu(int index) {
         sync();
         ui.message = "The new probe shows the current of " + of + " on the scope";
         ui.messageIsError = false;
+    } else if (c.rfind("do:", 0) == 0) {
+        infoPress(c);
     } else if (c == "steppart" && ed.selectedParts().size() == 1) {
         stepPart(ed.prefix() + ed.doc().parts[static_cast<size_t>(ed.selectedParts()[0])].comp.id);
     } else if (c == "replace" && ed.selectedParts().size() == 1) {

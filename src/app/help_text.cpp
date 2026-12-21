@@ -33,12 +33,19 @@ std::string fieldHint(const std::string& key, const std::string& unit, const std
         return key == "output" ? "The name of the probe or net to look at." : "The net it is measured against. Empty: ground.";
     if (key == "part") return "The name of the part that is varied.";
     if (key == "param") return "Which of its values is varied. Empty: the main one, such as the resistance.";
-    if (key == "step") return "Runs the analysis once for each of several values of this part and draws the curves together. temp steps the temperature. Empty: one run.";
+    if (key == "step") return "Runs the analysis once for each of several values of this part and draws the curves together. temp steps the temperature; tolerance builds the circuit many times with every part somewhere in its tolerance. Empty: one run.";
     if (key == "stepParam") return "Which of the part's values is stepped. Empty: the main one.";
     if (key == "stepList") return "The values, with a space between them." + kPrefixes;
     if (key == "stepFrom") return "The first value." + kPrefixes;
     if (key == "stepTo") return "The last value." + kPrefixes;
     if (key == "stepRuns") return "How many values, both ends included: 2 to 200.";
+    if (key == "tolPick")
+        return "Random: many builds, any value within its tolerance as likely (Monte Carlo). Bell curve: most values near the middle, the tolerance is 3 sigma. "
+               "Worst case: the values at the ends of their tolerances.";
+    if (key == "tolBuilds") return "How many circuits are built and run: 2 to 1000. More show the rare ones.";
+    if (key == "tolR" || key == "tolC" || key == "tolL")
+        return std::string("How far every ") + (key == "tolR" ? "resistor" : key == "tolC" ? "capacitor" : "inductor") + " may be from its value, up or down, in percent. 0: exact.";
+    if (key == "tolOwn") return "Parts with a tolerance of their own, in percent, with commas between: any part, also a source or a transistor.";
     if (key == "points") return "How many points are computed. More are smoother, and slower.";
     if (key == "tstop") return "How much time is simulated." + kPrefixes;
     if (key == "tstep") return "The time between two points of the result." + kPrefixes;
@@ -74,6 +81,11 @@ std::vector<EditHelp::Example> fieldExamples(const std::string& key, const std::
     if (key == "expr") return { { "0 0 1m 5 2m 0", "Up to 5 in 1 ms, down again by 2 ms" }, { "0 0 1m 0 1m 5", "A step to 5 after 1 ms" } };
     if (key == "stepList") return { { "1k 2.2k 4.7k 10k", "Four resistances" }, { "10n 100n 1u", "Three capacitances" }, { "4.5 5 5.5", "A 5 V supply and 10 % either way" } };
     if (key == "stepRuns") return { { "5", "A few curves" }, { "20", "A dense family" } };
+    if (key == "tolBuilds") return { { "100", "The usual spread" }, { "1000", "The rare ones too" } };
+    if (key == "tolOwn") return { { "R1 0.1", "R1 is a 0.1 % part" }, { "V1 5, Q1 beta 50", "A 5 V supply that may be 5 % off, a transistor's gain 50 %" } };
+    if (key == "tolR") return { { "1", "Metal film" }, { "5", "Carbon film" }, { "0.1", "Precision" } };
+    if (key == "tolC") return { { "5", "Film, C0G" }, { "10", "Ceramic X7R" }, { "20", "Electrolytic" } };
+    if (key == "tolL") return { { "10", "Usual" }, { "20", "Power inductors" } };
     if (key == "points") return { { "10", "Quick" }, { "50", "Smooth" } };
     if (key == "duty") return { { "50", "As long high as low" }, { "10", "Short pulses" } };
     if (unit == "Ohm") return { { "220", "220 ohms" }, { "4.7k", "4700 ohms" }, { "1M", "1 million ohms" } };

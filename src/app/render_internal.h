@@ -118,6 +118,15 @@ void drawResultsPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, c
 void drawResultTable(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r, const Dataset& d);   ///< one without a sweep
 void drawAnalysisRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
 /// Draws the waveform viewer inside the plot area (render_viewer.cpp), and one row of its list of signals.
+/// The builds of a run within the tolerances (render_spread.cpp): the band of a trace; the line under the legend; the
+/// readout's rows at the cursors (gives the y below them); a histogram's bars; how many samples lie between a and b;
+/// the table of single values.
+void drawBand(ID2D1RenderTarget& rt, StyleCache& sc, const Dataset& d, const std::string& signal, YPart part, const struct Axis& ax, const Axis& ay, uint32_t colour);
+void drawSpreadLine(ID2D1RenderTarget& rt, StyleCache& sc, const Dataset& d, const Rc& r);
+float drawSpreadAt(ID2D1RenderTarget& rt, StyleCache& sc, const Dataset& d, const std::string& signal, YPart part, const Viewer& v, float x, float y, float w);
+void drawBars(ID2D1RenderTarget& rt, StyleCache& sc, const Dataset& d, const Rc& r, const Axis& ax, const Axis& ay, uint32_t colour);
+std::wstring samplesBetween(const Dataset& d, double a, double b);
+void drawSpreadTable(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r, const Dataset& d);
 void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc& plot, const Dataset& d, float width);
 void drawSignalRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover, const Viewer& v);
 

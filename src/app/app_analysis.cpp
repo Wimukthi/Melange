@@ -4,7 +4,7 @@
 // spectrum (FFT) of a transient run is a run of its own; the properties panel's rows edit a part or the analysis.
 #include "app_internal.h"
 #include "../core/sch_analysis.h"
-#include "viewer.h"
+#include "viewer_spread.h"
 
 
 #include <algorithm>
@@ -98,7 +98,11 @@ void App::runAnalysis(int i, bool live) {
     Host* host = &host_;
     RunJob j;
     j.start = std::chrono::steady_clock::now();
-    j.job = submit<Dataset>(jobs_, [doc = ed.whole(), a](const RunControl& rc) { return runSchematic(doc, a, rc); }, [host] { host->wake(); });
+    j.job = submit<Dataset>(jobs_, [doc = ed.whole(), a](const RunControl& rc) {
+        Dataset d = runSchematic(doc, a, rc);
+        prepareSpread(d, doc);
+        return d;
+    }, [host] { host->wake(); });
     // The oldest finished runs make room.
     for (size_t k = 0; !live && runs.size() >= static_cast<size_t>(ui.prefs.runsKept) && k < runs.size();)
         if (!runs[k].running) {
@@ -138,7 +142,11 @@ void App::runSpectrum() {
     Host* host = &host_;
     RunJob j;
     j.start = std::chrono::steady_clock::now();
-    j.job = submit<Dataset>(jobs_, [t = from->data](const RunControl&) { return transientSpectrum(t); }, [host] { host->wake(); });
+    j.job = submit<Dataset>(jobs_, [t = from->data, doc = ed.whole()](const RunControl&) {
+        Dataset d = transientSpectrum(t);
+        prepareSpread(d, doc);
+        return d;
+    }, [host] { host->wake(); });
     runs.push_back(std::move(r));
     runJobs_.push_back(std::move(j));
     ui.view = {};   // its own axes: frequency
@@ -150,8 +158,48 @@ void App::runSpectrum() {
 }
 
 void App::infoPress(const std::string& key) {
-    if (key == "do:run") {
-        if (ui.facts.spectrum) ui.view = {};   // back to time: its own axes
+    if (key.rfind("do:hist", 0) == 0) {   // the menu of figures, or one of them
+        const SimRun* from = shownRun(ui, runs);
+        const bool shown = from != nullptr && isSpread(from->data);
+        for (const SimRun& r : runs)
+            if (!shown && r.analysis == ui.analysis && isSpread(r.data)) from = &r;   // the curves the shown histogram came from
+        if (from == nullptr) return;
+        const std::vector<SpreadFigure> all = histogramChoices(shown ? ui.view : Viewer{}, from->data, ed.whole());
+        if (key == "do:hist") {
+            ui.menu = ContextMenu{};
+            ui.menu.x = ui.mouseX, ui.menu.y = ui.mouseY;
+            for (size_t k = 0; k < all.size() && k < 24; ++k) {
+                MenuItem it;
+                it.label = figureTitle(all[k]);
+                it.cmd = "do:hist" + std::to_string(k);
+                ui.menu.items.push_back(it);
+            }
+            ui.menu.open = !ui.menu.items.empty();
+            if (!ui.menu.open) say("Put a probe on the circuit first: the histogram is of what it reads", true);
+        } else if (const size_t k = static_cast<size_t>(std::atoi(key.c_str() + 7)); k < all.size()) {
+            SimRun r;
+            r.id = ++nextRunId_;
+            r.analysis = from->analysis;
+            r.circuit = from->circuit;
+            r.title = "Histogram of " + figureTitle(all[k]) + ": " + from->title;
+            r.type = Analysis::Type::DC;
+            r.running = false;
+            r.data = histogramOf(all[k]);
+            runs.push_back(std::move(r));
+            runJobs_.emplace_back();
+            ui.view = {};   // its own axes
+            showTab(Tab::Results);
+            syncView();
+        }
+        dirtyPicture_ = true;
+    } else if (key == "do:mc") {
+        stepPart("tolerance");
+    } else if (key == "do:reseed") {
+        std::string error;
+        const int seed = ed.doc().analyses[static_cast<size_t>(ui.analysis)].step.seed;
+        if (ed.setAnalysisField(ui.analysis, "tolSeed", std::to_string(seed % 999999 + 1), error)) runAnalysis(ui.analysis);
+    } else if (key == "do:run") {
+        if (ui.facts.spectrum || ui.facts.histogram) ui.view = {};   // back to time: its own axes
         analysisCommand(Act::RunAnalysis);
     } else if (key == "do:step") {
         stepPart("");
@@ -190,6 +238,7 @@ void App::analyzeMenu(float x, float y) {
     add("Sensitivity", "which parts matter most", type(Analysis::Type::Sens));
     ui.menu.items.push_back({});
     add("Step a part\xE2\x80\xA6", "a curve for each of several values", "an:step");
+    add("Tolerances (Monte Carlo)", "the spread of real builds; worst case", "do:mc");
     add("Live spectrum on the scope", "FFT of the first probe, as it runs", "an:fft", ui.math.op == ScopeMath::Op::FFT);
     const int n = static_cast<int>(ed.doc().analyses.size());
     if (ui.analysis >= 0 && ui.analysis < n) {

@@ -1,0 +1,36 @@
+Melange 2
+title Monte Carlo filter
+description The Sallen-Key low-pass built 200 times, every resistor within 1 % and every capacitor within 10 % of its value. Open Results: the band is where the curves of real boards lie, and the panel on the right gives the spread of the -3 dB frequency. Choose Histogram of a figure to see how many builds land where, set Builds to Worst case for the outermost corners, or type 5 for the capacitors and see the band narrow.
+dt 2e-06
+div 0.002
+part V1 V 0 0 1 amplitude=2 duty=0.5 freq=5000 offset=0 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=1
+part R1 R 6 -4 0 value=10000
+part R2 R 12 -4 0 value=10000
+part C1 C 8 -1 1 value=2.2e-08
+part C2 C 14 -1 1 value=1e-08
+part U1 OpAmp 20 0 0
+part R3 R 20 6 1 value=10000
+ground GND1 0 4 0
+ground GND2 14 1 0
+ground GND3 20 10 0
+probe P1 27 0 0
+wire 0 -2 0 -4
+wire 0 -4 4 -4
+wire 8 -4 10 -4
+wire 8 -3 8 -4
+wire 14 -4 14 -3
+wire 8 1 8 4
+wire 8 4 23 4
+wire 23 4 23 0
+wire 14 -4 16 -4
+wire 16 -4 16 1
+wire 16 1 17 1
+wire 17 -1 17 -3
+wire 17 -3 23 -3
+wire 23 -3 23 0
+wire 23 0 27 0
+wire 20 8 20 10
+wire 0 2 0 4
+analysis ac source=V1 scale=1 start=200 stop=5000 points=60 output= outputRef= step=tolerance tolPick=0 tolBuilds=200 tolR=1 tolC=10 tolL=10 tolOwn=
+analysis tran tstop=0.002 tstep=4e-06 tmax=0 uic=0 gear=0 step=tolerance tolPick=0 tolBuilds=200 tolR=1 tolC=10 tolL=10 tolOwn=
+end

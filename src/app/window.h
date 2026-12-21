@@ -45,6 +45,7 @@ enum MenuCmd {
     kCmdSimRun,
     kCmdSimCancel,
     kCmdSimStep,
+    kCmdSimSpread,
     kCmdReal,
     kCmdGhosts,
     kCmdRenumber,

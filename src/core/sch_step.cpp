@@ -1,6 +1,6 @@
 // src/core/sch_step.cpp - running an analysis of a schematic (sch_analysis.h runSchematic), once or over the values of a
 // part or of the temperature: which values, the runs on threads of their own, and what they give together.
-#include "sch_analysis.h"
+#include "sch_spread.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -155,7 +155,10 @@ StepPlan stepPlan(const Circuit& c, const Analysis& a) {
 
 void setStepPart(Analysis& a, const Circuit& c, const std::string& part, const std::string& param) {
     StepOver s;
-    if (isTemp(part)) {
+    a.step.part = part;
+    if (spreads(a)) {
+        s.part = "tolerance";
+    } else if (isTemp(part)) {
         s.part = "temp";
         s.list = "0 25 50 75 100";
         s.from = 0, s.to = 100;
@@ -201,6 +204,7 @@ Dataset runSchematic(const Schematic& s, const Analysis& a, const RunControl& co
         }
         if (renamed) std::sort(d.signals.begin(), d.signals.end(), [](const Signal& x, const Signal& y) { return x.name < y.name; });
     };
+    if (spreads(a)) return runSpread(s, n.circuit, a, b, named, control);
     if (a.step.part.empty()) {
         Dataset d = run(n.circuit, b, control);
         named(d);

@@ -63,6 +63,14 @@ std::wstring prettyField(const Field& f) {
 }  // namespace
 
 std::wstring num(double v, const char* unit) {
+    if (unit != nullptr && (std::strncmp(unit, "dB", 2) == 0 || std::strcmp(unit, "\xC2\xB0") == 0) && std::isfinite(v) && std::abs(v) < 1000) {   // never "194 mdB"
+        wchar_t b[32];
+        swprintf(b, 32, std::abs(v) < 10 ? L"%.3f" : L"%.2f", v);
+        std::wstring t = b;
+        while (t.back() == L'0') t.pop_back();
+        if (t.back() == L'.') t.pop_back();
+        return withUnit(t == L"-0" ? L"0" : t, unit);
+    }
     return withUnit(prettyNumber(formatValue(v, "")), unit ? unit : "");
 }
 

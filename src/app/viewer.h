@@ -39,7 +39,8 @@ bool logSpaced(const std::vector<double>& x);
 /// True when the run is shown as a plot; false: as a table of values (OP, .tf, DC sensitivity) or not at all.
 bool plotsRun(const SimRun* run);
 
-/// The runs of a stepped analysis that worked, with their places in d.steps; of any other the dataset itself, place 0.
+/// The runs of a stepped analysis that worked, with their places in d.steps; of any other the dataset itself, place 0
+/// (also of builds within the tolerances: viewer_spread.h has those).
 struct RunAt { const Dataset* data; int place; };
 std::vector<RunAt> runsOf(const Dataset& d);
 /// The value of a run of a stepped analysis: "2.2 nF".

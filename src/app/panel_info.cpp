@@ -5,7 +5,7 @@
 #include "help_text.h"
 #include "label_place.h"
 #include "render_internal.h"
-#include "viewer.h"
+#include "viewer_spread.h"
 #include "../core/sch_analysis.h"
 
 #include <algorithm>
@@ -133,7 +133,13 @@ void updateFacts(UiState& s, const std::vector<SimRun>& runs, const Schematic& d
     f.spectrum = !gain && !d.signals.empty() && d.xUnit == "Hz" && d.signals.front().unit.rfind("dB", 0) == 0;
     f.transient = r->type == Analysis::Type::Tran;
     f.stepped = !d.steps.empty();
-    if (f.plots) f.rows.emplace_back("Points", std::to_string(d.x.size()) + (f.stepped ? " in each of " + std::to_string(d.steps.size()) + " runs" : ""));
+    f.random = d.spread == Dataset::Spread::Random;
+    f.histogram = !d.samples.empty();
+    if (f.histogram) {
+        factsOfHistogram(f.rows, d);
+        return;
+    }
+    if (f.plots) f.rows.emplace_back("Points", std::to_string(d.x.size()) + (f.stepped ? " in each of " + std::to_string(d.steps.size()) + (isSpread(d) ? " builds" : " runs") : ""));
     if (r->seconds > 0) f.rows.emplace_back("Took", plain(r->seconds, "s"));
     for (const auto& [name, v] : d.totals) {
         if (r->type == Analysis::Type::Sens || f.stepped) break;   // one for each value of each part: the table has them
@@ -145,13 +151,19 @@ void updateFacts(UiState& s, const std::vector<SimRun>& runs, const Schematic& d
             unit = density->unit.substr(0, density->unit.find('/'));
         f.rows.emplace_back(label, plain(v, unit) + (noise ? "  rms in all" : ""));
     }
+    if (isSpread(d)) {
+        const auto failed = std::count_if(d.steps.begin(), d.steps.end(), [](const Dataset& o) { return !o.stepError.empty(); });
+        if (failed > 0) f.rows.emplace_back("Failed", std::to_string(failed) + " of " + std::to_string(d.steps.size()) + " builds");
+        if (r->type != Analysis::Type::Sens) factsOfBuilds(f.rows, "", figuresOf(d, ""), d);
+    }
     size_t shown = 0;
     for (const Part& p : doc.parts) {
         if (p.type != Part::Type::Probe || shown >= 6) continue;
         const Signal* sig = d.find(probeSignal(p));
         if (sig == nullptr || sig->re.empty()) continue;
         ++shown;
-        if (f.stepped) factsOfSteps(f.rows, p.comp.id, sig->name, d, gain, f.spectrum);
+        if (isSpread(d)) factsOfBuilds(f.rows, p.comp.id, figuresOf(d, sig->name), d);
+        else if (f.stepped) factsOfSteps(f.rows, p.comp.id, sig->name, d, gain, f.spectrum);
         else if (gain || f.spectrum) factsOfLevels(f.rows, p.comp.id, d, *sig, gain);
         else if (r->type == Analysis::Type::OP && d.x.size() == 1) f.rows.emplace_back(p.comp.id, plain(showV(sig->re[0]), sig->unit));
         else factsOfValues(f.rows, p.comp.id, d, *sig, f.transient);
@@ -161,32 +173,48 @@ void updateFacts(UiState& s, const std::vector<SimRun>& runs, const Schematic& d
 void analysisInfo(RowList& l, const UiState& s, const Analysis& a, int index) {
     const RunFacts& f = s.facts;
     const bool mine = f.run != 0 && f.analysis == index;
+    const auto found = [&] {
+        if (mine && f.failed) {
+            l.add(Kind::Heading, L"The last run stopped");
+            l.text(f.error);
+        } else if (mine && !f.running && !f.rows.empty()) {
+            l.add(Kind::Heading, f.spectrum ? L"The strongest frequencies" : L"What the run found");
+            for (const auto& [k, v] : f.rows)
+                if (!l.add(Kind::Key, wide(k), wide(v))) break;
+        }
+    };
+    if (spreads(a)) found();   // they are what it is for
     l.add(Kind::Heading, L"Actions");
-    if (!a.step.part.empty()) l.add(Kind::Row, L"Stop stepping: run it once", L"", "do:unstep");
-    else l.add(Kind::Row, L"Try several values of a part\u2026", L"", "do:step");
+    if (spreads(a)) {
+        if (mine && !f.running && (f.random || f.histogram)) l.add(Kind::Row, L"Histogram of a figure\u2026", L"", "do:hist");
+        if (a.step.pick != StepOver::Pick::Worst) l.add(Kind::Row, L"Other random builds", L"", "do:reseed");
+        l.add(Kind::Row, L"As drawn only: run it once", L"", "do:unstep");
+    } else if (!a.step.part.empty()) {
+        l.add(Kind::Row, L"Stop stepping: run it once", L"", "do:unstep");
+    } else {
+        l.add(Kind::Row, L"Try several values of a part\u2026", L"", "do:step");
+        l.add(Kind::Row, L"Spread of real builds (Monte Carlo)", L"", "do:mc");
+    }
     if (mine && f.running) {
         l.add(Kind::Row, L"Cancel the run", L"", "do:cancel");
     } else {
-        l.add(Kind::Row, !mine ? L"Run it" : f.spectrum ? L"Back to the time plot" : L"Run it again", L"F5", "do:run");
+        l.add(Kind::Row, !mine ? L"Run it" : f.histogram ? L"Back to all the builds" : f.spectrum ? L"Back to the time plot" : L"Run it again", L"F5", "do:run");
         if (mine && f.transient && f.plots) l.add(Kind::Row, L"Spectrum (FFT) of this run", L"", "do:spectrum");
         if (mine && f.plots) {
             l.add(Kind::Row, L"Show all of it", L"", "do:fit");
             l.add(Kind::Row, L"Save as CSV", L"", "do:csv");
         }
     }
-    if (mine && f.failed) {
-        l.add(Kind::Heading, L"The last run stopped");
-        l.text(f.error);
-    } else if (mine && !f.running && !f.rows.empty()) {
-        l.add(Kind::Heading, f.spectrum ? L"The strongest frequencies" : L"What the run found");
-        for (const auto& [k, v] : f.rows)
-            if (!l.add(Kind::Key, wide(k), wide(v))) break;
-    }
+    if (!spreads(a)) found();
     l.add(Kind::Heading, f.spectrum && mine ? L"What a spectrum shows" : L"What this analysis does");
     l.text(f.spectrum && mine ? "The frequencies the signal is made of. The tallest line is the main tone; lines at 2, 3, 4 times its "
                                 "frequency are its distortion. A longer transient run tells close frequencies apart better."
                               : aboutAnalysis(a.type));
-    if (!a.step.part.empty())
+    if (spreads(a))
+        l.text(mine && f.histogram ? "A histogram: each bar counts the builds with a value in its width. Turn the cursors on to see how many lie between two limits."
+               : a.step.pick == StepOver::Pick::Worst    ? "Worst case: every part at the end of its tolerance that pushes the result furthest. Hardly any real board is that far off; if the ends are fine, all are."
+                                 : "Monte Carlo: the circuit built many times, every value by chance within its tolerance, as a batch of real boards would be. The drawing itself does not change.");
+    else if (!a.step.part.empty())
         l.text(a.type == Analysis::Type::OP || a.type == Analysis::Type::TF || (a.type == Analysis::Type::Sens && !a.sensAc)
                    ? "Stepping: it runs once for each value, and the plot shows each result against that value."
                    : "Stepping: it runs once for each value, and the plot shows one curve for each. The drawing itself does not change.");

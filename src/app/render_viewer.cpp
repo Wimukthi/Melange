@@ -1,7 +1,7 @@
 // src/app/render_viewer.cpp - draws the Results tab's waveform viewer: the stacked panes with their grids, labels,
 // traces and legends, the cursors and their readings, the zoom box, and the rows of the list of signals.
 #include "render_internal.h"
-#include "viewer.h"
+#include "viewer_spread.h"
 
 #include <algorithm>
 #include <cmath>
@@ -115,7 +115,7 @@ std::wstring label(double v, const std::string& unit) { return num(v, unit.c_str
 /// eight runs a ramp from the first colour to the second), with several from faint (the first run) to full.
 uint32_t inkOf(const Dataset& d, size_t signals, size_t k, int run) {
     const int n = static_cast<int>(d.steps.size());
-    if (n < 2) return theme::traceColor(static_cast<int>(k));
+    if (n < 2 || isSpread(d)) return theme::traceColor(static_cast<int>(k));
     const double t = static_cast<double>(run) / (n - 1);
     if (signals > 1) return theme::mix(theme::mix(theme::kPlot, theme::traceColor(static_cast<int>(k)), 0.35), theme::traceColor(static_cast<int>(k)), t);
     return n <= 8 ? theme::traceColor(run) : theme::mix(theme::traceColor(0), theme::traceColor(5), t);
@@ -168,6 +168,7 @@ void drawReadout(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const D
     row(L"B - A", label(v.cursorB - v.cursorA, d.xUnit), theme::kText);
     if (v.logX && v.cursorA > 0) row(L"B / A", label(v.cursorB / v.cursorA, ""), theme::kText);
     else if (d.xUnit == "s" && v.cursorB != v.cursorA) row(L"1 / (B-A)", label(1 / std::abs(v.cursorB - v.cursorA), "Hz"), theme::kText);
+    if (!d.samples.empty()) row(L"A to B", samplesBetween(d, v.cursorA, v.cursorB) + L" builds", theme::kText);
     y += 6;
     for (const Pane& p : v.panes)
         for (size_t i = 0; i < p.signals.size(); ++i) {
@@ -180,7 +181,7 @@ void drawReadout(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const D
                 const Signal* one = run.data->find(p.signals[i]);
                 if (one == nullptr || y + 18 > r.y1) continue;
                 const double a = valueAt(*run.data, *one, p.part, v.cursorA, v.logX), b = valueAt(*run.data, *one, p.part, v.cursorB, v.logX);
-                if (!d.steps.empty()) {   // a line for each run: its value in its colour, then at A and at B
+                if (!d.steps.empty() && !isSpread(d)) {   // a line for each run: its value in its colour, then at A and at B
                     drawText(rt, sc, wide(stepText(d, *run.data)), x + 8, y, inkOf(d, p.signals.size(), i, run.place), theme::kFontTiny, 56);
                     drawText(rt, sc, std::isfinite(a) ? label(a, u) : L"-", x + 68, y, theme::kText, theme::kFontTiny, 66);
                     drawText(rt, sc, std::isfinite(b) ? label(b, u) : L"-", x + 138, y, theme::kText, theme::kFontTiny, w - 138);
@@ -192,6 +193,7 @@ void drawReadout(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const D
                 drawText(rt, sc, t, x + 8, y, theme::kText, theme::kFontTiny, w - 8);
                 y += 18;
             }
+            if (isSpread(d) && y + 62 < r.y1) y = drawSpreadAt(rt, sc, d, p.signals[i], p.part, v, x + 8, y, w - 8);
         }
 }
 
@@ -223,6 +225,15 @@ void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc
         }
         rt.PushAxisAlignedClip(D2D1::RectF(r.x0, r.y0, r.x1, r.y1), D2D1_ANTIALIAS_MODE_ALIASED);
         const std::vector<RunAt> all = runsOf(d);
+        for (size_t k = 0; isSpread(d) && k < p.signals.size(); ++k) {
+            const uint32_t ink = theme::traceColor(static_cast<int>(k));
+            drawBand(rt, sc, d, p.signals[k], p.part, ax, ay, ink);
+            if (p.part == YPart::Phase || p.signals.size() > 2) continue;   // a few of the curves in it
+            for (size_t n = 0; n < d.steps.size() && n < 20; ++n)
+                if (const Signal* s = d.steps[n].find(p.signals[k]))
+                    drawTrace(rt, sc.brush(rt, (ink & 0x00FFFFFFu) | 0x38000000u), d.steps[n], *s, p, ax, ay, 0.8f);
+        }
+        if (!d.samples.empty() && !p.signals.empty()) drawBars(rt, sc, d, r, ax, ay, theme::traceColor(0));
         for (size_t k = 0; k < p.signals.size(); ++k)
             for (const RunAt& run : all)
                 if (const Signal* s = run.data->find(p.signals[k]))
@@ -278,12 +289,13 @@ void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc
             w = std::min(w, 180.0f);
             if (lx + w + 16 > r.x1) break;
             rt.FillRectangle(D2D1::RectF(lx - 2, r.y0 + 2, lx + w + 16, r.y0 + 18), sc.brush(rt, (theme::kPlot & 0x00FFFFFFu) | 0xC0000000u));
-            const bool byRun = d.steps.size() > 1 && p.signals.size() == 1;   // its colours are the runs'
+            const bool byRun = d.steps.size() > 1 && !isSpread(d) && p.signals.size() == 1;   // its colours are the runs'
             rt.FillRectangle(D2D1::RectF(lx, r.y0 + 8, lx + 10, r.y0 + 12), sc.brush(rt, byRun ? theme::kPlotText : theme::traceColor(static_cast<int>(k))));
             drawText(rt, sc, name, lx + 14, r.y0 + 3, theme::kPlotText, theme::kFontSmall, 180);
             lx += w + 24;
         }
-        if (!d.steps.empty() && !p.signals.empty() && r.h() > 60) drawSteps(rt, sc, d, p.signals.size(), r);
+        if (isSpread(d) && !p.signals.empty() && r.h() > 60) drawSpreadLine(rt, sc, d, r);
+        else if (!d.steps.empty() && !p.signals.empty() && r.h() > 60) drawSteps(rt, sc, d, p.signals.size(), r);
         if (p.signals.empty()) drawText(rt, sc, L"Empty pane: click signals on the left to show them here.", r.x0 + 8, r.y0 + 6, theme::kPlotText, theme::kFontSmall, r.w() - 16);
         rt.PopAxisAlignedClip();
         if (v.cursors && i == 0) {

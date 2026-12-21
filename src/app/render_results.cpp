@@ -2,7 +2,7 @@
 // chosen one: progress while it runs, its error, a table of values (operating point, transfer function,
 // sensitivity) or the waveform viewer (render_viewer.cpp) for sweeps and transients.
 #include "render_internal.h"
-#include "viewer.h"
+#include "viewer_spread.h"
 #include "../core/sch_analysis.h"
 
 #include <algorithm>
@@ -84,7 +84,8 @@ void drawResultsPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, c
     std::snprintf(took, sizeof took, "   %zu point%s, %.3g s", run->data.x.size(), run->data.x.size() == 1 ? "" : "s", run->seconds);
     drawText(rt, sc, wide(run->title + took), l.list.x1 + 8, l.scope.y0 + 3, theme::kDim, theme::kFontSmall, l.scope.x1 - l.list.x1 - 300);
     if (!plotsRun(run)) {
-        drawResultTable(rt, sc, r, run->data);
+        if (isSpread(run->data)) drawSpreadTable(rt, sc, r, run->data);
+        else drawResultTable(rt, sc, r, run->data);
         return;
     }
     Viewer v = s.view;   // normally in step already; a copy that is, in case it is not

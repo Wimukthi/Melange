@@ -53,13 +53,19 @@ std::vector<Field> Editor::analysisFields(int i) const {
     if (!validIndex(p->doc, i)) return out;
     const Analysis& a = p->doc.analyses[static_cast<size_t>(i)];
     for (const AnalysisParam& ap : analysisParams(a)) {
+        if (ap.key == "tolR" || ap.key == "tolC" || ap.key == "tolL") {   // not where nothing takes it: each part's real kind has its own, or there is no such part
+            const std::string type = ap.key.substr(3);
+            const auto has = [&](const std::vector<Part>& all) { return std::any_of(all.begin(), all.end(), [&](const Part& q) { return q.type == Part::Type::Component && q.comp.type == type; }); };
+            if (p->doc.real || !(has(p->doc.parts) || std::any_of(p->doc.sheets.begin(), p->doc.sheets.end(), [&](const auto& s) { return has(s.parts); }))) continue;
+        }
+        if (ap.key == "outputRef" && a.type == Analysis::Type::AC && a.output.empty() && a.outputRef.empty()) continue;   // of no port
         Field f;
         f.key = ap.key;
         f.label = ap.label;
         f.unit = ap.unit;
         const std::string raw = analysisText(a, ap.key);
         switch (ap.kind) {
-            case AnalysisParam::Kind::Number: f.text = formatValue(std::stod(raw), ""); break;
+            case AnalysisParam::Kind::Number: f.text = ap.unit == "%" ? raw : formatValue(std::stod(raw), ""); break;
             case AnalysisParam::Kind::Count:
             case AnalysisParam::Kind::Text: f.text = raw; break;
             case AnalysisParam::Kind::Choice:
@@ -85,7 +91,7 @@ bool Editor::setAnalysisField(int i, const std::string& key, const std::string& 
     Analysis a = I.doc.analyses[static_cast<size_t>(i)];
     const std::vector<AnalysisParam> ps = analysisParams(a);
     const AnalysisParam* ap = paramOf(ps, key);
-    if (ap == nullptr) {
+    if (ap == nullptr && key != "tolSeed") {   // the seed has no field: Other random builds changes it
         error = "This analysis has no setting named " + key;
         return false;
     }
@@ -93,7 +99,7 @@ bool Editor::setAnalysisField(int i, const std::string& key, const std::string& 
         for (const Field& f : analysisFields(i))
             if (f.key == key && f.text == text) return true;   // as it stands: the values stay
     std::string value = text;
-    if (ap->kind == AnalysisParam::Kind::Choice && text.empty()) {   // "" steps to the next option
+    if (ap != nullptr && ap->kind == AnalysisParam::Kind::Choice && text.empty()) {   // "" steps to the next option
         const int k = std::stoi(analysisText(a, key));
         value = ap->choices[static_cast<size_t>(k + 1) % ap->choices.size()];
     }
@@ -107,6 +113,7 @@ bool Editor::setAnalysisField(int i, const std::string& key, const std::string& 
             setAnalysisText(a, key, value);
         }
         checkAnalysis(a);
+        if (key == "tolOwn") (void) spreadParts(whole(), buildNetlist(whole()).circuit, a.step);   // its parts exist
     } catch (const CircuitError& e) {
         error = e.what();
         return false;
@@ -130,6 +137,13 @@ void Editor::stepAnalysisField(int i, const std::string& key, int steps) {
     if (ap->kind == AnalysisParam::Kind::Choice) {
         const int n = static_cast<int>(ap->choices.size());
         text = std::to_string(((static_cast<int>(old) + steps) % n + n) % n);
+    } else if (ap->unit == "%") {   // the tolerances parts are sold with
+        static constexpr double kSold[] = { 0, 0.1, 0.5, 1, 2, 5, 10, 20, 50 };
+        int k = 0;
+        while (k < 8 && kSold[k] < old) ++k;
+        if (steps < 0 || kSold[k] == old) k += steps;
+        else k += steps - 1;
+        text = formatValue(kSold[std::clamp(k, 0, 8)], "");
     } else if (ap->kind == AnalysisParam::Kind::Count) {
         long n = std::max(1L, std::lround(old * std::pow(1.25, steps)));
         if (n == static_cast<long>(old)) n = std::max(1L, static_cast<long>(old) + steps);   // small counts move by one

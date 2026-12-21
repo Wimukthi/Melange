@@ -1,5 +1,5 @@
 // src/app/viewer.cpp - the waveform viewer's state and arithmetic (viewer.h).  No drawing, no window.
-#include "viewer.h"
+#include "viewer_spread.h"
 
 #include <algorithm>
 #include <cmath>
@@ -175,7 +175,7 @@ bool logSpaced(const std::vector<double>& x) {
 
 std::vector<RunAt> runsOf(const Dataset& d) {
     std::vector<RunAt> out;
-    for (size_t k = 0; k < d.steps.size(); ++k)
+    for (size_t k = 0; k < d.steps.size() && !isSpread(d); ++k)
         if (d.steps[k].stepError.empty()) out.push_back({ &d.steps[k], static_cast<int>(k) });
     if (out.empty()) out.push_back({ &d, 0 });
     return out;
@@ -273,6 +273,10 @@ void yRange(const Viewer& v, const Dataset& d, size_t pane, double& y0, double& 
     for (const RunAt& run : runsOf(d))
         for (const std::string& n : p.signals)
             if (const Signal* s = run.data->find(n)) shown.push_back(s);
+    if (isSpread(d))   // and of the builds: the edges of their band
+        for (const std::string& n : p.signals)
+            if (const SpreadBand* b = bandOf(d, n, p.part)) shown.push_back(&b->lo), shown.push_back(&b->hi);
+    if (!d.samples.empty()) lo = 0;   // a histogram's bars stand on 0
     for (const Signal* s : shown) {
         for (size_t k = k0; k <= k1 && k < s->re.size(); ++k) {
             const double y = traceValue(*s, k, p.part);
@@ -429,7 +433,7 @@ std::string viewerCsv(const Viewer& v, const Dataset& d) {
             bool seen = false;
             for (const Col& c : cols) seen = seen || c.name == name || c.name.rfind(name + " " + d.stepName + "=", 0) == 0;
             if (seen) continue;
-            if (d.steps.empty()) cols.push_back({ s, p.part, name });
+            if (d.steps.empty() || isSpread(d)) cols.push_back({ s, p.part, name });
             for (const Dataset& one : d.steps) {
                 char at[40];
                 std::snprintf(at, sizeof at, "=%.6g", one.stepValue);

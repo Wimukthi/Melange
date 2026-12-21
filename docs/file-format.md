@@ -100,7 +100,9 @@ analysis tran tstop=0.004 tstep=2e-06 tmax=0 uic=0 gear=0
 
 One that steps a value has more keys (without `step` there are none of them): `step` the part, or `temp`; `stepParam`
 which of its values, empty for the main one; `stepValues` 0 a list, 1 even steps, 2 even ratios; then `stepList`, or
-`stepFrom`, `stepTo` and `stepRuns`. A space in a value is written `\s`:
+`stepFrom`, `stepTo` and `stepRuns`. With `step=tolerance` (Monte Carlo and worst case) they are `tolPick` 0 random,
+1 bell curve, 2 worst case; `tolBuilds`; `tolR`, `tolC` and `tolL` in percent; `tolOwn`, the other parts; and `tolSeed`
+when it is not 1. A space in a value is written `\s`:
 
 ```text
 analysis tran tstop=0.004 tstep=2e-06 tmax=0 uic=0 gear=0 step=R1 stepParam= stepValues=0 stepList=1k\s2.2k\s4.7k

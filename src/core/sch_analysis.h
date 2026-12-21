@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "analysis.h"
+#include "montecarlo.h"
 #include "schematic.h"
 
 namespace ohm {
@@ -64,11 +65,25 @@ void setStepPart(Analysis& a, const Circuit& c, const std::string& part, const s
 /// The parameters of a part that can be stepped, the main one first.
 std::vector<const ParamDef*> stepParams(const Component& c);
 
+/// True when the analysis is of builds within the tolerances (a.step.part "tolerance"): Monte Carlo or the worst case.
+bool spreads(const Analysis& a);
+/// One entry of StepOver::own: a part, one of its values by name or label ("" the main one) and percent.
+struct OwnTolerance { std::string part, param; double percent = 0; };
+/// "R1 0.1, Q1 beta 50 %" (commas or semicolons between).  Throws CircuitError for text that does not read.
+std::vector<OwnTolerance> ownTolerances(const std::string& text);
+std::string ownText(const std::vector<OwnTolerance>& own);
+/// What varies in the schematic's circuit: every R, C and L with the tolerance of its real kind (Real mode) or its type's
+/// percent, then the parts with their own.  Throws CircuitError, also when nothing varies.
+std::vector<Varied> spreadParts(const Schematic& s, const Circuit& c, const StepOver& st);
+
 /// Runs an analysis of the schematic: the netlist, outputs named by a probe id become its node, and in the result a
 /// probed node's voltage is named after the probe ("V(P1)", the first probe of the node).  Throws CircuitError.
 /// With a.step the runs are spread over threads of their own, and their results are Dataset::steps.  An analysis of one
 /// point (operating point, transfer function, DC sensitivity) becomes one dataset over the stepped values instead:
 /// x the values that worked, smallest first, a signal per result.  Throws when no value works.
+/// With spreads(a) the results are the builds in Dataset::steps and the drawn circuit the whole, for every analysis.  The worst
+/// case runs every corner of up to 7 varied parts; with more, each part alone at its upper end, then the corners that the
+/// signs of those changes give, for each probe over the plot, the commonest first (at most 200 builds).
 Dataset runSchematic(const Schematic& s, const Analysis& a, const RunControl& control = {});
 
 }  // namespace ohm

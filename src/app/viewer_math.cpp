@@ -51,6 +51,7 @@ Dataset transientSpectrum(const Dataset& t) {
         d.steps.push_back(std::move(s));
     }
     d.stepName = t.stepName;
+    d.spread = t.spread;
     d.stepUnit = t.stepUnit;
     double top = -1e300;   // 140 dB below the strongest line: the rounding noise under it says nothing
     for (const Signal& s : d.signals)

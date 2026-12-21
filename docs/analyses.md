@@ -75,6 +75,59 @@ together. The settings are saved with the circuit. One value is stepped at a tim
 
 The example **Stepping a value** has a transient and an AC sweep ready to try.
 
+## Tolerances: Monte Carlo and worst case
+
+*Will every board I build work, or only the one I drew?* A 10 nF capacitor is really somewhere between 9 and 11 nF.
+Any analysis can run for many **builds** of the circuit, each with every part somewhere within its tolerance:
+
+![A filter's gain and phase over 200 random builds](images/results-spread.png)
+
+Start it with **Spread of real builds (Monte Carlo)** under *Actions* in the analysis's panel, with **Analyze ›
+Tolerances (Monte Carlo)** on the toolbar, or by typing `tolerance` into *Step a part*. Then the panel has:
+
+| Setting | Means |
+|---|---|
+| Builds | *Random*: any value within the tolerance is as likely. *Bell curve*: most values are near the middle and the tolerance is three sigma. *Worst case*: the values at the ends of their tolerances |
+| How many | the random builds, 2 to 1000 |
+| Resistors, Capacitors, Inductors | how far each may be off, in percent (shown when the circuit has any). At first 1, 10 and 10 % |
+| Other parts | parts with a tolerance of their own, with commas between: `R1 0.1, V1 5, Q1 beta 50` makes R1 a 0.1 % part, lets the supply be 5 % off and the transistor's gain 50 % |
+
+In [Real mode](real-parts.md) each resistor, capacitor and inductor has the tolerance of its real kind (its *Real part*
+field) instead of the percentages; *Other parts* still goes first.
+
+**Reading the plot.** The line is the circuit as drawn. The band is where the builds lie, the darker part of it where
+90 % of them do (from 20 random builds), and the thin curves are a few of the builds. With the cursors on, the readout
+gives the band's edges at A and B. The panel lists what the builds do to each probe: the range, the mean and the standard
+deviation (σ) of a gain's highest point and −3 dB frequencies, or of a transient's highest, lowest and rms value. **CSV**
+writes the drawn curve and one column per build.
+
+**Histogram.** Choose **Histogram of a figure…** under *Actions* and one of those figures. With the cursors on, their
+values at A and B are in the list too:
+
+![How many of 200 builds have which cutoff frequency](images/results-histogram.png)
+
+Each bar counts the builds with a value in its width. Turn the cursors on and put them on your limits: *A to B* says how
+many builds are within them. **Back to all the builds** returns to the curves.
+
+An operating point, a transfer function or a DC sensitivity gives a table instead, with the drawn value, the lowest and
+the highest, and for random builds the mean and σ:
+
+![The operating point of an amplifier over 200 builds](images/results-spread-op.png)
+
+**Other random builds** draws new values. Until then the builds are the same each time, also when the file is opened on
+another computer, so a change you see comes from what you changed.
+
+**Worst case.** With up to 7 parts that vary, every combination of their ends is run, and the panel says which way each
+part went for the lowest and the highest figure (`C1+` is the largest C1, `C1−` the smallest). With more parts, each is
+first moved alone to see which way it pushes the probes' curves, and then the combinations that follow from that are run,
+200 builds at most. That finds the true ends as long as each part pushes a result only one way over its tolerance, which
+small tolerances nearly always do; a sharp resonance may be an exception. Real boards rarely come near the worst case.
+
+Parts inside a library part (a subcircuit) and the values of semiconductors do not vary unless *Other parts* names the
+part. A transient may have at most 10,000,000 steps in all its builds together.
+
+The example **Monte Carlo filter** has an AC sweep and a transient ready to try.
+
 ## The Results tab
 
 ![An AC sweep in the Results tab](images/results-ac.png)

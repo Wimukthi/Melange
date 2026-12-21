@@ -33,6 +33,9 @@ struct RowList {
 void analysisInfo(RowList& l, const UiState& s, const Analysis& a, int index);
 /// The rows under a part's fields: what it does now, its pins, what it is, the keys.
 void partInfo(RowList& l, const Part& p, const Schematic& doc, const Engine& g);
+/// panel_spread.cpp: a probe's figures over the builds within the tolerances, and a histogram's.
+void factsOfBuilds(std::vector<std::pair<std::string, std::string>>& out, const std::string& name, const std::vector<struct SpreadFigure>& figures, const Dataset& d);
+void factsOfHistogram(std::vector<std::pair<std::string, std::string>>& out, const Dataset& d);
 /// Keeps UiState::facts in step with the shown run.
 void updateFacts(UiState& s, const std::vector<SimRun>& runs, const Schematic& doc);
 

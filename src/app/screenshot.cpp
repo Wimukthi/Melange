@@ -239,45 +239,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         ui.math = sch.math, ui.xy = sch.xy;
         ui.cursors.time = ui.cursors.volts = cursors;
         std::vector<SimRun> runs;
-        if (ui.tab == Tab::Results) {   // the chosen analysis (added if none of that type), run
-            Schematic withRun = ed.doc();
-            int chosen = withRun.analyses.empty() ? -1 : 0;
-            const bool fft = simulate == L"spectrum";
-            if (fft) simulate = L"tran";
-            if (!simulate.empty()) {
-                chosen = -1;
-                for (Analysis::Type t : { Analysis::Type::OP, Analysis::Type::DC, Analysis::Type::AC, Analysis::Type::Tran, Analysis::Type::Noise,
-                                          Analysis::Type::TF, Analysis::Type::Sens })
-                    if (simulate == wide(analysisKeyword(t))) {
-                        for (size_t k = 0; k < withRun.analyses.size() && chosen < 0; ++k)
-                            if (withRun.analyses[k].type == t) chosen = static_cast<int>(k);
-                        if (chosen < 0) {
-                            withRun.analyses.push_back(defaultAnalysis(t, withRun));
-                            chosen = static_cast<int>(withRun.analyses.size()) - 1;
-                        }
-                    }
-                if (chosen < 0) return report(L"--simulate must be op, tran, ac, dc, noise, tf or sens");
-                ed.load(withRun);
-            }
-            ui.analysis = chosen;
-            if (chosen >= 0) {
-                SimRun r;
-                r.id = 1;
-                r.analysis = chosen;
-                r.title = analysisSummary(withRun.analyses[static_cast<size_t>(chosen)]);
-                r.type = withRun.analyses[static_cast<size_t>(chosen)].type;
-                r.running = false;
-                try {
-                    r.data = runSchematic(withRun, withRun.analyses[static_cast<size_t>(chosen)]);
-                    if (fft) r.data = transientSpectrum(r.data), r.type = Analysis::Type::AC, r.title = "Spectrum of " + r.title;
-                } catch (const CircuitError& e) {
-                    r.error = e.what();
-                }
-                runs.push_back(std::move(r));
-                syncViewer(ui.view, &runs.back(), withRun);
-                updateFacts(ui, runs, withRun);
-                if (cursors && viewerShown(ui.view)) setCursors(ui.view, runs.back().data, true);
-            }
+        if (ui.tab == Tab::Results) {
+            if (!pictureRun(ui, ed, narrow(simulate), cursors, runs)) return report(L"--simulate must be op, tran, ac, dc, noise, tf, sens or spectrum, with :N for a histogram");
             if (!haveSelect) ed.clearSelection();
         }
 

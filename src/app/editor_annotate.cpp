@@ -1,5 +1,6 @@
 // src/app/editor_annotate.cpp - net labels, text notes and renumbering of part ids (annotation).
 #include "editor_internal.h"
+#include "../core/sch_analysis.h"
 
 #include <algorithm>
 #include <cctype>
@@ -145,6 +146,9 @@ int Editor::renumber() {
         follow(a.part);
         follow(a.source);
         follow(a.step.part);
+        std::vector<OwnTolerance> own = ownTolerances(a.step.own);
+        for (OwnTolerance& o : own) follow(o.part);
+        a.step.own = ownText(own);
         follow(a.output);
         follow(a.outputRef);
     }

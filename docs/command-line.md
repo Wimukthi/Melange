@@ -31,7 +31,7 @@ vector picture, or the plot when `--tab` or `--simulate` is given.
 | `--size WxH` | the window size in pixels, such as `1600x1000` |
 | `--scale FACTOR` | the display scaling, such as `1.5` |
 | `--tab scope\|results\|messages` | the bottom panel's tab (`bode`: the same as `--simulate ac`) |
-| `--simulate op\|tran\|ac\|dc\|noise\|tf\|sens` | run that analysis and show it in the Results tab |
+| `--simulate op\|tran\|ac\|dc\|noise\|tf\|sens` | run that analysis and show it in the Results tab; `spectrum` the FFT of a transient; with `:N` after it, for Monte Carlo, the histogram of the probes' figure N, from 0 |
 | `--cursors` | turn the waveform viewer's cursors on |
 | `--select ID` | select a part |
 | `--menu` | open the context menu of the selected part (or of the empty sheet) |

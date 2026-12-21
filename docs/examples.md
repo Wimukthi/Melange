@@ -178,6 +178,14 @@ The series RLC circuit with five values of R1 at once. Open Results: the transie
 
 File: `examples/01-Basic/21-step-values.ohm`
 
+### Monte Carlo filter
+
+![Monte Carlo filter](images/examples/22-monte-carlo.png)
+
+The Sallen-Key low-pass built 200 times, every resistor within 1 % and every capacitor within 10 % of its value. Open Results: the band is where the curves of real boards lie, and the panel on the right gives the spread of the -3 dB frequency. Choose Histogram of a figure to see how many builds land where, set Builds to Worst case for the outermost corners, or type 5 for the capacitors and see the band narrow.
+
+File: `examples/01-Basic/22-monte-carlo.ohm`
+
 ## Advanced
 
 ### Class AB power amplifier

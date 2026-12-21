@@ -13,6 +13,13 @@ struct HDC__;
 
 namespace ohm {
 
+struct UiState;
+struct SimRun;
+class Editor;
+/// --screenshot of the Results tab (picture_run.cpp): runs the circuit's first analysis or the one `simulate` names ("ac",
+/// "spectrum"; "ac:2": then the histogram of its third figure) and shows it.  False: there is none of that name.
+bool pictureRun(UiState& ui, Editor& ed, std::string simulate, bool cursors, std::vector<SimRun>& runs);
+
 struct StyleCache;
 
 struct PicPt {

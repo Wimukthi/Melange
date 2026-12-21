@@ -3,6 +3,7 @@
 // per call: nothing is shared between calls.
 #pragma once
 #include <atomic>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -29,6 +30,13 @@ struct StepOver {
     std::string list;               ///< List: values apart by spaces, commas or semicolons ("1k 2.2k 4.7k")
     double from = 0, to = 0;        ///< Even, Ratio: both included.  All values are as the properties panel shows them (percent)
     int runs = 5;
+    /// part "tolerance": instead of values, builds of the circuit with every part somewhere in its tolerance (sch_spread.cpp).
+    /// Even, Bell: `builds` random ones (Monte Carlo), anywhere in the band or a normal distribution with the band at 3 sigma.
+    /// Worst: the ends of the tolerances (worst case).
+    enum class Pick { Even, Bell, Worst } pick = Pick::Even;
+    int builds = 100, seed = 1;     ///< the same seed: the same builds
+    double tolR = 1, tolC = 10, tolL = 10;   ///< percent of every R, C and L; in Real mode their real kind's tolerance goes first
+    std::string own;                ///< parts with their own, in percent: "R1 0.1, Q1 beta 50"
 };
 
 struct Analysis {
@@ -64,6 +72,8 @@ struct Signal {
     std::vector<double> im;         ///< AC only, same length as re; empty otherwise
 };
 
+struct SpreadBands;
+
 struct Dataset {
     Analysis::Type type = Analysis::Type::OP;
     std::string xName, xUnit;       ///< OP: "" ""; DC: "V1.offset" with the parameter's unit; AC: "frequency" "Hz"; Tran: "time" "s"
@@ -83,6 +93,11 @@ struct Dataset {
     std::string stepName, stepUnit; ///< of the whole: "C1", "Q1 beta", "Temperature"; "F"
     double stepValue = 0;           ///< of one run: its value, as the properties panel shows it
     std::string stepError;          ///< of one run: why it failed; it has no x and no signals then
+    /// Builds within the tolerances: `steps` are the builds (stepValue 1, 2, ...) and this dataset the circuit as drawn.
+    enum class Spread { None, Random, Corners } spread = Spread::None;
+    std::string stepNote;           ///< of a worst-case build: which way each part went, "R1+ C1-"
+    mutable std::shared_ptr<SpreadBands> bands;   ///< what the app worked out from the builds (viewer_spread.cpp)
+    std::vector<double> samples;    ///< of a histogram: the values it counts
 };
 
 /// Cancelling and progress for a long run.  Both are optional.  The analysis looks at cancel at least every 10 ms
