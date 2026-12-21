@@ -2,6 +2,8 @@
 // page_tools.cpp.  Each choice has a line that says what it is for.
 #include "page_parts.h"
 
+#include "scope_math.h"
+
 #include "engine_channels.h"
 
 #include <algorithm>
@@ -37,18 +39,9 @@ double scaleNow(const UiState& s, const Engine& g, const Channel& ch, const std:
 
 void channelPage(PageRows& p, const std::string& id, const UiState& s, const Editor& e, const Engine& g, bool values) {
     const Channel ch = channelFor(e.whole(), id);
-    const std::string cmd = "ch:" + id + "|", unit = unitOf(ch);
+    const std::string cmd = "ch:" + id + "|";
     p.text(ch.of.empty() ? "The voltage at the probe " + id + "." : "The current through " + ch.of + ".");
-    std::string scale = "Auto";
-    if (ch.vdiv > 0) scale = spaced(formatValue(ch.vdiv, unit)) + "/div";
-    else if (const double v = values ? scaleNow(s, g, ch, id) : 0; v > 0) scale = spaced(formatValue(v, unit)) + "/div";
-    const PageChoice autoScale = choice("Auto", cmd + "vdiv|auto", ch.vdiv <= 0, "The scale follows the signal, so that it always fits");
-    p.stepper("Scale: how much one square is worth", scale, "vdiv", cmd + "vstep|-1", cmd + "vstep|1",
-              "Click to type it, or turn the wheel: less makes the trace taller, more makes it flatter", &autoScale);
-    const PageChoice centre = choice("Center", cmd + "pos|0", ch.pos == 0, "Back to the middle");
-    const auto moved = [&](double by) { return cmd + "pos|" + plain(std::clamp(ch.pos + by, -8.0, 8.0)); };
-    p.stepper("Position: how far up the screen", plain(ch.pos) + (std::abs(ch.pos) == 1 ? " square" : " squares"), "pos", moved(-0.5), moved(0.5),
-              "Click to type it, or drag the trace's arrow at the left of the screen", &centre);
+    scaleRows(p, id, ch, values && ch.vdiv <= 0 ? scaleNow(s, g, ch, id) : ch.vdiv);
     p.choices("Coupling: which part of it is shown",
               { choice("DC", cmd + "coupling|DC", ch.coupling == Coupling::DC, "All of the signal"),
                 choice("AC", cmd + "coupling|AC", ch.coupling == Coupling::AC, "Only what changes: small ripple on a high voltage"),
@@ -120,6 +113,18 @@ void triggerPage(PageRows& p, const UiState& s, const Editor& e, const Engine& g
 
 }  // namespace
 
+void scaleRows(PageRows& p, const std::string& id, const Channel& ch, double vpd) {
+    const std::string cmd = "ch:" + id + "|";
+    const std::string scale = vpd > 0 ? spaced(formatValue(vpd, unitOf(ch))) + "/div" : "Auto";
+    const PageChoice autoScale = choice("Auto", cmd + "vdiv|auto", ch.vdiv <= 0, "The scale follows the signal, so that it always fits");
+    p.stepper("Scale: how much one square is worth", scale, "vdiv", cmd + "vstep|-1", cmd + "vstep|1",
+              "Click to type it, or turn the wheel: less makes the trace taller, more makes it flatter", &autoScale);
+    const PageChoice centre = choice("Center", cmd + "pos|0", ch.pos == 0, "Back to the middle");
+    const auto moved = [&](double by) { return cmd + "pos|" + plain(std::clamp(ch.pos + by, -8.0, 8.0)); };
+    p.stepper("Position: how far up the screen", plain(ch.pos) + (std::abs(ch.pos) == 1 ? " square" : " squares"), "pos", moved(-0.5), moved(0.5),
+              "Click to type it, or drag the trace's arrow at the left of the screen", &centre);
+}
+
 bool scopePage(PageRows& p, const std::string& topic, const UiState& s, const Editor& e, const Engine& g, bool values) {
     const auto title = [&](const std::string& t) { p.out.back().text = t; };   // the last item so far is the title
     if (topic.rfind("ch:", 0) == 0) {
@@ -138,8 +143,15 @@ bool scopePage(PageRows& p, const std::string& topic, const UiState& s, const Ed
         title("Cursors");
         cursorPage(p, s, e);
     } else if (topic == "math") {
-        title("Math and spectrum");
-        mathPage(p, s, e);
+        title("New math trace or spectrum");
+        newMathPage(p, s, e);
+    } else if (const ScopeMath* m = topic.rfind("math:", 0) == 0 ? mathNamed(s, topic.substr(5)) : nullptr; m != nullptr) {
+        const Ids ids = traceIds(s, e.probeIds());
+        const bool fft = m->op == ScopeMath::Op::FFT;
+        const std::string of = !fft ? m->name : has(ids, m->a) ? m->a : ids.empty() ? "" : ids[0];
+        title(fft ? "Spectrum of " + of : "Math trace " + of);
+        p.out.back().colour = static_cast<int>(std::find(ids.begin(), ids.end(), of) - ids.begin());
+        mathPage(p, m->name, s, e, g, values);
     } else if (topic == "meas") {
         title("Values to measure");
         measurePage(p, s, e);

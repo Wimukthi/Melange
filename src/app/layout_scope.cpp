@@ -63,7 +63,7 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e) {
     const float y0 = l.plot.y1 + 5, y1 = y0 + theme::kChannelBarH - 6;
     const float gap = 6;
     const float avail = l.plot.w() - kAddBoxW - gap;   // + Add after the boxes
-    const size_t boxes = ids.size() + (s.math.op != ScopeMath::Op::Off ? 1 : 0) + s.refs.size();   // math's box after the probes', then the references'
+    const size_t boxes = ids.size() + s.maths.size() + s.refs.size();   // the maths' boxes after the probes', then the references'
     const float w = std::clamp(boxes == 0 ? 0.0f : (avail - gap * static_cast<float>(boxes - 1)) / static_cast<float>(boxes), 54.0f, 190.0f);
     float x = l.plot.x0;
     for (const std::string& id : ids) {
@@ -83,16 +83,18 @@ void layoutChannels(UiLayout& l, const UiState& s, const Editor& e) {
         l.buttons.push_back(box);
         x += w + gap;
     }
-    if (s.math.op != ScopeMath::Op::Off && x + w <= l.plot.x0 + avail + 1) {   // the math channel's box: its settings; the dot turns it off
+    for (const ScopeMath& m : s.maths) {   // each math trace's and spectrum's box: its settings; the dot shows or hides it
+        if (x + w > l.plot.x0 + avail + 1) break;
+        const bool fft = m.op == ScopeMath::Op::FFT;
         Button dot, box;
         dot.r = {x + 3, y0 + 2, x + 19, y1 - 2};
         dot.act = box.act = Act::Math;
-        dot.key = "off";
-        dot.tip = "Turn the math off";
+        dot.key = "mathdot|" + m.name;
+        dot.tip = fft ? "Show or hide this spectrum" : "Show or hide " + m.name;
         box.r = {x, y0, x + w, y1};
-        box.key = "box";
-        if (topic == "math") box.kind = "open";
-        box.tip = "The math trace: click for what it computes";
+        box.key = "mathbox|" + m.name;
+        if (topic == "math:" + m.name) box.kind = "open";
+        box.tip = fft ? "A spectrum: click to choose its trace and window" : m.name + ": click for what it computes; the mouse wheel here makes it taller or flatter";
         l.buttons.push_back(dot);
         l.buttons.push_back(box);
         x += w + gap;

@@ -64,23 +64,31 @@ std::string formatTrigger(const ScopeTrigger& t);
 /// Reads them back; throws CircuitError naming what is wrong.
 ScopeTrigger parseTrigger(const std::vector<std::string>& tokens);
 
-/// The scope's math channel ("math" line in the file, absent when off): two probes combined point by point and drawn as
-/// a trace M, or the spectrum (FFT) of one shown in a pane of its own above the traces.
+/// One of the scope's math traces (a "math" line in the file): two traces combined point by point, or a typed formula,
+/// drawn as a trace of its own; or the spectrum (FFT) of a trace, shown in a pane above the traces.
 struct ScopeMath {
-    enum class Op { Off, Add, Sub, Mul, Div, FFT };
+    enum class Op { Off, Add, Sub, Mul, Div, FFT, Formula };
+    std::string name;               ///< "M1", "F1" for a spectrum: what the later ones, the cursors and measurements call it
     Op op = Op::Off;
-    std::string a, b;               ///< the probes ("" or one not there: the first and the second shown)
+    std::string a, b;               ///< the traces, probes or earlier maths ("" or one not there: the first and the second shown)
+    std::string expr;               ///< Formula: of the traces' names, "2 * P1 - M1" (sim_expr.h's language)
+    double vdiv = 0, pos = 0;       ///< its scale (0: automatic) and place, as a probe's
+    bool shown = true;
     int window = 1;                 ///< the FFT's window, as fourier.h's Window: 0 rectangular, 1 Hann, 2 Hamming, 3 Blackman,
                                     ///< 4 Blackman-Harris, 5 flat top
     bool logFreq = true;            ///< the FFT's frequency axis in decades, else linear from 0
     bool operator==(const ScopeMath&) const = default;
 };
+inline constexpr size_t kMaxMaths = 8;
 /// "op=fft a=P1 window=5": the op always, the rest when it differs from the default; "" when off.
 std::string formatMath(const ScopeMath& m);
 /// Reads them back; throws CircuitError naming what is wrong.
 ScopeMath parseMath(const std::vector<std::string>& tokens);
-/// The op's key in the file: "add", "sub", "mul", "div", "fft" ("" for Off).
+/// The op's key in the file: "add", "sub", "mul", "div", "fft", "formula" ("" for Off), and the op of a key (Off: none).
 const char* mathOpKey(ScopeMath::Op op);
+ScopeMath::Op mathOpOf(const std::string& key);
+/// The first of M1, M2 ... (F1, F2 ... for a spectrum) that neither these maths nor a name of `taken` has.
+std::string freeMathName(const std::vector<ScopeMath>& maths, ScopeMath::Op op, const std::vector<std::string>& taken = {});
 
 /// The scope's XY mode ("xy on [x=P1] [y=P2]" in the file, absent when off): one channel across, another up.
 struct ScopeXY {
@@ -112,7 +120,7 @@ struct Schematic {
     double secondsPerDiv = 1e-3;    ///< scope time base
     ScopeTrigger trigger;
     std::vector<ScopeMeasure> measures;   ///< the scope's measurements, at most kMaxMeasures
-    ScopeMath math;                   ///< the scope's math channel
+    std::vector<ScopeMath> maths;     ///< the scope's math traces and spectra, at most kMaxMaths, each with its own name
     ScopeXY xy;                       ///< and its XY mode
     std::vector<Subcircuit> subckts;  ///< the definitions its X parts name, carried in the file so that it stands alone
     std::vector<Sheet> sheets;        ///< what its blocks hold ("sheet" lines: the parts and wires after one are that sheet's)

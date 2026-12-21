@@ -207,15 +207,18 @@ Choose **+ Add › Pick it in the circuit**, then:
 
 ### Trace math
 
-**+ Add › Math** asks for an expression in the behavioural-source language: `v(out)` reads the signal V(out), `i(r1)` the
-current I(R1), `time` the x value, with operators, `abs`, `sqrt`, `exp`, `ln`, `log`, the trigonometric functions,
+**+ Add › Math** asks for a formula, the same kind as on the live scope: `P1` or `v(P1)` reads the signal V(P1), `v(out)` the
+node out, `i(r1)` the current I(R1), `time` the x value, with operators, `abs`, `sqrt`, `exp`, `ln`, `log`, the trigonometric functions,
 `min`, `max` and more. Examples:
 
 ```text
-v(out) / v(in)          gain
+P1 / P2                 the gain between two probes
 v(out) * i(rload)       power in the load
 abs(v(a) - v(b))        a difference, always positive
 ```
+
+The math traces of the live scope come first among the card's examples, ready to click. The result gets its unit: volts,
+amperes, watts, ohms.
 
 For AC runs each complex signal is read as the pane's part (dB, phase …). Computed traces become signals of the run
 and come back on every new run of the same analysis.

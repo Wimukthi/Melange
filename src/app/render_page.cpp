@@ -52,7 +52,7 @@ void drawPage(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiL
                 centred(rt, sc, it.text, r, it.enabled ? theme::kText : theme::mix(theme::kPanel, theme::kDim, 0.55f));
                 break;
             case PageItem::Kind::Box: {
-                const bool typing = s.editPart == kSettingEdit && s.editKey == "page:" + it.cmd.substr(10);
+                const bool typing = (s.editPart == kSettingEdit && s.editKey == "page:" + it.cmd.substr(10)) || (s.editPart == kMathEdit && it.cmd.find("formula") != std::string::npos);
                 drawValueBox(rt, sc, r, wide(it.text), typing ? BoxLook::Editing : BoxLook::Text, hover);
                 break;
             }

@@ -223,11 +223,12 @@ double measureNow(const ScopeMeasure& m, const std::vector<Curve>& curves, doubl
     return ca == nullptr ? kNaN : measureValue(m.kind, *ca, cb, perDiv);
 }
 
-std::vector<ScopeStats> sampleMeasures(Engine& g, const std::vector<ScopeMeasure>& m, int screens) {
+std::vector<ScopeStats> sampleMeasures(Engine& g, const std::vector<ScopeMeasure>& m, int screens,
+                                       const std::function<std::vector<Curve>(const std::vector<Curve>&)>& more) {
     std::vector<ScopeStats> out(m.size());
     for (int k = 0; k < screens && !m.empty(); ++k) {
         g.simulate(10 * g.secondsPerDiv());
-        const std::vector<Curve> curves = g.scope();
+        const std::vector<Curve> curves = more ? more(g.scope()) : g.scope();
         for (size_t i = 0; i < m.size(); ++i) out[i].add(measureNow(m[i], curves, g.secondsPerDiv()));
     }
     return out;

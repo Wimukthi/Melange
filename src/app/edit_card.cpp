@@ -1,5 +1,6 @@
 // src/app/edit_card.cpp - the card beside the text box being typed into: where it is, and what it says (what to type,
 // examples to click).  help_text.cpp has the sentences.
+#include "formula.h"
 #include "help_text.h"
 #include "ui.h"
 #include "../core/sch_analysis.h"
@@ -162,7 +163,26 @@ EditHelp settingHelp(const std::string& key) {
     return h;
 }
 
-EditHelp mathHelp(const Viewer& v) {
+EditHelp scopeMathHelp(const std::vector<std::string>& traces) {
+    EditHelp h;
+    h.title = "A formula of the traces";
+    h.hint = "Click a trace below to put it into the box. Use + - * / ( ) and functions such as abs, sqrt, min, max, log10; time is the seconds from the left of the screen.";
+    h.own = h.above = true;
+    const auto add = [&](const std::string& text, const char* meaning) { h.examples.push_back({ text, meaning }); };
+    const std::string a = traces.empty() ? "P1" : traces[0], b = traces.size() > 1 ? traces[1] : "";
+    if (!b.empty()) {
+        add(a + " - " + b, "The voltage between two points");
+        add(a + " * " + b, "Power, when one is a voltage and the other a current");
+        add("(" + a + " + " + b + ") / 2", "The middle of the two");
+    }
+    add(a + " * 10", "Ten times as large");
+    add("abs(" + a + ")", "Without its sign");
+    if (b.empty()) add(a + " ^ 2 / 8", "The power in 8 ohms at this voltage");
+    h.names = traces;
+    return h;
+}
+
+EditHelp mathHelp(const Viewer& v, const std::vector<ScopeMath>& live) {
     EditHelp h;
     h.title = "Add a math trace";
     h.hint = "Type a formula of the signals below: click one to put it into the box. Use + - * / ( ) and functions such as abs, sqrt, log10, min, max.";
@@ -176,6 +196,13 @@ EditHelp mathHelp(const Viewer& v) {
     std::stable_partition(volts.begin(), volts.end(), [](const std::string& n) { return n.rfind("V(P", 0) == 0; });
     const auto add = [&](const std::string& text, const char* meaning) { h.examples.push_back({ text, meaning }); };
     const bool db = v.complex && (v.panes.empty() || v.panes[static_cast<size_t>(std::clamp(v.active, 0, static_cast<int>(v.panes.size()) - 1))].part == YPart::Db);
+    std::vector<std::string> probes;   // what the live scope works out, when this run has its traces: the same formula
+    for (const std::string& n : plainNames(volts))
+        if (n[0] == 'P') probes.push_back(n);
+    for (const ScopeMath& m : live) {
+        const std::string text = m.op == ScopeMath::Op::FFT ? std::string() : mathText(m, probes);
+        if (h.examples.size() < 3 && !text.empty() && formulaFits(text, v.names)) h.examples.push_back({ text, "The same as " + m.name + " on the live scope" });
+    }
     if (volts.size() > 1) add(volts[0] + " - " + volts[1], db ? "The gain between two points, in dB" : "The voltage between two points");
     if (!volts.empty() && !amps.empty() && !v.complex) add(volts[0] + " * " + amps[0], "Power: a voltage times a current");
     if (!volts.empty()) {

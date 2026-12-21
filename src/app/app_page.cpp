@@ -4,6 +4,7 @@
 #include "engine_channels.h"
 #include "page.h"
 #include "render_internal.h"
+#include "scope_math.h"
 
 #include <algorithm>
 #include <cmath>
@@ -93,13 +94,10 @@ bool FrameDesk::pageCommand(App& a, const std::string& c) {
         a.setTrigger(t);
         open(a, "trig");
     } else if (key == "fft") {
-        ui.math.a = val;
-        ui.math.op = ScopeMath::Op::FFT;
-        open(a, "math");
+        addSpectrum(a, val);
     } else if (key == "math") {   // the first trace is this one; what it computes is chosen there
-        if (ui.math.b == val) ui.math.b = ui.math.a;
-        ui.math.a = val;
-        if (ui.math.op == ScopeMath::Op::FFT) ui.math.op = ScopeMath::Op::Off;
+        ui.mathDraft = ScopeMath{};
+        ui.mathDraft.a = val;
         open(a, "math");
     } else if (key == "keep") {
         a.saveRef(val);
@@ -133,6 +131,11 @@ bool FrameDesk::pageCommand(App& a, const std::string& c) {
 void FrameDesk::edit(App& a, const std::string& what) {   // a box of the page, typed into
     for (const PageItem& it : pageOf(a.ui, a.ed, a.eng, layoutUi(a.ui, a.ed, a.eng).props, true).items) {
         if (it.cmd != "page:edit|" + what) continue;
+        if (what == "formula" || what == "newformula") {
+            const std::string name = what == "formula" ? a.ui.topic.substr(5) : "";
+            a.openEdit(kMathEdit, "live:" + name, it.r, name.empty() ? "" : it.text, scopeMathHelp(mathSources(a.ui, a.ed.probeIds(), name)));
+            return;
+        }
         EditHelp h;
         std::string text = it.text.substr(0, it.text.find("/div"));
         if (what == "vdiv") {
@@ -169,7 +172,8 @@ void FrameDesk::typed(App& a, const std::string& key, std::string text) {
     if (text.empty()) return;
     const std::string what = key.substr(5);
     if (what == "vdiv" || what == "pos") {
-        if (starts(a.ui.topic, "ch:")) a.setChannel(a.ui.topic.substr(3), what, text);
+        const std::string& topic = a.ui.topic;
+        if (starts(topic, "ch:") || starts(topic, "math:")) a.setChannel(topic.substr(topic.find(':') + 1), what, text);
         return;
     }
     ScopeTrigger t = a.eng.trigger();
@@ -221,7 +225,7 @@ void FrameDesk::released(App& a, MouseButton b, float x, float y) {
     using D = App::DragKind;
     const float dx = x - a.downX_, dy = y - a.downY_;
     if (b != MouseButton::Left || b != a.dragButton_ || dx * dx + dy * dy > kTravelPx * kTravelPx) return;
-    if (a.drag_ == D::Channel) return open(a, "ch:" + ui.chanDrag);
+    if (a.drag_ == D::Channel) return open(a, (mathNamed(ui, ui.chanDrag) != nullptr ? "math:" : "ch:") + ui.chanDrag);
     if (a.drag_ == D::TrigLevel || a.drag_ == D::TrigPos) return open(a, "trig");
     if (a.drag_ == D::ScopeCursor) return open(a, "cursors");
     if (a.drag_ == D::ViewMaybe && !ui.view.cursors && !a.viewSpace_) return open(a, "");   // an analysis's empty plot: the analysis itself
@@ -229,14 +233,16 @@ void FrameDesk::released(App& a, MouseButton b, float x, float y) {
     const UiLayout l = layoutUi(ui, a.ed, a.eng);
     for (const Button& bt : l.buttons)
         if (bt.r.has(x, y) && bt.act != Act::PanelGrip) return;
-    if (l.fft.h() > 0 && l.fft.has(x, y)) return open(a, "math");
+    if (l.fft.h() > 0 && l.fft.has(x, y))
+        for (const ScopeMath& m : ui.maths)
+            if (m.op == ScopeMath::Op::FFT && m.shown) return open(a, "math:" + m.name);
     if (!l.plot.has(x, y)) return;
     std::string best;   // the trace within 7 pixels of the click
     float bestD = 7;
     if (!ui.xy.on) {
         const Schematic whole = a.ed.whole();
         for (const Curve& c : a.scopeCurves()) {
-            const Channel ch = channelFor(whole, c.probe);
+            const Channel ch = scopeChannel(ui, whole, c.probe);
             if (!ch.shown || c.points.empty()) continue;
             const TraceView v = traceView(c, ch);
             const auto yOf = [&](double value) { return l.plot.y0 + l.plot.h() / 2 - static_cast<float>(v.y(value) * (l.plot.h() / 8.0)); };
@@ -248,7 +254,7 @@ void FrameDesk::released(App& a, MouseButton b, float x, float y) {
             }
         }
     }
-    open(a, best.empty() ? "screen" : "ch:" + best);
+    open(a, best.empty() ? "screen" : (mathNamed(ui, best) != nullptr ? "math:" : "ch:") + best);
 }
 
 }  // namespace ohm

@@ -158,9 +158,9 @@ void drawTrigger(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
 void drawCursors(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Engine& g,
                  const std::vector<Curve>& curves, const std::vector<Channel>& chans, const std::vector<TraceView>& views);
 /// The math channel's box in the channel bar (render_math.cpp), and the FFT's pane (UiLayout::fft) of the probes' curves.
-void drawMathBox(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
+void drawMathBoxes(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
                  const std::vector<Curve>& curves, const std::vector<Channel>& chans, const std::vector<TraceView>& views);
-void drawSpectrum(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
+void drawSpectra(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
                   const std::vector<Curve>& curves, const std::vector<Channel>& chans, double perDiv);
 /// XY mode in the plot (render_xy.cpp): the y channel against the x channel on their own scales, the readout of the
 /// two, and the values at the mouse.
@@ -177,7 +177,7 @@ inline float measureTableH(const UiState& s) {
 }
 /// The table's rows: measures and their statistics, a remove button each (render_measure.cpp).
 void drawMeasures(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Engine& g, const Editor& e,
-                  const std::vector<Curve>& curves);
+                  const std::vector<Curve>& curves, const std::vector<Channel>& chans);
 void layoutChannels(UiLayout& l, const UiState& s, const Editor& e);
 /// The live view's tools in order of use, each with its width in r (layout_scope.cpp); More's menu lists the rest.
 std::vector<Button> scopeTools(const UiState& s, const Editor& e);

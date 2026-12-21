@@ -66,6 +66,9 @@ struct FrameDesk {
     static bool wheel(App& a, float x, float y, int steps);
     static void released(App& a, MouseButton b, float x, float y);
     static void timeStep(App& a, int steps);
+    static bool addMath(App& a, ScopeMath m);                  ///< named, its settings opened (app_math.cpp)
+    static void addSpectrum(App& a, const std::string& of);    ///< "": of the first trace without one
+    static bool formula(App& a, const std::string& name, const std::string& text);
     /// The named layouts of the View menu: the panels as docks says (their windows keep their sizes until they have new
     /// ones) with the whole circuit shown again; the box that asks for a name; a line in the status bar.
     static void arrange(App& a, const Docks& docks, float share);

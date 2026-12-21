@@ -5,6 +5,7 @@
 
 #include "engine_channels.h"
 #include "engine_measure.h"
+#include "scope_math.h"
 
 #include <algorithm>
 #include <cmath>
@@ -13,7 +14,7 @@
 namespace ohm {
 
 void drawMeasures(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Engine& g, const Editor& e,
-                  const std::vector<Curve>& curves) {
+                  const std::vector<Curve>& curves, const std::vector<Channel>& chans) {
     if (s.measures.empty()) return;
     const float y0 = l.plot.y1 + theme::kChannelBarH, x0 = l.plot.x0, x1 = l.scope.x1 - 112;
     const float rowH = theme::kMeasureRowH;
@@ -24,8 +25,8 @@ void drawMeasures(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const
     drawText(rt, sc, L"Measurement", x0 + 6, y0 + 1, theme::kDim, theme::kFontTiny, nameW);
     for (int c = 0; c < 6; ++c) drawText(rt, sc, heads[c], x0 + nameW + numW * static_cast<float>(c), y0 + 1, theme::kDim, theme::kFontTiny, numW);
     // The value on the screen shown: a paused scope's window measures as shown.
-    const double perDiv = s.scopePaused && s.viewSpan > 0 ? s.viewSpan / 10 : g.secondsPerDiv();
-    const std::vector<std::string> ids = e.probeIds();
+    const double perDiv = shownPerDiv(s, g);
+    const std::vector<std::string> ids = traceIds(s, e.probeIds());
     const Schematic whole = e.whole();
     for (size_t i = 0; i < s.measures.size(); ++i) {
         const ScopeMeasure& m = s.measures[i];
@@ -38,7 +39,9 @@ void drawMeasures(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const
         std::string name = m.probe + " " + info->label;
         if (info->two) name = std::string(info->label) + " " + m.probe + " \xE2\x86\x92 " + m.probe2;
         drawText(rt, sc, wide(name), x0 + 18, y + 1, theme::kText, theme::kFontSmall, nameW - 18);
-        const char* unit = unitOf(channelFor(whole, m.probe));
+        const size_t k = static_cast<size_t>(std::find_if(curves.begin(), curves.end(), [&](const Curve& c) { return c.probe == m.probe; }) - curves.begin());
+        const Channel ch = k < chans.size() ? chans[k] : scopeChannel(s, whole, m.probe);   // a math trace's unit comes with its curve
+        const char* unit = unitOf(ch);
         const ScopeStats st = i < s.measureStats.size() ? s.measureStats[i] : ScopeStats{};
         const double nan = std::numeric_limits<double>::quiet_NaN();
         const double vals[] = {measureNow(m, curves, perDiv), st.n > 0 ? st.mean : nan, st.n > 0 ? st.min : nan, st.n > 0 ? st.max : nan,

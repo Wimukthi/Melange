@@ -36,7 +36,7 @@ vector picture, or the plot when `--tab` or `--simulate` is given.
 | `--select ID` | select a part |
 | `--menu` | open the context menu of the selected part (or of the empty sheet) |
 | `--add` | open the + Add menu of the view shown |
-| `--topic NAME` | the settings the right panel shows: `ch:P1`, `time`, `trig`, `cursors`, `math`, `meas`, `refs`, `screen` or `trace:V(P1)` |
+| `--topic NAME` | the settings the right panel shows: `ch:P1`, `time`, `trig`, `cursors`, `math` (a new one), `math:M1`, `meas`, `refs`, `screen` or `trace:V(P1)` |
 | `--source` | open the waveform editor of the selected source |
 | `--find TEXT` | open the part search with this text |
 | `--settings PAGE` | open the settings at a page: Schemes, Colours, Drawing, Editing, Simulation, Updates |

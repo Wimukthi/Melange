@@ -240,7 +240,7 @@ void App::analyzeMenu(float x, float y) {
     ui.menu.items.push_back({});
     add("Step a part\xE2\x80\xA6", "a curve for each of several values", "an:step");
     add("Tolerances (Monte Carlo)", "the spread of real builds; worst case", "do:mc");
-    add("Live spectrum on the scope", "FFT of the first probe, as it runs", "an:fft", ui.math.op == ScopeMath::Op::FFT);
+    add("Live spectrum on the scope", "FFT of the first probe, as it runs", "an:fft", std::any_of(ui.maths.begin(), ui.maths.end(), [](const ScopeMath& m) { return m.op == ScopeMath::Op::FFT; }));
     const int n = static_cast<int>(ed.doc().analyses.size());
     if (ui.analysis >= 0 && ui.analysis < n) {
         ui.menu.items.push_back({});

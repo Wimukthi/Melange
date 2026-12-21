@@ -2,6 +2,7 @@
 // channel's menu), and dragging a line.  A line is caught within 5 pixels anywhere along it; X lines move in fiftieths
 // of a division across the 10, Y lines up and down the 8.  The readings are scope_cursors.h's.
 #include "app_internal.h"
+#include "scope_math.h"
 
 #include <algorithm>
 #include <cmath>
@@ -76,7 +77,7 @@ void App::cursorMenu(float x, float y) {
     ui.menu.items = { item("Time cursors (X1, X2)", "cur:time", c.time),
                       item("Voltage cursors (Y1, Y2)", "cur:volts", c.volts),
                       MenuItem{} };
-    const std::vector<std::string> ids = ed.probeIds();
+    const std::vector<std::string> ids = traceIds(ui, ed.probeIds());
     const bool onRef = std::any_of(ui.refs.begin(), ui.refs.end(), [&](const ScopeRef& r) { return r.name == c.source; });
     const std::string src = onRef || std::find(ids.begin(), ids.end(), c.source) != ids.end() ? c.source : ids.empty() ? std::string() : ids.front();
     for (const std::string& id : ids) ui.menu.items.push_back(item("Voltage cursors on " + id, "cur:src|" + id, c.volts && id == src));

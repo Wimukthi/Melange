@@ -1,8 +1,10 @@
-// src/app/app_math.cpp - the scope's math channel with the mouse: the Math menu in pages (what it computes; the first
-// and the second signal; the FFT's window), from a right click on the math channel's box and each
-// channel's menu (a click opens the settings on the right, page.h).  The setting is the document's, saved with it like the measurements; scope_math.h computes it.
+// src/app/app_math.cpp - the scope's math traces with the mouse: the menu of a right click on one's box (what it
+// computes; its traces; a spectrum's window), making one, a formula typed (the settings of a click are page_math.cpp);
+// XY mode's menu; and what the bottom panel's small buttons do.  The maths are the document's, saved with it like the
+// measurements; scope_math.h computes them.
 #include "app_internal.h"
 
+#include "formula.h"
 #include "render_internal.h"
 #include "scope_math.h"
 #include "viewer.h"
@@ -24,78 +26,169 @@ MenuItem item(const std::string& label, const std::string& cmd, bool checked = f
 
 }  // namespace
 
-void App::mathMenu(float x, float y, const std::string& page) {
-    const ScopeMath& m = ui.math;
-    const std::vector<std::string> ids = ed.probeIds();
+void App::mathMenu(float x, float y, const std::string& page) {   // "M1", or a page of it: "M1|a", "M1|b", "M1|win"
+    const size_t bar = page.find('|');
+    const std::string name = page.substr(0, bar), sub = bar == std::string::npos ? std::string() : page.substr(bar + 1);
+    const ScopeMath* at = mathNamed(ui, name);
+    if (at == nullptr) return;
+    const ScopeMath& m = *at;
+    const std::vector<std::string> ids = mathSources(ui, ed.probeIds(), name);
+    const std::string own = "|" + name;
     ui.menu = ContextMenu{};
     ui.menu.x = x;
     ui.menu.y = y;
     std::vector<MenuItem>& it = ui.menu.items;
-    // The signals the menu names: the chosen ones, else the first and the second probe.
-    ScopeMath shown = m;
-    if (std::find(ids.begin(), ids.end(), shown.a) == ids.end()) shown.a = ids.empty() ? "" : ids[0];
-    if (std::find(ids.begin(), ids.end(), shown.b) == ids.end() || (shown.b == shown.a && ids.size() > 1))
-        shown.b = ids.size() > 1 ? (ids[0] == shown.a ? ids[1] : ids[0]) : shown.a;
-    if (page == "a" || page == "b") {
-        it.push_back(item("\xE2\x80\xB9 Back", "math:page|"));
+    using Op = ScopeMath::Op;
+    const auto has = [&](const std::string& id) { return std::find(ids.begin(), ids.end(), id) != ids.end(); };
+    const std::string a = has(m.a) ? m.a : ids.empty() ? "" : ids[0];
+    const std::string b = has(m.b) ? m.b : ids.size() > 1 ? (ids[0] == a ? ids[1] : ids[0]) : a;
+    if (sub == "a" || sub == "b") {
+        it.push_back(item("\xE2\x80\xB9 Back", "math:page" + own));
         it.push_back(MenuItem{});
         for (const std::string& id : ids)
-            it.push_back(item((page == "a" ? "First signal: " : "Second signal: ") + id, "math:" + page + "|" + id, id == (page == "a" ? shown.a : shown.b)));
-    } else if (page == "win") {
-        it.push_back(item("\xE2\x80\xB9 Back", "math:page|"));
+            it.push_back(item((m.op == Op::FFT ? "Of " : sub == "a" ? "First trace: " : "Second trace: ") + id, "math:" + sub + own + "|" + id, id == (sub == "a" ? a : b)));
+    } else if (sub == "win") {
+        it.push_back(item("\xE2\x80\xB9 Back", "math:page" + own));
         it.push_back(MenuItem{});
-        static const char* why[] = {" (sharpest peaks, most leakage)", " (for most signals)", "", "", " (lowest leakage)", " (truest amplitudes)"};
-        for (int w = 0; w < 6; ++w) it.push_back(item(std::string(windowName(w)) + why[w], "math:win|" + std::to_string(w), m.window == w));
+        static const char* why[] = {" (sharpest, smears between bins)", " (for most signals)", "", "", " (small tones beside big ones)", " (truest amplitudes)"};
+        for (int w = 0; w < 6; ++w) it.push_back(item(std::string(windowName(w)) + why[w], "math:win" + own + "|" + std::to_string(w), m.window == w));
+    } else if (m.op == Op::FFT) {
+        it.push_back(item("Of the trace: " + a + "\xE2\x80\xA6", "math:page" + own + "|a", false, ids.size() > 1));
+        it.push_back(item(std::string("FFT window: ") + windowName(m.window) + "\xE2\x80\xA6", "math:page" + own + "|win"));
+        it.push_back(item("FFT frequencies in decades", "math:log" + own, m.logFreq));
     } else {
-        const bool two = ids.size() > 1, any = !ids.empty();
-        ScopeMath o = shown;
-        for (const auto op : {ScopeMath::Op::Add, ScopeMath::Op::Sub, ScopeMath::Op::Mul, ScopeMath::Op::Div}) {
+        ScopeMath o = m;
+        o.a = a, o.b = b;
+        for (const auto op : {Op::Add, Op::Sub, Op::Mul, Op::Div}) {
             o.op = op;
-            it.push_back(item(mathLabel(o, ids), std::string("math:op|") + mathOpKey(op), m.op == op, two));
+            it.push_back(item(mathLabel(o, ids), "math:op" + own + "|" + mathOpKey(op), m.op == op, ids.size() > 1));
         }
-        o.op = ScopeMath::Op::FFT;
-        it.push_back(item(mathLabel(o, ids) + " (its spectrum)", "math:op|fft", m.op == ScopeMath::Op::FFT, any));
+        it.push_back(item("A formula", "math:op" + own + "|formula", m.op == Op::Formula));
+        if (m.op != Op::Formula) {
+            it.push_back(MenuItem{});
+            it.push_back(item("First trace: " + a + "\xE2\x80\xA6", "math:page" + own + "|a", false, ids.size() > 1));
+            it.push_back(item("Second trace: " + b + "\xE2\x80\xA6", "math:page" + own + "|b", false, ids.size() > 1));
+        }
+    }
+    if (sub.empty()) {
         it.push_back(MenuItem{});
-        it.push_back(item("First signal: " + shown.a + "\xE2\x80\xA6", "math:page|a", false, two));
-        it.push_back(item("Second signal: " + shown.b + "\xE2\x80\xA6", "math:page|b", false, two));
-        it.push_back(MenuItem{});
-        it.push_back(item(std::string("FFT window: ") + windowName(m.window) + "\xE2\x80\xA6", "math:page|win"));
-        it.push_back(item("FFT frequencies in decades", "math:log", m.logFreq));
-        it.push_back(MenuItem{});
-        it.push_back(item("Math off", "math:op|off", false, m.op != ScopeMath::Op::Off));
+        it.push_back(item("Show it", "math:show" + own, m.shown));
+        it.push_back(item("Remove it", "math:remove" + own));
     }
     ui.menu.open = true;
     ui.menu.hot = -1;
     dirtyPicture_ = true;
 }
 
-void App::mathCommand(const std::string& cmd) {
-    const size_t bar = cmd.find('|');
-    const std::string key = cmd.substr(5, bar == std::string::npos ? std::string::npos : bar - 5);
-    const std::string val = bar == std::string::npos ? std::string() : cmd.substr(bar + 1);
-    ScopeMath& m = ui.math;
-    const float mx = ui.menu.x, my = ui.menu.y;
-    if (key == "page") {
-        mathMenu(mx, my, val);
+void App::mathCommand(const std::string& cmd) {   // "math:KEY|NAME|VALUE"; no NAME: the one being made (UiState::mathDraft)
+    std::vector<std::string> w;
+    for (size_t from = 5; from <= cmd.size();) {
+        const size_t bar = std::min(cmd.find('|', from), cmd.size());
+        w.push_back(cmd.substr(from, bar - from));
+        from = bar + 1;
+    }
+    w.resize(3);
+    const std::string key = w[0], name = w[1], val = w[2];
+    using Op = ScopeMath::Op;
+    dirtyPicture_ = true;
+    if (key == "page") return mathMenu(ui.menu.x, ui.menu.y, name + (val.empty() ? "" : "|" + val));
+    if (key == "new") {   // here name is what it computes
+        ScopeMath m = ui.mathDraft;
+        m.op = mathOpOf(name);
+        const std::vector<std::string> ids = traceIds(ui, ed.probeIds());
+        const auto has = [&](const std::string& id) { return std::find(ids.begin(), ids.end(), id) != ids.end(); };
+        if (!has(m.a)) m.a = ids.empty() ? "" : ids[0];   // as its page showed them: they stay when another probe comes
+        if (!has(m.b)) m.b = ids.size() > 1 ? (ids[0] == m.a ? ids[1] : ids[0]) : m.a;
+        FrameDesk::addMath(*this, m);
         return;
     }
+    if (key == "remove") {
+        std::string users;   // the others that read it
+        for (const ScopeMath& o : ui.maths)
+            if (o.name != name && o.op != Op::Formula && (o.a == name || (o.op != Op::FFT && o.b == name))) users += (users.empty() ? "" : ", ") + o.name;
+        ui.maths.erase(std::remove_if(ui.maths.begin(), ui.maths.end(), [&](const ScopeMath& m) { return m.name == name; }), ui.maths.end());
+        if (!users.empty()) say(users + " used " + name + ": click its box to choose another trace for it", false);
+        return;
+    }
+    ScopeMath* at = name.empty() ? &ui.mathDraft : nullptr;
+    for (ScopeMath& m : ui.maths)
+        if (m.name == name) at = &m;
+    if (at == nullptr) return;
+    ScopeMath& m = *at;
     if (key == "op") {
-        m.op = ScopeMath::Op::Off;
-        for (const auto op : {ScopeMath::Op::Add, ScopeMath::Op::Sub, ScopeMath::Op::Mul, ScopeMath::Op::Div, ScopeMath::Op::FFT})
-            if (val == mathOpKey(op)) m.op = op;
+        const Op op = mathOpOf(val);
+        if (op == Op::Off || op == Op::FFT || m.op == Op::FFT) return;
+        if (op == Op::Formula && m.op != Op::Formula) m.expr = mathText(m, mathSources(ui, ed.probeIds(), name));   // written out, to go on from
+        if (op != m.op) m.vdiv = 0;   // watts do not fit the scale of volts
+        m.op = op;
     } else if (key == "a" || key == "b") {
         (key == "a" ? m.a : m.b) = val;
     } else if (key == "win") {
         m.window = std::clamp(std::atoi(val.c_str()), 0, 5);
-    } else if (key == "log") {
-        m.logFreq = !m.logFreq;
+    } else if (key == "show") {
+        m.shown = !m.shown;
+    } else if (key == "log") {   // the spectra share their pane's frequencies
+        const bool on = !m.logFreq;
+        for (ScopeMath& o : ui.maths) o.logFreq = on;
     }
-    dirtyPicture_ = true;
+}
+
+bool FrameDesk::addMath(App& a, ScopeMath m) {
+    if (m.op == ScopeMath::Op::Off) return false;
+    if (a.ui.maths.size() >= kMaxMaths) {
+        a.say("There are " + std::to_string(kMaxMaths) + " math traces, which is the most: remove one first", true);
+        return false;
+    }
+    m.name = freeMathName(a.ui.maths, m.op, a.ed.probeIds());
+    for (const ScopeMath& o : a.ui.maths)
+        if (o.op == ScopeMath::Op::FFT) m.logFreq = o.logFreq;
+    a.ui.maths.push_back(m);
+    a.ui.mathDraft = ScopeMath{};
+    open(a, "math:" + m.name);
+    return true;
+}
+
+/// Of a trace, or of the first that has none; one that is there already opens its settings.
+void FrameDesk::addSpectrum(App& a, const std::string& of) {
+    std::vector<std::string> ids = traceIds(a.ui, a.ed.probeIds());
+    if (ids.empty()) return a.say("Add a trace first: + Add under the screen", false);
+    const std::string first = ids.front();
+    if (!of.empty()) ids = { of };
+    std::string there;
+    for (const std::string& id : ids) {
+        const auto m = std::find_if(a.ui.maths.begin(), a.ui.maths.end(), [&](const ScopeMath& o) { return o.op == ScopeMath::Op::FFT && (o.a.empty() ? first : o.a) == id; });
+        if (m == a.ui.maths.end()) {
+            ScopeMath n;
+            n.op = ScopeMath::Op::FFT;
+            n.a = id;
+            addMath(a, n);
+            return;
+        }
+        m->shown = true;
+        if (there.empty()) there = m->name;
+    }
+    open(a, "math:" + there);
+}
+
+bool FrameDesk::formula(App& a, const std::string& name, const std::string& text) {   // typed; false: it cannot be, a message says why
+    const std::string wrong = formulaProblem(text, mathSources(a.ui, a.ed.probeIds(), name));
+    if (!wrong.empty()) {
+        a.say(wrong, true);
+        return false;
+    }
+    ScopeMath m;
+    m.op = ScopeMath::Op::Formula;
+    m.expr = text;
+    if (name.empty()) return addMath(a, m);
+    for (ScopeMath& o : a.ui.maths)
+        if (o.name == name) o.op = m.op, o.expr = text, o.vdiv = 0;
+    a.dirtyPicture_ = true;
+    return true;
 }
 
 void App::xyMenu(float x, float y, const std::string& page) {
     const ScopeXY& xy = ui.xy;
-    const std::vector<std::string> ids = ed.probeIds();
+    const std::vector<std::string> ids = traceIds(ui, ed.probeIds());
     ui.menu = ContextMenu{};
     ui.menu.x = x;
     ui.menu.y = y;
@@ -165,18 +258,9 @@ void App::mathPress(const Button& b) {
         analyzeMenu(b.r.x0, b.r.y1 + 2);
         return;
     }
-    if (b.key == "fft") {   // one click: the spectrum of the math's channel, or of the first shown; again: closed
-        if (ui.math.op == ScopeMath::Op::FFT) {
-            ui.math.op = ScopeMath::Op::Off;
-        } else {
-            FrameDesk::open(*this, "math");
-            ui.math.op = ScopeMath::Op::FFT;
-            const std::vector<std::string> ids = ed.probeIds();
-            if (std::find(ids.begin(), ids.end(), ui.math.a) == ids.end()) ui.math.a = ids.empty() ? "" : ids.front();
-        }
-        dirtyPicture_ = true;
-        return;
-    }
+    if (b.key == "fft") return FrameDesk::addSpectrum(*this, "");
+    if (b.key.rfind("mathdot|", 0) == 0) return mathCommand("math:show|" + b.key.substr(8));
+    if (b.key.rfind("mathbox|", 0) == 0) return FrameDesk::open(*this, "math:" + b.key.substr(8));
     if (b.key.rfind("more:", 0) == 0 || b.key.rfind("vmore:", 0) == 0) {   // the tools that did not fit: the scope's, the viewer's
         const bool viewer = b.key[0] == 'v';
         ui.menu = ContextMenu{};
@@ -198,11 +282,6 @@ void App::mathPress(const Button& b) {
     }
     if (b.key == "glow") {   // the header's Afterglow button
         FrameDesk::open(*this, "screen");
-        return;
-    }
-    if (b.key == "off") {
-        ui.math.op = ScopeMath::Op::Off;
-        dirtyPicture_ = true;
         return;
     }
     FrameDesk::open(*this, "math");

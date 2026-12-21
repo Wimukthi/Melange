@@ -1,6 +1,7 @@
 // src/app/viewer_math.cpp - the waveform viewer's computed traces and probes (viewer.h): differences of two signals,
 // expressions of signals, and which signal of a run belongs to a node or a part of the schematic.
 #include "viewer.h"
+#include "formula.h"
 #include "../core/fourier.h"
 #include "../core/sim_expr.h"
 
@@ -79,7 +80,9 @@ void addMath(Dataset& d, const MathTrace& m) {
             if (!out.im.empty()) out.im[k] = (k < a->im.size() ? a->im[k] : 0) - (k < b->im.size() ? b->im[k] : 0);
         }
     } else {
-        const sim::Expression e(m.expr);   // throws a sentence with the place of the mistake
+        std::vector<std::string> names;
+        for (const Signal& s : d.signals) names.push_back(s.name);
+        const sim::Expression e(formulaText(m.expr, plainNames(names)));   // throws a sentence with the place of the mistake
         std::vector<const Signal*> vars;
         for (const sim::Expression::Var& v : e.vars()) {
             const std::string want = (v.current ? "I(" : "V(") + v.name + ")";
@@ -88,11 +91,16 @@ void addMath(Dataset& d, const MathTrace& m) {
             vars.push_back(s);
         }
         std::vector<double> values(vars.size()), grad(vars.size());
+        std::vector<std::vector<double>> samples;
         out.re.resize(n);
         for (size_t k = 0; k < n; ++k) {
             for (size_t i = 0; i < vars.size(); ++i) values[i] = traceValue(*vars[i], k, m.part);
             out.re[k] = e.eval(values.data(), d.x[k], grad.data());
+            if (k % (n / 16 + 1) == 0) samples.push_back(values);
         }
+        std::vector<std::string> units;
+        for (const Signal* s : vars) units.push_back(s->unit);
+        if (std::all_of(vars.begin(), vars.end(), [](const Signal* s) { return s->im.empty(); })) out.unit = formulaUnit(e, units, samples);
     }
     d.signals.push_back(std::move(out));
     for (Dataset& one : d.steps)

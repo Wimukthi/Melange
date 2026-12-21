@@ -54,6 +54,8 @@ pictures = {   # name: the arguments of --screenshot
     'scope-fft': shot('fft.ohm', '1600x1000'),
     'scope-math': shot('math.ohm', '1600x1000'),
     'panel-trace': shot('crossover', '1500x900', '--topic', 'ch:P1'),
+    'panel-math': shot('formula.ohm', '1600x1000', '--topic', 'math:M1'),
+    'panel-new-math': shot('math.ohm', '1500x900', '--topic', 'math'),
     'panel-trigger': shot('trigger.ohm', '1400x900', '--topic', 'trig'),
     'add-live': shot('rc-charge', '1500x900', '--add'),
     'add-analysis': shot('sallen-key', '1500x900', '--simulate', 'ac', '--add'),

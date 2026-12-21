@@ -37,7 +37,7 @@ void App::startEdit(int part, const std::string& key) {
 void App::startMath() {
     for (const Button& b : layoutUi(ui, ed, eng).buttons)
         if (b.act == Act::Math && b.key == "add") {
-            openEdit(kMathEdit, "math", b.r, "", mathHelp(ui.view));
+            openEdit(kMathEdit, "math", b.r, "", mathHelp(ui.view, ui.maths));
             return;
         }
 }
@@ -68,6 +68,7 @@ bool App::editTake(int part, const std::string& key, const std::string& text) {
         while (!t.empty() && std::isspace(static_cast<unsigned char>(t.back()))) t.pop_back();
         while (!t.empty() && std::isspace(static_cast<unsigned char>(t.front()))) t.erase(t.begin());
         if (t.empty()) return true;
+        if (key.rfind("live:", 0) == 0) return FrameDesk::formula(*this, key.substr(5), t);   // the scope's
         const std::vector<Pane>& panes = ui.view.panes;
         addMathTrace({ t, "", "", t, panes.empty() ? YPart::Value : panes[static_cast<size_t>(std::clamp(ui.view.active, 0, static_cast<int>(panes.size()) - 1))].part });
         return !ui.messageIsError;

@@ -115,7 +115,7 @@ Everything you measure is here, and every view works the same way. Read it from 
 | see a current | **+ Add › A current**, then choose the part |
 | see which frequencies get through | **+ Analysis › AC sweep (Bode plot)** |
 | see which frequencies are in a signal | **+ Add › Spectrum (FFT)** |
-| add, subtract or multiply two traces | **+ Add › Math** |
+| add, subtract or multiply two traces, or type a formula of them | **+ Add › Math** |
 | get a number such as frequency or RMS | **+ Add › A value to measure** |
 | compare before and after a change | **+ Add › Reference**, then change something |
 | change a trace's scale, or do more with it | click the trace or its box: everything is on the right |

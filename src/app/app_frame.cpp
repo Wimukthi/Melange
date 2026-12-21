@@ -95,12 +95,13 @@ std::vector<MenuItem> addItems(const UiState& ui, const Editor& ed, const SimRun
         }
         page(m, names, from, "trace:", "add:signals|");
     } else {
-        const bool fft = ui.math.op == ScopeMath::Op::FFT, any = !ed.probeIds().empty();
+        const auto there = [&](bool fft) { return std::any_of(ui.maths.begin(), ui.maths.end(), [&](const ScopeMath& o) { return (o.op == ScopeMath::Op::FFT) == fft; }); };
+        const bool any = !ed.probeIds().empty();
         m.push_back(item("A voltage", "add:voltage", "then click a wire in the circuit"));
         m.push_back(item("A current\xE2\x80\xA6", "add:current|0", "of a part you choose"));
         m.push_back(MenuItem{});
-        m.push_back(item("Math\xE2\x80\xA6", "page:open|math", "add, subtract, multiply or divide two traces", any, ui.math.op != ScopeMath::Op::Off && !fft));
-        m.push_back(item("Spectrum (FFT)", "add:fft", "which frequencies are in a trace", any, fft));
+        m.push_back(item("Math\xE2\x80\xA6", "page:open|math", "two traces combined, or any formula of them", any, there(false)));
+        m.push_back(item("Spectrum (FFT)", "add:fft", "which frequencies are in a trace", any, there(true)));
         m.push_back(item("Reference\xE2\x80\xA6", "page:open|refs", "keep a trace to compare later ones with", any, !ui.refs.empty()));
         m.push_back(item("A value to measure\xE2\x80\xA6", "page:open|meas", "frequency, RMS, rise time and more", any));
     }
@@ -161,8 +162,8 @@ bool FrameDesk::menuOf(App& a, const Button& b, float x, float y) {
         measureMenu(a, x, y, "");
     } else if (b.act == Act::Math && b.key == "glow") {
         a.glowMenu(x, y);
-    } else if (b.act == Act::Math && b.key == "box") {
-        a.mathMenu(x, y, "");
+    } else if (b.act == Act::Math && (b.key.rfind("mathbox|", 0) == 0 || b.key.rfind("mathdot|", 0) == 0)) {
+        a.mathMenu(x, y, b.key.substr(8));
     } else if (b.act == Act::Math && b.key.rfind("refbox|", 0) == 0) {
         a.refMenu(x, y);
     } else if (b.act == Act::TabMessages) {
@@ -257,6 +258,7 @@ void FrameDesk::autoSet(App& a) {
         if (ch.vdiv > 0) a.setChannel(id, "vdiv", "auto");
         if (ch.pos != 0) a.setChannel(id, "pos", "0");
     }
+    for (ScopeMath& o : a.ui.maths) o.vdiv = o.pos = 0;
     t.mode = ScopeTrigger::Mode::Auto;
     t.autoLevel = true;
     if (!of.empty()) t.source = of;

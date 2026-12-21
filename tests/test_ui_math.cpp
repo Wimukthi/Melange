@@ -1,6 +1,7 @@
 // tests/test_ui_math.cpp - the scope's math channel: its line in the file, the arithmetic of two curves with their units,
 // the FFT of a known sine (frequency and level), and the Math menu, the math box and the FFT pane as a person uses them.
 #include "../src/app/app.h"
+#include "../src/app/formula.h"
 #include "../src/app/scope_cursors.h"
 #include "../src/app/scope_math.h"
 #include "../src/core/sch_file.h"
@@ -47,6 +48,7 @@ struct Person {
         return false;
     }
 };
+void FrameAdd(Person& p) { p.a.ui.topic = "math"; p.a.ed.clearSelection(); p.press(Act::Page, "math:new|mul"); }
 Curve curveOf(const std::string& probe, double (*f)(double), int n = 2001) {   // x in divisions 0 .. 10
     Curve c;
     c.probe = probe;
@@ -67,10 +69,18 @@ TEST(math_file) {   // only when on; the op always, the rest when not the defaul
     EQ(formatMath(m), "op=sub a=P1 b=P3");
     const std::string head = "Melange 2\ntitle t\ndt 1e-05\ndiv 0.001\n";
     const Schematic s = loadSchematic(head + "math " + formatMath(m) + "\nend\n");
-    CHECK(s.math == m);
-    CHECK(loadSchematic(saveSchematic(s)).math == m);
+    CHECK(s.maths.size() == 1 && s.maths[0].name == "M1");   // a file from before the maths had names
+    m.name = "M1";
+    CHECK(s.maths[0] == m);
+    CHECK(loadSchematic(saveSchematic(s)).maths == s.maths);
+    // Several, a formula with blanks, scales and all; the names stay.
+    ScopeMath f; f.op = ScopeMath::Op::Formula; f.name = "M4"; f.expr = "2 * P1 - abs(M1)"; f.vdiv = 0.5; f.pos = -1.5; f.shown = false;
+    ScopeMath sp; sp.op = ScopeMath::Op::FFT; sp.name = "F1"; sp.a = "M4";
+    Schematic many; many.maths = { m, f, sp };
+    CHECK(loadSchematic(saveSchematic(many)).maths == many.maths);
+    EQ(freeMathName(many.maths, ScopeMath::Op::Add), "M2"); EQ(freeMathName(many.maths, ScopeMath::Op::FFT), "F2"); EQ(freeMathName(many.maths, ScopeMath::Op::Add, { "M2" }), "M3");
     CHECK(saveSchematic(Schematic{}).find("math") == std::string::npos);
-    for (const char* bad : { "op=pow", "a=P1", "op=add a=", "op=fft window=6", "op=fft window=1.5", "op=fft log=2", "op=add colour=1", "op" }) {
+    for (const char* bad : { "op=pow", "a=P1", "op=add a=", "op=fft window=6", "op=fft window=1.5", "op=fft log=2", "op=add colour=1", "op", "op=formula", "op=add name=a|b", "op=add vdiv=-1", "op=add name=M1\nmath op=sub name=M1" }) {
         bool threw = false;
         try { (void)loadSchematic(head + "math " + bad + "\nend\n"); } catch (const CircuitError&) { threw = true; }
         CHECK_MSG(threw, bad);
@@ -95,9 +105,9 @@ TEST(math_arithmetic) {   // point by point, b where a is; + and - keep the extr
     Curve out;
     Channel ch;
     CHECK(!mathCurve(m, curves, chans, 1e-3, out, ch));   // off
-    m.op = ScopeMath::Op::Sub;
+    m.op = ScopeMath::Op::Sub; m.name = "M1";
     CHECK(mathCurve(m, curves, chans, 1e-3, out, ch));
-    CHECK(out.probe == "M" && ch.math && out.points.size() == a.points.size());
+    CHECK(out.probe == "M1" && ch.math && out.points.size() == a.points.size());
     NEAR(out.points[1000].lo, 5 - 0.01 - 2.01, 1e-9);   // a.lo - b.hi
     NEAR(out.points[1000].hi, 5 + 0.01 - 1.99, 1e-9);
     NEAR(out.m.max, 10.01 - 1.99, 1e-9);
@@ -162,46 +172,105 @@ TEST(math_spectrum) {   // a 1 V sine at 1 kHz on 1 ms/div plus 0.5 V DC: its bi
     EQ(windowName(4), "Blackman-Harris");
 }
 
-TEST(math_mouse) {   // the Math button's menu; the math box; the FFT pane above the plot; saved with the file
+TEST(math_formula) {   // names by themselves, units, the problems in words, and a math trace that reads another
+    const std::vector<std::string> ids{"P1", "P2", "X1.P3"};
+    EQ(formulaText("2*P1 - p2", ids), "2*v(P1) - v(p2)");
+    EQ(formulaText("abs(v(P1)) + i(R1)*X1.P3 + 2e3 + P9", ids), "abs(v(P1)) + i(R1)*v(X1.P3) + 2e3 + P9");
+    EQ(formulaText("max(P1,P2)", ids), "max(v(P1),v(P2))");
+    const auto unit = [](const char* text, const std::vector<std::string>& u) {
+        return formulaUnit(sim::Expression(text), u, { { 1, 2 }, { 0.5, -3 }, { -4, 0.25 }, { 0, 1 } });
+    };
+    EQ(unit("v(a) - v(b)", {"V", "V"}), "V"); EQ(unit("v(a) * v(b)", {"V", "A"}), "W"); EQ(unit("v(a) / v(b)", {"V", "A"}), "\xCE\xA9");
+    EQ(unit("v(a) / v(b)", {"V", "V"}), ""); EQ(unit("2 * v(a) + v(b) + 1", {"V", "V"}), "V"); EQ(unit("v(a) + v(b)", {"V", "A"}), "");
+    EQ(unit("abs(v(a)) + v(b)*0", {"W", "W"}), "W"); EQ(unit("sin(v(a)) + v(b)", {"V", "V"}), ""); EQ(unit("v(a) * v(b)", {"V", "V"}), "V\xC2\xB2");
+    const Curve a = curveOf("P1", [](double x) { return x; });
+    const Curve b = curveOf("P2", [](double) { return 2.0; });
+    ScopeMath m; m.op = ScopeMath::Op::Formula; m.name = "M1"; m.expr = "P1 - P2";
+    Curve out; Channel ch;
+    CHECK(mathCurve(m, {a, b}, std::vector<Channel>(2), 1e-3, out, ch) && out.probe == "M1");
+    NEAR(out.points[1000].lo, 5 - 0.01 - 2.01, 1e-9); NEAR(out.points[1000].hi, 5 + 0.01 - 1.99, 1e-9); EQ(unitOf(ch), "V");   // as the difference
+    m.expr = "P1 * P2 + time"; CHECK(mathCurve(m, {a, b}, std::vector<Channel>(2), 1e-3, out, ch));
+    NEAR(out.points[1000].lo, 10 + 5e-3, 1e-9);
+    m.expr = "1 / P1"; CHECK(mathCurve(m, {a}, std::vector<Channel>(1), 1e-3, out, ch) && out.points.size() == a.points.size() - 1);
+    m.expr = "P1 - P7"; CHECK(!mathCurve(m, {a, b}, std::vector<Channel>(2), 1e-3, out, ch) && !ch.problem.empty());
+    m.expr = "P1 - "; CHECK(!mathCurve(m, {a, b}, std::vector<Channel>(2), 1e-3, out, ch) && !ch.problem.empty());
+    CHECK(formulaProblem("P1 + P2", ids).empty() && formulaProblem("v(p1) / 2", ids).empty() && !formulaProblem("P1 + Q", ids).empty() && !formulaProblem("P5", ids).empty());
+    // Each reads the ones before it; one that cannot be worked out keeps its place, so the colours stay.
+    UiState s;
+    ScopeMath m1, m2, m3; m1.op = ScopeMath::Op::Add; m1.name = "M1"; m1.a = "P1"; m1.b = "P2";
+    m2.op = ScopeMath::Op::Formula; m2.name = "M2"; m2.expr = "nothing"; m3 = m2; m3.name = "M3"; m3.expr = "M1 * 2"; m3.pos = 2;
+    s.maths = { m1, m2, m3 };
+    const ScopeTraces t = scopeTraces(s, Schematic{}, {a, b}, 1e-3);
+    CHECK(t.curves.size() == 5 && t.chans.size() == 5 && t.views.size() == 5 && t.curves[3].points.empty() && t.curves[4].probe == "M3");
+    NEAR(0.5 * (t.curves[4].points[1000].lo + t.curves[4].points[1000].hi), 14, 1e-9); NEAR(t.views[4].pos, 2, 0); EQ(unitOf(t.chans[4]), "V");
+    CHECK(mathSources(s, {"P1", "P2"}, "M2") == (std::vector<std::string>{"P1", "P2", "M1"}) && mathSources(s, {"P1", "P2"}, "").size() == 5);
+    m1.op = ScopeMath::Op::Mul; EQ(mathText(m1, {"P1", "P2"}), "P1 * P2"); m1.op = ScopeMath::Op::Sub; EQ(mathText(m1, {"P1", "P2"}), "P1 - P2");
+}
+
+TEST(math_mouse) {   // several at once: made from the page, each with its box, menu and page; spectra over each other; saved
     Person p;
     p.a.openExample("crossover");
     p.a.eng.setRunning(true);
     for (int i = 0; i < 30; ++i) p.a.tick(0.03);
+    using Op = ScopeMath::Op;
+    std::vector<ScopeMath>& maths = p.a.ui.maths;
     const Rc plot0 = p.a.layout().plot;
-    CHECK(p.add("Math\xE2\x80\xA6") && p.a.ui.topic == "math" && p.press(Act::Page, "math:op|add"));
-    CHECK(p.a.ui.math.op == ScopeMath::Op::Add);
-    CHECK(p.button(Act::Math, "box") != nullptr && p.button(Act::Math, "off") != nullptr);
-    // The second signal from its page.
-    CHECK(p.rpress(Act::Math, "box") && p.menu("Second signal: P2\xE2\x80\xA6"));
-    CHECK(p.a.ui.menu.open && p.menu("Second signal: P3"));
-    EQ(p.a.ui.math.b, "P3");
-    // The box opens the same menu: the spectrum of P1 instead.
-    CHECK(p.rpress(Act::Math, "box"));
-    CHECK(p.menu("FFT of P1 (its spectrum)"));
-    CHECK(p.a.ui.math.op == ScopeMath::Op::FFT);
+    CHECK(p.add("Math\xE2\x80\xA6") && p.a.ui.topic == "math" && p.press(Act::Page, "math:b||P3") && p.press(Act::Page, "math:new|add"));
+    CHECK(maths.size() == 1 && maths[0].op == Op::Add && maths[0].name == "M1" && maths[0].a == "P1" && maths[0].b == "P3" && p.a.ui.topic == "math:M1");
+    CHECK(p.button(Act::Math, "mathbox|M1") != nullptr && p.button(Act::Math, "mathdot|M1") != nullptr);
+    CHECK(p.press(Act::Page, "math:b|M1|P2") && maths[0].b == "P2" && p.press(Act::Page, "math:op|M1|sub") && maths[0].op == Op::Sub);
+    // The right click's menu.
+    CHECK(p.rpress(Act::Math, "mathbox|M1") && p.menu("Second trace: P2\xE2\x80\xA6"));
+    CHECK(p.a.ui.menu.open && p.menu("Second trace: P3") && maths[0].b == "P3");
+    // Written out as a formula, then changed; a mistake keeps the box open with the reason.
+    CHECK(p.press(Act::Page, "math:op|M1|formula") && maths[0].op == Op::Formula);
+    EQ(maths[0].expr, "P1 - P3");
+    CHECK(p.press(Act::Page, "page:edit|formula") && p.a.ui.editPart == kMathEdit && !p.a.ui.edit.examples.empty() && p.a.ui.edit.names.size() >= 3);
+    p.a.editDone("P1 - Q9", true); CHECK(p.a.ui.editPart == kMathEdit && !p.a.ui.edit.error.empty());
+    p.a.editDone("2 * P1", true); CHECK(p.a.ui.editPart < 0 && maths[0].expr == "2 * P1");
+    // A second one from a typed formula that reads the first; every example of the card works.
+    CHECK(p.add("Math\xE2\x80\xA6") && p.press(Act::Page, "page:edit|newformula"));
+    const std::vector<EditHelp::Example> examples = p.a.ui.edit.examples;
+    for (const auto& e : examples) CHECK_MSG(formulaProblem(e.text, p.a.ui.edit.names).empty(), e.text);
+    p.a.editDone("M1 / 2"); CHECK(maths.size() == 2 && maths[1].name == "M2" && p.a.ui.topic == "math:M2");
+    const std::vector<Curve> curves = p.a.scopeCurves();
+    CHECK(curves.size() >= 4 && curves.back().probe == "M2" && !curves.back().points.empty());
+    if (curves.size() >= 4 && !curves.back().points.empty()) NEAR(curves.back().points[50].hi, curves[0].points[50].hi, 1e-6);
+    // Its own scale and place: the wheel over its box, the page's buttons, the marker's double click; measured and copied like any trace.
+    { const Rc r = p.button(Act::Math, "mathbox|M2")->r; p.a.wheel(r.x1 - 5, r.y0 + 5, 1, {}); const double was = maths[1].vdiv; p.a.wheel(r.x1 - 5, r.y0 + 5, 1, {}); CHECK(was > 0 && maths[1].vdiv > 0 && maths[1].vdiv < was); }
+    CHECK(p.press(Act::Page, "ch:M2|pos|0.5") && maths[1].pos == 0.5);
+    CHECK(p.press(Act::Page, "ch:M2|vdiv|auto") && maths[1].vdiv == 0);
+    p.a.ui.topic = "math:M2"; p.a.ui.pageScroll = 200;
+    CHECK(p.press(Act::Page, "page:src|M2") && p.a.ui.topic == "meas" && p.press(Act::Page, "meas:add|rms"));
+    CHECK(p.a.ui.measures.size() == 1 && p.a.ui.measures[0].probe == "M2");
+    p.a.saveRef("M2"); CHECK(p.a.ui.refs.size() == 1 && std::string(unitOf(p.a.ui.refs[0].chan)) == "V");
+    for (int i = 0; i < 20; ++i) p.a.tick(0.03);
+    CHECK(!p.a.ui.measureStats.empty() && p.a.ui.measureStats[0].n > 0 && p.a.ui.measureStats[0].mean > 0);
+    // Spectra: of the first trace, then of another, in one pane; the window and the frequencies.
+    CHECK(p.add("Spectrum (FFT)") && maths.size() == 3 && maths[2].name == "F1" && maths[2].a == "P1" && p.a.ui.topic == "math:F1");
     const UiLayout l = p.a.layout();
-    CHECK(l.fft.h() > 100 && l.fft.y0 == plot0.y0 && l.plot.y0 > l.fft.y1 && l.plot.y1 == plot0.y1);
-    CHECK(p.rpress(Act::Math, "box") && p.menu("FFT window: Hann\xE2\x80\xA6"));
-    CHECK(p.menu("Flat top (truest amplitudes)"));
-    CHECK(p.a.ui.math.window == 5);
-    CHECK(p.rpress(Act::Math, "box") && p.menu("FFT frequencies in decades"));
-    CHECK(!p.a.ui.math.logFreq);
+    CHECK(l.fft.h() > 60 && l.fft.y0 == plot0.y0 && l.plot.y0 > l.fft.y1);
+    CHECK(p.rpress(Act::Math, "mathbox|F1") && p.menu("FFT window: Hann\xE2\x80\xA6"));
+    CHECK(p.menu("Flat top (truest amplitudes)") && maths[2].window == 5);
+    CHECK(p.add("Spectrum (FFT)") && maths.size() == 4 && maths[3].a == "P2");
+    CHECK(p.rpress(Act::Math, "mathbox|F2") && p.menu("FFT frequencies in decades") && !maths[2].logFreq && !maths[3].logFreq);   // one pane, one axis
     // Saved with the circuit, and read back with it.
     Schematic s = p.a.ed.whole();
-    s.math = p.a.ui.math;
-    CHECK(loadSchematic(saveSchematic(s)).math == p.a.ui.math);
-    // The dot turns it off; the pane goes.
-    CHECK(p.press(Act::Math, "off"));
-    CHECK(p.a.ui.math.op == ScopeMath::Op::Off);
-    CHECK(p.a.layout().fft.h() == 0);
-    // A channel's menu leads there too.
-    CHECK(p.rpress(Act::Channel, "P1"));
-    CHECK(p.menu("Math and FFT\xE2\x80\xA6"));
-    CHECK(p.a.ui.menu.open && p.menu("P1 \xC3\x97 P3"));
-    CHECK(p.a.ui.math.op == ScopeMath::Op::Mul);
+    s.maths = maths;
+    CHECK(loadSchematic(saveSchematic(s)).maths == maths);
+    // The dot hides; the pane goes with the last one shown; removing says who used it.
+    CHECK(p.press(Act::Math, "mathdot|F1") && !maths[2].shown && p.a.layout().fft.h() > 0 && p.press(Act::Math, "mathdot|F2") && p.a.layout().fft.h() == 0);
+    CHECK(p.rpress(Act::Math, "mathbox|F2") && p.menu("Remove it") && maths.size() == 3);
+    CHECK(p.rpress(Act::Math, "mathbox|M1") && p.menu("Remove it") && maths.size() == 2);   // M2's formula names it: the box says so
+    { const ScopeTraces t = scopeTraces(p.a.ui, p.a.ed.whole(), p.a.eng.scope(), 1e-3); CHECK(!t.chans.back().problem.empty()); }
+    // A channel's menu leads there too, with that trace first.
+    CHECK(p.rpress(Act::Channel, "P2") && p.menu("Math\xE2\x80\xA6") && p.a.ui.topic == "math" && p.a.ui.mathDraft.a == "P2");
+    CHECK(p.rpress(Act::Channel, "P3") && p.menu("Spectrum (FFT)") && maths.back().a == "P3");
+    for (int k = 0; k < 9; ++k) FrameAdd(p);
+    CHECK(maths.size() == kMaxMaths);
     // A document brings its own.
     p.a.openExample("rc-charge");
-    CHECK(p.a.ui.math.op == ScopeMath::Op::Off);
+    CHECK(maths.empty());
 }
 
 TEST(xy_file_and_points) {   // the xy line; the points pair each slice of x with y at the same time
@@ -433,9 +502,9 @@ TEST(scope_header_tools) {   // the tools in order of use; those that do not fit
         }
     }
     CHECK(!more.empty());
-    // The spectrum: one click in + Add shows the first channel's; again, it closes.
+    // The spectrum: one click in + Add shows the first channel's; a click on its box, then Remove it, closes it.
     p.a.resize(1600, 1000);
     CHECK(p.add("Spectrum (FFT)"));
-    CHECK(p.a.ui.math.op == ScopeMath::Op::FFT && p.a.ui.math.a == "P1" && p.a.layout().fft.h() > 0);
-    CHECK(p.add("Spectrum (FFT)") && p.a.ui.math.op == ScopeMath::Op::Off);
+    CHECK(p.a.ui.maths.size() == 1 && p.a.ui.maths[0].a == "P1" && p.a.layout().fft.h() > 0);
+    CHECK(p.press(Act::Page, "math:remove|F1") && p.a.ui.maths.empty() && p.a.ui.topic == "math:F1" && p.a.layout().fft.h() == 0);
 }

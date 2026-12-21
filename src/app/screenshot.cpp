@@ -1,5 +1,6 @@
 // src/app/screenshot.cpp - --screenshot (SPEC.md): strict options, one frame offscreen into a PNG, no window.
 #include "../core/sch_deck.h"
+#include "scope_math.h"
 #include "app.h"
 #include "beside.h"
 #include "picture.h"
@@ -227,9 +228,9 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         g.setRunning(true);
         const double spDiv = sch.secondsPerDiv > 0 ? sch.secondsPerDiv : 1e-3;
         g.simulate(runSeconds > 0 ? runSeconds : 25.0 * spDiv);
-        const std::vector<ScopeStats> stats = sampleMeasures(g, sch.measures, 10);
-
         UiState ui;
+        ui.maths = sch.maths;
+        const std::vector<ScopeStats> stats = sampleMeasures(g, sch.measures, 10, [&](const std::vector<Curve>& c) { return scopeTraces(ui, sch, c, g.secondsPerDiv()).curves; });
         ui.w = static_cast<float>(sizeW);
         ui.h = static_cast<float>(sizeH);
         ui.scopeShare = 0.35f;
@@ -240,7 +241,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         ui.checks = circuitChecks(sch, g);
         ui.measures = sch.measures;
         ui.measureStats = stats;
-        ui.math = sch.math, ui.xy = sch.xy;
+        ui.xy = sch.xy;
         ui.cursors.time = ui.cursors.volts = cursors;
         ui.topic = narrow(topic);
         if (!topic.empty()) ed.clearSelection();

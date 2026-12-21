@@ -31,7 +31,7 @@ that says what it is for:
 | **Trigger**, or a triangle at the top or right edge | what keeps the picture still |
 | **Cursors**, or a cursor line | the lines that read times and heights |
 | **Measure** | the numbers in the table |
-| the math's or a reference's box | what it computes; the kept copies |
+| a math trace's, a spectrum's or a reference's box | what it computes, its scale; the trace and the window; the kept copies |
 | the empty screen, **XY** or **Afterglow** | how the screen draws |
 
 ![A click on P1's box: its settings on the right](images/panel-trace.png)
@@ -177,23 +177,45 @@ a spectrum or a reference, is in **+ Add** under the plot.
 
 ### Math and FFT
 
-**+ Add › Spectrum (FFT)** shows a trace's spectrum: the first probe's, above the traces. Choose it
-again to close it. Its settings on the right pick another trace or a different window; **Show its spectrum** in a trace's
-settings starts with that trace.
+A **math trace** is worked out from the others all the time: the difference of two, their product, or any formula you
+type. A **spectrum (FFT)** shows which frequencies are in a trace. Add as many as you need, up to eight; each gets its own
+box under the plot, and all are saved with the circuit.
 
-**+ Add › Math** (also **Combine it with another** in a trace's settings) opens the math's settings: pick what to show and
-it appears at once, as one computed channel. It is saved with the circuit.
+**+ Add › Math…** opens the page where one is made (**Combine it with another** in a trace's settings opens it with that
+trace first):
 
-| Choose | Shows |
+1. Pick the **first** and the **second trace**.
+2. Press what you want of them. It appears at once.
+
+| Press | To see |
 |---|---|
-| **P1 + P2**, **P1 − P2** | the sum or difference as a trace **M**: the voltage across a part between two probes, or a differential signal |
-| **P1 × P2** | the product: with a voltage probe and a current probe, the power in watts |
-| **P1 ÷ P2** | the ratio: a voltage over a current gives ohms, two voltages a gain |
-| **Spectrum of P1** | the spectrum of the channel: which frequencies it holds, and how strong each is |
+| **Add P1 + P2**, **Add P1 − P2** | the sum or the difference: the voltage across a part between two probes, or a differential signal |
+| **Add P1 × P2** | the product: with a voltage and a current probe, the power in watts |
+| **Add P1 ÷ P2** | the ratio: a voltage over a current gives ohms, two voltages a gain |
 
-**First trace** and **Second trace** choose the channels (at first the first two probes). The trace M has its own box
-in the channel bar, in its own colour, and its own scale; the readouts, the cursors and the mouse read it like any other
-trace. A click on the box opens its settings, and the square at its left turns the math off.
+![The page for a new math trace](images/panel-new-math.png)
+
+**Or type a formula** in the box below them. Traces go by their names, `P1`, `P2`, `M1`, with `+ - * / ( )` and functions such
+as `abs`, `sqrt`, `min`, `max` and `log10`. The card beside the box has examples and the traces to click, and says what is
+wrong with a formula it can't read:
+
+```text
+P1 / 23 - P2            what an amplifier with a gain of 23 adds of its own
+(P1 + P2) / 2           the middle of two traces
+P1 ^ 2 / 8              the power in an 8 ohm speaker
+```
+
+The new trace is called **M1**, the next **M2**, and a later one can use an earlier one: `M1 * 2`. It behaves like any
+other trace: a click on its box or its line opens its settings, where you change the formula, the scale and the position;
+the wheel over its box makes it taller or flatter; it can be measured, copied, read with the cursors and put across in XY
+mode. The square in its box hides it, and **Remove it** takes it away. Its unit is worked out too: volts, amperes, watts,
+ohms.
+
+![The class-AB amplifier's distortion as a formula, and the spectra of its output and input](images/panel-math.png)
+
+**+ Add › Spectrum (FFT)** shows the first trace's spectrum above the traces, and again, the next trace's over it, each in
+its trace's colour, to compare an output with its input. **Show its spectrum** in a trace's settings does it for that one.
+A spectrum's settings choose its trace, the window and the frequencies across.
 
 ![The spectrum of the crossover's output: its three tones at 150 Hz, 1 kHz and 8 kHz](images/scope-fft.png)
 
@@ -203,8 +225,8 @@ The FFT gets its own pane above the traces:
   division down from the top line. A current probe's spectrum is in dBA.
 - **Across**: the frequency in decades (10 Hz, 100 Hz, 1 kHz...) from the lowest step to the highest. **Frequencies
   across: Evenly** gives a linear axis from 0.
-- The strongest frequency is marked with its value, and the mouse reads the level at any frequency.
-- The heading gives the window and **Δf**, the step between frequencies. Δf is one over the time on the screen: for finer
+- The strongest frequency of each is marked with its value, and the mouse reads the level at any frequency.
+- The heading gives each one's window and **Δf**, the step between frequencies. Δf is one over the time on the screen: for finer
   steps, choose a slower time base.
 
 The FFT reads what the screen shows, so a paused scope's zoomed window gets its own spectrum. The **window** shapes
@@ -218,7 +240,7 @@ the screen's ends so that a tone that doesn't fit a whole number of times doesn'
 | **Blackman-Harris** | small tones next to big ones |
 | **Flat top** | reading a tone's true level |
 
-![The difference of the class-AB amplifier's output and input as the trace M](images/scope-math.png)
+![The difference of the class-AB amplifier's output and input as the trace M1](images/scope-math.png)
 
 ### XY mode
 

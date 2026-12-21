@@ -2,6 +2,7 @@
 // (volts per division), and dragging a trace's marker up and down (its position).  A channel's settings are its probe's
 // (engine_channels.h), so they are saved with the circuit and undone like any other change.
 #include "app_internal.h"
+#include "scope_math.h"
 
 #include "engine_channels.h"
 #include "render_internal.h"
@@ -43,21 +44,42 @@ std::vector<std::string> blocksOf(const std::string& id, std::string& own) {
 }  // namespace
 
 const std::vector<Curve>& App::scopeCurves() {
-    if (ui.scopePaused) return ui.frozen;
-    ScopeState st;
-    curves_ = eng.scope(&st);
-    // Normal mode without an edge: the last triggered screen, as drawn.
-    if (eng.trigger().mode == ScopeTrigger::Mode::Normal && !st.triggered && !ui.held.empty()) return ui.held;
+    if (ui.scopePaused) {
+        if (ui.maths.empty()) return ui.frozen;
+        curves_ = ui.frozen;
+    } else {
+        ScopeState st;
+        curves_ = eng.scope(&st);
+        // Normal mode without an edge: the last triggered screen, as drawn.
+        if (eng.trigger().mode == ScopeTrigger::Mode::Normal && !st.triggered && !ui.held.empty()) {
+            if (ui.maths.empty()) return ui.held;
+            curves_ = ui.held;
+        }
+    }
+    if (!ui.maths.empty()) curves_ = scopeTraces(ui, ed.whole(), curves_, shownPerDiv(ui, eng)).curves;
     return curves_;
 }
 
 double App::shownVdiv(const std::string& id) {
     for (const Curve& c : scopeCurves())
-        if (c.probe == id) return traceView(c, channelFor(ed.whole(), id)).vpd;
-    return channelFor(ed.whole(), id).vdiv;
+        if (c.probe == id) return traceView(c, scopeChannel(ui, ed.whole(), id)).vpd;
+    return scopeChannel(ui, ed.whole(), id).vdiv;
 }
 
 bool App::setChannel(const std::string& id, const std::string& key, const std::string& text) {
+    for (ScopeMath& m : ui.maths) {   // a math trace's scale and place
+        if (m.name != id) continue;
+        double v = 0;
+        dirtyPicture_ = true;
+        if (key == "show") m.shown = text == "yes";
+        else if (key == "vdiv" && (text == "auto" || text == "Auto")) m.vdiv = 0;
+        else if ((key != "vdiv" && key != "pos") || !parseValue(text, v) || !(std::abs(v) < 1e12) || (key == "vdiv" && !(v > 0))) {
+            say(key == "pos" ? "The position is a number of squares, such as 2 or -1.5" : "One square is worth a number above 0, such as 2 or 500m, or auto", true);
+            return false;
+        } else if (key == "vdiv") m.vdiv = v;
+        else m.pos = std::clamp(v, -8.0, 8.0);
+        return true;
+    }
     std::string own;
     const std::vector<std::string> blocks = blocksOf(id, own);
     const std::vector<std::string> back = ed.path();
@@ -112,7 +134,8 @@ void App::channelMenu(const std::string& id, float x, float y) {
                       item("Reset position", cmdOf(id, "pos", "0"), false, ch.pos != 0, "Double-click marker"),
                       MenuItem{},
                       item("Measurements of " + id + "\xE2\x80\xA6", "meas:src|" + id),
-                      item("Math and FFT\xE2\x80\xA6", "math:page|"),
+                      item("Math\xE2\x80\xA6", "page:math|" + id),
+                      item("Spectrum (FFT)", "page:fft|" + id),
                       item("XY mode\xE2\x80\xA6", "xy:page|"),
                       item("Save as a reference trace", "ref:save|" + id, false, ui.refs.size() < kMaxRefs),
                       item("Reference traces\xE2\x80\xA6", "ref:menu|"),
@@ -148,7 +171,7 @@ std::string App::markerAt(float x, float y, double& pos) {
     std::string best;
     float bestD = 9;
     for (const Curve& c : scopeCurves()) {
-        const Channel ch = channelFor(ed.whole(), c.probe);
+        const Channel ch = scopeChannel(ui, ed.whole(), c.probe);
         if (!ch.shown || c.points.empty()) continue;
         const TraceView v = traceView(c, ch);
         const float zy = std::clamp(l.plot.y0 + l.plot.h() / 2 - static_cast<float>(v.zeroY() * (l.plot.h() / 8.0)), l.plot.y0 + 5, l.plot.y1 - 5);
@@ -202,9 +225,11 @@ bool App::scopeWheel(float x, float y, int steps) {
     if (FrameDesk::wheel(*this, x, y, steps)) return true;
     if (ui.tab != Tab::Scope) return false;
     for (const Button& b : layoutUi(ui, ed, eng).buttons)
-        if ((b.act == Act::Channel || b.act == Act::ChannelShow) && b.r.has(x, y)) {
+        if (const bool math = b.act == Act::Math && b.key.rfind("math", 0) == 0; (math || b.act == Act::Channel || b.act == Act::ChannelShow) && b.r.has(x, y)) {
+            const std::string id = math ? b.key.substr(8) : b.key;   // "mathbox|M1"
             // Away from the user: fewer volts per division, a bigger trace, as on a bench scope's knob.
-            if (steps != 0) setChannel(b.key, "vdiv", formatValue(stepVdiv(shownVdiv(b.key), -steps)));
+            const double now = steps != 0 ? shownVdiv(id) : 0;
+            if (now > 0) setChannel(id, "vdiv", formatValue(stepVdiv(now, -steps)));
             return true;
         }
     return false;

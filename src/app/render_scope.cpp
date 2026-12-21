@@ -85,7 +85,6 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
                     const Engine& g) {
     const Rc& panel = l.scope;
     const Rc& plot = l.plot;
-    const bool zoomed = s.scopePaused && s.viewSpan > 0;   // a paused scope shows its window of the memory
 
     // The plot background and the 10 x 8 grid.
     rt.FillRectangle(D2D1::RectF(plot.x0, plot.y0, plot.x1, plot.y1), sc.brush(rt, theme::kPlot));
@@ -110,33 +109,18 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     const std::vector<Curve>& probed = s.scopePaused ? s.frozen : !waiting ? live : s.held.empty() ? none : s.held;
     // Each curve as its channel shows it; a marker being dragged shows its new place at once.
     const Schematic& whole = e.whole();
-    std::vector<Channel> chans(probed.size());
-    std::vector<TraceView> views(probed.size());
-    for (size_t k = 0; k < probed.size(); ++k) {
-        chans[k] = channelFor(whole, probed[k].probe);
-        if (s.chanDrag == probed[k].probe) chans[k].pos = s.chanDragPos;
-        views[k] = traceView(probed[k], chans[k]);
-    }
-    // The math trace M after the probes' curves; the FFT in its pane above.
-    const double perDiv = zoomed ? s.viewSpan / 10 : g.secondsPerDiv();
-    std::vector<Curve> withMath;
-    Curve mc;
-    Channel mch;
-    if (mathCurve(s.math, probed, chans, perDiv, mc, mch)) {
-        withMath = probed;
-        withMath.push_back(std::move(mc));
-        chans.push_back(mch);
-        views.push_back(traceView(withMath.back(), mch));
-    }
-    if (!s.refs.empty()) {   // the references after them
-        if (withMath.empty()) withMath = probed;
-        appendRefs(s.refs, perDiv, probed.size(), withMath, chans, views);
-    }
-    const std::vector<Curve>& curves = withMath.empty() ? probed : withMath;
+    // The math traces after the probes' curves, then the references; the spectra in their pane above.
+    const double perDiv = shownPerDiv(s, g);
+    ScopeTraces all = scopeTraces(s, whole, probed, perDiv);
+    const size_t liveCurves = all.curves.size();
+    appendRefs(s.refs, perDiv, liveCurves, all.curves, all.chans, all.views);
+    const std::vector<Curve>& curves = all.curves;
+    const std::vector<Channel>& chans = all.chans;
+    const std::vector<TraceView>& views = all.views;
     drawChannelBar(rt, sc, s, l, curves, chans, views);
-    drawMathBox(rt, sc, s, l, e, curves, chans, views);
+    drawMathBoxes(rt, sc, s, l, e, curves, chans, views);
     drawRefBoxes(rt, sc, s, l, curves, chans, views);
-    if (l.fft.h() > 0) drawSpectrum(rt, sc, s, l, e, probed, chans, perDiv);
+    if (l.fft.h() > 0) drawSpectra(rt, sc, s, l, e, curves, chans, perDiv);
     bool any = false;
     for (size_t k = 0; k < curves.size(); ++k)
         if (!curves[k].points.empty() && chans[k].shown) any = true;
@@ -153,7 +137,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     // line and the lo line filled in one path geometry, its outline stroked 1.5 wide with round
     // joins, all clipped to the plot rectangle.
     if (s.xy.on) {   // XY mode: one channel across, another up, instead of the traces in time
-        drawXY(rt, sc, s, l, probed, chans, views);
+        drawXY(rt, sc, s, l, curves, chans, views);
     } else {
         rt.PushAxisAlignedClip(D2D1::RectF(plot.x0, plot.y0, plot.x1, plot.y1), D2D1_ANTIALIAS_MODE_ALIASED);
         {
@@ -224,7 +208,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         rt.PopAxisAlignedClip();
     }
     drawTrigger(rt, sc, s, l, g, st, curves, chans, views);   // XY mode: only the state beside Single
-    drawMeasures(rt, sc, s, l, g, e, curves);
+    drawMeasures(rt, sc, s, l, g, e, curves, chans);
     if (!s.xy.on) drawCursors(rt, sc, s, l, g, curves, chans, views);
 
     // One block per probe: the name and the volts per division in the trace colour, then the
@@ -240,7 +224,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     const bool compact = visible * blockH > plot.h();
     float ry = plot.y0 + 4;
     for (size_t k = 0; k < curves.size(); ++k) {
-        if (!chans[k].shown) continue;
+        if (!chans[k].shown || (chans[k].math && curves[k].points.empty())) continue;
         const Curve& c = curves[k];
         const Measurement m = shownMeasurement(c, views[k]);
         const uint32_t col = curveColour(chans, k);
@@ -249,7 +233,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         const auto shown = [&](double v) { return std::abs(v) < noise ? 0.0 : v; };
         const char* u = unitOf(chans[k]);
         const std::wstring vdiv = num(views[k].vpd, u) + L"/div";
-        const std::wstring name = wide(chans[k].math ? "M = " + mathLabel(s.math, e.probeIds()) : chans[k].ref ? refLabel(s.refs, c.probe) : traceName(c.probe, chans[k]));
+        const std::wstring name = wide(chans[k].ref ? refLabel(s.refs, c.probe) : chans[k].math ? c.probe + " = " + mathLabel(*mathNamed(s, c.probe), mathSources(s, e.probeIds(), c.probe)) : traceName(c.probe, chans[k]));
         if (compact) {
             drawText(rt, sc, name + L"   " + vdiv + L"   p-p " + num(pp, u), colX, ry, col, theme::kFontSmall, colW);
             ry += lineH;
@@ -274,7 +258,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         rows.reserve(curves.size());
         std::vector<int> rowCol;
         for (size_t k = 0; k < curves.size(); ++k) {
-            if (!chans[k].shown) continue;
+            if (!chans[k].shown || (chans[k].math && curves[k].points.empty())) continue;
             const double v = valueAtDiv(curves[k], div);
             rows.push_back(wide(curves[k].probe) + L"  " + (v == v ? num(showV(v), unitOf(chans[k])) : std::wstring(L"--")));
             rowCol.push_back(static_cast<int>(k));

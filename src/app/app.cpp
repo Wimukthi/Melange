@@ -232,7 +232,7 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     eng.setSecondsPerDiv(ed.doc().secondsPerDiv);
     setTrigger(ed.doc().trigger);
     setMeasures(*this, ed.doc().measures);
-    ui.math = ed.doc().math, ui.xy = ed.doc().xy;
+    ui.maths = ed.doc().maths, ui.mathDraft = {}, ui.xy = ed.doc().xy;
     dirtyPicture_ = true;
 }
 

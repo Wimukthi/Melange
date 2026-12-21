@@ -1,4 +1,4 @@
-// src/app/page_tools.cpp - the pages of the live scope's tools (page.h): the cursors, math, measuring, the kept copies,
+// src/app/page_tools.cpp - the pages of the live scope's tools (page.h): the cursors, measuring, the kept copies,
 // and the screen.  Each choice has a line that says what it is for.
 #include "page_parts.h"
 
@@ -13,7 +13,7 @@ void cursorPage(PageRows& p, const UiState& s, const Editor& e) {
     p.choices("Upright lines, to read times", offOn(c.time, "cur:time", "cur:time", "X1 and X2: how far apart two moments are, and each trace's value there"));
     p.text("How long something takes: put one line where it starts and one where it ends.");
     p.choices("Level lines, to read heights", offOn(c.volts, "cur:volts", "cur:volts", "Y1 and Y2: how high a trace is and the difference"));
-    const Ids ids = e.probeIds();
+    const Ids ids = traceIds(s, e.probeIds());
     if (c.volts) {
         const bool onRef = std::any_of(s.refs.begin(), s.refs.end(), [&](const ScopeRef& r) { return r.name == c.source; });
         const std::string src = onRef || has(ids, c.source) ? c.source : ids.empty() ? std::string() : ids.front();
@@ -26,47 +26,8 @@ void cursorPage(PageRows& p, const UiState& s, const Editor& e) {
     p.act("Hide the lines", "Cursors above brings them back", "cur:off", c.time || c.volts);
 }
 
-void mathPage(PageRows& p, const UiState& s, const Editor& e) {
-    const ScopeMath& m = s.math;
-    using Op = ScopeMath::Op;
-    const Ids ids = e.probeIds();
-    p.text("A new trace made from the others, all the time.");
-    ScopeMath o = m;
-    if (!has(ids, o.a)) o.a = ids.empty() ? "" : ids[0];
-    if (!has(ids, o.b) || (o.b == o.a && ids.size() > 1)) o.b = ids.size() > 1 ? (ids[0] == o.a ? ids[1] : ids[0]) : o.a;
-    std::vector<PageChoice> c{ choice("Off", "math:op|off", m.op == Op::Off) };
-    static const char* why[] = { "Both together.", "The difference: with a probe at each end of a part, the voltage across it.", "Voltage times current: the power.", "How many times bigger one is: the gain.",
-                                 "Its spectrum: which frequencies are in it, and how strong each one is." };
-    std::string says;
-    int k = 0;
-    for (const Op op : { Op::Add, Op::Sub, Op::Mul, Op::Div, Op::FFT }) {
-        o.op = op;
-        const bool on = m.op == op;
-        c.push_back(choice(op == Op::FFT ? "Spectrum of " + o.a : mathLabel(o, ids), std::string("math:op|") + mathOpKey(op), on, why[k], op == Op::FFT ? !ids.empty() : ids.size() > 1));
-        if (on) says = why[k];
-        ++k;
-    }
-    p.choices("What to show", c);
-    p.text(m.op != Op::Off ? says : ids.size() > 1 ? "Pick one: it appears at once." : "To combine two traces, add a second one: + Add under the screen.");
-    const auto pick = [&](const char* label, const char* which, const std::string& now) {
-        std::vector<PageChoice> n;
-        for (const std::string& id : ids) n.push_back(choice(id, std::string("math:") + which + "|" + id, id == now));
-        p.choices(label, n);
-    };
-    if (ids.size() > 1) pick(m.op == Op::FFT ? "Of the trace" : "First trace", "a", o.a);
-    if (ids.size() > 1 && m.op != Op::FFT) pick("Second trace", "b", o.b);
-    if (m.op != Op::FFT) return;
-    p.choices("Frequencies across", { choice("In decades", "math:log", m.logFreq, "10, 100, 1000 Hz equally far apart: for wide ranges"), choice("Evenly", "math:log", !m.logFreq, "Each hertz as wide as the next: for harmonics") });
-    static const char* fit[] = { "Sharpest peaks, but they smear when the screen does not hold whole periods.", "Good for most signals.", "Like Hann, with a little less smear close by.", "Little smear: small peaks beside big ones.",
-                                 "Least smear: very small peaks beside big ones.", "Truest heights: to read how strong a peak is." };
-    std::vector<PageChoice> w;
-    for (int i = 0; i < 6; ++i) w.push_back(choice(windowName(i), "math:win|" + std::to_string(i), m.window == i, fit[i]));
-    p.choices("Window: how the ends are smoothed", w);
-    p.text(fit[std::clamp(m.window, 0, 5)]);
-}
-
 void measurePage(PageRows& p, const UiState& s, const Editor& e) {
-    const Ids ids = e.probeIds();
+    const Ids ids = traceIds(s, e.probeIds());
     if (ids.empty()) return p.text("Add a trace first: + Add under the screen.");
     const std::string src = has(ids, s.measureSource) ? s.measureSource : ids.front();
     p.text("Numbers of a trace, in a table under the screen with their mean, least and most.");
@@ -105,7 +66,7 @@ void copiesPage(PageRows& p, const UiState& s, const Editor& e) {
     }
     p.heading("Keep another");
     const bool full = s.refs.size() >= kMaxRefs;
-    const Ids ids = e.probeIds();
+    const Ids ids = traceIds(s, e.probeIds());
     if (ids.empty()) p.text("Add a trace first: + Add under the screen.");
     for (const std::string& id : ids) p.act("Keep " + id + " as it is now", full ? "four are kept: forget one first" : "a copy of what the screen shows", "ref:save|" + id, !full);
     if (s.refs.size() > 1) p.act("Forget them all", "only the live traces stay", "ref:clear|");
@@ -113,7 +74,7 @@ void copiesPage(PageRows& p, const UiState& s, const Editor& e) {
 
 void screenPage(PageRows& p, const UiState& s, const Editor& e) {
     p.text("How the screen draws. Click a trace, a marker or a box under it for that one's settings.");
-    const Ids ids = e.probeIds();
+    const Ids ids = traceIds(s, e.probeIds());
     p.choices("From left to right", { choice("Time", "xy:off", !s.xy.on, "The normal way"), choice("Another trace (XY)", "xy:on", s.xy.on, "One trace against another: phase, transfer curves", ids.size() > 1) });
     if (s.xy.on) {
         const std::string across = has(ids, s.xy.x) ? s.xy.x : ids.empty() ? "" : ids[0];

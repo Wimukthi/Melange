@@ -31,15 +31,18 @@ std::string freeName(const std::vector<ScopeRef>& refs) {
 bool App::saveRef(const std::string& probe) {
     const std::string name = freeName(ui.refs);
     if (name.empty()) return false;
-    const std::vector<Curve>& shown = scopeCurves();
+    std::vector<Curve> probed = scopeCurves();
+    probed.erase(std::remove_if(probed.begin(), probed.end(), [&](const Curve& c) { return mathNamed(ui, c.probe) != nullptr; }), probed.end());
+    const ScopeTraces all = scopeTraces(ui, ed.whole(), probed, shownPerDiv(ui, eng));
+    const std::vector<Curve>& shown = all.curves;
     for (size_t k = 0; k < shown.size(); ++k) {
         if (shown[k].probe != probe || shown[k].points.empty()) continue;
         ScopeRef r;
         r.name = name;
         r.probe = probe;
         r.curve = shown[k];
-        r.perDiv = ui.scopePaused && ui.viewSpan > 0 ? ui.viewSpan / 10 : eng.secondsPerDiv();
-        r.chan = channelFor(ed.whole(), probe);
+        r.perDiv = shownPerDiv(ui, eng);
+        r.chan = all.chans[k];
         r.view = traceView(shown[k], r.chan);
         r.colourOf = static_cast<int>(k);
         ui.refs.push_back(std::move(r));

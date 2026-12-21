@@ -1,6 +1,8 @@
 // src/app/page.cpp - page.h: which page is shown, how its items are placed, and the page of an analysis's trace.
 #include "page.h"
 
+#include "scope_math.h"
+
 #include "render_internal.h"
 #include "theme.h"
 #include "viewer.h"
@@ -141,6 +143,18 @@ void PageRows::stepper(const std::string& label, const std::string& value, const
     y += 32;
 }
 
+void PageRows::box(const std::string& label, const std::string& value, const std::string& edit, const std::string& tip, bool enabled) {
+    if (!label.empty()) {
+        add(PageItem::Kind::Label, label, { x0, y, x1, y + 18 });
+        y += 19;
+    }
+    PageItem& b = add(PageItem::Kind::Box, value, { x0, y, x1, y + 26 });
+    b.cmd = "page:edit|" + edit;
+    b.tip = tip;
+    b.enabled = enabled;
+    y += 32;
+}
+
 void PageRows::act(const std::string& t, const std::string& note, const std::string& cmd, bool enabled) {
     PageItem& it = add(PageItem::Kind::Do, t, { x0, y, x1, y + 36 });
     it.note = note;
@@ -160,6 +174,7 @@ std::string pageTopic(const UiState& s, const Editor& e) {
         return "";
     }
     if (!tabShown(s, Tab::Scope)) return "";
+    if (starts(t, "math:")) return mathNamed(s, t.substr(5)) != nullptr ? t : "";
     if (!starts(t, "ch:")) return t;
     const std::vector<std::string> ids = e.probeIds();
     return std::find(ids.begin(), ids.end(), t.substr(3)) != ids.end() ? t : "";

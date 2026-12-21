@@ -84,9 +84,9 @@ TEST(page_of_a_channel) {   // a click on its box: scale, coupling and the rest,
     CHECK(p.press(Act::Channel, "P2") && p.row("page:src|P2") && p.topic() == "meas" && p.a.ui.measureSource == "P2");
     CHECK(p.row("meas:add|rms") && p.a.ui.measures.size() == 1 && p.a.ui.measures[0].probe == "P2");
     CHECK(p.row("meas:add|rms") && p.a.ui.measures.empty());   // a second click takes it away
-    CHECK(p.press(Act::Channel, "P2") && p.row("page:fft|P2") && p.topic() == "math" && p.a.ui.math.op == ScopeMath::Op::FFT && p.a.ui.math.a == "P2");
-    CHECK(p.press(Act::Channel, "P2") && p.row("page:math|P2") && p.a.ui.math.op == ScopeMath::Op::Off && p.a.ui.math.a == "P2" && p.a.ui.math.b != "P2");
-    CHECK(p.row("math:op|sub") && p.a.ui.math.op == ScopeMath::Op::Sub && p.button(Act::Math, "box")->kind == "open");
+    CHECK(p.press(Act::Channel, "P2") && p.row("page:fft|P2") && p.topic() == "math:F1" && p.a.ui.maths.size() == 1 && p.a.ui.maths[0].op == ScopeMath::Op::FFT && p.a.ui.maths[0].a == "P2");
+    CHECK(p.press(Act::Channel, "P2") && p.row("page:math|P2") && p.topic() == "math" && p.a.ui.maths.size() == 1);
+    CHECK(p.row("math:new|sub") && p.a.ui.maths.size() == 2 && p.a.ui.maths[1].op == ScopeMath::Op::Sub && p.a.ui.maths[1].a == "P2" && p.a.ui.maths[1].b != "P2" && p.button(Act::Math, "mathbox|M1")->kind == "open");
     CHECK(p.press(Act::Channel, "P2") && p.row("page:keep|P2") && p.topic() == "refs" && p.a.ui.refs.size() == 1);
     CHECK(p.row("ref:clear|Ref A") && p.a.ui.refs.empty());
     CHECK(p.press(Act::Channel, "P2") && p.row("page:levels|P2") && p.topic() == "cursors" && p.a.ui.cursors.volts && p.a.ui.cursors.source == "P2");
@@ -159,7 +159,9 @@ TEST(page_opened_and_closed) {   // the row's buttons, the traces and markers of
 TEST(page_fits) {   // every page at every size: inside the panel, nothing over anything else, all of it reached by scrolling
     Person p("crossover");
     for (int k = 0; k < 3; ++k) (void)p.a.saveRef("P1");
-    p.a.ui.math.op = ScopeMath::Op::FFT;
+    ScopeMath spectrum;
+    spectrum.op = ScopeMath::Op::FFT; spectrum.name = "F1";
+    p.a.ui.maths = { spectrum };
     p.a.ui.xy.on = p.a.ui.cursors.time = p.a.ui.cursors.volts = true;
     for (const float height : { 1100.0f, 800.0f, 620.0f }) {
         p.a.resize(1300, height);

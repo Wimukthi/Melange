@@ -61,7 +61,8 @@ struct UiState {
     std::vector<Curve> frozen;                  ///< what the paused scope shows: the window below of the memory
     ScopeCapture memory;                        ///< paused: everything the scope kept
     ScopeCursors cursors;                       ///< the scope's X and Y cursors
-    ScopeMath math;                             ///< its math channel (saved)
+    std::vector<ScopeMath> maths;               ///< its math traces and spectra (saved) ...
+    ScopeMath mathDraft;                        ///< ... and the traces chosen for a new one (its a and b)
     ScopeXY xy;                                 ///< its XY mode (saved)
     ScopeGlow glow;
     std::vector<ScopeRef> refs;
@@ -226,7 +227,9 @@ bool onEditCard(const UiState& s, float x, float y);
 Rc valueBox(const Rc& row);                     ///< where a property row's value is
 EditHelp fieldHelp(const Field& f, const std::string& type, const Schematic& doc, const Analysis* a = nullptr);   ///< type: as help_text.h fieldHint
 EditHelp settingHelp(const std::string& key);
-EditHelp mathHelp(const Viewer& v);
+EditHelp mathHelp(const Viewer& v, const std::vector<ScopeMath>& live);
+/// The card of a formula of the live scope's traces.
+EditHelp scopeMathHelp(const std::vector<std::string>& traces);
 inline constexpr double kTipDelay = 0.45;
 
 /// What the status bar says about the thing under the mouse ("R1  4.7kOhm   2.13 mA   10.0 V"), "" when nothing is there.

@@ -2,6 +2,7 @@
 // statistics.  The kinds' keys are the file's (schematic.h measureKinds); here are their names, units and the math.
 // No Windows headers.
 #pragma once
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -55,6 +56,7 @@ struct ScopeStats {
 };
 
 /// Simulates `screens` more screens, counting each one's measurements (screenshots).
-std::vector<ScopeStats> sampleMeasures(Engine& g, const std::vector<ScopeMeasure>& m, int screens);
+std::vector<ScopeStats> sampleMeasures(Engine& g, const std::vector<ScopeMeasure>& m, int screens,
+                                       const std::function<std::vector<Curve>(const std::vector<Curve>&)>& more = {});   ///< more: the curves with the math traces
 
 }  // namespace ohm

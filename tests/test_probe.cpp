@@ -121,6 +121,12 @@ TEST(ui_math_typed) {
     if (s != nullptr && v != nullptr) NEAR(s->re.back(), 2 * v->re.back(), 1e-12);
     CHECK(p.add("Math\xE2\x80\xA6")); p.a.editDone("v(nothing)");
     CHECK(p.a.ui.messageIsError && p.a.ui.view.maths.size() == 1);
+    // A trace's name by itself, as on the live scope, and its unit; what the scope works out is offered.
+    CHECK(p.add("Math\xE2\x80\xA6")); p.a.editDone("P1 * 3");
+    const Signal* t = p.data().find("P1 * 3"); v = p.data().find("V(P1)");
+    CHECK(t != nullptr && v != nullptr && t->unit == "V"); if (t != nullptr && v != nullptr) NEAR(t->re.back(), 3 * v->re.back(), 1e-12);
+    ScopeMath live; live.op = ScopeMath::Op::Formula; live.name = "M1"; live.expr = "P1 / 7"; p.a.ui.maths = { live };
+    CHECK(p.add("Math\xE2\x80\xA6") && p.a.ui.edit.examples[0].text == "P1 / 7"); p.a.editCancelled();
     p.a.simulate(Analysis::Type::DC); p.a.waitForJobs();   // another analysis: its own setup
     CHECK(p.a.ui.view.maths.empty());
 }

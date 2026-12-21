@@ -1,6 +1,9 @@
-// src/core/sch_trigger.cpp - the scope trigger's "trigger" line: the settings that differ from the default.
+// src/core/sch_trigger.cpp - the scope's lines in the file: "trigger", "math" and "xy", the settings that differ from the
+// default.
 #include "schematic.h"
 
+#include <algorithm>
+#include <cctype>
 #include <charconv>
 #include <cmath>
 
@@ -20,6 +23,28 @@ double read(const std::string& key, const std::string& text) {
     if (r.ec != std::errc() || r.ptr != text.data() + text.size() || !std::isfinite(v))
         throw CircuitError(key + " is not a number: " + text);
     return v;
+}
+
+/// A blank inside a value as "\\s", as ids have it: a line is split at its blanks.
+std::string packed(const std::string& t) {
+    std::string o;
+    for (const char c : t)
+        if (c == ' ' || c == '\t') o += "\\s";
+        else if (c != '\\' && static_cast<unsigned char>(c) >= 32) o += c;
+    return o;
+}
+
+std::string unpacked(const std::string& t) {
+    std::string o;
+    for (size_t k = 0; k < t.size(); ++k)
+        if (t[k] == '\\' && k + 1 < t.size() && t[k + 1] == 's') o += ' ', ++k;
+        else o += t[k];
+    return o;
+}
+
+bool isMathName(const std::string& n) {
+    return !n.empty() && n.size() <= 16 && std::isalpha(static_cast<unsigned char>(n[0])) != 0 &&
+           std::all_of(n.begin(), n.end(), [](char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_'; });
 }
 
 }  // namespace
@@ -71,17 +96,37 @@ const char* mathOpKey(ScopeMath::Op op) {
         case ScopeMath::Op::Mul: return "mul";
         case ScopeMath::Op::Div: return "div";
         case ScopeMath::Op::FFT: return "fft";
+        case ScopeMath::Op::Formula: return "formula";
         case ScopeMath::Op::Off: break;
     }
     return "";
+}
+
+ScopeMath::Op mathOpOf(const std::string& key) {
+    using Op = ScopeMath::Op;
+    for (const Op o : {Op::Add, Op::Sub, Op::Mul, Op::Div, Op::FFT, Op::Formula})
+        if (key == mathOpKey(o)) return o;
+    return Op::Off;
+}
+
+std::string freeMathName(const std::vector<ScopeMath>& maths, ScopeMath::Op op, const std::vector<std::string>& taken) {
+    for (int k = 1;; ++k) {
+        const std::string n = (op == ScopeMath::Op::FFT ? "F" : "M") + std::to_string(k);
+        if (std::none_of(maths.begin(), maths.end(), [&](const ScopeMath& m) { return m.name == n; }) && std::find(taken.begin(), taken.end(), n) == taken.end()) return n;
+    }
 }
 
 std::string formatMath(const ScopeMath& m) {
     if (m.op == ScopeMath::Op::Off) return "";
     const ScopeMath d;
     std::string s = std::string("op=") + mathOpKey(m.op);
-    if (!m.a.empty()) s += " a=" + m.a;
-    if (!m.b.empty()) s += " b=" + m.b;
+    if (!m.name.empty()) s += " name=" + m.name;
+    if (!m.a.empty()) s += " a=" + packed(m.a);
+    if (!m.b.empty()) s += " b=" + packed(m.b);
+    if (m.op == ScopeMath::Op::Formula) s += " expr=" + packed(m.expr);
+    if (m.vdiv != d.vdiv) s += " vdiv=" + number(m.vdiv);
+    if (m.pos != d.pos) s += " pos=" + number(m.pos);
+    if (!m.shown) s += " shown=0";
     if (m.window != d.window) s += " window=" + std::to_string(m.window);
     if (m.logFreq != d.logFreq) s += m.logFreq ? " log=1" : " log=0";
     return s;
@@ -95,12 +140,26 @@ ScopeMath parseMath(const std::vector<std::string>& tokens) {
         if (eq == std::string::npos || eq == 0) throw CircuitError("expected key=value: " + tok);
         const std::string key = tok.substr(0, eq), val = tok.substr(eq + 1);
         if (key == "op") {
-            for (const ScopeMath::Op o : {ScopeMath::Op::Add, ScopeMath::Op::Sub, ScopeMath::Op::Mul, ScopeMath::Op::Div, ScopeMath::Op::FFT})
-                if (val == mathOpKey(o)) m.op = o, op = true;
-            if (!op) throw CircuitError("the math op is add, sub, mul, div or fft: " + val);
+            m.op = mathOpOf(val);
+            op = m.op != ScopeMath::Op::Off;
+            if (!op) throw CircuitError("the math op is add, sub, mul, div, fft or formula: " + val);
+        } else if (key == "name") {
+            if (!isMathName(val)) throw CircuitError("a math trace's name is letters and digits: " + val);
+            m.name = val;
+        } else if (key == "expr") {
+            m.expr = unpacked(val);
+        } else if (key == "vdiv") {
+            m.vdiv = read(key, val);
+            if (!(m.vdiv > 0)) throw CircuitError("the math's vdiv is above 0");
+        } else if (key == "pos") {
+            m.pos = read(key, val);
+            if (std::abs(m.pos) > 100) throw CircuitError("the math's pos is -100 to 100");
+        } else if (key == "shown") {
+            if (val != "0" && val != "1") throw CircuitError("the math's shown is 0 or 1");
+            m.shown = val == "1";
         } else if (key == "a" || key == "b") {
             if (val.empty()) throw CircuitError("the math's " + key + " is empty");
-            (key == "a" ? m.a : m.b) = val;
+            (key == "a" ? m.a : m.b) = unpacked(val);
         } else if (key == "window") {
             const double v = read(key, val);
             if (v != std::floor(v) || v < 0 || v > 5) throw CircuitError("the math's window is 0 to 5");
@@ -113,6 +172,7 @@ ScopeMath parseMath(const std::vector<std::string>& tokens) {
         }
     }
     if (!op) throw CircuitError("the math line needs op=");
+    if (m.op == ScopeMath::Op::Formula && m.expr.empty()) throw CircuitError("a math formula needs expr=");
     return m;
 }
 
@@ -143,7 +203,14 @@ bool isScopeLine(const std::string& key) { return key == "trigger" || key == "ma
 
 void readScopeLine(Schematic& s, const std::string& key, const std::vector<std::string>& kv) {
     if (key == "trigger") s.trigger = parseTrigger(kv);
-    else if (key == "math") s.math = parseMath(kv);
+    else if (key == "math") {
+        if (s.maths.size() >= kMaxMaths) throw CircuitError("at most " + std::to_string(kMaxMaths) + " math traces");
+        ScopeMath m = parseMath(kv);
+        for (const ScopeMath& o : s.maths)
+            if (o.name == m.name) throw CircuitError("two math traces named " + m.name);
+        if (m.name.empty()) m.name = freeMathName(s.maths, m.op);   // a file from before they had names
+        s.maths.push_back(std::move(m));
+    }
     else if (key == "xy") s.xy = parseXY(kv);
 }
 

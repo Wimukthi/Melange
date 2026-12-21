@@ -266,7 +266,7 @@ void layoutFrame(UiLayout& l, const UiState& s, const Editor& e, const Engine& g
     const float top = sh.y0 + l.scopeHead;
     if (s.tab == Tab::Scope) {   // the 10 x 8 grid fills the panel except the readouts' column; its divisions need not be square
         l.plot = {sh.x0 + 6, top, sh.x1 - theme::scopeReadoutWidth(sh.w()) - 6, sh.y1 - 6 - theme::kChannelBarH - measureTableH(s)};
-        if (s.math.op == ScopeMath::Op::FFT && l.plot.h() > 160) {   // the spectrum's pane on top, its axis labels between
+        if (std::any_of(s.maths.begin(), s.maths.end(), [](const ScopeMath& m) { return m.op == ScopeMath::Op::FFT && m.shown; }) && l.plot.h() > 160) {   // the spectrum's pane on top, its axis labels between
             l.fft = {l.plot.x0, l.plot.y0, l.plot.x1, l.plot.y0 + std::floor(l.plot.h() * 0.45f)};
             l.plot.y0 = l.fft.y1 + 18;
         }

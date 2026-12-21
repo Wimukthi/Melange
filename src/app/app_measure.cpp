@@ -5,6 +5,7 @@
 
 #include "engine_channels.h"
 #include "engine_measure.h"
+#include "scope_math.h"
 
 #include <algorithm>
 
@@ -26,14 +27,14 @@ bool has(const UiState& ui, const ScopeMeasure& m) { return std::find(ui.measure
 }  // namespace
 
 std::string measureSource(const App& a) {
-    const std::vector<std::string> ids = a.ed.probeIds();
+    const std::vector<std::string> ids = traceIds(a.ui, a.ed.probeIds());
     if (std::find(ids.begin(), ids.end(), a.ui.measureSource) != ids.end()) return a.ui.measureSource;
     return ids.empty() ? std::string() : ids.front();
 }
 
 void measureMenu(App& a, float x, float y, const std::string& page) {
     UiState& ui = a.ui;
-    const std::vector<std::string> ids = a.ed.probeIds();
+    const std::vector<std::string> ids = traceIds(ui, a.ed.probeIds());
     const std::string src = measureSource(a);
     const bool full = ui.measures.size() >= kMaxMeasures;
     ui.menu = ContextMenu{};
@@ -128,9 +129,10 @@ void measureTick(App& a) {
     UiState& ui = a.ui;
     if (ui.measures.empty() || ui.scopePaused || !a.eng.running()) return;
     ScopeState st;
-    const std::vector<Curve> curves = a.eng.scope(&st);
+    std::vector<Curve> curves = a.eng.scope(&st);
     if (curves.empty() || st.t0 == ui.measureT0) return;   // once per new screen
     ui.measureT0 = st.t0;
+    if (!ui.maths.empty()) curves = scopeTraces(ui, a.ed.whole(), curves, a.eng.secondsPerDiv()).curves;
     if (ui.measureStats.size() != ui.measures.size()) ui.measureStats.assign(ui.measures.size(), ScopeStats{});
     for (size_t i = 0; i < ui.measures.size(); ++i) ui.measureStats[i].add(measureNow(ui.measures[i], curves, a.eng.secondsPerDiv()));
 }

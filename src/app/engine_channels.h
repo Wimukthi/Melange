@@ -22,6 +22,7 @@ struct Channel {
     std::string of;                 ///< a current probe: the part whose current it shows (in amps); "" for its net's voltage
     std::string unit;               ///< the scope's math trace: its unit ("V²", "W", "" for a ratio); unused for a probe
     bool math = false;
+    std::string problem;            ///< a math trace that cannot be computed: why
     bool ref = false;               ///< a reference trace (ui_parts.h ScopeRef) ...
     int refOf = -1;                 ///< ... drawn in a lighter shade of this curve index's colour
 };

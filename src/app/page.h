@@ -30,7 +30,8 @@ struct Page {
 };
 
 /// The topic the right panel shows now: UiState::topic, or "" when a part or wire is selected, its trace is gone or its
-/// tab is not shown.  Topics: "ch:P1", "time", "trig", "cursors", "math", "meas", "refs", "screen", "trace:V(P1)".
+/// tab is not shown.  Topics: "ch:P1", "time", "trig", "cursors", "math" (a new one),
+/// "math:M1", "meas", "refs", "screen", "trace:V(P1)".
 std::string pageTopic(const UiState& s, const Editor& e);
 
 /// The page of pageTopic in `panel`; empty without one.  values: with the scale in use where it is automatic (it asks
@@ -54,6 +55,7 @@ struct PageRows {
     /// A label, a value with - and + at its sides (the wheel does the same) that can be typed into, and an extra chip.
     void stepper(const std::string& label, const std::string& value, const std::string& edit, const std::string& less, const std::string& more,
                  const std::string& tip, const PageChoice* extra = nullptr);
+    void box(const std::string& label, const std::string& value, const std::string& edit, const std::string& tip, bool enabled);   ///< a text to type
     void act(const std::string& text, const std::string& note, const std::string& cmd, bool enabled = true);
     PageItem& add(PageItem::Kind kind, const std::string& text, Rc r);
 };
