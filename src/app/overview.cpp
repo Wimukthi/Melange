@@ -9,31 +9,66 @@
 
 namespace ohm {
 
+bool RowList::add(OverviewRow::Kind kind, std::wstring text, std::wstring value, std::string key, LogEntry::Kind tone) {
+    const float h = kind == OverviewRow::Kind::Title ? 26.0f : kind == OverviewRow::Kind::Heading ? 26.0f
+                    : kind == OverviewRow::Kind::Row ? 24.0f : 19.0f;
+    if (full || y + h > bottom) {
+        full = true;
+        return false;
+    }
+    OverviewRow r;
+    r.kind = kind;
+    r.text = std::move(text);
+    r.value = std::move(value);
+    r.key = std::move(key);
+    r.tone = tone;
+    r.r = {x0, y, x1, y + h - (kind == OverviewRow::Kind::Row ? 2.0f : 0.0f)};
+    out.push_back(r);
+    y += h;
+    return true;
+}
+
+void RowList::text(const std::string& utf8, size_t maxLines) {   // about 5.6 px a letter
+    const size_t perLine = static_cast<size_t>(std::max(20.0f, (x1 - x0 - 6) / 5.6f));
+    std::vector<std::wstring> lines(1);
+    size_t at = 0;
+    const std::wstring all = wide(utf8);
+    while (at < all.size()) {
+        size_t end = all.find(L' ', at);
+        if (end == std::wstring::npos) end = all.size();
+        const std::wstring word = all.substr(at, end - at);
+        if (!lines.back().empty() && lines.back().size() + 1 + word.size() > perLine) lines.emplace_back();
+        lines.back() += (lines.back().empty() ? L"" : L" ") + word;
+        at = end + 1;
+    }
+    if (lines.size() > maxLines) {
+        lines.resize(maxLines);
+        lines.back() += L" ...";
+    }
+    for (const std::wstring& l : lines) add(OverviewRow::Kind::Text, l);
+}
+
 std::vector<OverviewRow> overviewRows(const UiState& s, const Editor& e, const Engine& g, Rc panel) {
-    std::vector<OverviewRow> out;
+    RowList list;
+    list.x0 = panel.x0 + 8, list.x1 = panel.x1 - 8, list.y = panel.y0 + 6, list.bottom = panel.y1 - 40;
+    std::vector<OverviewRow>& out = list.out;
+    float& y = list.y;
     const Schematic& doc = e.doc();
-    const float x0 = panel.x0 + 8, x1 = panel.x1 - 8, bottom = panel.y1 - 40;
-    float y = panel.y0 + 6;
-    bool full = false;
     const auto add = [&](OverviewRow::Kind kind, std::wstring text, std::wstring value = L"", std::string key = "",
-                         LogEntry::Kind tone = LogEntry::Kind::Info) {
-        const float h = kind == OverviewRow::Kind::Title ? 26.0f : kind == OverviewRow::Kind::Heading ? 26.0f
-                        : kind == OverviewRow::Kind::Row ? 24.0f : 19.0f;
-        if (full || y + h > bottom) {
-            full = true;
-            return false;
+                         LogEntry::Kind tone = LogEntry::Kind::Info) { return list.add(kind, std::move(text), std::move(value), std::move(key), tone); };
+
+    if (const PanelTarget t = panelTarget(s, e); t.part >= 0 || t.analysis >= 0) {   // below the fields
+        y = panel.y0 + 34 + theme::kFieldRowH * static_cast<float>(panelFields(s, e).size());
+        if (t.part >= 0) {
+            const Part& p = doc.parts[static_cast<size_t>(t.part)];
+            if (p.type == Part::Type::Component && (p.comp.type == "V" || p.comp.type == "I")) y += 38;   // Edit waveform
+            partInfo(list, p, doc, g);
+        } else {
+            analysisInfo(list, s, doc.analyses[static_cast<size_t>(t.analysis)], t.analysis);
         }
-        OverviewRow r;
-        r.kind = kind;
-        r.text = std::move(text);
-        r.value = std::move(value);
-        r.key = std::move(key);
-        r.tone = tone;
-        r.r = {x0, y, x1, y + h - (kind == OverviewRow::Kind::Row ? 2.0f : 0.0f)};
-        out.push_back(r);
-        y += h;
-        return true;
-    };
+        if (!out.empty() && out.back().kind == OverviewRow::Kind::Heading) out.pop_back();
+        return out;
+    }
 
     const std::vector<int>& sel = e.selectedParts();
     if (sel.size() > 1 || (sel.empty() && !e.selectedWires().empty())) {   // several things: what can be done to them
@@ -81,23 +116,7 @@ std::vector<OverviewRow> overviewRows(const UiState& s, const Editor& e, const E
     // What it shows and what to try, wrapped to the panel (about 5.6 px a letter) and kept to 10 lines.
     if (!doc.description.empty()) {
         y += 6;
-        const size_t perLine = static_cast<size_t>(std::max(20.0f, (x1 - x0 - 6) / 5.6f));
-        std::vector<std::wstring> lines(1);
-        size_t at = 0;
-        const std::wstring text = wide(doc.description);
-        while (at < text.size()) {
-            size_t end = text.find(L' ', at);
-            if (end == std::wstring::npos) end = text.size();
-            const std::wstring word = text.substr(at, end - at);
-            if (!lines.back().empty() && lines.back().size() + 1 + word.size() > perLine) lines.emplace_back();
-            lines.back() += (lines.back().empty() ? L"" : L" ") + word;
-            at = end + 1;
-        }
-        if (lines.size() > 10) {
-            lines.resize(10);
-            lines.back() += L" ...";
-        }
-        for (const std::wstring& l : lines) add(OverviewRow::Kind::Text, l);
+        list.text(doc.description);
     }
 
     // What is wrong with it: the checks, the first rows of the Messages tab.

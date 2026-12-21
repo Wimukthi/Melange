@@ -5,6 +5,7 @@
 #include "picture.h"
 #include "render_internal.h"
 #include "viewer.h"
+#include "overview.h"
 #include "../core/sch_analysis.h"
 
 #include <d2d1.h>
@@ -273,6 +274,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
                 }
                 runs.push_back(std::move(r));
                 syncViewer(ui.view, &runs.back(), withRun);
+                updateFacts(ui, runs, withRun);
                 if (cursors && viewerShown(ui.view)) setCursors(ui.view, runs.back().data, true);
             }
             if (!haveSelect) ed.clearSelection();

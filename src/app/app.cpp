@@ -281,6 +281,8 @@ void App::press(const Button& b, float, float) {
             } else if (b.key.rfind("p:", 0) == 0) {
                 for (size_t k = 0; k < ed.doc().parts.size(); ++k)
                     if (ed.doc().parts[k].type == Part::Type::Probe && ed.doc().parts[k].comp.id == b.key.substr(2)) ed.selectPart(static_cast<int>(k));
+            } else if (b.key.rfind("do:", 0) == 0) {
+                infoPress(b.key);
             } else if (b.key.rfind("a:", 0) == 0) {
                 command(Act::TabResults);
                 ui.analysis = std::atoi(b.key.c_str() + 2);

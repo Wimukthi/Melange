@@ -106,6 +106,7 @@ struct UiState {
     ScopeGlow glow;
     std::vector<ScopeRef> refs;
     AutoRun autoRun;
+    RunFacts facts;
     double viewT0 = 0, viewSpan = 0;            ///< paused: the window shown (zoomed and panned with the mouse)
     float mouseX = -1, mouseY = -1;             ///< -1: not over the window
     bool wireStarted = false, wireHorizontalFirst = true, wireBus = false;   ///< wireBus: the wire tool draws buses

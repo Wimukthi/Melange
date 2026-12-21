@@ -78,7 +78,8 @@ public:
     /// chosen, the Results tab opens and the analysis starts.
     void simulate(Analysis::Type t);
     void runAnalysis(int i);                    ///< starts analysis i of the document as it is now
-    void runSpectrum();                         ///< the FFT of the shown or last transient run, as a run (app_analysis.cpp)
+    void infoPress(const std::string& key);
+    void runSpectrum();                         ///< the FFT of the last transient run
     void analyzeMenu(float x, float y);         ///< the toolbar's Analyze menu
     void cancelAnalyses();                      ///< every running one; each ends as cancelled
     void openSettings(const std::string& page = "");   ///< at this page, or the one it was left at

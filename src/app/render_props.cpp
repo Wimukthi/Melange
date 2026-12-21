@@ -34,7 +34,8 @@ void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
                  l.props.w() - 20);
         if (analysisParams(a).empty())
             drawText(rt, sc, L"It has no settings.", l.props.x0 + 10, l.props.y0 + 34, theme::kDim, theme::kFontSmall, l.props.w() - 20);
-    } else {   // nothing to set: the overview
+    }
+    {   // the overview, or what there is to say below the fields
         for (const OverviewRow& r : overviewRows(s, e, g, l.props)) {
             switch (r.kind) {
                 case OverviewRow::Kind::Title:

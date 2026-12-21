@@ -28,6 +28,14 @@ struct AutoRun {
     std::string sig;
     bool spectrum = false;
 };
+/// What the properties panel says about the shown run (panel_info.cpp updateFacts): worked out once per run.
+struct RunFacts {
+    long long run = 0;                          ///< the SimRun::id; 0: none
+    int analysis = -1;
+    bool running = false, failed = false, plots = false, spectrum = false, transient = false;
+    std::string error;
+    std::vector<std::pair<std::string, std::string>> rows;
+};
 struct ScopeGlow {
     struct Screen {
         std::vector<Curve> curves;              ///< at most 500 slices each, x in divisions

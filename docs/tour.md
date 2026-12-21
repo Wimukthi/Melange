@@ -63,9 +63,17 @@ What the right panel shows depends on what is selected.
 **One part selected**: its fields, such as *Resistance 4.7k*. Click a field to type a value (`4k7`, `100n`, `2.2meg`
 all work) or turn the wheel over it to step it: resistors and capacitors step through the E12 series, other values by
 10 %, choices to the next option. A change goes into the running simulation at once. Sources have an **Edit waveform**
-button.
+button. Below the fields: the part's voltage, current and power now (and in Real mode its load and temperature), the
+net and voltage of each pin, and what the part is for.
 
-**An analysis chosen in the Results tab**: the analysis's settings.
+**An analysis chosen in the Results tab**: the analysis's settings, and below them
+
+- **Actions**: run it again, the spectrum of a transient run (and back), show all of it, save as CSV
+- **What the run found**: for each probe the range and rms over time, the highest gain and the −3 dB points of an AC sweep,
+  the strongest frequency of a spectrum; gain and resistances of a transfer function; the total noise
+- what the analysis is for, and how to choose its settings
+
+![An analysis in the right panel](images/panel-analysis.png)
 
 **Nothing selected**: an overview of the circuit.
 

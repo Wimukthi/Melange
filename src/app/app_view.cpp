@@ -4,6 +4,7 @@
 //   with the cursors on: left click puts cursor A there, right click cursor B; dragging a cursor moves it.
 #include "app_internal.h"
 #include "viewer.h"
+#include "overview.h"
 #include "../core/sch_analysis.h"
 
 #include <algorithm>
@@ -30,6 +31,7 @@ void App::syncView() {
                 } catch (const CircuitError&) {
                     // that signal is gone: the viewer starts again
                 }
+    updateFacts(ui, runs, ed.prefix().empty() ? ed.doc() : ed.whole());
     if (ed.prefix().empty()) syncViewer(ui.view, shownRun(ui, runs), ed.doc());
     else syncViewer(ui.view, shownRun(ui, runs), ed.whole());
 }

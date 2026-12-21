@@ -3,7 +3,9 @@
 // setting runs the analysis again by itself.
 #include "../src/app/app.h"
 #include "../src/app/viewer.h"
+#include "../src/app/overview.h"
 #include "check.h"
+#include <algorithm>
 using namespace ohm;
 namespace {
 struct Fake : Host {
@@ -83,4 +85,47 @@ TEST(analyze_runs_again_on_a_change) {
     p.a.ui.analysis = -1;                    // nothing chosen: nothing runs
     p.a.tick(0.01);
     CHECK(p.a.runs.size() == before + 1);
+}
+
+TEST(panel_info_of_an_analysis) {   // under the settings: what to do, what the run found, what it is for
+    Person p;
+    const auto rows = [&] { return overviewRows(p.a.ui, p.a.ed, p.a.eng, p.a.layout().props); };
+    const auto press = [&](const std::string& key) {
+        for (const Button& b : p.a.layout().buttons)
+            if (b.act == Act::Overview && b.key == key) { p.click((b.r.x0 + b.r.x1) / 2, (b.r.y0 + b.r.y1) / 2); return true; }
+        return false;
+    };
+    const auto value = [&](const std::wstring& name) {
+        for (const OverviewRow& r : rows()) if (r.kind == OverviewRow::Kind::Key && r.text == name) return r.value;
+        return std::wstring();
+    };
+    CHECK(p.analyze("Transient"));
+    p.settle();
+    CHECK(!p.a.ui.facts.rows.empty() && p.a.ui.facts.transient);
+    CHECK(value(L"P3").find(L" to ") != std::wstring::npos);
+    const float top = p.a.layout().props.y0 + 30 + 34 * static_cast<float>(panelFields(p.a.ui, p.a.ed).size());
+    for (const OverviewRow& r : rows()) CHECK(r.r.y0 >= top && r.r.y1 <= p.a.layout().props.y1 - 34);   // under the fields, over Undock
+    CHECK(press("do:spectrum"));
+    p.settle();
+    CHECK(p.a.ui.facts.spectrum && value(L"P3").find(L"dBV at ") != std::wstring::npos);
+    CHECK(press("do:run"));   // back to the time plot
+    p.settle();
+    CHECK(!p.a.ui.facts.spectrum && p.a.ui.facts.transient);
+    CHECK(p.analyze("AC sweep"));
+    p.settle();
+    CHECK(value(L"P1").find(L"dB at ") != std::wstring::npos);
+    CHECK(value(L"").find(L"3 dB: ") != std::wstring::npos);
+    CHECK(value(L"P1").find(L"-0.0") == std::wstring::npos);
+    CHECK(p.analyze("Noise"));
+    p.settle();
+    CHECK(value(L"Output").find(L"V  rms") != std::wstring::npos);
+}
+
+TEST(panel_info_of_a_part) {   // a resistor: V, I and P that agree; its pins
+    Person p;
+    for (int i = 0; i < 20; ++i) p.a.tick(0.02);
+    for (size_t k = 0; k < p.a.ed.doc().parts.size(); ++k) if (p.a.ed.doc().parts[k].comp.id == "R17") p.a.ed.selectPart(static_cast<int>(k));
+    const std::vector<OverviewRow> rows = overviewRows(p.a.ui, p.a.ed, p.a.eng, p.a.layout().props);
+    const auto has = [&](const std::wstring& t) { return std::any_of(rows.begin(), rows.end(), [&](const OverviewRow& r) { return r.text == t; }); };
+    CHECK(has(L"Voltage") && has(L"Current") && has(L"Power") && has(L"Pins: net and voltage") && has(L"What it is"));
 }

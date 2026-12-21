@@ -130,6 +130,19 @@ void App::runSpectrum() {
     dirtyPicture_ = true;
 }
 
+void App::infoPress(const std::string& key) {
+    if (key == "do:run") {
+        if (ui.facts.spectrum) ui.view = {};   // back to time: its own axes
+        analysisCommand(Act::RunAnalysis);
+    } else if (key == "do:cancel") {
+        analysisCommand(Act::CancelAnalysis);
+    } else if (key == "do:spectrum") {
+        runSpectrum();
+    } else {
+        viewCommand(key == "do:csv" ? Act::ExportCsv : Act::ViewFit, "");
+    }
+}
+
 void App::analyzeMenu(float x, float y) {
     ui.menu = ContextMenu{};
     ui.menu.x = x;
