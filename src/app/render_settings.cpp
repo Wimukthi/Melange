@@ -1,4 +1,5 @@
 // src/app/render_settings.cpp - the Settings and About dialogs.
+#include "beside.h"
 #include "render_internal.h"
 
 #include "symbols.h"
@@ -221,7 +222,7 @@ void drawAbout(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     line(wide("Version " MELANGE_VERSION "   (64-bit, built " __DATE__ ")"), theme::kDim, theme::kFont, 32);
     line(L"A circuit simulator: draw it, watch it run, measure it.", theme::kText, theme::kFont, 28);
     line(L"SPICE device models, sparse matrices, live simulation, Direct2D.", theme::kDim, theme::kFontSmall, 18);
-    line(L"The settings are in Melange.ini beside the program.", theme::kDim, theme::kFontSmall, 34);
+    line(programInstalled() ? L"The settings are in %LOCALAPPDATA%\\Melange\\Melange.ini." : L"The settings are in Melange.ini beside the program.", theme::kDim, theme::kFontSmall, 34);
     line(L"© 2026 Wimukthi Bandara", theme::kText, theme::kFont, 24);
     for (const Button& b : g.buttons) drawDialogButton(rt, sc, b, b.r.has(s.mouseX, s.mouseY));
 }

@@ -24,7 +24,8 @@ to use it.
 
 Every colour of the circuit, the graphs and the window can be changed on top of a scheme, with a colour square or as
 `RRGGBB`, and put back. The result can be saved as a scheme of your own. Schemes are plain `.ini` files in the
-`schemes` folder beside the program, so they can be shared and edited. Every scheme that comes with Melange is checked
+`schemes` folder beside the program (your own, for an installed Melange, in `%LOCALAPPDATA%\Melange\schemes`), so they can be
+shared and edited. Every scheme that comes with Melange is checked
 by a test for enough contrast between text and background.
 
 ## Drawing
@@ -72,14 +73,15 @@ by a test for enough contrast between text and background.
 
 Updates are looked up in the background, over https only, and nothing about you is sent. Nothing is downloaded until
 you press **Install**, and the installer only runs when its SHA-256 matches the one the release gives, checked again
-right before it starts.
+right before it starts. Windows asks for administrator rights then, unless it is set not to.
 
 ## Where settings live
 
-Settings are kept in **`Melange.ini` beside the program** (in `%LOCALAPPDATA%\Melange` if that folder cannot be
-written). It is a plain text file. A value that cannot be read keeps its default. The same file remembers the palette's
+Settings are kept in **`Melange.ini`**. For an installed Melange it is in `%LOCALAPPDATA%\Melange`, because programs
+cannot write in Program Files; any other copy, one you built or put on a USB stick, keeps it beside the program (or in
+that folder too, if its own cannot be written). It is a plain text file. A value that cannot be read keeps its default. The same file remembers the palette's
 folded groups and recent parts, and the last circuit.
 
-The window's size and position and the docked or undocked panels are kept in `%LOCALAPPDATA%\Melange\layout.txt`.
+It also keeps the window's size and position and the docked or undocked panels.
 
 Your own examples go in `Documents\Melange\Examples` and your own libraries in `Documents\Melange\Libraries`.

@@ -7,8 +7,9 @@ This page takes you from installing Melange to a working circuit of your own in 
 ## Install
 
 **From a release.** Download `MelangeSetup-<version>-x64.exe` from the repository's releases and run it. It installs
-for you alone and needs no administrator rights, so Melange can keep its settings file (`Melange.ini`) beside the
-program.
+into `C:\Program Files\Melange`, for everyone on the computer, so Windows asks for administrator rights. Your settings
+are your own, in `%LOCALAPPDATA%\Melange\Melange.ini`. If you had 0.9.0 or 0.8.0, which installed for one person, the
+installer replaces it and Melange takes over your settings.
 
 **From source.** See [Building from source](building.md).
 

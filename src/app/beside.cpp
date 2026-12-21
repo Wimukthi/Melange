@@ -21,6 +21,25 @@ std::string besideProgram(const std::string& name) {
     return std::string(u.begin(), u.end());
 }
 
+bool isBelow(const std::wstring& path, const std::wstring& folder) {
+    size_t n = folder.size();
+    while (n > 0 && folder[n - 1] == L'\\') --n;
+    return n > 0 && path.size() > n + 1 && path[n] == L'\\' &&
+           CompareStringOrdinal(path.c_str(), static_cast<int>(n), folder.c_str(), static_cast<int>(n), TRUE) == CSTR_EQUAL;
+}
+
+bool programInstalled() {
+    static const bool installed = [] {
+        std::wstring exe(32768, L'\0');
+        exe.resize(GetModuleFileNameW(nullptr, exe.data(), static_cast<DWORD>(exe.size())));
+        PWSTR at = nullptr;
+        const bool below = SUCCEEDED(SHGetKnownFolderPath(FOLDERID_ProgramFiles, KF_FLAG_DONT_VERIFY, nullptr, &at)) && isBelow(exe, at);
+        CoTaskMemFree(at);
+        return below;
+    }();
+    return installed;
+}
+
 namespace {
 
 /// The folders where LTspice, the new one and the old one, keeps its symbols and models on this computer.

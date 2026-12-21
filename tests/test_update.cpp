@@ -1,4 +1,5 @@
 // tests/test_update.cpp - what a release on GitHub says, and the check of a download.
+#include "../src/app/beside.h"
 #include "../src/app/update.h"
 #include "check.h"
 using namespace ohm;
@@ -6,6 +7,12 @@ TEST(update_versions) {
     CHECK(compareVersions("0.8.0", "v0.8.0") == 0); CHECK(compareVersions("0.8.0", "0.8") == 0); CHECK(compareVersions("0.10.0", "0.9.9") == 1); CHECK(compareVersions("0.8.0", "0.8.0.1") == -1);
     CHECK(compareVersions("", "1") == 0); CHECK(compareVersions("1.2-beta", "1") == 0); CHECK(compareVersions("1.2.3.4.5", "1") == 0); CHECK(compareVersions("1..2", "1") == 0);
     CHECK(validRepository("Wimukthi/Melange") && !validRepository("x") && !validRepository("a/b/c") && !validRepository("a/b?c") && !validRepository("/b") && !validRepository("a/"));
+}
+TEST(installed_below_program_files) {
+    const std::wstring pf = L"C:\\Program Files";
+    CHECK(isBelow(L"C:\\Program Files\\Melange\\Melange.exe", pf) && isBelow(L"c:\\PROGRAM files\\M.exe", pf + L"\\"));
+    CHECK(!isBelow(L"C:\\Program Files (x86)\\M.exe", pf) && !isBelow(L"D:\\Program Files\\M.exe", pf) && !isBelow(pf, pf) && !isBelow(L"C:\\M.exe", L""));
+    CHECK(!programInstalled());   // the build folder
 }
 TEST(update_release) {
     const std::string head = R"({"url":"u","assets_url":"x","author":{"login":"a"},"tag_name":"v0.9.1","name":"What [is] \"new\"","assets":[)";

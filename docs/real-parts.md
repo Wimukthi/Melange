@@ -158,7 +158,7 @@ The example **Magic smoke** shows all of it.
 
 ## The kinds are a file
 
-The kinds are in `lib\Real parts.ini` beside the program, a text file you can read and change:
+The kinds are in `lib\Real parts.ini` beside the program, a text file you can read:
 
 ```ini
 [C: Aluminium electrolytic]

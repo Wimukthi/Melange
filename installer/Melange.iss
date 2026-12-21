@@ -1,5 +1,7 @@
 ; Inno Setup script of Melange.  Run installer\build.ps1, which passes the version and the folder of the build.
-; For one person, without administrator rights: the program's folder stays writable, so Melange.ini lives beside it.
+; Into Program Files, for everyone on the computer, so it asks for administrator rights.  The program keeps each person's
+; settings in %LOCALAPPDATA%\Melange then.  Up to 0.9.0 it installed for one person in %LOCALAPPDATA%\Programs\Melange;
+; such an installation is removed first, and the program takes over the Melange.ini that stays there.
 #ifndef AppVersion
 #error Run installer\build.ps1
 #endif
@@ -10,10 +12,10 @@ AppName=Melange
 AppVersion={#AppVersion}
 AppVerName=Melange {#AppVersion}
 AppPublisher=Wimukthi Bandara
-DefaultDirName={localappdata}\Programs\Melange
+DefaultDirName={autopf}\Melange
 DisableProgramGroupPage=yes
 DisableDirPage=auto
-PrivilegesRequired=lowest
+PrivilegesRequired=admin
 OutputDir={#BuildDir}\installer
 OutputBaseFilename=MelangeSetup-{#AppVersion}-x64
 SetupIconFile=..\src\app\app.ico
@@ -44,12 +46,34 @@ Name: "{autoprograms}\Melange"; Filename: "{app}\Melange.exe"
 Name: "{autodesktop}\Melange"; Filename: "{app}\Melange.exe"; Tasks: desktopicon
 
 [Registry]
-Root: HKCU; Subkey: "Software\Classes\.ohm"; ValueType: string; ValueData: "Melange.Circuit"; Flags: uninsdeletevalue; Tasks: ohmfiles
-Root: HKCU; Subkey: "Software\Classes\Melange.Circuit"; ValueType: string; ValueData: "Melange circuit"; Flags: uninsdeletekey; Tasks: ohmfiles
-Root: HKCU; Subkey: "Software\Classes\Melange.Circuit\DefaultIcon"; ValueType: string; ValueData: "{app}\Melange.exe,0"; Tasks: ohmfiles
-Root: HKCU; Subkey: "Software\Classes\Melange.Circuit\shell\open\command"; ValueType: string; ValueData: """{app}\Melange.exe"" ""%1"""; Tasks: ohmfiles
+Root: HKA; Subkey: "Software\Classes\.ohm"; ValueType: string; ValueData: "Melange.Circuit"; Flags: uninsdeletevalue; Tasks: ohmfiles
+Root: HKA; Subkey: "Software\Classes\Melange.Circuit"; ValueType: string; ValueData: "Melange circuit"; Flags: uninsdeletekey; Tasks: ohmfiles
+Root: HKA; Subkey: "Software\Classes\Melange.Circuit\DefaultIcon"; ValueType: string; ValueData: "{app}\Melange.exe,0"; Tasks: ohmfiles
+Root: HKA; Subkey: "Software\Classes\Melange.Circuit\shell\open\command"; ValueType: string; ValueData: """{app}\Melange.exe"" ""%1"""; Tasks: ohmfiles
 
 [Run]
 Filename: "{app}\Melange.exe"; Description: "Start Melange"; Flags: nowait postinstall skipifsilent
 ; An update runs silently: the new version starts by itself.
-Filename: "{app}\Melange.exe"; Flags: nowait; Check: WizardSilent
+Filename: "{app}\Melange.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
+
+[Code]
+{ Its uninstaller lies where any program of the person can write, so it runs with the person's rights, not ours. }
+procedure RemoveOnePersonInstallation;
+var
+  Uninstaller: String;
+  Code: Integer;
+begin
+  if not RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6E0B0A1C-6B52-4E6E-9E6B-5B7C3C0A8D41}_is1',
+                             'UninstallString', Uninstaller) then
+    exit;
+  Uninstaller := RemoveQuotes(Uninstaller);
+  if FileExists(Uninstaller) then
+    if not ExecAsOriginalUser(Uninstaller, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
+      Log('The installation for one person could not be removed: ' + IntToStr(Code));
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssInstall then
+    RemoveOnePersonInstallation;
+end;

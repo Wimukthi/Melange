@@ -1,8 +1,9 @@
 // src/app/window_settings.cpp - Melange.ini beside the program: the settings, and how the window was left ([window]).
-// Where the program's folder cannot be written the file is in %LOCALAPPDATA%\Melange.  Also the window's own parts of
+// Installed in Program Files, or where its folder cannot be written, the file is in %LOCALAPPDATA%\Melange.  Also the window's own parts of
 // the colours: the title bar and the menus.
 #include "window.h"
 
+#include "beside.h"
 #include "render_internal.h"  // wide()
 
 #include <shlobj.h>
@@ -28,10 +29,11 @@ fs::path exeFolder() {
     return GetModuleFileNameW(nullptr, exe, 2048) > 0 ? fs::path(exe).parent_path() : fs::path();
 }
 
-fs::path localFolder() {
+/// %LOCALAPPDATA%\Melange, or a folder below it.
+fs::path localFolder(const wchar_t* name = L"Melange") {
     PWSTR base = nullptr;
     fs::path p;
-    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &base))) p = fs::path(base) / L"Melange";
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &base))) p = fs::path(base) / name;
     CoTaskMemFree(base);
     return p;
 }
@@ -58,6 +60,12 @@ bool writeAll(const fs::path& file, const std::string& text) {
     return !ec;
 }
 
+/// Where the settings and the person's schemes are written: the first that can be.
+std::vector<fs::path> ownFolders() {
+    if (programInstalled()) return { localFolder() };
+    return { exeFolder(), localFolder() };
+}
+
 }  // namespace
 
 void darkTitle(HWND w) {
@@ -73,8 +81,11 @@ void Window::loadSettings() {
     readSchemes(utf8(exeFolder() / L"schemes"), warnings);
     readSchemes(utf8(localFolder() / L"schemes"), warnings);
     if (keepLayout_) {
-        std::string text = readAll(exeFolder() / L"Melange.ini");
-        if (text.empty()) text = readAll(localFolder() / L"Melange.ini");
+        std::vector<fs::path> places = ownFolders();
+        if (programInstalled()) places.push_back(localFolder(L"Programs\\Melange"));   // where 0.9.0 and before were installed
+        std::string text;
+        for (const fs::path& p : places)
+            if (text.empty()) text = readAll(p / L"Melange.ini");
         const Ini ini = parseIni(text);
         readSettings(ini, app_.ui.prefs);
         std::string layout = "Melange layout 1\n";
@@ -98,15 +109,16 @@ void Window::saveSettings() {
     while (std::getline(layout, line))
         if (const size_t sp = line.find(' '); sp != std::string::npos) ini["window"][line.substr(0, sp)] = line.substr(sp + 1);
     const std::string text = "; Melange's settings.  The program writes this file when it closes and whenever a setting changes.\n\n" + formatIni(ini);
-    if (writeAll(exeFolder() / L"Melange.ini", text)) return;
-    std::error_code ec;
-    fs::create_directories(localFolder(), ec);
-    writeAll(localFolder() / L"Melange.ini", text);
+    for (const fs::path& folder : ownFolders()) {
+        std::error_code ec;
+        fs::create_directories(folder, ec);
+        if (writeAll(folder / L"Melange.ini", text)) return;
+    }
 }
 
 bool Window::saveScheme(const std::string& name, const std::string& text) {
     const fs::path file = wide(name) + L".ini";
-    for (const fs::path& folder : { exeFolder(), localFolder() }) {
+    for (const fs::path& folder : ownFolders()) {
         std::error_code ec;
         fs::create_directories(folder / L"schemes", ec);
         if (writeAll(folder / L"schemes" / file, text)) return true;
