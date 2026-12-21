@@ -10,7 +10,7 @@ mixed analog and digital simulation, and a library of about 700 real parts, in o
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)
 ![Direct2D](https://img.shields.io/badge/graphics-Direct2D-5C2D91)
-![Version 0.9.1](https://img.shields.io/badge/version-0.9.1-2EA44F)
+![Version 0.10.0](https://img.shields.io/badge/version-0.10.0-2EA44F)
 
 ![Melange running a class AB power amplifier, with the live scope below and the circuit overview on the right](docs/images/hero.png)
 
@@ -123,6 +123,6 @@ The [Getting started](docs/getting-started.md) guide walks through a first circu
 
 ## Status
 
-Melange is at version 0.9.1. Phases 0 to 5 of the [roadmap](ROADMAP.md) are done: the engine, accuracy work,
+Melange is at version 0.10.0. Phases 0 to 5 of the [roadmap](ROADMAP.md) are done: the engine, accuracy work,
 SPICE interoperability, the analyses, the professional interface and mixed-signal simulation. The full technical
 specification is in [SPEC.md](SPEC.md).
