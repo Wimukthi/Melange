@@ -1,0 +1,42 @@
+* Made with Melange's component editor.  Right-click the part and choose Edit as my own component, or change it here.
+* Kind: Op-amp
+* gbw = 12        MHz      Gain-bandwidth product; page 6
+* sr = 20         V/µs     Slew rate; page 6
+* aol = 110       dB       Open-loop gain; page 6
+* vos = 0.5       mV       Input offset voltage; page 5
+* ib = 0          nA       Input bias current; not given, typical
+* en = 7          nV/√Hz   Input voltage noise; page 6
+* vdh = 1.5       V        Output stops below V+ by; not given, typical
+* vdl = 1.5       V        Output stops above V- by; not given, typical
+* iout = 45       mA       Short-circuit current; page 5
+* iq = 2.5        mA       Supply current; page 5
+* vs = 30         V        Supply of those figures; page 5
+* Not in it: supply and common-mode rejection, the allowed input range, current noise, distortion, temperature
+
+* Op-amp, 12 MHz, 20 V/µs
+.subckt MY_OPAMP inp inn vcc vee out
++ params: aol=110 en=7e-09 gbw=1.2e+07 ib=0 iout=0.045 iq=0.0025 sr=2e+07 vdh=1.5 vdl=1.5 vos=0.0005 vs=30
+*.drawing shape=opamp place=L1,L0,T0,B0,R0 labels=IN+,IN-,V+,V-,OUT
+.param gm=1m cc={gm/(6.2831853*gbw)} imax={sr*cc} a0={10**(aol/20)} ro={0.1/iout}
+* The inputs: offset, bias current, noise (that of a resistor)
+Rin inp inn 1t
+Cip inp 0 2p
+Cin inn 0 2p
+Ibp inp 0 {ib}
+Ibn inn 0 {ib}
+Rn noise 0 {en*en/1.6576e-20}
+* Gain, bandwidth and slew rate
+Bmid mid 0 V={(v(vcc)+v(vee))/2}
+Bg mid n1 I={imax*tanh(gm*(v(inp,inn)+vos+v(noise))/imax)}
+R1 n1 mid {a0/gm}
+C1 n1 mid {cc}
+* How far the output can go: less far on a supply that is too low
+Bh hi 0 V={v(vcc)-vdh*min(max(v(vcc,vee),0)/(vdh+vdl+0.5),1)}
+Bl lo 0 V={v(vee)+vdl*min(max(v(vcc,vee),0)/(vdh+vdl+0.5),1)}
+Bclamp n1 mid I={10*imax*(max(v(n1)-v(hi),0)+min(v(n1)-v(lo),0))}
+* The output current, up to its limit, comes from the supplies
+Bio io 0 V={iout*tanh((max(min(v(n1),v(hi)),v(lo))-v(out))/(iout*ro))}
+Bp vcc out I={max(v(io),0)}
+Bn out vee I={max(-v(io),0)}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
+.ends MY_OPAMP

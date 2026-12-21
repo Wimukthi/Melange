@@ -1,0 +1,109 @@
+[Kind]
+name=Adjustable regulator
+about=A linear regulator with three pins that two resistors set: LM317, LM1117-ADJ, LM338 and the like.
+order=31
+note=Voltage regulator, adjustable, {imax}
+must=ilim > imax; The current limit must be above the rated current
+missing=start-up, stability with the output capacitor, ripple rejection, heat; negative types such as the LM337
+
+[Value vref]
+ask=Reference voltage
+unit=V
+typical=1.25
+range=0.1..20
+look="Reference voltage" (VREF), between the output and the ADJ pin.
+
+[Value iadj]
+ask=ADJ pin current
+unit=µA
+typical=50
+range=0..10000
+look="Adjustment pin current" (IADJ).
+
+[Value imax]
+ask=Rated output current
+unit=A
+typical=1.5
+range=0.0001..100
+look="Output current", in the title or the recommended conditions.
+
+[Value vdo]
+ask=Dropout voltage
+unit=V
+typical=1.8
+range=0.001..20
+look="Dropout voltage", or "Input-output differential" in a graph, at the rated current.
+
+[Value ilim]
+ask=Current limit
+unit=A
+typical=2.2
+range=0.0002..200
+look="Current limit" or "Maximum output current"; it is above the rated current.
+
+[Value load]
+ask=Load regulation
+unit=%
+typical=0.1
+range=0..20
+look="Load regulation" from 10 mA to the rated current, in percent of the output. In mV: divide by the output voltage of that test.
+
+[Model]
+.subckt NAME vin adj vout
+*.drawing shape=box place=L0,B0,R0 labels=IN,ADJ,OUT
+.param ro={load*vref/imax+1u}
+Bo x adj V={max(min(vref,v(vin,adj)-vdo+ro*i(Vs)),0)-50*vref/ilim*max(i(Vs)-ilim,0)}
+Vs x y 0
+Ro y vout {ro}
+Bi vin adj I={max(i(Vs),0)+iadj*tanh(max(v(vin,adj),0))}
+.ends NAME
+
+[Check vref]
+how=The voltage from ADJ to the output at 10 mA.
+within=1%
+VI in 0 {vref+5}
+VA a 0 0
+X1 in a out NAME
+IL out 0 {min(10m,imax/2)}
+.dc VI {vref+5} {vref+5} 1
+.meas dc result MAX v(out)
+
+[Check iadj]
+how=The current out of the ADJ pin at 10 mA.
+within=5% 0.5
+VI in 0 {vref+5}
+VA a 0 0
+X1 in a out NAME
+IL out 0 {min(10m,imax/2)}
+.dc VI {vref+5} {vref+5} 1
+.meas dc result MAX i(VA)
+
+[Check vdo]
+how=Input less output at the rated current, the input too low to regulate.
+within=5% 0.02
+VI in 0 {vref+vdo/2}
+X1 in 0 out NAME
+IL out 0 {imax}
+.dc VI {vref+vdo/2} {vref+vdo/2} 1
+.meas dc v MAX v(out)
+.meas dc result PARAM='vref+vdo/2-v'
+
+[Check ilim]
+how=The current with the output held at the ADJ pin.
+within=5%
+VI in 0 {vref+vdo+5}
+X1 in 0 out NAME
+VS out 0 0
+.dc VI {vref+vdo+5} {vref+vdo+5} 1
+.meas dc result MAX i(VS)
+
+[Check load]
+how=The output at 10 mA less the output at the rated current, against the reference.
+within=10% 0.02
+VI in 0 {vref+vdo+5}
+X1 in 0 out NAME
+IL out 0 0
+.dc IL 0 {imax} {imax/2}
+.meas dc a FIND v(out) AT=0
+.meas dc b FIND v(out) AT={imax}
+.meas dc result PARAM='(a-b)/vref'

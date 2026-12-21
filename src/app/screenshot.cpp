@@ -3,6 +3,7 @@
 #include "scope_math.h"
 #include "app.h"
 #include "beside.h"
+#include "component_geom.h"
 #include "picture.h"
 #include "render_internal.h"
 #include "viewer.h"
@@ -306,7 +307,12 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             std::ostringstream text;
             if (in) text << in.rdbuf();
             ui.component.d.text = tidySpiceText(text.str());
-            readComponent(ui.component.d);
+            if (in) {
+                ui.component.values = false;
+                readComponent(ui.component.d);
+                recognizeValues(ui.component);
+                checkValues(ui.component, nullptr);
+            }
             ui.component.open = true;
         }
         if (finder) {

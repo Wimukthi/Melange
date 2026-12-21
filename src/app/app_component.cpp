@@ -86,7 +86,7 @@ void FrameDesk::newComponent(App& a, const std::string& name) {
     ComponentForm& f = a.ui.component;
     if (!f.part.empty()) f = ComponentForm{};   // what was begun on a part belongs to that part
     f.open = true;
-    if (f.d.text.empty()) readComponent(f.d);
+    if (f.d.text.empty() && !f.values) readComponent(f.d);
     if (!name.empty() && componentNameError(name).empty()) f.d.name = name;
     formSays(a);
     a.dirtyPicture_ = true;
@@ -123,7 +123,10 @@ void FrameDesk::editComponent(App& a, int part) {
     }
     a.ui.component = ComponentForm{};
     a.ui.component.d = std::move(d);
+    a.ui.component.values = false;
     readComponent(a.ui.component.d);
+    recognizeValues(a.ui.component);
+    checkValues(a.ui.component, &a.jobs_);
     newComponent(a, "");
     a.ui.component.part = c.id;
 }
@@ -141,7 +144,15 @@ void FrameDesk::formText(App& a, const std::string& text, bool fresh) {
         f.d.pins.clear();
         f.textTop = f.top = 0;
     }
+    if (fresh) {
+        f.values = false;
+        f.hand.clear();
+        f.d.kind.clear();
+        f.d.given.clear();
+    }
     readComponent(f.d);
+    if (fresh) recognizeValues(f);
+    checkValues(f, &a.jobs_);
     formSays(a);
     a.dirtyPicture_ = true;
 }
@@ -160,6 +171,7 @@ void FrameDesk::formEdit(App& a, const std::string& key) {
     }
     for (const Button& b : g.buttons) {
         if (b.kind != "box" || b.key != key) continue;
+        if (formValueEdit(a, b)) return;
         const size_t colon = key.find(':');
         const size_t k = colon == std::string::npos ? 0 : static_cast<size_t>(std::atoi(key.c_str() + colon + 1));
         const std::string now = key == "name" ? d.name : key == "note" ? d.note : key[0] == 'l' ? d.drawing.pins[k].label : d.drawing.pins[k].number;
@@ -183,9 +195,12 @@ void FrameDesk::formTyped(App& a, const std::string& key, const std::string& raw
     if (key == "name") {
         if (const std::string wrong = componentNameError(text); !wrong.empty()) return a.say(wrong, true);
         d.name = text;
+        if (a.ui.component.values && !d.kind.empty()) makeFromValues(a.ui.component);
         formSays(a);
     } else if (key == "note") {
         d.note = text.substr(0, 120);
+    } else if (key.rfind("value:", 0) == 0 || key.rfind("page:", 0) == 0) {
+        formValue(a, key, text);
     } else if (colon != std::string::npos) {
         const size_t k = static_cast<size_t>(std::atoi(key.c_str() + colon + 1));
         if (k >= d.drawing.pins.size()) return;
@@ -193,29 +208,6 @@ void FrameDesk::formTyped(App& a, const std::string& key, const std::string& raw
         if (key[0] == 'l') d.drawing.pins[k].label = text.empty() ? d.pins[k] : text;
         else d.drawing.pins[k].number = text;
     }
-}
-
-/// The box Tab goes to: the name, the note, then each pin's label and number.
-std::string FrameDesk::formNext(const App& a, const std::string& key, int step) {
-    std::vector<std::string> keys = { "comp:name", "comp:note" };
-    for (size_t k = 0; k < a.ui.component.d.drawing.pins.size(); ++k)
-        for (const char* what : { "comp:label:", "comp:number:" }) keys.push_back(what + std::to_string(k));
-    const auto it = std::find(keys.begin(), keys.end(), key);
-    if (it == keys.end()) return {};
-    const int n = static_cast<int>(keys.size());
-    return keys[static_cast<size_t>((static_cast<int>(it - keys.begin()) + step + n) % n)];
-}
-
-void FrameDesk::formTab(App& a, const std::string& key, int step) {
-    const std::string next = formNext(a, key, step);
-    if (next.empty()) return;
-    const size_t colon = next.find(':', 5);
-    if (colon != std::string::npos) {   // a pin's row into view
-        ComponentForm& f = a.ui.component;
-        const int k = std::atoi(next.c_str() + colon + 1), rows = componentGeom(a.ui).capacity;
-        f.top = std::clamp(f.top, std::max(0, k - rows + 1), k);
-    }
-    formEdit(a, next.substr(5));
 }
 
 void FrameDesk::formDo(App& a, const std::string& key) {
@@ -231,6 +223,7 @@ void FrameDesk::formDo(App& a, const std::string& key) {
             formText(a, text, true);
         }
     };
+    if (formKind(a, key)) return;
     if (key == "paste") take(Host::ModelFrom::Clipboard, "There is no text to paste: copy the model first");
     else if (key == "file") take(Host::ModelFrom::File, nullptr);
     else if (key == "example") take(Host::ModelFrom::Example, "The example is missing: lib\\New component.txt beside Melange.exe");
@@ -279,9 +272,11 @@ void FrameDesk::formDo(App& a, const std::string& key) {
             movePin(d.drawing, k, order[(order.find(p.side) + 1) % order.size()], d.drawing.shape == ChipDrawing::Shape::Amp ? 0 : 99);
         }
     } else if (key == "clear") {
+        const bool values = f.values;
         f = ComponentForm{};
         f.open = true;
-        readComponent(d);
+        f.values = values;
+        if (!values) readComponent(d);
     } else if (key == "close") {
         a.closeDialogs();
     } else if (key == "save") {
@@ -291,9 +286,10 @@ void FrameDesk::formDo(App& a, const std::string& key) {
 
 void FrameDesk::formSave(App& a) {
     ComponentForm& f = a.ui.component;
+    if (f.values && f.d.kind.empty()) return a.say("Choose first what it is", true);
     if (!f.d.ready()) return a.say(f.d.error, true);
     if (const std::string wrong = componentNameError(f.d.name); !wrong.empty()) return a.say(wrong, true);
-    const std::string name = f.d.name, type = f.d.type, part = f.part, text = writeComponent(f.d);
+    const std::string name = f.d.name, type = f.d.type, part = f.part, text = savedText(f);
     const Library check = readLibrary(text);   // as it will be read at the next start
     if (check.subckt(name) == nullptr && check.model(name) == nullptr) return a.say(check.warnings.empty() ? "Melange cannot read what it would save" : check.warnings.back(), true);
     if (const std::string wrong = a.host_.saveComponent(name, text); !wrong.empty()) return a.say(wrong, true);
@@ -339,7 +335,7 @@ bool FrameDesk::formPress(App& a, MouseButton b, float x, float y) {
         if (bt.key == at && !at.empty()) {
             if (bt.kind == "box") formEdit(a, at);
             else if (bt.enabled) formDo(a, at);
-            else if (!bt.tip.empty()) a.say(at == "save" ? a.ui.component.d.error : bt.tip, true);
+            else if (!bt.tip.empty()) at == "save" ? formSave(a) : a.say(bt.tip, true);
             return true;
         }
     if (const int pin = componentPinAt(a.ui, g, x, y); pin >= 0) {
@@ -372,6 +368,7 @@ bool FrameDesk::formWheel(App& a, float x, float y, int steps) {
     if (a.ui.editPart >= 0) return true;
     const ComponentGeom g = componentGeom(a.ui);
     if (g.text.has(x, y)) f.textTop = std::clamp(f.textTop - 3 * steps, 0, std::max(0, static_cast<int>(std::count(f.d.text.begin(), f.d.text.end(), '\n')) - 3));
+    else if (f.values && x < g.preview.x0) f.valueTop = std::clamp(g.valueTop - steps, 0, std::max(0, static_cast<int>(findKind(f.d.kind) == nullptr ? 0 : findKind(f.d.kind)->values.size()) - g.valueCapacity));
     else f.top = std::clamp(g.top - steps, 0, std::max(0, static_cast<int>(f.d.pins.size()) - g.capacity));
     a.dirtyPicture_ = true;
     return true;

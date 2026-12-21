@@ -6,6 +6,8 @@
 #include "symbols.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdio>
 #include <sstream>
 
 namespace ohm {
@@ -48,12 +50,79 @@ void drawModelText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
     rt.PopAxisAlignedClip();
 }
 
+/// The datasheet's values: what is asked, what was given, and what the model does.
+void drawValues(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const ComponentGeom& g) {
+    const ComponentForm& f = s.component;
+    const ComponentKind* k = findKind(f.d.kind);
+    if (k == nullptr) {
+        drawText(rt, sc, L"What is it?", g.help.x0, g.buttons[1].r.y1 + 12, theme::kText, theme::kFont, g.help.w());
+        std::string about = "Not in the list? Then choose From a SPICE model.";
+        for (const Button& b : g.buttons)
+            if (b.key.rfind("kind:", 0) == 0 && b.r.has(s.mouseX, s.mouseY)) about = b.tip;
+        wrapped(rt, sc, about, g.help, theme::kDim, theme::kFont, 2);
+        return;
+    }
+    if (g.values.empty()) return;
+    const Rc first = g.values[0].first;
+    for (const auto& [x, t] : { std::pair{ first.x0 + first.w() * 0.43f, L"Datasheet" }, { g.pageX, L"Page" }, { g.modelX, L"The model" } })
+        drawText(rt, sc, t, x, first.y0 - 18, theme::kDim, theme::kFontSmall, 90);
+    std::string help = "Point at a value to see where the datasheet has it. Those you leave empty get the typical value shown dim. Not in this model: " + k->missing + ".";
+    size_t done = 0, good = 0;
+    std::string bad;
+    for (const FormCheck& c : f.checks) {
+        if (!c.job.done()) continue;
+        ++done;
+        const KindValue& q = *k->value(c.key);
+        if (c.job.ok() && c.job.result().ok) ++good;
+        else if (bad.empty()) bad = q.ask + (c.job.ok() && c.job.result().error.empty() ? " is " + kindNumber(c.job.result().value) + " " + q.unit + " in the model" : ": " + (c.job.ok() ? c.job.result().error : c.job.error()));
+    }
+    for (const auto& [r, i] : g.values) {
+        const KindValue& q = k->values[static_cast<size_t>(i)];
+        const KindCheck* c = k->check(q.key);
+        if (r.has(s.mouseX, s.mouseY)) {
+            rt.FillRoundedRectangle(roundF({ r.x0 - 4, r.y0 - 1, r.x1 + 2, r.y1 }, 3), sc.brush(rt, theme::mix(theme::kPanel, theme::kText, 0.07)));
+            if (s.mouseX >= g.modelX - 6) help = c == nullptr ? "It is a condition of the other values: nothing to measure." : "How it is measured on the model: " + c->how;
+            else help = q.look;
+        }
+        const bool typical = f.d.given.count(q.key) == 0;
+        drawText(rt, sc, wide(q.ask), r.x0 + 2, r.y0 + 4, typical ? theme::mix(theme::kDim, theme::kText, 0.4) : theme::kText, theme::kFont, r.w() * 0.42f);
+        if (q.choices.empty()) drawText(rt, sc, wide(q.unit), g.unitX, r.y0 + 4, theme::kDim, theme::kFont, g.pageX - g.unitX - 4);
+        if (c == nullptr) continue;
+        const auto at = std::find_if(f.checks.begin(), f.checks.end(), [&](const FormCheck& x) { return x.key == q.key; });
+        if (at == f.checks.end()) continue;
+        if (!at->job.done()) {
+            drawText(rt, sc, L"…", g.modelX, r.y0 + 4, theme::kDim, theme::kFont, 40);
+            continue;
+        }
+        const bool measured = at->job.ok() && at->job.result().error.empty(), ok = measured && at->job.result().ok;
+        double v = measured ? at->job.result().value : 0;
+        if (std::fabs(v) < c->within / 100) v = 0;
+        char three[32];
+        std::snprintf(three, sizeof three, "%.3g", v);
+        drawText(rt, sc, ok ? L"✓" : L"✗", g.modelX, r.y0 + 4, ok ? theme::kAccent : theme::kError, theme::kFont, 16);
+        drawText(rt, sc, measured ? wide(kindNumber(std::atof(three))) : L"no result", g.modelX + 18, r.y0 + 4, ok ? theme::kText : theme::kError, theme::kFont, r.x1 - g.modelX - 18);
+    }
+    if (const int n = static_cast<int>(k->values.size()); n > g.valueCapacity) {
+        const float y0 = first.y0, h = g.values.back().first.y1 - y0, x1 = g.help.x1, a = y0 + h * static_cast<float>(g.valueTop) / static_cast<float>(n);
+        rt.FillRoundedRectangle(roundF({ x1 - 4, a, x1, a + h * static_cast<float>(g.valueCapacity) / static_cast<float>(n) }, 2), sc.brush(rt, theme::mix(theme::kLine, theme::kText, 0.3)));
+    }
+    if (!f.d.error.empty()) {
+        wrapped(rt, sc, "Not yet: " + f.d.error, g.help, theme::kError, theme::kFont, 3);
+        return;
+    }
+    wrapped(rt, sc, help, g.help, theme::kDim, theme::kFontSmall, 3);
+    const std::string all = std::to_string(f.checks.size());
+    if (done < f.checks.size()) drawText(rt, sc, L"Measuring the model… " + wide(std::to_string(done) + " of " + all), g.status.x0, g.status.y0, theme::kDim, theme::kFont, g.status.w());
+    else if (good == done) drawText(rt, sc, L"✓  Measured on the model: all " + wide(all) + L" values come out as entered", g.status.x0, g.status.y0, theme::kAccent, theme::kFont, g.status.w());
+    else drawText(rt, sc, L"✗  " + wide(std::to_string(good) + " of " + all + " values fit. " + bad), g.status.x0, g.status.y0, theme::kError, theme::kFont, g.status.w());
+}
+
 void drawSymbolBox(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const ComponentGeom& g) {
     const ComponentForm& f = s.component;
     rt.FillRoundedRectangle(roundF(g.preview, 4), sc.brush(rt, theme::kCanvas));
     rt.DrawRoundedRectangle(roundF(g.preview, 4), sc.brush(rt, theme::kLine), 1.0f);
     if (f.d.type.empty()) {
-        wrapped(rt, sc, "Its symbol shows here as soon as there is a model.", { g.preview.x0 + 14, g.preview.y0 + 12, g.preview.x1 - 14, g.preview.y1 }, theme::kDim, theme::kFont, 2);
+        wrapped(rt, sc, f.values ? "Its symbol shows here as soon as you have chosen what it is." : "Its symbol shows here as soon as there is a model.", { g.preview.x0 + 14, g.preview.y0 + 12, g.preview.x1 - 14, g.preview.y1 }, theme::kDim, theme::kFont, 2);
         return;
     }
     SymbolSpec d;
@@ -98,10 +167,13 @@ void drawComponentForm(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) 
     drawText(rt, sc, f.part.empty() ? std::wstring(L"New component") : L"Edit " + wide(f.part) + L" as your own component", g.box.x0 + 18, g.box.y0 + 14, theme::kText, 16, g.box.w() - 36,
              DWRITE_FONT_WEIGHT_SEMI_BOLD);
     for (const auto& [r, t] : g.headings) drawText(rt, sc, wide(t), r.x0, r.y0, theme::kText, theme::kFont, r.w(), DWRITE_FONT_WEIGHT_SEMI_BOLD);
-    drawModelText(rt, sc, s, g);
+    if (f.values) drawValues(rt, sc, s, g);
+    else drawModelText(rt, sc, s, g);
     // Under the text: does it work?
     const Rc st = g.status;
-    if (f.d.ready()) {
+    if (f.values) {
+        // drawValues says it
+    } else if (f.d.ready()) {
         const TypeInfo* ti = findType(f.d.type);
         const std::string what = f.d.type == "X" ? std::to_string(f.d.pins.size()) + (f.d.pins.size() == 1 ? " pin" : " pins") : ti != nullptr ? ti->title : f.d.type;
         drawText(rt, sc, L"✓  Melange can simulate it: " + wide(what), st.x0, st.y0, theme::kAccent, theme::kFont, st.w());
@@ -135,16 +207,25 @@ void drawComponentForm(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) 
         const bool editing = s.editPart == kSettingEdit && s.editKey == "comp:" + b.key;
         Rc r = b.r;
         std::string value;
+        bool guess = false;   // shown dim: what it is when nothing is entered
+        const ComponentKind* k = f.values ? findKind(f.d.kind) : nullptr;
         if (b.key == "name" || b.key == "note") {
             drawText(rt, sc, wide(b.label), r.x0, r.y0 + 7, theme::kText, theme::kFont, 80);
             r.x0 += 84;
             r.y0 += 2, r.y1 -= 2;
             value = b.key == "name" ? f.d.name : f.d.note;
+            if (k != nullptr && value.empty()) guess = true, value = b.key == "name" ? "the part number" : kindNote(*k, f.d);
+        } else if (b.key.rfind("value:", 0) == 0 || b.key.rfind("page:", 0) == 0) {
+            const std::string key = b.key.substr(b.key.find(':') + 1);
+            const auto it = f.d.given.find(key);
+            guess = it == f.d.given.end();
+            value = b.key[0] == 'p' ? (guess ? "" : it->second.page) : guess ? k->value(key)->typical : it->second.text;
         } else {
             const PinSpot& p = f.d.drawing.pins[static_cast<size_t>(std::atoi(b.key.c_str() + b.key.find(':') + 1))];
             value = b.key[0] == 'l' ? p.label : p.number;
         }
-        drawValueBox(rt, sc, r, wide(value), editing ? BoxLook::Editing : BoxLook::Text, hover);
+        drawValueBox(rt, sc, r, guess ? L"" : wide(value), editing ? BoxLook::Editing : BoxLook::Text, hover);
+        if (guess && !editing) drawText(rt, sc, wide(value), r.x0 + 8, r.y0 + 4, theme::mix(theme::kPanel, theme::kDim, 0.75), theme::kFont, r.w() - 14);
     }
     // The line at the bottom: a problem, what is under the mouse, what saving does.
     const bool bad = !s.message.empty() && s.messageIsError;

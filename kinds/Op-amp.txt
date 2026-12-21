@@ -1,0 +1,224 @@
+[Kind]
+name=Op-amp
+about=An operational amplifier with one output. For a dual or quad chip, enter the values of one amplifier.
+order=10
+note=Op-amp, {gbw}, {sr}
+must=vs > vdh + vdl; The supply must be higher than what the output leaves at V+ and V- together
+missing=supply and common-mode rejection, the allowed input range, current noise, distortion, temperature
+
+[Value gbw]
+ask=Gain-bandwidth product
+unit=MHz
+typical=3
+range=0.001..10000
+look="Gain bandwidth product" (GBW, GBP) or "Unity-gain bandwidth", in the AC characteristics.
+
+[Value sr]
+ask=Slew rate
+unit=V/µs
+typical=10
+range=0.001..20000
+look="Slew rate" (SR), in the AC characteristics.
+
+[Value aol]
+ask=Open-loop gain
+unit=dB
+typical=106
+range=40..180
+look="Large-signal voltage gain" or "Open-loop gain" (AOL, AVD). 200 V/mV is 106 dB, 100 V/mV is 100 dB.
+
+[Value vos]
+ask=Input offset voltage
+unit=mV
+typical=0
+range=-100..100
+look="Input offset voltage" (VOS, VIO), the typical column. Left out, the amplifier has none.
+
+[Value ib]
+ask=Input bias current
+unit=nA
+typical=0
+range=-100000..100000
+look="Input bias current" (IB). 1 µA is 1000 nA, 50 pA is 0.05 nA.
+
+[Value en]
+ask=Input voltage noise
+unit=nV/√Hz
+typical=15
+range=0.1..10000
+look="Input voltage noise density" (en) at 1 kHz or 10 kHz.
+
+[Value vdh]
+ask=Output stops below V+ by
+unit=V
+typical=1.5
+range=0.001..10
+look=The supply less the highest output: with a 15 V supply and "Output voltage swing" +13.5 V it is 1.5 V. A rail-to-rail output has some 0.05 V.
+
+[Value vdl]
+ask=Output stops above V- by
+unit=V
+typical=1.5
+range=0.001..10
+look=The same at the negative supply: -15 V and a swing down to -13.5 V make 1.5 V.
+
+[Value iout]
+ask=Short-circuit current
+unit=mA
+typical=40
+range=0.01..100000
+look="Output short-circuit current" (ISC, IOS): the most the output gives.
+
+[Value iq]
+ask=Supply current
+unit=mA
+typical=2
+range=0.0001..1000
+look="Supply current" or "Quiescent current" (ICC, IQ) of one amplifier, without a load.
+
+[Value vs]
+ask=Supply of those figures
+unit=V
+typical=30
+range=1..200
+look=The supply in the table's heading, V+ to V-: ±15 V is 30 V. The model works at any supply; the checks use this one.
+
+[Model]
+.subckt NAME inp inn vcc vee out
+*.drawing shape=opamp place=L1,L0,T0,B0,R0 labels=IN+,IN-,V+,V-,OUT
+.param gm=1m cc={gm/(6.2831853*gbw)} imax={sr*cc} a0={10**(aol/20)} ro={0.1/iout}
+* The inputs: offset, bias current, noise (that of a resistor)
+Rin inp inn 1t
+Cip inp 0 2p
+Cin inn 0 2p
+Ibp inp 0 {ib}
+Ibn inn 0 {ib}
+Rn noise 0 {en*en/1.6576e-20}
+* Gain, bandwidth and slew rate
+Bmid mid 0 V={(v(vcc)+v(vee))/2}
+Bg mid n1 I={imax*tanh(gm*(v(inp,inn)+vos+v(noise))/imax)}
+R1 n1 mid {a0/gm}
+C1 n1 mid {cc}
+* How far the output can go: less far on a supply that is too low
+Bh hi 0 V={v(vcc)-vdh*min(max(v(vcc,vee),0)/(vdh+vdl+0.5),1)}
+Bl lo 0 V={v(vee)+vdl*min(max(v(vcc,vee),0)/(vdh+vdl+0.5),1)}
+Bclamp n1 mid I={10*imax*(max(v(n1)-v(hi),0)+min(v(n1)-v(lo),0))}
+* The output current, up to its limit, comes from the supplies
+Bio io 0 V={iout*tanh((max(min(v(n1),v(hi)),v(lo))-v(out))/(iout*ro))}
+Bp vcc out I={max(v(io),0)}
+Bn out vee I={max(-v(io),0)}
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
+.ends NAME
+
+[Check gbw]
+how=Where the open-loop gain has fallen to 1, in an AC sweep.
+within=5%
+VP p 0 {vs/2}
+VN n 0 {-vs/2}
+VI in 0 0 AC 1
+X1 in fb p n out NAME
+LF out fb 1g
+CF fb 0 1g
+.ac dec 20 {gbw/100} {gbw*10}
+.meas ac result WHEN vm(out)=1 FALL=1
+
+[Check sr]
+how=The steepness of a large step at the output of a follower.
+within=10%
+.param a={0.7*(vs/2-max(vdh,vdl))}
+VP p 0 {vs/2}
+VN n 0 {-vs/2}
+VI in 0 PULSE({-a} {a} {0.1*a/sr} {0.1*a/sr} {0.1*a/sr} 1 2)
+X1 in out p n out NAME
+.tran {0.01*a/sr} {4*a/sr}
+.meas tran dt TRIG v(out) VAL={-0.8*a} RISE=1 TARG v(out) VAL={-0.2*a} RISE=1
+.meas tran result PARAM='0.6*a/dt'
+
+[Check aol]
+how=Output over input at 1 mHz, without feedback.
+within=2% 1
+VP p 0 {vs/2}
+VN n 0 {-vs/2}
+VI in 0 0 AC 1
+X1 in fb p n out NAME
+LF out fb 1g
+CF fb 0 1g
+.ac dec 1 1m 1m
+.meas ac result FIND vdb(out) AT=1m
+
+[Check vos]
+how=The output of a follower with its input at 0 V.
+within=5% 0.01
+VP p 0 {vs/2}
+VN n 0 {-vs/2}
+VI in 0 0
+X1 in out p n out NAME
+.dc VI 0 0 1
+.meas dc result FIND v(out) AT=0
+
+[Check ib]
+how=The current into an input of a follower at 0 V.
+within=5% 0.001
+VP p 0 {vs/2}
+VN n 0 {-vs/2}
+VI in 0 0
+X1 in out p n out NAME
+.dc VI 0 0 1
+.meas dc i FIND i(VI) AT=0
+.meas dc result PARAM='-i'
+
+[Check en]
+how=The noise of a follower at 1 kHz.
+within=10%
+take=onoise
+VP p 0 {vs/2}
+VN n 0 {-vs/2}
+VI in 0 0 AC 1
+X1 in out p n out NAME
+.noise v(out) VI dec 1 1k 1k
+
+[Check vdh]
+how=The highest output into 10 kΩ, below V+.
+within=5% 0.05
+VP p 0 {vs/2}
+VN n 0 {-vs/2}
+VI in 0 1
+X1 in 0 p n out NAME
+RL out 0 10k
+.dc VI 1 1 1
+.meas dc hi FIND v(out) AT=1
+.meas dc result PARAM='vs/2-hi'
+
+[Check vdl]
+how=The lowest output into 10 kΩ, above V-.
+within=5% 0.05
+VP p 0 {vs/2}
+VN n 0 {-vs/2}
+VI in 0 -1
+X1 in 0 p n out NAME
+RL out 0 10k
+.dc VI -1 -1 1
+.meas dc lo FIND v(out) AT=-1
+.meas dc result PARAM='lo+vs/2'
+
+[Check iout]
+how=The current of the output shorted to 0 V, driven fully up.
+within=5%
+VP p 0 {vs/2}
+VN n 0 {-vs/2}
+VI in 0 1
+X1 in 0 p n out NAME
+VS out 0 0
+.dc VI 1 1 1
+.meas dc result FIND i(VS) AT=1
+
+[Check iq]
+how=The current from V+ without a load.
+within=5%
+VP p 0 {vs/2}
+VN n 0 {-vs/2}
+VI in 0 0
+X1 in out p n out NAME
+.dc VI 0 0 1
+.meas dc i FIND i(VP) AT=0
+.meas dc result PARAM='-i'

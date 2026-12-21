@@ -19,7 +19,7 @@ if(SIM)
   add_executable(analysis_tests tests/main.cpp tests/files_lib.cpp tests/test_analysis.cpp tests/test_expr.cpp tests/test_spice.cpp tests/test_spice_subckt.cpp tests/test_library.cpp tests/test_parts.cpp tests/test_parts_digital.cpp tests/test_reference.cpp tests/test_jobs.cpp tests/test_measure.cpp tests/test_step.cpp tests/test_montecarlo.cpp tests/test_noise.cpp tests/test_tf.cpp tests/test_fourier.cpp tests/test_sens.cpp tests/test_sources.cpp tests/test_delay.cpp ${SIM})
 endif()
 if(SIM AND SCH)
-  add_executable(sch_tests tests/main.cpp tests/files_all.cpp tests/test_schematic.cpp tests/test_subcircuit.cpp tests/test_spice_write.cpp tests/test_sch_analysis.cpp tests/test_sch_step.cpp tests/test_sch_spread.cpp tests/test_sheets.cpp tests/test_kicad.cpp tests/test_ltspice.cpp tests/test_real.cpp tests/test_component.cpp ${SIM} ${SCH})
+  add_executable(sch_tests tests/main.cpp tests/files_all.cpp tests/test_schematic.cpp tests/test_subcircuit.cpp tests/test_spice_write.cpp tests/test_sch_analysis.cpp tests/test_sch_step.cpp tests/test_sch_spread.cpp tests/test_sheets.cpp tests/test_kicad.cpp tests/test_ltspice.cpp tests/test_real.cpp tests/test_component.cpp tests/test_kinds.cpp ${SIM} ${SCH})
 endif()
 file(GLOB LOGIC CONFIGURE_DEPENDS src/app/editor*.cpp src/app/engine*.cpp)
 if(SIM AND SCH AND LOGIC)
@@ -32,7 +32,7 @@ endif()
 set(UI ${APP})
 list(FILTER UI EXCLUDE REGEX "/(main|window[a-z_]*)[.]cpp$|[.]rc$")
 if(EXISTS ${CMAKE_SOURCE_DIR}/src/app/app.cpp)
-  add_executable(ui_tests tests/main.cpp tests/files_all.cpp tests/test_ui.cpp tests/test_ui_analysis.cpp tests/test_viewer.cpp tests/test_probe.cpp tests/test_ui_annotate.cpp tests/test_ui_menu.cpp tests/test_ui_float.cpp tests/test_ui_dock.cpp tests/test_ui_messages.cpp tests/test_ui_finder.cpp tests/test_ui_component.cpp tests/test_ui_sheets.cpp tests/test_ui_settings.cpp tests/test_ui_scope.cpp tests/test_ui_trigger.cpp tests/test_ui_measure.cpp tests/test_ui_cursors.cpp tests/test_ui_values.cpp tests/test_ui_repeat.cpp tests/test_ui_math.cpp tests/test_ui_tabs.cpp tests/test_ui_frame.cpp tests/test_ui_page.cpp tests/test_layouts.cpp tests/test_ui_analyze.cpp tests/test_ui_step.cpp tests/test_ui_spread.cpp tests/test_ui_stress.cpp tests/test_update.cpp tests/test_export.cpp ${SIM} ${SCH} ${UI})
+  add_executable(ui_tests tests/main.cpp tests/files_all.cpp tests/test_ui.cpp tests/test_ui_analysis.cpp tests/test_viewer.cpp tests/test_probe.cpp tests/test_ui_annotate.cpp tests/test_ui_menu.cpp tests/test_ui_float.cpp tests/test_ui_dock.cpp tests/test_ui_messages.cpp tests/test_ui_finder.cpp tests/test_ui_component.cpp tests/test_ui_kind.cpp tests/test_ui_sheets.cpp tests/test_ui_settings.cpp tests/test_ui_scope.cpp tests/test_ui_trigger.cpp tests/test_ui_measure.cpp tests/test_ui_cursors.cpp tests/test_ui_values.cpp tests/test_ui_repeat.cpp tests/test_ui_math.cpp tests/test_ui_tabs.cpp tests/test_ui_frame.cpp tests/test_ui_page.cpp tests/test_layouts.cpp tests/test_ui_analyze.cpp tests/test_ui_step.cpp tests/test_ui_spread.cpp tests/test_ui_stress.cpp tests/test_update.cpp tests/test_export.cpp ${SIM} ${SCH} ${UI})
   target_link_libraries(ui_tests bcrypt d2d1 dwrite windowscodecs ole32)
 endif()
 if(EXISTS ${CMAKE_SOURCE_DIR}/src/app/main.cpp)
@@ -42,8 +42,9 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/src/app/main.cpp)
   add_custom_command(TARGET Melange POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/examples $<TARGET_FILE_DIR:Melange>/examples
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/schemes $<TARGET_FILE_DIR:Melange>/schemes
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/layouts $<TARGET_FILE_DIR:Melange>/layouts
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/kinds $<TARGET_FILE_DIR:Melange>/kinds
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/lib $<TARGET_FILE_DIR:Melange>/lib)
   # A changed file of these folders is copied also when nothing is compiled.
-  file(GLOB_RECURSE BESIDE CONFIGURE_DEPENDS examples/*.ohm schemes/*.ini layouts/*.ini lib/*.lib lib/*.txt)
+  file(GLOB_RECURSE BESIDE CONFIGURE_DEPENDS examples/*.ohm schemes/*.ini layouts/*.ini kinds/*.txt lib/*.lib lib/*.txt)
   set_property(TARGET Melange APPEND PROPERTY LINK_DEPENDS ${BESIDE})
 endif()

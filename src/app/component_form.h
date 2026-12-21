@@ -2,16 +2,30 @@
 // core's ComponentDraft (src/core/component.h); app_component.cpp works it, render_component.cpp draws it.
 #pragma once
 #include <string>
+#include <vector>
 #include "../core/component.h"
+#include "../core/jobs.h"
+#include "../core/kind.h"
 
 namespace ohm {
 
 /// UiState::settings.drag while a pin of the editor's symbol is dragged.
 inline constexpr int kPinDrag = 9;
 
+/// One value of the datasheet being measured on the model, in the background.
+struct FormCheck {
+    std::string key;
+    Job<KindResult> job;
+};
+
 struct ComponentForm {
     bool open = false;
     ComponentDraft d;                           ///< stays when the window closes, until it is saved or cleared
+    bool values = true;                         ///< made from the datasheet's values (d.kind, d.given), not from a SPICE text
+    std::string hand;                           ///< the SPICE text that was there before the values, until one is entered
+    int valueTop = 0;                           ///< the first value row shown
+    std::vector<FormCheck> checks;              ///< of the values, in the kind's order
+    size_t seen = 0;                            ///< ... how many were done when the window was drawn
     std::string part;                           ///< the placed part it was opened from (id), which takes the result; "" for none
     std::string says;                           ///< what saving under this name does to another one, "" for nothing
     int top = 0;                                ///< the first pin row shown

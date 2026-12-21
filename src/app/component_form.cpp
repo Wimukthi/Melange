@@ -24,23 +24,10 @@ Button made(const Rc& r, const char* kind, const std::string& key, const std::st
 
 constexpr float kPinRow = 28;
 
-}  // namespace
-
-std::string pinPlaceName(const ChipDrawing& d, const PinSpot& p) {
-    if (d.shape == ChipDrawing::Shape::Amp) return p.side == 'L' ? (p.slot == 0 ? "in -" : "in +") : p.side == 'R' ? "out" : p.side == 'T' ? "V+" : "V-";
-    return p.side == 'L' ? "Left" : p.side == 'R' ? "Right" : p.side == 'T' ? "Top" : "Bottom";
-}
-
-ComponentGeom componentGeom(const UiState& s) {
-    ComponentGeom g;
-    const ComponentForm& f = s.component;
-    const ComponentDraft& d = f.d;
-    const float w = std::min(980.0f, s.w - 24), h = std::min(700.0f, s.h - 24), x = (s.w - w) / 2, y = (s.h - h) / 2;
-    g.box = { x, y, x + w, y + h };
-    const float lx0 = x + 18, lx1 = x + w * 0.47f, rx0 = lx1 + 22, rx1 = x + w - 18, bottom = y + h - 58;
-    // The model.
-    g.headings.push_back({ { lx0, y + 50, lx1, y + 68 }, "1   Its SPICE model" });
-    const float bw = (lx1 - lx0 - 16) / 3, by = y + 74;
+/// The left side for a SPICE text: where it comes from, the text, which part of it.
+void modelGeom(const UiState& s, ComponentGeom& g, float lx0, float lx1, float by, float bottom) {
+    const ComponentDraft& d = s.component.d;
+    const float bw = (lx1 - lx0 - 16) / 3;
     g.buttons.push_back(made({ lx0, by, lx0 + bw, by + 30 }, "comp", "paste", "Paste it", "Takes the SPICE text you copied, from a web page or a file (Ctrl+V)", d.text.empty()));
     g.buttons.push_back(made({ lx0 + bw + 8, by, lx0 + 2 * bw + 8, by + 30 }, "comp", "file", "Open a file\xE2\x80\xA6", "Reads a .lib, .mod, .sub, .cir or .txt file"));
     g.buttons.push_back(made({ lx0 + 2 * bw + 16, by, lx1, by + 30 }, "comp", "example", "Show an example", "A small model to change into your own", false, true));
@@ -53,6 +40,30 @@ ComponentGeom componentGeom(const UiState& s) {
                                       std::to_string(d.choices.size()) + " in this text)", "The text holds several parts: a component is one of them. Click for the list", true));
         g.buttons.push_back(made({ lx1 - 32, g.text.y1 + 6, lx1, g.text.y1 + 34 }, "comp", "after", "\xE2\x96\xB6", "The next one", false, d.chosen + 1 < static_cast<int>(d.choices.size())));
     }
+}
+
+}  // namespace
+
+std::string pinPlaceName(const ChipDrawing& d, const PinSpot& p) {
+    if (d.shape == ChipDrawing::Shape::Amp) return p.side == 'L' ? (p.slot == 0 ? "in -" : "in +") : p.side == 'R' ? "out" : p.side == 'T' ? "V+" : "V-";
+    return p.side == 'L' ? "Left" : p.side == 'R' ? "Right" : p.side == 'T' ? "Top" : "Bottom";
+}
+
+ComponentGeom componentGeom(const UiState& s) {
+    ComponentGeom g;
+    const ComponentForm& f = s.component;
+    const ComponentDraft& d = f.d;
+    const float w = std::min(f.values ? 1080.0f : 980.0f, s.w - 24), h = std::min(700.0f, s.h - 24), x = (s.w - w) / 2, y = (s.h - h) / 2;
+    g.box = { x, y, x + w, y + h };
+    const float lx0 = x + 18, lx1 = x + w * (f.values ? 0.57f : 0.47f), rx0 = lx1 + 22, rx1 = x + w - 18, bottom = y + h - 58;
+    // The model: from values or from a text.
+    const float by = y + 74, half = (lx1 - lx0 - 8) / 2;
+    g.headings.push_back({ { lx0, y + 50, lx1, y + 68 }, "1   What it does" });
+    g.buttons.push_back(made({ lx0, by, lx0 + half, by + 30 }, "comp", "values", "From its datasheet", d.kind.empty() || f.values ? "Enter the figures of the datasheet; Melange writes the model" :
+                             "Makes the model from the values again; what was changed in the text goes", f.values));
+    g.buttons.push_back(made({ lx0 + half + 8, by, lx1, by + 30 }, "comp", "spice", "From a SPICE model", "Paste or open the maker's model, or see and change the text of this one", !f.values));
+    if (f.values) valuesGeom(s, g, lx0, lx1, by + 40, bottom);
+    else modelGeom(s, g, lx0, lx1, by + 40, bottom);
     // The name.
     g.headings.push_back({ { rx0, y + 50, rx1, y + 68 }, "2   What it is called" });
     g.buttons.push_back(made({ rx0, by, rx1, by + 30 }, "box", "name", "Name"));
@@ -96,10 +107,10 @@ ComponentGeom componentGeom(const UiState& s) {
     }
     // Below.
     g.foot = { lx0, y + h - 44, rx1 - 340, y + h - 14 };
-    g.buttons.push_back(made({ rx1 - 330, y + h - 46, rx1 - 250, y + h - 14 }, "comp", "clear", "Clear", "Empties the form", false, !d.text.empty()));
+    g.buttons.push_back(made({ rx1 - 330, y + h - 46, rx1 - 250, y + h - 14 }, "comp", "clear", "Clear", "Empties the form", false, !d.text.empty() || !d.kind.empty()));
     g.buttons.push_back(made({ rx1 - 242, y + h - 46, rx1 - 162, y + h - 14 }, "comp", "close", "Close", "Closes the window; what you have so far stays for the next time"));
     g.buttons.push_back(made({ rx1 - 154, y + h - 46, rx1, y + h - 14 }, "comp", "save", f.part.empty() ? "Save and place it" : "Save and use it",
-                             "Saves it as a file in Documents\\Melange\\Libraries", d.ready(), d.ready()));
+                             "Saves it as a file in Documents\\Melange\\Libraries", d.ready() && !d.name.empty(), d.ready() && !d.name.empty()));
     return g;
 }
 

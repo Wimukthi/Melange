@@ -57,7 +57,8 @@ bool Window::registerClass(HINSTANCE instance) {
     return done;
 }
 
-/// The parts that come with Melange and the person's: the .lib files in "lib" beside the program and in Documents\Melange\Libraries.
+/// The parts that come with Melange and the person's: the .lib files in "lib" beside the program and in
+/// Documents\Melange\Libraries.  The kinds of components likewise, from "kinds" and Documents\Melange\Kinds.
 void Window::loadLibraries() {
     std::vector<std::string> folders;
     auto utf8 = [](const std::filesystem::path& p) {
@@ -65,9 +66,10 @@ void Window::loadLibraries() {
         return std::string(u.begin(), u.end());
     };
     folders.push_back(besideProgram("lib"));
+    std::vector<std::string> kinds = { besideProgram("kinds") }, kindWarnings;
     PWSTR docs = nullptr;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &docs)))
-        folders.push_back(utf8(std::filesystem::path(docs) / L"Melange" / L"Libraries"));
+        for (const wchar_t* of : { L"Libraries", L"Kinds" }) (of[0] == L'L' ? folders : kinds).push_back(utf8(std::filesystem::path(docs) / L"Melange" / of));
     CoTaskMemFree(docs);
     std::istringstream more(app_.ui.prefs.libraries);
     for (std::string folder; std::getline(more, folder, ';');)
@@ -75,6 +77,8 @@ void Window::loadLibraries() {
     Library mine = readLibraryFolders(folders);
     if (mine.models.empty() && mine.subckts.empty()) mine.warnings.push_back("There are no parts: the folder lib beside Melange.exe is missing or empty");
     app_.ed.setLibrary(mine);
+    setComponentKinds(readKindFolders(kinds, kindWarnings));
+    for (const std::string& w : kindWarnings) app_.note(LogEntry::Kind::Warning, "Kinds", w);
     for (const std::string& w : mine.warnings) app_.note(LogEntry::Kind::Warning, "Library", w);   // the rest of the library is there
     if (!mine.warnings.empty()) {   // the first problem in the status bar; all of them in the Messages tab
         app_.ui.message = mine.warnings[0] + (mine.warnings.size() == 1 ? "" : " (and " + std::to_string(mine.warnings.size() - 1) + " more in Messages)");

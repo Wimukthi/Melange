@@ -1,12 +1,18 @@
 // src/core/component.h - a component of the person's own: from a SPICE model's text (the maker's, or one's own) to the
 // library file it is kept in, with the way it is drawn.  The component editor (src/app/component_form.h) is the form for it.
 #pragma once
+#include <map>
 #include <string>
 #include <vector>
 #include "library.h"
 #include "schematic.h"
 
 namespace ohm {
+
+/// A value of the form by kind (kind.h): as it was typed, and the page of the datasheet it is on.
+struct GivenValue {
+    std::string text, page;
+};
 
 struct ComponentDraft {
     std::string text;                       ///< the SPICE text as pasted or typed
@@ -18,6 +24,8 @@ struct ComponentDraft {
     ChipDrawing drawing;                    ///< X: how it is drawn, a pin each
     std::string error;                      ///< why it cannot be used yet, a sentence; "" when it can
     std::vector<std::string> warnings;      ///< what is read otherwise than written
+    std::string kind;                       ///< made from values: the kind's name; the text is then made of them (kindText)
+    std::map<std::string, GivenValue> given;   ///< ... by the value's key; the others are typical
     bool ready() const { return error.empty() && !type.empty(); }
 };
 

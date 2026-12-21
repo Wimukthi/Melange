@@ -1,0 +1,136 @@
+[Kind]
+name=Voltage regulator
+about=A linear regulator with a fixed output voltage: 7805, 7912, LM1117-3.3 and the like.
+order=30
+note=Voltage regulator, {vout}, {imax}
+must=ilim > imax; The current limit must be above the rated current
+missing=start-up, stability with the output capacitor, ripple rejection against frequency, heat
+
+[Value pol]
+ask=Polarity
+typical=Positive
+choices=Positive:1, Negative:-1
+look=A 79xx or a "negative regulator" is negative. Enter all voltages without their sign.
+
+[Value vout]
+ask=Output voltage
+unit=V
+typical=5
+range=0.3..500
+look="Output voltage" (VO), the typical column.
+
+[Value imax]
+ask=Rated output current
+unit=A
+typical=1
+range=0.0001..100
+look="Output current", in the title or the recommended conditions.
+
+[Value vdo]
+ask=Dropout voltage
+unit=V
+typical=2
+range=0.001..20
+look="Dropout voltage" (VDO, VD) at the rated current: how much higher the input must be. Some 0.2 to 1.2 V for a low-dropout type.
+
+[Value ilim]
+ask=Current limit
+unit=A
+typical=1.5
+range=0.0002..200
+look="Short-circuit current", "Peak output current" or "Current limit"; it is above the rated current.
+
+[Value load]
+ask=Load regulation
+unit=mV
+typical=10
+range=0..5000
+look="Load regulation": how much the output falls from no load to the rated current.
+
+[Value line]
+ask=Line regulation
+unit=mV/V
+typical=0.5
+range=0..500
+look="Line regulation": how much the output rises per volt at the input. 5 mV from 7 V to 17 V is 0.5 mV/V.
+
+[Value iq]
+ask=Own current
+unit=mA
+typical=5
+range=0.0001..1000
+look="Quiescent current" or "Ground pin current" (IQ, IGND), without a load.
+
+[Model]
+.subckt NAME vin com vout
+*.drawing shape=box place=L0,B0,R0 labels=IN,GND,OUT
+.param ro={load/imax+1u}
+* u, the input, and i(Vs) are positive for both polarities
+Bu u 0 V={pol*v(vin,com)}
+Bo x com V={pol*(max(min(vout+line*(v(u)-vout-5),v(u)-vdo+ro*pol*i(Vs)),0)-50*vout/ilim*max(pol*i(Vs)-ilim,0))}
+Vs x y 0
+Ro y vout {ro}
+Bi vin com I={pol*(max(pol*i(Vs),0)+iq*min(max(v(u),0),1))}
+.ends NAME
+
+[Check vout]
+how=The output without a load, the input 5 V above it.
+within=1%
+VI in 0 {pol*(vout+5)}
+X1 in 0 out NAME
+RL out 0 1meg
+.dc VI {pol*(vout+5)} {pol*(vout+5)} 1
+.meas dc v MAX v(out)
+.meas dc result PARAM='pol*v'
+
+[Check vdo]
+how=Input less output at the rated current, the input too low to regulate.
+within=5% 0.02
+VI in 0 {pol*(vout+vdo/2)}
+X1 in 0 out NAME
+IL out 0 {pol*imax}
+.dc VI {pol*(vout+vdo/2)} {pol*(vout+vdo/2)} 1
+.meas dc v MAX v(out)
+.meas dc result PARAM='vout+vdo/2-pol*v'
+
+[Check ilim]
+how=The current into a short circuit.
+within=5%
+VI in 0 {pol*(vout+5)}
+X1 in 0 out NAME
+VS out 0 0
+.dc VI {pol*(vout+5)} {pol*(vout+5)} 1
+.meas dc i MAX i(VS)
+.meas dc result PARAM='pol*i'
+
+[Check load]
+how=The output without a load less the output at the rated current.
+within=5% 0.2
+VI in 0 {pol*(vout+vdo+5)}
+X1 in 0 out NAME
+IL out 0 0
+.dc IL 0 {imax} {imax/2}
+.meas dc a FIND v(out) AT=0
+.meas dc b FIND v(out) AT={imax}
+.meas dc result PARAM='abs(a-b)'
+
+[Check line]
+how=The change of the output while the input rises by 5 V.
+within=5% 0.01
+VC c 0 0
+BI in 0 V={pol*v(c)}
+X1 in 0 out NAME
+RL out 0 1meg
+.dc VC {vout+vdo+3} {vout+vdo+8} 1
+.meas dc pp PP v(out)
+.meas dc result PARAM='pp/5'
+
+[Check iq]
+how=The current out of the ground pin without a load.
+within=5%
+VI in 0 {pol*(vout+5)}
+VG g 0 0
+X1 in g out NAME
+.dc VI {pol*(vout+5)} {pol*(vout+5)} 1
+.meas dc i MAX i(VG)
+.meas dc result PARAM='pol*i'

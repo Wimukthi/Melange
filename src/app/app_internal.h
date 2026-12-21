@@ -88,6 +88,12 @@ struct FrameDesk {
     static void formTab(App& a, const std::string& key, int step);
     static void formDo(App& a, const std::string& key);
     static void formSave(App& a);
+    /// Its values (app_kind.cpp): the model made anew and measured, a kind or a choice picked, one typed, its card.
+    static void formMade(App& a);
+    static bool formKind(App& a, const std::string& key);
+    static void formValue(App& a, const std::string& key, const std::string& text);
+    static bool formValueEdit(App& a, const Button& b);
+    static void formTick(App& a);
     static bool formPress(App& a, MouseButton b, float x, float y);
     static bool formMove(App& a, float x, float y, bool done);
     static bool formWheel(App& a, float x, float y, int steps);

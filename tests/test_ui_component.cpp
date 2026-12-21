@@ -97,7 +97,7 @@ TEST(ui_component_own_version) {
 }
 TEST(ui_component_drag_and_text) {
     Person p;
-    p.a.command(Act::NewComponent); p.form("example");
+    p.a.command(Act::NewComponent); p.form("spice"); p.form("example");
     CHECK(p.f().d.ready());
     ComponentGeom g = componentGeom(p.a.ui);
     const Pt at = chipPin(p.f().d.drawing, p.f().d.drawing.pins[0]);
@@ -126,7 +126,7 @@ TEST(ui_component_from_search) {   // not in the library: the last row makes it
     p.h.clip = kChip; p.key('V', ctrl); CHECK(p.f().d.name == "opa9999" && p.f().d.ready());   // the name stays
 }
 TEST(ui_component_layout) {   // every size, many pins: nothing outside the window or over another button
-    Person p; p.a.command(Act::NewComponent);
+    Person p; p.a.command(Act::NewComponent); p.form("spice");
     for (const int pins : { 2, 5, 14, 60 }) {
         std::string t = ".SUBCKT BIG"; for (int k = 0; k < pins; ++k) t += " P" + std::to_string(k);
         t += "\nR1 P0 P1 1k\n.ENDS\n.SUBCKT OTHER A B\nR1 A B 1\n.ENDS\n";

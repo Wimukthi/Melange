@@ -1,0 +1,65 @@
+[Kind]
+name=LED
+about=A light-emitting diode.
+order=42
+note=LED, {vf} at {if}
+missing=its light, temperature
+
+[Value vf]
+ask=Forward voltage
+unit=V
+typical=2
+range=0.8..20
+look="Forward voltage" (VF), the typical column. About 1.2 V infrared, 2 V red and yellow, 3 V blue and white.
+
+[Value if]
+ask=... at the current
+unit=mA
+typical=20
+range=0.01..100000
+look=The forward current (IF) of that forward voltage.
+
+[Value vr]
+ask=Highest reverse voltage
+unit=V
+typical=5
+range=1..1000
+look="Reverse voltage" (VR), in the maximum ratings.
+
+[Value cj]
+ask=Capacitance
+unit=pF
+typical=30
+range=0.1..1000000
+look="Capacitance" (C0, CT) at 0 V.
+
+[Model]
+.param vt=0.0258649 rs={0.05*vf/if} n=2
+.model NAME D(IS={if/exp(0.95*vf/(n*vt))} N={n} RS={rs} CJO={cj} VJ=0.7 M=0.4 TT=50n BV={vr} IBV=10u)
+
+[Check vf]
+how=The voltage at that current.
+within=3%
+I1 0 a {if}
+D1 a 0 NAME
+.dc I1 {if} {if} 1
+.meas dc result MAX v(a)
+
+[Check vr]
+how=The reverse voltage at 100 µA.
+within=5% 0.2
+I1 a 0 100u
+D1 a 0 NAME
+.dc I1 100u 100u 1
+.meas dc v MAX v(a)
+.meas dc result PARAM='-v'
+
+[Check cj]
+how=The current of 1 V AC at 1 MHz, without bias.
+within=5%
+V1 a 0 0 AC 1
+D1 a 0 NAME
+H1 b 0 V1 1
+.ac dec 1 1meg 1meg
+.meas ac i FIND vi(b) AT=1meg
+.meas ac result PARAM='abs(i)/6.2831853e6'

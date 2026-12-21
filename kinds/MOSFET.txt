@@ -1,0 +1,159 @@
+[Kind]
+name=MOSFET
+about=A power or small-signal MOSFET that switches. Enter currents and voltages without their sign.
+order=51
+note=[chan]-channel MOSFET, {vds}, {rds}
+must=vgs > vth; The gate voltage of the on-resistance must be above the threshold
+must=ciss > crss; The input capacitance (Ciss) must be above the reverse transfer capacitance (Crss)
+must=coss > crss; The output capacitance (Coss) must be above the reverse transfer capacitance (Crss)
+missing=avalanche energy, gate charge as a value of its own, leakage, temperature, power rating
+
+[Value chan]
+ask=Type
+typical=N-channel
+choices=N-channel:1:N, P-channel:-1:P
+look=In the title.
+
+[Value vth]
+ask=Gate threshold voltage
+unit=V
+typical=3
+range=0.2..20
+look="Gate threshold voltage" (VGS(th)), the typical column or the middle of its range.
+
+[Value ith]
+ask=... at the drain current
+unit=µA
+typical=250
+range=0.1..100000
+look=The drain current (ID) in the conditions of the threshold, mostly 250 µA.
+
+[Value rds]
+ask=On-resistance
+unit=mΩ
+typical=44
+range=0.05..1000000
+look="Static drain-source on-resistance" (RDS(on)), at the gate voltage of the next line. 5 Ω is 5000 mΩ.
+
+[Value vgs]
+ask=... at the gate voltage
+unit=V
+typical=10
+range=1..30
+look=The gate voltage (VGS) of that on-resistance. It must be above the threshold.
+
+[Value id]
+ask=... and the drain current
+unit=A
+typical=16
+range=0.001..10000
+look=The drain current (ID) of that on-resistance.
+
+[Value vds]
+ask=Highest drain voltage
+unit=V
+typical=100
+range=2..10000
+look="Drain-source breakdown voltage" (V(BR)DSS, VDSS).
+
+[Value vsd]
+ask=Body diode's voltage
+unit=V
+typical=1
+range=0.4..5
+look="Diode forward voltage" (VSD), at about the same current.
+
+[Value ciss]
+ask=Input capacitance
+unit=pF
+typical=1960
+range=1..1000000
+look="Input capacitance" (Ciss), at a drain voltage of about 25 V.
+
+[Value coss]
+ask=Output capacitance
+unit=pF
+typical=250
+range=0.5..1000000
+look="Output capacitance" (Coss); it is more than Crss.
+
+[Value crss]
+ask=Reverse transfer capacitance
+unit=pF
+typical=40
+range=0.05..1000000
+look="Reverse transfer capacitance" (Crss).
+
+[Model]
+.param vt=0.0258649 kp={1/(0.3*rds*(vgs-vth))} ks=0.1 on={sqrt(2*ith/kp)/ks} vto={vth-ks*(on+log(1-exp(-on)))} cmax={min(0.9*ciss,crss/0.046)} cmin={(crss-0.0443*cmax)/0.9557}
+.model NAME VDMOS([chan]chan VTO={chan*vto} KP={kp} RD={0.7*rds} RS=0 RG=2 BV={vds} IBV=250u
++ CGS={ciss-crss} CGDMAX={cmax} CGDMIN={cmin} A=0.35 CJO={max(coss-crss,0.1p)*5.68} VJ=0.8 M=0.5 IS={id/exp(0.9*vsd/vt)} RB={0.1*vsd/id} TT=60n)
+
+[Check vth]
+how=The gate voltage at that current, gate and drain joined.
+within=5%
+I1 0 d {chan*ith}
+M1 d d 0 0 NAME
+.dc I1 {chan*ith} {chan*ith} 1
+.meas dc v MAX v(d)
+.meas dc result PARAM='chan*v'
+
+[Check rds]
+how=Drain voltage over drain current, at that gate voltage.
+within=10%
+VG g 0 {chan*vgs}
+ID 0 d {chan*id}
+M1 d g 0 0 NAME
+.dc ID {chan*id} {chan*id} 1
+.meas dc v MAX v(d)
+.meas dc result PARAM='chan*v/id'
+
+[Check vds]
+how=Where it breaks through with the gate off, 1 mA.
+within=5%
+I1 0 d {chan*1m}
+M1 d 0 0 0 NAME
+.dc I1 {chan*1m} {chan*1m} 1
+.meas dc v MAX v(d)
+.meas dc result PARAM='chan*v'
+
+[Check vsd]
+how=The voltage of the body diode at that current, the gate off.
+within=10%
+I1 d 0 {chan*id}
+M1 d 0 0 0 NAME
+.dc I1 {chan*id} {chan*id} 1
+.meas dc v MAX v(d)
+.meas dc result PARAM='-chan*v'
+
+[Check ciss]
+how=The gate current of 1 V AC at 1 MHz, 25 V on the drain.
+within=10%
+VD d 0 {chan*25}
+VG g 0 0 AC 1
+M1 d g 0 0 NAME
+H1 o 0 VG 1
+.ac dec 1 100k 100k
+.meas ac i FIND vi(o) AT=100k
+.meas ac result PARAM='abs(i)/6.2831853e5'
+
+[Check coss]
+how=The drain current of 1 V AC, 25 V on the drain, the gate off.
+within=10%
+VD d 0 {chan*25} AC 1
+M1 d 0 0 0 NAME
+H1 o 0 VD 1
+.ac dec 1 100k 100k
+.meas ac i FIND vi(o) AT=100k
+.meas ac result PARAM='abs(i)/6.2831853e5'
+
+[Check crss]
+how=The gate current of 1 V AC on the drain, 25 V on it.
+within=15%
+VD d 0 {chan*25} AC 1
+VG g 0 0
+M1 d g 0 0 NAME
+H1 o 0 VG 1
+.ac dec 1 100k 100k
+.meas ac i FIND vi(o) AT=100k
+.meas ac result PARAM='abs(i)/6.2831853e5'

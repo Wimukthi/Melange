@@ -138,6 +138,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
             }
             case 42: {
                 if (!app().ui.component.open) return report(L"New component did not open");
+                app().ui.component.values = false;
                 app().ui.component.d.text = tidySpiceText(modelText(ModelFrom::Example, ""));
                 readComponent(app().ui.component.d);
                 if (!app().ui.component.d.ready()) return report(L"the example component cannot be read");

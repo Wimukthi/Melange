@@ -1,0 +1,65 @@
+[Kind]
+name=Zener diode
+about=A diode used in its breakdown, as a reference or a protection.
+order=41
+note=Zener diode, {vz}
+missing=its forward voltage as a value of its own (it is about 0.7 V), temperature coefficient, noise, power rating
+
+[Value vz]
+ask=Zener voltage
+unit=V
+typical=5.1
+range=1..1000
+look="Zener voltage" (VZ), the nominal column, at the test current of the next line.
+
+[Value izt]
+ask=... at the current
+unit=mA
+typical=5
+range=0.001..10000
+look="Test current" (IZT).
+
+[Value zz]
+ask=Dynamic resistance
+unit=Ω
+typical=30
+range=0.01..100000
+look="Dynamic resistance" or "Zener impedance" (ZZT, rdif) at the test current.
+
+[Value cj]
+ask=Capacitance at 0 V
+unit=pF
+typical=150
+range=0.1..1000000
+look="Diode capacitance" (CD, CTOT) at 0 V.
+
+[Model]
+.param vt=0.0258649 rs={max(zz-vt/izt,0.001)}
+.model NAME D(IS=5f N=1 RS={rs} CJO={cj} VJ=0.75 M=0.33 BV={vz-rs*izt} IBV={izt})
+
+[Check vz]
+how=The voltage at the test current.
+within=2%
+I1 0 k {izt}
+D1 0 k NAME
+.dc I1 {izt} {izt} 1
+.meas dc result MAX v(k)
+
+[Check zz]
+how=The change of the voltage while the current changes by 10 %.
+within=10%
+I1 0 k 0
+D1 0 k NAME
+.dc I1 {0.95*izt} {1.05*izt} {0.05*izt}
+.meas dc pp PP v(k)
+.meas dc result PARAM='pp/(0.1*izt)'
+
+[Check cj]
+how=The current of 1 V AC at 1 MHz, without bias.
+within=5%
+V1 a 0 0 AC 1
+D1 a 0 NAME
+H1 b 0 V1 1
+.ac dec 1 1meg 1meg
+.meas ac i FIND vi(b) AT=1meg
+.meas ac result PARAM='abs(i)/6.2831853e6'

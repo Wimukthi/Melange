@@ -133,7 +133,7 @@ library.
 
 ## Your own libraries
 
-For a single part the [New component window](components.md) does all of this for you: paste the model, name it, save.
+For a single part the [New component window](components.md) does all of this for you: paste the model, name it, save. It can also write the model from the figures of a datasheet.
 
 Melange reads every `.lib`, `.mod` and `.sub` file in:
 

@@ -41,7 +41,14 @@ void DiodeDevice::read() {
                 const double next = bv - nVt_ * std::log(ibv / is_ + 1.0 - x / nVt_);
                 const bool done = std::fabs(next - x) < 1e-12 * (1.0 + std::fabs(x));
                 x = next;
-                if (done) break;
+                if (done || !std::isfinite(x)) break;
+            }
+            if (!std::isfinite(x)) {   // IBV only just above what the saturation current asks for: the point runs away, halving does not
+                double lo = bv - nVt_ * std::log(1.0 + ibv / is_), hi = bv;
+                for (int it = 0; it < 100; ++it) {
+                    x = (lo + hi) / 2;
+                    (nVt_ * std::log(ibv / is_ + 1.0 - x / nVt_) + x < bv ? lo : hi) = x;
+                }
             }
             bvEff_ = x;
         }

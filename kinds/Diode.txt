@@ -1,0 +1,109 @@
+[Kind]
+name=Diode
+about=A signal, rectifier or Schottky diode.
+order=40
+note=Diode, {vr}, {ifb}
+must=ifb > ifa; The first current must be above the second
+must=vfb > vfa; The first forward voltage must be above the second
+missing=leakage below the breakdown, heating, soft or hard recovery, surge ratings
+
+[Value vfb]
+ask=Forward voltage
+unit=V
+typical=0.72
+range=0.05..5
+look="Forward voltage" (VF) at the current of the next line, near the current you will use.
+
+[Value ifb]
+ask=... at the current
+unit=mA
+typical=10
+range=0.001..1000000
+look=The forward current (IF) of that forward voltage. 1 A is 1000 mA.
+
+[Value vfa]
+ask=Forward voltage, smaller current
+unit=V
+typical=0.62
+range=0.02..5
+look=A second point of the "Forward characteristics" graph or table, best at a tenth of the current above.
+
+[Value ifa]
+ask=... at the current
+unit=mA
+typical=1
+range=0.000001..100000
+look=The current of that second point; it must be smaller than the first.
+
+[Value vr]
+ask=Highest reverse voltage
+unit=V
+typical=100
+range=1..100000
+look="Reverse voltage" or "Repetitive peak reverse voltage" (VR, VRRM). Above it the diode breaks through.
+
+[Value cj]
+ask=Capacitance at 0 V
+unit=pF
+typical=4
+range=0.01..1000000
+look="Diode capacitance" or "Junction capacitance" (CD, CJ, CT) at 0 V. When it is given at 4 V, enter about double.
+
+[Value trr]
+ask=Reverse recovery time
+unit=ns
+typical=20
+range=0..100000
+look="Reverse recovery time" (trr). A Schottky diode has none: enter 0.
+
+[Model]
+.param vt=0.0258649 n={min((vfb-vfa)/(vt*log(ifb/ifa)),1.9)} rs={max((vfb-vfa-n*vt*log(ifb/ifa))/(ifb-ifa),1u)}
+.param is={ifa/(exp((vfa-ifa*rs)/(n*vt))-1)}
+.model NAME D(IS={is} N={n} RS={rs} CJO={cj} VJ=0.75 M=0.4 TT={trr/0.8} BV={vr} IBV={max(100u,1.1*is*vr/vt)})
+
+[Check vfb]
+how=The voltage at that forward current.
+within=3%
+I1 0 a {ifb}
+D1 a 0 NAME
+.dc I1 {ifb} {ifb} 1
+.meas dc result MAX v(a)
+
+[Check vfa]
+how=The voltage at that smaller current.
+within=3%
+I1 0 a {ifa}
+D1 a 0 NAME
+.dc I1 {ifa} {ifa} 1
+.meas dc result MAX v(a)
+
+[Check vr]
+how=Where it breaks through, at a tenth of the forward current.
+within=5%
+I1 a 0 {ifb/10}
+D1 a 0 NAME
+.dc I1 {ifb/10} {ifb/10} 1
+.meas dc v MAX v(a)
+.meas dc result PARAM='-v'
+
+[Check cj]
+how=The current of 1 V AC at 1 MHz and 0.2 V reverse, brought back to 0 V.
+within=5%
+V1 a 0 -0.2 AC 1
+D1 a 0 NAME
+.ac dec 1 1meg 1meg
+.meas ac i FIND vi(b) AT=1meg
+.meas ac result PARAM='abs(i)/6.2831853e6*1.0992'
+H1 b 0 V1 1
+
+[Check trr]
+how=From forward to reverse at the same current: the time until a tenth of it is left.
+within=25% 2
+.param r={3/ifb}
+V1 s 0 PULSE({3+vfb} {-3+vfb} {10*trr+1n} {trr/100+1p} {trr/100+1p} 1 2)
+R1 s a {r}
+D1 a 0 NAME
+.tran {trr/50+10p} {16*trr+10n}
+.meas tran t0 WHEN v(s)={vfb} FALL=1
+.meas tran t1 WHEN v(a,s)={0.3} FALL=1 TD={10*trr+1n+trr/10}
+.meas tran result PARAM='t1-t0'

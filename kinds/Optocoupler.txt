@@ -1,0 +1,93 @@
+[Kind]
+name=Optocoupler
+about=An LED and a phototransistor that share no wire: PC817, 4N35 and the like.
+order=60
+note=Optocoupler, transistor output, current ratio {ctr}
+missing=how the ratio falls at other LED currents, isolation, temperature; the base pin of the 4N types
+
+[Value ctr]
+ask=Current transfer ratio
+unit=%
+typical=100
+range=0.1..10000
+look="Current transfer ratio" (CTR), the middle of its range, at the LED current of the next line.
+
+[Value if]
+ask=... at the LED current
+unit=mA
+typical=5
+range=0.01..1000
+look=The LED current (IF) of that ratio.
+
+[Value vf]
+ask=LED's forward voltage
+unit=V
+typical=1.2
+range=0.8..5
+look="Forward voltage" (VF).
+
+[Value vsat]
+ask=Saturation voltage
+unit=V
+typical=0.1
+range=0.01..3
+look="Collector-emitter saturation voltage" (VCE(sat)).
+
+[Value tr]
+ask=Rise time
+unit=µs
+typical=4
+range=0.001..10000
+look="Rise time" (tr), with a load of about 100 Ω.
+
+[Model]
+.subckt NAME anode cathode emitter collector
+*.drawing shape=box place=L0,L1,R1,R0 labels=A,K,E,C
+.param isl={if/exp(0.97*vf/(1.5*0.0258649))}
+D1 anode a dl
+Vs a cathode 0
+Bx x 0 V={max(i(Vs),0)}
+Rx x y 1k
+Cx y 0 {tr/2200}
+Bc collector emitter I={ctr*v(y)*tanh(v(collector,emitter)/(1.2*vsat))}
+Rc collector emitter 1g
+.model dl D(IS={isl} N=1.5 RS={0.03*vf/if} CJO=30p BV=6 IBV=10u)
+.ends NAME
+
+[Check ctr]
+how=Output over LED current, 5 V at the output.
+within=5%
+IL 0 a {if}
+X1 a 0 0 c NAME
+VC c 0 5
+.dc IL {if} {if} 1
+.meas dc i MAX i(VC)
+.meas dc result PARAM='-i/if'
+
+[Check vf]
+how=The voltage of the LED at that current.
+within=3%
+IL 0 a {if}
+X1 a 0 0 c NAME
+VC c 0 5
+.dc IL {if} {if} 1
+.meas dc result MAX v(a)
+
+[Check vsat]
+how=The output's voltage at two thirds of the current it could carry.
+within=15%
+IL 0 a {if}
+X1 a 0 0 c NAME
+IC 0 c {if*ctr*0.667}
+.dc IL {if} {if} 1
+.meas dc result MAX v(c)
+
+[Check tr]
+how=From 10 to 90 % of the output current, 100 Ω.
+within=10%
+IL 0 a PULSE(0 {if} {tr} {tr/1000} {tr/1000} 1 2)
+X1 a 0 0 c NAME
+VC p 0 {5+100*if*ctr}
+RC p c 100
+.tran {tr/100} {6*tr}
+.meas tran result TRIG v(p,c) VAL={10*if*ctr} RISE=1 TARG v(p,c) VAL={90*if*ctr} RISE=1

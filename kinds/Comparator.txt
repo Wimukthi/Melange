@@ -1,0 +1,136 @@
+[Kind]
+name=Comparator
+about=Compares two voltages: the output is high when IN+ is above IN-.
+order=20
+note=Comparator, {out}, {tpd}
+missing=hysteresis, the allowed input range, how the delay changes with the overdrive, temperature
+
+[Value out]
+ask=Output
+typical=Open collector
+choices=Open collector:0, Push-pull:1
+look=An "open collector" or "open drain" output only pulls down and needs a resistor to a supply. "Push-pull", "totem-pole" and "CMOS" outputs drive both ways.
+
+[Value tpd]
+ask=Delay
+unit=ns
+typical=1300
+range=0.1..1000000
+look="Propagation delay" or "Response time" (tPD), at 100 mV overdrive when there is a choice.
+
+[Value vos]
+ask=Input offset voltage
+unit=mV
+typical=0
+range=-100..100
+look="Input offset voltage" (VOS, VIO), the typical column.
+
+[Value ib]
+ask=Input bias current
+unit=nA
+typical=0
+range=-100000..100000
+look="Input bias current" (IB). Negative when it flows out of the pin.
+
+[Value vol]
+ask=Low output voltage
+unit=V
+typical=0.2
+range=0.001..5
+look="Output low voltage" or "Saturation voltage" (VOL, VSAT), at the current of the next line.
+
+[Value isink]
+ask=... while it sinks
+unit=mA
+typical=4
+range=0.01..1000
+look=The output current (IOL, ISINK) in the conditions of the low output voltage.
+
+[Value iq]
+ask=Supply current
+unit=mA
+typical=0.4
+range=0.0001..1000
+look="Supply current" (ICC, IQ) of one comparator.
+
+[Value vs]
+ask=Supply of those figures
+unit=V
+typical=5
+range=1..200
+look=The supply in the table's heading, V+ to V-. The model works at any supply; the checks use this one.
+
+[Model]
+.subckt NAME inp inn vcc vee out
+*.drawing shape=opamp place=L1,L0,T0,B0,R0 labels=IN+,IN-,V+,V-,OUT
+.param ron={vol/isink} isat={5*isink}
+Rin inp inn 100meg
+Ibp inp 0 {ib}
+Ibn inn 0 {ib}
+* The decision, then the delay
+Bd d 0 V={0.5-0.5*tanh(5k*(v(inp,inn)+vos))}
+Rd d q 1k
+Cd q 0 {tpd/693}
+Bon on 0 V={(0.5+0.5*tanh(100*(v(q)-0.5)))*min(max(v(vcc,vee),0),1)}
+* The output pulls down; a push-pull one also up
+Bdown out vee I={v(on)*isat*tanh(v(out,vee)/(isat*ron))}
+Bup vcc out I={out*(1-v(on))*isat*tanh(v(vcc,out)/(isat*ron))}
+Rout out vee 100meg
+Biq vcc vee I={iq*tanh(v(vcc,vee))}
+.ends NAME
+
+[Check tpd]
+how=From the inputs crossing to the output halfway down, 100 mV overdrive, 5.1 kΩ to V+.
+within=15%
+VP p 0 {vs}
+VC in 0 {vs/2}
+VI ip in PULSE(100m -100m {tpd} {tpd/1000} {tpd/1000} 1 2)
+X1 ip in p 0 out NAME
+RP p out 5.1k
+.tran {tpd/100} {4*tpd}
+.meas tran t WHEN v(out)={vs/2} FALL=1
+.meas tran result PARAM='t-tpd'
+
+[Check vos]
+how=The input difference at which the output changes.
+within=5% 0.2
+VP p 0 {vs}
+VC in 0 {vs/2}
+VI ip in 0
+X1 ip in p 0 out NAME
+RP p out 5.1k
+.dc VI {-vos-5m} {-vos+5m} 50u
+.meas dc v WHEN v(out)={vs/2} CROSS=1
+.meas dc result PARAM='-v'
+
+[Check ib]
+how=The current into an input at half the supply.
+within=5% 0.5
+VP p 0 {vs}
+VI in 0 {vs/2}
+X1 in in p 0 out NAME
+.dc VI {vs/2} {vs/2} 1
+.meas dc i MAX i(VI)
+.meas dc result PARAM='-i/2'
+
+[Check vol]
+how=The output while it pulls down that current.
+within=5%
+VP p 0 {vs}
+VC in 0 {vs/2}
+VI ip in -0.1
+X1 ip in p 0 out NAME
+IL p out {isink}
+.dc VI -0.1 -0.1 1
+.meas dc result FIND v(out) AT=-0.1
+
+[Check iq]
+how=The current from V+ with the output high.
+within=5%
+VP p 0 {vs}
+VC in 0 {vs/2}
+VI ip in 0.1
+X1 ip in p 0 out NAME
+.dc VI 0.1 0.1 1
+.meas dc i FIND i(VP) AT=0.1
+.meas dc result PARAM='-i'

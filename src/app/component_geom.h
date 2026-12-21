@@ -11,11 +11,24 @@ struct ComponentGeom {
     Rc box, text, status, preview, foot;
     std::vector<Button> buttons;                ///< kind "box" a text box, "comp" a button; key: what (app_component.cpp)
     std::vector<std::pair<Rc, std::string>> headings;
+    std::vector<std::pair<Rc, int>> values;     ///< the rows of the datasheet's values shown, each with its place in the kind
+    Rc help;                                    ///< what the value under the mouse means
+    float unitX = 0, pageX = 0, modelX = 0;     ///< their columns
+    int valueTop = 0, valueCapacity = 0;
     std::vector<std::pair<Rc, int>> rows;       ///< the pin rows shown, each with its pin
     double scale = 10, cx = 0, cy = 0;          ///< the symbol's
     int top = 0, capacity = 0;                  ///< of the pin rows
 };
 ComponentGeom componentGeom(const UiState& s);
+/// The left side while the component is made from a datasheet's values: from y on, down to `bottom`.
+void valuesGeom(const UiState& s, ComponentGeom& g, float x0, float x1, float y, float bottom);
+/// The model anew from the values; its values measured, on the pool or at once (null).
+void makeFromValues(ComponentForm& f);
+void checkValues(ComponentForm& f, JobPool* pool);
+/// A text just read that this editor made from values shows them again, unless it was changed by hand since.
+void recognizeValues(ComponentForm& f);
+/// The library file of what the form holds.
+std::string savedText(const ComponentForm& f);
 /// The pin of the symbol at a position, -1 for none.
 int componentPinAt(const UiState& s, const ComponentGeom& g, float x, float y);
 /// The side and the place on it that a position means for the pin being dragged.

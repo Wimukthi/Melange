@@ -2,17 +2,62 @@
 
 [Documentation](README.md) › Making your own component
 
-Is the chip you need not in the library? Give Melange its **SPICE model**, a short text that says how the part behaves,
-and it becomes a part like any other: found by the part search, placed with a click, simulated live. Most makers
-offer such a model for free on the part's web page.
+Is the part you need not in the library? There are two ways to make it, and the result is a part like any other: found by
+the part search, placed with a click, simulated live.
+
+- **From its datasheet**: say what it is, an op-amp, a transistor, a regulator, and copy a few figures from the datasheet.
+  Melange writes the model and measures whether it does what the datasheet says.
+- **From a SPICE model**: a short text that says how the part behaves. Most makers offer it for free on the part's web page.
+
+Is there a SPICE model from the maker? It is usually the more exact way. Is there none, or does it not work? Use the datasheet.
+
+## From its datasheet
+
+1. Open the window: **New part…** in the palette under *Analog ICs*, or **Edit › New component…**.
+2. **Choose what it is.** Point at a button to read what it is for.
+
+   ![The kinds of components to choose from](images/component-kinds.png)
+
+3. **Enter what you find in the datasheet**, in the unit shown. Point at a line and the text below says what the datasheet
+   calls it and where it usually is. `500k` or `500 kHz` works in a box for MHz too. Take the *typical* column.
+   What you do not find you can leave empty: the dim number, typical of such parts, is used then.
+4. **Look at the column The model.** After each change Melange builds small test circuits around the part, measures it and
+   shows what came out: ✓ when it fits, ✗ when it does not. Point at a number there to read how it is measured.
+5. **Name it** and press **Save and place it**.
+
+![An op-amp made from eight figures of its datasheet, each measured on the model](images/component-values.png)
+
+**Page** is for the page of the datasheet a value comes from. It may stay empty; it helps when you or somebody else checks
+the part later. **Tab** goes to the next value.
+
+A ✗ means that the values do not go together in one model, mostly because one of them is still a typical value that does
+not suit this part. When values contradict each other, the window says which, and what to enter: an op-amp for 2.5 V, for example,
+needs its own *Output stops below V+ by*.
+
+| What it is | What the model leaves out |
+|---|---|
+| Op-amp | supply and common-mode rejection, the allowed input range, current noise, distortion |
+| Comparator | hysteresis, the allowed input range, a delay that changes with the overdrive |
+| Voltage regulator, Adjustable regulator | start-up, stability with the output capacitor, ripple rejection |
+| Diode | leakage below the breakdown, soft or hard recovery |
+| Zener diode, LED | temperature; the light of the LED |
+| Transistor | storage time, low gain at very small currents, breakdown |
+| MOSFET | avalanche energy, gate charge as a value of its own, leakage |
+| Optocoupler | a ratio that changes with the LED current, the base pin |
+
+None of them gets warm, and the window shows the list of the kind you chose. When such a thing matters in your circuit,
+look for the maker's SPICE model.
+
+**From a SPICE model** at the top shows the text Melange wrote. You can change it there; the values are then no longer
+what makes the part, and **From its datasheet** makes the model from them again.
+
+## From a SPICE model
 
 ![The New component window with a model pasted, its name, its symbol and its pins](images/component.png)
 
-## In four steps
-
 1. Open the window: **New part…** in the palette under *Analog ICs*, or **Edit › New component…**. When the part search
    (Ctrl+F) does not find what you typed, its last row, **New component…**, opens it with that name filled in.
-2. **Give it the model.** Copy the text from the maker's page and press **Paste it** (Ctrl+V), or press
+2. **Give it the model.** Choose **From a SPICE model**, copy the text from the maker's page and press **Paste it** (Ctrl+V), or press
    **Open a file…**. Below the text Melange says at once whether it can simulate it, or what is wrong.
    No model at hand? **Show an example** puts in a small one with an explanation of every line, to change into your own.
 3. **Check the name and the symbol.** Melange places the pins by their names: supplies on top, ground below, outputs on
@@ -52,7 +97,7 @@ rest of the file is copied with it.
 Right-click a chip, diode or transistor in the drawing and choose **Edit as my own component…**. Its model opens under a
 new name (`TL072_mine`), so the original stays as it is. After saving, the part you started from uses your version.
 
-The same entry opens a component you made before. Saving it under the same name replaces it, also where the open
+The same entry opens a component you made before, with its datasheet values when it was made from them. Saving it under the same name replaces it, also where the open
 drawing uses it (one Ctrl+Z takes that back); the version before stays beside it as `NAME.lib.old`.
 
 ## When it does not work
@@ -105,3 +150,50 @@ says how the part is drawn, its pins in the order of the `.subckt` line:
 
 `place` is the side (Left, Right, Top, Bottom) and the position on it from the top or the left, starting at 0;
 `shape=opamp` draws the triangle. The line above `.subckt` is the description the part search shows.
+
+A component made from its datasheet keeps the values at the top of its file, with the page or the word *typical* for each.
+
+## A kind of your own
+
+What the window asks, the model and the measurements are not part of the program: each kind is a text file in the folder
+`kinds` beside `Melange.exe`. To add one, copy the file that is nearest to `Documents\Melange\Kinds`, change it and start
+Melange again. A file there with the same `name=` as one of Melange's replaces it.
+
+```ini
+[Kind]
+name=Thermistor
+about=An NTC resistor at a fixed temperature.
+order=70
+note=NTC, {r25}
+missing=everything but its resistance
+
+[Value r25]
+ask=Resistance at 25 °C
+unit=kΩ
+typical=10
+range=0.001..10000
+look="Zero-power resistance" (R25), in the first table.
+
+[Model]
+.subckt NAME a b
+R1 a b {r25}
+.ends NAME
+
+[Check r25]
+how=The voltage at 1 µA.
+within=1%
+I1 0 a 1u
+X1 a 0 NAME
+.dc I1 1u 1u 1
+.meas dc v MAX v(a)
+.meas dc result PARAM='v/1u'
+```
+
+| Section | What is in it |
+|---|---|
+| `[Kind]` | `name`, `about` (the tip of its button), `order` (its place in the list), `note` (the description it gives the part), `missing` (what the model leaves out), and `must=a > b; Sentence` (or `a > b + c`) for values that have to be in that order |
+| `[Value key]` | one line of the form: `ask`, `unit`, `typical`, `range`, `look` (where to find it). `choices=NPN:1, PNP:-1` makes a list instead of a box |
+| `[Model]` | the SPICE text of a part called `NAME`. Every value is a parameter, in V, A, s, Hz, F and Ω whatever its unit in the form: `{r25}` is 10000 here. `[key]` in square brackets is the word of a choice |
+| `[Check key]` | how that value is measured: a circuit with the part in it, an analysis and `.meas … result`. `within=5% 0.1` allows 5 % or 0.1 of its unit, whichever is more |
+
+A mistake in such a file is written in the **Messages** tab, with its line, and the kind is left out.

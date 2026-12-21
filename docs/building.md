@@ -53,7 +53,7 @@ Each stage can be run alone, optionally with a test-name filter:
 .\check.cmd ui palette
 ```
 
-The build copies `lib`, `examples`, `schemes` and `layouts` beside `Melange.exe`, so the program in the build folder runs as it
+The build copies `lib`, `kinds`, `examples`, `schemes` and `layouts` beside `Melange.exe`, so the program in the build folder runs as it
 is.
 
 `melange_bench.exe`, built beside the tests, times how fast each example simulates (`all` or a name filter, then the
@@ -96,6 +96,7 @@ Melange/
 ├── examples/          the example circuits (.ohm)
 ├── schemes/           the colour schemes (.ini)
 ├── layouts/           the layouts of the View menu (.ini)
+├── kinds/             the kinds of components the component window asks about (.txt)
 ├── installer/         Inno Setup script and build script
 ├── tools/             lint, reference-result maker, picture checks
 ├── docs/              this documentation
@@ -117,7 +118,7 @@ These are checked by `tools\lint.py` or by review:
 - Source files are found by name: simulator `src/core/sim_*.cpp`, schematics `src/core/sch_*.cpp`, the program
   `src/app/*.cpp`. Tests are listed in `CMakeLists.txt`.
 - Headers whose first line says FIXED CONTRACT or FIXED DESIGN are interfaces that do not change.
-- Parts, examples, schemes and layouts are **files**, never compiled in.
+- Parts, kinds of components, examples, schemes and layouts are **files**, never compiled in.
 - A new model or analysis is finished only when an ngspice reference deck for it passes.
 
 ## The pictures in these documents

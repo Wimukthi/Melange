@@ -62,3 +62,10 @@ TEST(hard_astable) {                                                            
         CHECK_MSG(rises >= 5, std::to_string(rises) + " periods at dt " + std::to_string(dt * 1e6) + " us"); if (rises > 1) NEAR((end - first) / (rises - 1), 6.5e-3, 0.7e-3);
     }
 }
+TEST(hard_diode_breakdown_near_its_least_current) {   // a Schottky whose IBV is just above IS BV / (N VT): forward, and IBV at BV
+    for (double over : { 1.0001, 1.01, 1.1, 2.0, 1e3 }) {
+        Component d = two("D1", "D", "a", "0", 0); d.set("is", 1.4e-5).set("n", 1.18).set("bv", 40).set("ibv", over * 1.4e-5 * 40 / (1.18 * 0.0258649));
+        const double f = solveDC({{two("I1", "I", "0", "a", 1), d}}).voltages.at("a"); CHECK_MSG(f > 0.3 && f < 0.4, std::to_string(f));
+        const double i = d.get("ibv"), r = solveDC({{two("I1", "I", "a", "0", i), d}}).voltages.at("a"); CHECK_MSG(std::fabs(r + 40) < 0.25, std::to_string(over) + ": " + std::to_string(r));
+    }
+}

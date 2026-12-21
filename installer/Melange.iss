@@ -40,6 +40,7 @@ Source: "{#BuildDir}\Melange.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\examples\*"; DestDir: "{app}\examples"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\schemes\*"; DestDir: "{app}\schemes"; Flags: ignoreversion
 Source: "..\layouts\*"; DestDir: "{app}\layouts"; Flags: ignoreversion
+Source: "..\kinds\*"; DestDir: "{app}\kinds"; Flags: ignoreversion
 Source: "..\lib\*"; DestDir: "{app}\lib"; Flags: ignoreversion
 
 [Icons]

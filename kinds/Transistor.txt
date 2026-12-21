@@ -1,0 +1,140 @@
+[Kind]
+name=Transistor
+about=A bipolar transistor, NPN or PNP. Enter currents and voltages without their sign.
+order=50
+note=[type] transistor, hFE {hfe}, {ft}
+missing=storage time, low gain at very small currents, breakdown, temperature, power rating
+
+[Value type]
+ask=Type
+typical=NPN
+choices=NPN:1, PNP:-1
+look=In the title.
+
+[Value hfe]
+ask=Current gain hFE
+typical=200
+range=1..100000
+look="DC current gain" (hFE), the typical column or the middle of its range, at the current of the next line.
+
+[Value ic]
+ask=... at the collector current
+unit=mA
+typical=10
+range=0.0001..100000
+look=The collector current (IC) of that gain.
+
+[Value vbe]
+ask=Base-emitter voltage there
+unit=V
+typical=0.7
+range=0.3..3
+look="Base-emitter on voltage" (VBE(on)), or the graph of VBE against IC, at the same current.
+
+[Value vsat]
+ask=Saturation voltage
+unit=V
+typical=0.2
+range=0.02..10
+look="Collector-emitter saturation voltage" (VCE(sat)), at the current of the next line and a tenth of it into the base.
+
+[Value icsat]
+ask=... at the collector current
+unit=mA
+typical=50
+range=0.001..100000
+look=The collector current (IC) of that saturation voltage.
+
+[Value ihalf]
+ask=Gain halves at
+unit=mA
+typical=200
+range=0.01..1000000
+look=The graph of hFE against IC: the current where the gain has fallen to half. Else about the highest collector current.
+
+[Value ft]
+ask=Transition frequency
+unit=MHz
+typical=250
+range=0.01..100000
+look="Transition frequency" or "Current gain bandwidth product" (fT).
+
+[Value icft]
+ask=... at the collector current
+unit=mA
+typical=10
+range=0.001..100000
+look=The collector current (IC) in the conditions of fT.
+
+[Value cob]
+ask=Output capacitance
+unit=pF
+typical=4
+range=0.01..100000
+look="Output capacitance" or "Collector-base capacitance" (Cob, CC) at 5 or 10 V.
+
+[Value vaf]
+ask=Early voltage
+unit=V
+typical=100
+range=5..10000
+look=Seldom in a datasheet; 50 to 150 V is usual. From the graph of IC against VCE: how flat the lines are.
+
+[Model]
+.param vt=0.0258649 ikf={ihalf} early={1+(5-vbe)/vaf} bf={hfe*(1+ic/ikf)/early} is={ic*(1+ic/ikf)/early/exp(vbe/vt)}
+.param vsi={vt*log(3.75/max(1-10*(1+icsat/ikf)/bf,0.05))} rc={max((vsat-vsi)/icsat,1u)} cjc={cob*2.2} cje={cob*2.2}
+.param tf={max((1/(6.2831853*ft)-(1.7*cje+0.5*cjc)*vt/icft),1p)}
+.model NAME [type](IS={is} BF={bf} VAF={vaf} IKF={ikf} BR=4 RC={rc} CJC={cjc} VJC=0.75 MJC=0.33 CJE={cje} VJE=0.75 MJE=0.33 TF={tf} TR={30*tf})
+
+[Check hfe]
+how=Collector over base current at that current, 5 V from collector to emitter.
+within=8%
+VC c 0 {type*5}
+VB b 0 {type*vbe}
+Q1 c b 0 NAME
+.dc VB {type*vbe} {type*vbe} 1
+.meas dc ic1 MAX i(VC)
+.meas dc ib1 MAX i(VB)
+.meas dc result PARAM='ic1/ib1'
+
+[Check vbe]
+how=The base voltage at that collector current, 5 V from collector to emitter.
+within=3%
+VC c 0 {type*5}
+VB b 0 0
+Q1 c b 0 NAME
+.dc VB {type*(vbe-0.2)} {type*(vbe+0.2)} {type*1m}
+.meas dc v WHEN i(VC)={-type*ic} CROSS=1
+.meas dc result PARAM='type*v'
+
+[Check vsat]
+how=Collector to emitter at that current, a tenth of it into the base.
+within=15% 0.01
+IC 0 c {type*icsat}
+IB 0 b {type*icsat/10}
+Q1 c b 0 NAME
+.dc IB {type*icsat/10} {type*icsat/10} 1
+.meas dc v MAX v(c)
+.meas dc result PARAM='type*v'
+
+[Check ft]
+how=The AC current gain at a fifth of fT, times that frequency; 5 V from collector to emitter.
+within=15%
+VC c 0 {type*5}
+IB 0 b {type*icft/hfe} AC 1
+Q1 c b 0 NAME
+H1 o 0 VC 1
+.ac dec 1 {ft/5} {ft/5}
+.meas ac g MAX vm(o)
+.meas ac result PARAM='g*ft/5'
+
+[Check cob]
+how=The current of 1 V AC at 1 MHz from collector to base, 10 V between them, the emitter open.
+within=20%
+VC c 0 {type*10} AC 1
+Q1 c 0 e NAME
+RE e 0 1t
+H1 o 0 VC 1
+.ac dec 1 1meg 1meg
+.meas ac i MAX vm(o)
+.meas ac result PARAM='i/6.2831853e6'

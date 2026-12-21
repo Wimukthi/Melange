@@ -138,6 +138,7 @@ void App::sync() {
 }
 
 void App::waitForJobs() {
+    for (const FormCheck& c : ui.component.checks) c.job.wait();
     for (int k = 0; k < 2; ++k) {   // twice: the first may start a sweep that follows the circuit
         for (const RunJob& r : runJobs_) r.job.wait();
         if (takeRuns()) dirtyPicture_ = true;
@@ -159,6 +160,7 @@ bool App::tick(double wall) {
         scopeTick();
         measureTick(*this);
         stressTick(*this);
+        FrameDesk::formTick(*this);
         if (eng.running() && eng.error().empty()) {
             ui.animation += wall;
             redraw = true;
