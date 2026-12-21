@@ -55,7 +55,7 @@ std::vector<std::string> defaultSignals(const Dataset& d, const Schematic& doc) 
         if (const std::string n = probeSignal(p); !n.empty() && d.find(n) != nullptr && out.size() < 6 && std::find(out.begin(), out.end(), n) == out.end())
             out.push_back(n);
     if (!out.empty()) return out;
-    for (const char* n : { "onoise", "inoise" })
+    for (const char* n : { "onoise", "inoise", "transfer_function" })
         if (d.find(n) != nullptr) out.push_back(n);
     if (!out.empty()) return out;
     for (const Signal& s : d.signals)
@@ -173,9 +173,17 @@ bool logSpaced(const std::vector<double>& x) {
     return true;
 }
 
+std::vector<RunAt> runsOf(const Dataset& d) {
+    std::vector<RunAt> out;
+    for (size_t k = 0; k < d.steps.size(); ++k)
+        if (d.steps[k].stepError.empty()) out.push_back({ &d.steps[k], static_cast<int>(k) });
+    if (out.empty()) out.push_back({ &d, 0 });
+    return out;
+}
+
 bool plotsRun(const SimRun* run) {
     if (run == nullptr || run->running || !run->error.empty() || run->data.x.empty() || run->data.signals.empty()) return false;
-    return run->type != Analysis::Type::OP && run->type != Analysis::Type::TF;
+    return (run->type != Analysis::Type::OP && run->type != Analysis::Type::TF) || run->data.x.size() > 1;   // stepped: over the values
 }
 
 void syncViewer(Viewer& v, const SimRun* run, const Schematic& doc) {
@@ -261,9 +269,11 @@ void yRange(const Viewer& v, const Dataset& d, size_t pane, double& y0, double& 
     size_t k0 = 0, k1 = 0;
     visibleRange(d.x, x0, x1, k0, k1);
     double lo = 1e300, hi = -1e300;
-    for (const std::string& n : p.signals) {
-        const Signal* s = d.find(n);
-        if (s == nullptr) continue;
+    std::vector<const Signal*> shown;   // of every run of a stepped analysis
+    for (const RunAt& run : runsOf(d))
+        for (const std::string& n : p.signals)
+            if (const Signal* s = run.data->find(n)) shown.push_back(s);
+    for (const Signal* s : shown) {
         for (size_t k = k0; k <= k1 && k < s->re.size(); ++k) {
             const double y = traceValue(*s, k, p.part);
             if (!std::isfinite(y) || (p.logY && !(y > 0))) continue;
@@ -417,8 +427,14 @@ std::string viewerCsv(const Viewer& v, const Dataset& d) {
             if (s == nullptr) continue;
             const std::string name = traceName(n, p.part, !s->im.empty());
             bool seen = false;
-            for (const Col& c : cols) seen = seen || c.name == name;
-            if (!seen) cols.push_back({ s, p.part, name });
+            for (const Col& c : cols) seen = seen || c.name == name || c.name.rfind(name + " " + d.stepName + "=", 0) == 0;
+            if (seen) continue;
+            if (d.steps.empty()) cols.push_back({ s, p.part, name });
+            for (const Dataset& one : d.steps) {
+                char at[40];
+                std::snprintf(at, sizeof at, "=%.6g", one.stepValue);
+                if (const Signal* sig = one.find(n)) cols.push_back({ sig, p.part, name + " " + d.stepName + at });
+            }
         }
     auto quoted = [](const std::string& t) {
         if (t.find_first_of(",\"") == std::string::npos) return t;

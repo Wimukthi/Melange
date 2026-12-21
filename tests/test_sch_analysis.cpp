@@ -69,7 +69,7 @@ TEST(sch_analysis_settings) {
     THROWS(checkAnalysis(t));
     Analysis d = defaultAnalysis(Analysis::Type::DC, example("ce-amp"));
     CHECK(!d.part.empty() && d.param == "offset" && d.sweep.scale == Sweep::Scale::Linear && d.sweep.points == 51);
-    CHECK(analysisParams(defaultAnalysis(Analysis::Type::OP, {})).empty());
+    CHECK(analysisParams(defaultAnalysis(Analysis::Type::OP, {})).size() == 1);
     Analysis sens = defaultAnalysis(Analysis::Type::Sens, {});
     const size_t dcOnly = analysisParams(sens).size();
     sens.sensAc = true;

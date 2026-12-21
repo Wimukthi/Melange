@@ -170,6 +170,7 @@ void Window::buildMenu() {
     AppendMenuW(sim, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(sim, MF_STRING, kCmdSimRun, L"Run the chosen analysis\tF5 in Results");
     AppendMenuW(sim, MF_STRING, kCmdSimCancel, L"Cancel");
+    AppendMenuW(sim, MF_STRING, kCmdSimStep, L"Step a part\u2026");
     AppendMenuW(sim, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(sim, MF_STRING, kCmdReal, L"Ideal or real parts");
     AppendMenuW(sim, MF_STRING, kCmdGhosts, L"Tolerance ghosts on the scope (Real mode)");
@@ -281,6 +282,9 @@ void Window::menuCommand(int id) {
             break;
         case kCmdSimRun:
             app_.command(Act::RunAnalysis);
+            break;
+        case kCmdSimStep:
+            app_.stepPart("");
             break;
         case kCmdSimCancel:
             app_.command(Act::CancelAnalysis);

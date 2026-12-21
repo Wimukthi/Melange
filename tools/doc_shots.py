@@ -17,6 +17,8 @@ pictures = {   # name: the arguments of --screenshot
     'bode': shot('sallen-key', '1500x900', '--simulate', 'ac'),
     'results-ac': shot('sallen-key', '1500x900', '--simulate', 'ac', '--cursors'),
     'results-tran': shot('mosfet-switch', '1500x900', '--simulate', 'tran', '--cursors'),
+    'results-step': shot('step-values', '1500x900', '--simulate', 'tran', '--cursors'),
+    'results-step-ac': shot('step-values', '1500x900', '--simulate', 'ac'),
     'results-op': shot('ce-amp', '1500x900', '--simulate', 'op'),
     'results-noise': shot('ce-amp', '1500x900', '--simulate', 'noise'),
     'spectrum': shot('crossover', '1600x1000', '--simulate', 'spectrum'),

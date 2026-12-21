@@ -21,6 +21,16 @@ struct Sweep {
 /// The values of a sweep; throws CircuitError for a sweep that breaks the rules above or has more than 1,000,000 points.
 std::vector<double> sweepValues(const Sweep& s);
 
+/// An analysis repeated over values of one part, or of the temperature (runSchematic; run() itself does not look at it).
+struct StepOver {
+    std::string part;               ///< the part's id, or "temp" for the temperature; "": the analysis runs once
+    std::string param;              ///< its parameter by name or label, "" for the main one; not used by "temp"
+    enum class Values { List, Even, Ratio } values = Values::List;   ///< Even: the same distance apart; Ratio: the same factor
+    std::string list;               ///< List: values apart by spaces, commas or semicolons ("1k 2.2k 4.7k")
+    double from = 0, to = 0;        ///< Even, Ratio: both included.  All values are as the properties panel shows them (percent)
+    int runs = 5;
+};
+
 struct Analysis {
     enum class Type { OP, DC, AC, Tran, Noise, TF, Sens } type = Type::OP;
     /// DC: the part and the parameter that are swept; any numeric parameter of any part ("V1" "offset", "R2" "value").
@@ -44,6 +54,7 @@ struct Analysis {
     /// Signals to keep, by name: "V(node)" and "I(part)".  Empty: every node voltage except ground, and the current
     /// of every part.  An unknown name is a CircuitError before anything is solved.
     std::vector<std::string> save;
+    StepOver step;
 };
 
 /// One curve.  "V(out)" unit "V", "I(R1)" unit "A".  Currents follow the sign rules of ohm::Solution.
@@ -66,6 +77,12 @@ struct Dataset {
     /// per frequency, the operating point held.
     std::vector<std::pair<std::string, double>> totals;
     const Signal* find(const std::string& name) const;              ///< nullptr when not kept
+    /// A stepped analysis (Analysis::step): the run of every value, in the order they were asked for.  This dataset itself
+    /// is then the run nearest the drawing's own value.  Every run that worked has the same x and signals.
+    std::vector<Dataset> steps;
+    std::string stepName, stepUnit; ///< of the whole: "C1", "Q1 beta", "Temperature"; "F"
+    double stepValue = 0;           ///< of one run: its value, as the properties panel shows it
+    std::string stepError;          ///< of one run: why it failed; it has no x and no signals then
 };
 
 /// Cancelling and progress for a long run.  Both are optional.  The analysis looks at cancel at least every 10 ms

@@ -39,6 +39,12 @@ bool logSpaced(const std::vector<double>& x);
 /// True when the run is shown as a plot; false: as a table of values (OP, .tf, DC sensitivity) or not at all.
 bool plotsRun(const SimRun* run);
 
+/// The runs of a stepped analysis that worked, with their places in d.steps; of any other the dataset itself, place 0.
+struct RunAt { const Dataset* data; int place; };
+std::vector<RunAt> runsOf(const Dataset& d);
+/// The value of a run of a stepped analysis: "2.2 nF".
+std::string stepText(const Dataset& whole, const Dataset& run);
+
 /// Keeps the viewer in step with the shown run.  A new run of the analysis the viewer shows keeps the panes, the
 /// zoom and the cursors when its signals are all still there; any other run starts again: the probes' voltages (or
 /// the noise densities, or the first node voltages) in one pane, an AC run's gain and phase in two, the x axis
@@ -100,7 +106,8 @@ std::string currentSignal(const Dataset& d, const std::string& part);
 /// the strongest line), x the frequency from the first bin above DC, shown in decades.  Throws CircuitError.
 Dataset transientSpectrum(const Dataset& t);
 
-/// What is shown as CSV: the x values within the x range, one column per trace of every pane (each once).
+/// What is shown as CSV: the x values within the x range, one column per trace of every pane (each once), and of a
+/// stepped analysis per run: "V(P1) C1=1e-09".
 std::string viewerCsv(const Viewer& v, const Dataset& d);
 
 }  // namespace ohm

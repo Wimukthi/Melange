@@ -46,6 +46,7 @@ It is meant for everyone from someone building their first LED circuit to an eng
 - SPICE models: Gummel-Poon BJTs, level 1 and VDMOS power MOSFETs, JFETs, diodes with breakdown and charge storage
 - Operating point, transient, AC, DC sweep, noise, transfer function, sensitivity
 - Trapezoidal and Gear-2 integration with error-controlled time steps
+- Any analysis stepped over several values of a part or temperatures, with the curves overlaid
 - Every model and analysis checked against **ngspice 47** reference results
 - **Real mode**: capacitors with ESR, ESL and leakage, inductors with winding resistance, sources with their internal resistance, ratings (an overloaded part glows, one at twice its rating burns out and smokes), self-heating with thermal runaway, thermal and shot noise at their true levels, ceramic capacitors that lose capacitance with DC bias, saturating inductors, current-limited supplies, and tolerance ghosts: faint traces of eight builds spread by the parts' tolerances
 

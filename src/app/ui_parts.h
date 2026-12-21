@@ -32,7 +32,7 @@ struct AutoRun {
 struct RunFacts {
     long long run = 0;                          ///< the SimRun::id; 0: none
     int analysis = -1;
-    bool running = false, failed = false, plots = false, spectrum = false, transient = false;
+    bool running = false, failed = false, plots = false, spectrum = false, transient = false, stepped = false;
     std::string error;
     std::vector<std::pair<std::string, std::string>> rows;
 };

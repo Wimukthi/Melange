@@ -135,10 +135,7 @@ void Reader::directive(const std::string& text, int scope, kicad::At at) {
             if (!line.empty()) lines_.push_back(line);
             if (late) notes.push_back("The transient analysis is shown from its start (" + low + ")");
         } else if (t[0] == ".step") {
-            size_t k = 1;
-            while (k < t.size() && (t[k] == "dec" || t[k] == "oct" || t[k] == "lin")) ++k;
-            if (k + 2 < t.size() && t[k] == "param") stepped_[t[k + 1]] = t[k + 2] == "list" && k + 3 < t.size() ? t[k + 3] : t[k + 2];
-            else notes.push_back("One point of it is drawn: " + low);
+            readStep(t);
         } else if (t[0] == ".ac" || t[0] == ".dc" || t[0] == ".op" || t[0] == ".noise" || t[0] == ".tf") {
             lines_.push_back(low);
         } else if (t[0] == ".temp") {
@@ -212,9 +209,10 @@ std::vector<Reader::Line> Reader::deckLines() {
         lines.push_back({ l });
     }
     std::vector<std::string> stepped;
+    placeStep();
     for (const auto& [name, value] : stepped_) {
         if (set.count(name) == 0) lines.push_back({ ".param " + name + "=" + value });
-        stepped.push_back(name + (set.count(name) == 0 ? " = " + value : ""));
+        if (name != stepParam_) stepped.push_back(name + (set.count(name) == 0 ? " = " + value : ""));
     }
     if (!stepped.empty()) notes.push_back("LTspice steps " + kicad::listed(stepped, 8) + "; one value of it is drawn");
     modelLines(lines);

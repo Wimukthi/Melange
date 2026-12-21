@@ -271,6 +271,8 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
                     : r.key == "do:run" ? "Run this analysis with the settings above"
                     : r.key == "do:cancel" ? "Stop the run"
                     : r.key == "do:spectrum" ? "The frequencies in this run, as a plot of its own"
+                    : r.key == "do:step" ? "One curve for each of several values of a part, or for several temperatures"
+                    : r.key == "do:unstep" ? "Back to one run, with the values of the drawing"
                     : r.key == "do:fit" ? "Show the whole sweep and every value"
                     : r.key == "do:csv" ? "Save what the plot shows as a table for a spreadsheet"
                     : r.key[0] == 'm' ? "Show where it is" : r.key[0] == 'p' ? "Select this probe" : "Show this analysis in the Results tab";

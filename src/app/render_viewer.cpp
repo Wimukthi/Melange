@@ -111,6 +111,48 @@ void drawTrace(ID2D1RenderTarget& rt, ID2D1SolidColorBrush* ink, const Dataset& 
 
 std::wstring label(double v, const std::string& unit) { return num(v, unit.c_str()); }
 
+/// The colour of a trace: by its place in the pane; of a stepped analysis with one signal in the pane by the run (over
+/// eight runs a ramp from the first colour to the second), with several from faint (the first run) to full.
+uint32_t inkOf(const Dataset& d, size_t signals, size_t k, int run) {
+    const int n = static_cast<int>(d.steps.size());
+    if (n < 2) return theme::traceColor(static_cast<int>(k));
+    const double t = static_cast<double>(run) / (n - 1);
+    if (signals > 1) return theme::mix(theme::mix(theme::kPlot, theme::traceColor(static_cast<int>(k)), 0.35), theme::traceColor(static_cast<int>(k)), t);
+    return n <= 8 ? theme::traceColor(run) : theme::mix(theme::traceColor(0), theme::traceColor(5), t);
+}
+
+/// The runs of a stepped analysis below the legend: a chip each while they fit, or the first and the last.
+void drawSteps(ID2D1RenderTarget& rt, StyleCache& sc, const Dataset& d, size_t signals, const Rc& r) {
+    const std::vector<RunAt> runs = runsOf(d);
+    const uint32_t back = (theme::kPlot & 0x00FFFFFFu) | 0xC0000000u;
+    float x = r.x0 + 6;
+    const float y = r.y0 + 19;
+    const auto write = [&](const std::wstring& text, uint32_t ink) {
+        float w = 0, h = 0;
+        textSize(sc, text, theme::kFontSmall, DWRITE_FONT_WEIGHT_NORMAL, w, h);
+        if (x + w + 6 > r.x1) return false;
+        rt.FillRectangle(D2D1::RectF(x - 2, y, x + w + 6, y + 16), sc.brush(rt, back));
+        drawText(rt, sc, text, x, y + 1, ink, theme::kFontSmall, w + 4);
+        x += w + 10;
+        return true;
+    };
+    write(wide(d.stepName) + L":", theme::kPlotText);
+    float all = 0;
+    for (const RunAt& run : runs) {
+        float w = 0, h = 0;
+        textSize(sc, wide(stepText(d, *run.data)), theme::kFontSmall, DWRITE_FONT_WEIGHT_NORMAL, w, h);
+        all += w + 10;
+    }
+    const bool each = x + all < r.x1 && runs.size() <= 12;
+    for (size_t k = 0; k < runs.size(); ++k) {
+        if (!each && k > 0 && k + 1 < runs.size()) {
+            if (k == 1) write(L"to", theme::kPlotText);
+            continue;
+        }
+        if (!write(wide(stepText(d, *runs[k].data)), inkOf(d, signals, 0, runs[k].place))) break;
+    }
+}
+
 void drawReadout(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Dataset& d, const Rc& r) {
     rt.FillRectangle(D2D1::RectF(r.x0, r.y0, r.x1, r.y1), sc.brush(rt, theme::mix(theme::kPanel, theme::kText, 0.03)));
     float y = r.y0 + 4;
@@ -132,13 +174,24 @@ void drawReadout(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const D
             const Signal* s = d.find(p.signals[i]);
             if (s == nullptr || y + 34 > r.y1) continue;
             const std::string u = traceUnit(*s, p.part);
-            const double a = valueAt(d, *s, p.part, v.cursorA, v.logX), b = valueAt(d, *s, p.part, v.cursorB, v.logX);
             drawText(rt, sc, wide(traceName(p.signals[i], p.part, !s->im.empty())), x, y, theme::traceColor(static_cast<int>(i)), theme::kFontSmall, w);
             y += 16;
-            const std::wstring t = (std::isfinite(a) ? label(a, u) : L"-") + L"   " + (std::isfinite(b) ? label(b, u) : L"-") +
-                                   L"   Δ " + (std::isfinite(a) && std::isfinite(b) ? label(b - a, u) : L"-");
-            drawText(rt, sc, t, x + 8, y, theme::kText, theme::kFontTiny, w - 8);
-            y += 18;
+            for (const RunAt& run : runsOf(d)) {
+                const Signal* one = run.data->find(p.signals[i]);
+                if (one == nullptr || y + 18 > r.y1) continue;
+                const double a = valueAt(*run.data, *one, p.part, v.cursorA, v.logX), b = valueAt(*run.data, *one, p.part, v.cursorB, v.logX);
+                if (!d.steps.empty()) {   // a line for each run: its value in its colour, then at A and at B
+                    drawText(rt, sc, wide(stepText(d, *run.data)), x + 8, y, inkOf(d, p.signals.size(), i, run.place), theme::kFontTiny, 56);
+                    drawText(rt, sc, std::isfinite(a) ? label(a, u) : L"-", x + 68, y, theme::kText, theme::kFontTiny, 66);
+                    drawText(rt, sc, std::isfinite(b) ? label(b, u) : L"-", x + 138, y, theme::kText, theme::kFontTiny, w - 138);
+                    y += 15;
+                    continue;
+                }
+                const std::wstring t = (std::isfinite(a) ? label(a, u) : L"-") + L"   " + (std::isfinite(b) ? label(b, u) : L"-") +
+                                       L"   Δ " + (std::isfinite(a) && std::isfinite(b) ? label(b - a, u) : L"-");
+                drawText(rt, sc, t, x + 8, y, theme::kText, theme::kFontTiny, w - 8);
+                y += 18;
+            }
         }
 }
 
@@ -169,9 +222,11 @@ void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc
             if (i + 1 == g.panes.size()) drawText(rt, sc, label(x, d.xUnit), xx - 24, r.y1 + 3, theme::kDim, theme::kFontTiny, 64);
         }
         rt.PushAxisAlignedClip(D2D1::RectF(r.x0, r.y0, r.x1, r.y1), D2D1_ANTIALIAS_MODE_ALIASED);
+        const std::vector<RunAt> all = runsOf(d);
         for (size_t k = 0; k < p.signals.size(); ++k)
-            if (const Signal* s = d.find(p.signals[k]))
-                drawTrace(rt, sc.brush(rt, theme::traceColor(static_cast<int>(k))), d, *s, p, ax, ay, width);
+            for (const RunAt& run : all)
+                if (const Signal* s = run.data->find(p.signals[k]))
+                    drawTrace(rt, sc.brush(rt, inkOf(d, p.signals.size(), k, run.place)), *run.data, *s, p, ax, ay, width);
         std::vector<Rc> labels;
         std::wstring dead;   // probes no signal reaches: named, as there is nothing to draw
         const bool gains = v.complex && (p.part == YPart::Db || p.part == YPart::Value);
@@ -182,16 +237,17 @@ void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc
             for (size_t n = 0; n < s->re.size() && !any; ++n) any = std::isfinite(traceValue(*s, n, YPart::Db));
             if (!any) dead += (dead.empty() ? L"" : L", ") + wide(p.signals[k]);
             if (s->name[0] == 'Z') continue;   // an impedance has no bandwidth
-            for (const double f : corners(d, *s)) {   // the -3 dB points
-                const float x = ax.px(f), y = ay.px(valueAt(d, *s, YPart::Db, f, v.logX));
+            for (const RunAt& run : all) if (const Signal* one = run.data->find(p.signals[k])) for (const double f : corners(*run.data, *one)) {   // the -3 dB points
+                const float x = ax.px(f), y = ay.px(valueAt(*run.data, *one, YPart::Db, f, v.logX));
                 if (!(x >= r.x0 && x <= r.x1)) continue;
-                const uint32_t ink = theme::traceColor(static_cast<int>(k));
+                const uint32_t ink = inkOf(d, p.signals.size(), k, run.place);
                 rt.DrawEllipse(D2D1::Ellipse({ x, y }, 4.0f, 4.0f), sc.brush(rt, ink), 1.5f);
                 // Its frequency beside it, a row lower for each label in the way; left out in a crowd (the panel has it).
                 const std::wstring text = label(f, d.xUnit);
                 float w = 0, h = 0;
                 textSize(sc, text, theme::kFontTiny, DWRITE_FONT_WEIGHT_NORMAL, w, h);
-                Rc at{ std::min(x + 7, r.x1 - w - 4), std::max(y + 3, r.y0 + 20), 0, 0 };
+                if (all.size() > 8) continue;   // rings only: the panel has the figures
+                Rc at{ std::min(x + 7, r.x1 - w - 4), std::max(y + 3, r.y0 + (d.steps.empty() ? 20.0f : 37.0f)), 0, 0 };
                 at.x1 = at.x0 + w, at.y1 = at.y0 + h;
                 const auto hits = [&](const Rc& o) { return at.x0 < o.x1 + 4 && o.x0 < at.x1 + 4 && at.y0 < o.y1 && o.y0 < at.y1; };
                 while (at.y1 < r.y1 && std::any_of(labels.begin(), labels.end(), hits)) at.y0 += h, at.y1 += h;
@@ -222,10 +278,12 @@ void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc
             w = std::min(w, 180.0f);
             if (lx + w + 16 > r.x1) break;
             rt.FillRectangle(D2D1::RectF(lx - 2, r.y0 + 2, lx + w + 16, r.y0 + 18), sc.brush(rt, (theme::kPlot & 0x00FFFFFFu) | 0xC0000000u));
-            rt.FillRectangle(D2D1::RectF(lx, r.y0 + 8, lx + 10, r.y0 + 12), sc.brush(rt, theme::traceColor(static_cast<int>(k))));
+            const bool byRun = d.steps.size() > 1 && p.signals.size() == 1;   // its colours are the runs'
+            rt.FillRectangle(D2D1::RectF(lx, r.y0 + 8, lx + 10, r.y0 + 12), sc.brush(rt, byRun ? theme::kPlotText : theme::traceColor(static_cast<int>(k))));
             drawText(rt, sc, name, lx + 14, r.y0 + 3, theme::kPlotText, theme::kFontSmall, 180);
             lx += w + 24;
         }
+        if (!d.steps.empty() && !p.signals.empty() && r.h() > 60) drawSteps(rt, sc, d, p.signals.size(), r);
         if (p.signals.empty()) drawText(rt, sc, L"Empty pane: click signals on the left to show them here.", r.x0 + 8, r.y0 + 6, theme::kPlotText, theme::kFontSmall, r.w() - 16);
         rt.PopAxisAlignedClip();
         if (v.cursors && i == 0) {

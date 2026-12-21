@@ -35,6 +35,46 @@ Where an analysis needs an output, it starts with the first probe.
 Analyses are saved with the circuit, so a circuit can keep a transient, an AC sweep and an operating point side by
 side. The results are not saved; run them again after opening.
 
+## Stepping a value
+
+*What does this resistor do to the gain? What if the supply is low, or the room is hot?* Any analysis can run once for
+each of several values, and the plot shows a curve for each:
+
+![A transient with five values of R1](images/results-step.png)
+
+Three ways to start:
+
+- right-click a part and choose **Step its value in an analysis**
+- choose **Try several values of a part…** under *Actions* in the analysis's panel
+- choose **Analyze › Step a part…** on the toolbar
+
+The values Melange fills in suit the part: a quarter to four times its value, or 50 to 150 % for a source. Change them
+in the panel and it runs again at once:
+
+| Setting | Means |
+|---|---|
+| Step a part | the part's name, or `temp` for the temperature of the whole circuit; empty: one run |
+| Its value | which of the part's values, such as *Resistance*, or *Amplitude* and *Frequency* of a source |
+| Step through | *A list*, *Even steps* (the same distance apart) or *Even ratios* (the same factor apart) |
+| Values | the list, with spaces between: `1k 2.2k 4.7k` |
+| From, To, Runs | the ends of a range, both included, and how many values: 2 to 200 |
+
+With one signal in a pane, each run has its own colour. With several, each signal keeps its colour and goes from faint
+(the first value) to full (the last). With the cursors on, the readout has a line for each run, and the panel lists
+what each run found: the range of a transient, or the highest gain and the −3 dB points of an AC sweep. **CSV** writes
+a column per run, and math traces and the spectrum are worked out for every run.
+
+![The gain and phase with five values of R1](images/results-step-ac.png)
+
+An operating point, a transfer function or a DC sensitivity gives single figures, so stepping one of those plots each
+figure against the stepped value instead: the bias of a transistor over temperature, for example.
+
+The drawing does not change. A value that cannot work (a negative resistance) is reported in the panel and the other
+runs go on. The runs are spread over the processor's cores. A transient may have at most 10,000,000 steps in all its runs
+together. The settings are saved with the circuit. One value is stepped at a time.
+
+The example **Stepping a value** has a transient and an AC sweep ready to try.
+
 ## The Results tab
 
 ![An AC sweep in the Results tab](images/results-ac.png)
@@ -167,7 +207,6 @@ named `R1:value`, `Q1:beta` and so on. DC, or over an AC sweep.
 
 ## Beyond the menus
 
-The engine underneath can do more than the Simulate menu offers yet: parameter stepping over up to three nested axes,
-temperature sweeps, Monte Carlo and worst-case runs, `.meas` measurements, and Fourier and FFT analysis with THD,
+The engine underneath can do more than the Simulate menu offers yet: stepping two or three values at once, Monte Carlo and worst-case runs, `.meas` measurements, and Fourier and FFT analysis with THD,
 SINAD, SNR and ENOB. They are built and tested against ngspice, but the window does not offer them yet. See
 [How the engine works](engine.md).

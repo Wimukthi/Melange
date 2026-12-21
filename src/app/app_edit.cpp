@@ -29,7 +29,7 @@ void App::startEdit(int part, const std::string& key) {
     const std::vector<Button> rows = sourcePart(ui, ed) >= 0 ? sourceGeom(ui, ed).buttons : layoutUi(ui, ed, eng).buttons;
     for (const Button& b : rows)
         if (b.act == Act::Field && b.key == key) {
-            openEdit(part, key, b.r, f->text, fieldHelp(*f, type, ed.doc()));
+            openEdit(part, key, b.r, f->text, fieldHelp(*f, type, ed.doc(), part == kAnalysisEdit ? &ed.doc().analyses[static_cast<size_t>(ui.analysis)] : nullptr));
             return;
         }
 }

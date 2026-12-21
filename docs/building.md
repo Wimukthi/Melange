@@ -28,6 +28,12 @@ $env:MELANGE_BUILD = "C:\Build\Melange"
 .\check.cmd all
 ```
 
+The same checks in a fraction of the time, with one build and then every test program at once:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\check_fast.ps1
+```
+
 `check.cmd` finds Visual Studio's build environment by itself when it is run from a plain prompt.
 
 Each stage can be run alone, optionally with a test-name filter:

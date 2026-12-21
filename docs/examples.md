@@ -130,6 +130,54 @@ Two inverters, R1 and C1 make a square-wave oscillator of about 400 Hz (P1); the
 
 File: `examples/01-Basic/15-cmos-12v.ohm`
 
+### Magic smoke
+
+![Magic smoke](images/examples/16-magic-smoke.png)
+
+Real mode: every part has its ratings. The red LED gets 90 mA through 33 Ohm, three times its 30 mA, and burns out after a moment; R2 takes 0.37 W in a 1/4 W resistor and glows. The Messages tab says what happened. Change R1 to 150 Ohm and choose Replace in D1's menu (or press Restart).
+
+File: `examples/01-Basic/16-magic-smoke.ohm`
+
+### Tolerance spread
+
+![Tolerance spread](images/examples/17-tolerance-spread.png)
+
+Real mode with tolerance ghosts: besides the real trace, the scope shows eight faint builds of the same circuit, each with R1 and C1 somewhere within their tolerances (1 % for the metal film resistor, 20 % for the electrolytic). The band they make is the spread a batch of real boards would have. Choose a C0G capacitor for C1 in its properties and the band narrows; the Ghosts button above the scope turns them off.
+
+File: `examples/01-Basic/17-tolerance-spread.ohm`
+
+### Thermal runaway
+
+![Thermal runaway](images/examples/18-thermal-runaway.png)
+
+Real mode with self-heating. Both BD139 transistors start near 45 mA. Q1 has a fixed base voltage: as it warms, its base-emitter voltage falls about 2 mV per degree, so it draws more current, warms more and runs away; past 150 degrees C its junction is cooked and it burns out. Q2 has a 22 Ohm emitter resistor: more current raises its emitter, which takes back the base drive, so it settles a little warm. The temperatures show under the parts, the scope rolls slowly (P3 and P4 are the currents). Choose Replace in Q1's menu to watch it again.
+
+File: `examples/01-Basic/18-thermal-runaway.ohm`
+
+### Noise floor
+
+![Noise floor](images/examples/19-noise.png)
+
+Real mode adds the noise real parts make: every resistor's thermal noise and every junction's shot noise, at their true levels. Here a 20 uV sine comes through a 100 kOhm source resistance into an amplifier with a gain of 1001. The resistor alone makes about 9 uV of noise over the 50 kHz the simulation covers, so the sine at the output (P1) is half buried. Make R1 1 kOhm and the noise falls tenfold; switch to Ideal and it is gone.
+
+File: `examples/01-Basic/19-noise.ohm`
+
+### Inductor saturation
+
+![Inductor saturation](images/examples/20-saturation.png)
+
+Real mode makes some parts nonlinear. The same 100 uH twice, each fed through 1 Ohm from a 5 V pulse: L2 has an air core and its current (P3) rises along the usual exponential curve. L1 is a ferrite power inductor that saturates at 1 A: past that its inductance collapses and its current (P2) shoots up, as a switching supply's inductor does when it is too small. Real mode also makes ceramic capacitors lose capacitance with DC bias and bench supplies limit their current.
+
+File: `examples/01-Basic/20-saturation.ohm`
+
+### Stepping a value
+
+![Stepping a value](images/examples/21-step-values.png)
+
+The series RLC circuit with five values of R1 at once. Open Results: the transient and the AC sweep each run once for 20, 50, 100, 200 and 500 Ohm. Below 200 Ohm the capacitor's voltage overshoots and the gain peaks; above it is slow. Choose an analysis to see its settings on the right, and change the list of values or step C1 instead.
+
+File: `examples/01-Basic/21-step-values.ohm`
+
 ## Advanced
 
 ### Class AB power amplifier

@@ -89,7 +89,26 @@ const char* aboutAnalysis(Analysis::Type t) {
     return "";
 }
 
+/// A stepped run: under each probe's name, one line for each value: a gain's top and -3 dB points, a spectrum's
+/// strongest line, else the lowest and highest value.
+void factsOfSteps(Rows& out, const std::string& name, const std::string& signal, const Dataset& d, bool gain, bool spectrum) {
+    out.emplace_back(name, "for each " + d.stepName + ":");
+    for (size_t k = 0; k < d.steps.size() && k < 12; ++k) {
+        const Dataset& one = d.steps[k];
+        const Signal* s = one.find(signal);
+        Rows r;
+        if (s != nullptr && (gain || spectrum)) factsOfLevels(r, "", one, *s, gain);
+        else if (s != nullptr) factsOfValues(r, "", one, *s, false);
+        std::string text = r.empty() ? "failed: " + one.stepError : r[0].second;
+        if (gain && r.size() > 1) text = text.substr(0, text.find(" at ")) + ", " + r[1].second;
+        out.emplace_back(" " + stepText(d, one), text);
+    }
+    if (d.steps.size() > 12) out.emplace_back("", "and " + std::to_string(d.steps.size() - 12) + " more: Save as CSV has all");
+}
+
 }  // namespace
+
+std::string stepText(const Dataset& whole, const Dataset& run) { return plain(run.stepValue, whole.stepUnit); }
 
 void updateFacts(UiState& s, const std::vector<SimRun>& runs, const Schematic& doc) {
     const SimRun* r = shownRun(s, runs);
@@ -113,10 +132,11 @@ void updateFacts(UiState& s, const std::vector<SimRun>& runs, const Schematic& d
     f.plots = plotsRun(r);
     f.spectrum = !gain && !d.signals.empty() && d.xUnit == "Hz" && d.signals.front().unit.rfind("dB", 0) == 0;
     f.transient = r->type == Analysis::Type::Tran;
-    if (f.plots) f.rows.emplace_back("Points", std::to_string(d.x.size()));
+    f.stepped = !d.steps.empty();
+    if (f.plots) f.rows.emplace_back("Points", std::to_string(d.x.size()) + (f.stepped ? " in each of " + std::to_string(d.steps.size()) + " runs" : ""));
     if (r->seconds > 0) f.rows.emplace_back("Took", plain(r->seconds, "s"));
     for (const auto& [name, v] : d.totals) {
-        if (r->type == Analysis::Type::Sens) break;   // one for each value of each part: the table has them
+        if (r->type == Analysis::Type::Sens || f.stepped) break;   // one for each value of each part: the table has them
         const char* label = name == "transfer_function" ? "Gain" : name == "input_impedance" ? "Input" : name == "output_impedance" ? "Output"
                             : name == "onoise_total" ? "Output" : name == "inoise_total" ? "Input" : name.c_str();
         std::string unit = name.find("impedance") != std::string::npos ? "\xCE\xA9" : "";
@@ -131,8 +151,9 @@ void updateFacts(UiState& s, const std::vector<SimRun>& runs, const Schematic& d
         const Signal* sig = d.find(probeSignal(p));
         if (sig == nullptr || sig->re.empty()) continue;
         ++shown;
-        if (gain || f.spectrum) factsOfLevels(f.rows, p.comp.id, d, *sig, gain);
-        else if (r->type == Analysis::Type::OP) f.rows.emplace_back(p.comp.id, plain(showV(sig->re[0]), sig->unit));
+        if (f.stepped) factsOfSteps(f.rows, p.comp.id, sig->name, d, gain, f.spectrum);
+        else if (gain || f.spectrum) factsOfLevels(f.rows, p.comp.id, d, *sig, gain);
+        else if (r->type == Analysis::Type::OP && d.x.size() == 1) f.rows.emplace_back(p.comp.id, plain(showV(sig->re[0]), sig->unit));
         else factsOfValues(f.rows, p.comp.id, d, *sig, f.transient);
     }
 }
@@ -141,6 +162,8 @@ void analysisInfo(RowList& l, const UiState& s, const Analysis& a, int index) {
     const RunFacts& f = s.facts;
     const bool mine = f.run != 0 && f.analysis == index;
     l.add(Kind::Heading, L"Actions");
+    if (!a.step.part.empty()) l.add(Kind::Row, L"Stop stepping: run it once", L"", "do:unstep");
+    else l.add(Kind::Row, L"Try several values of a part\u2026", L"", "do:step");
     if (mine && f.running) {
         l.add(Kind::Row, L"Cancel the run", L"", "do:cancel");
     } else {
@@ -163,7 +186,11 @@ void analysisInfo(RowList& l, const UiState& s, const Analysis& a, int index) {
     l.text(f.spectrum && mine ? "The frequencies the signal is made of. The tallest line is the main tone; lines at 2, 3, 4 times its "
                                 "frequency are its distortion. A longer transient run tells close frequencies apart better."
                               : aboutAnalysis(a.type));
-    if (!analysisParams(a).empty()) l.text("Rest the mouse on a setting to see what it means.");
+    if (!a.step.part.empty())
+        l.text(a.type == Analysis::Type::OP || a.type == Analysis::Type::TF || (a.type == Analysis::Type::Sens && !a.sensAc)
+                   ? "Stepping: it runs once for each value, and the plot shows each result against that value."
+                   : "Stepping: it runs once for each value, and the plot shows one curve for each. The drawing itself does not change.");
+    l.text("Rest the mouse on a setting to see what it means.");
 }
 
 void partInfo(RowList& l, const Part& p, const Schematic& doc, const Engine& g) {

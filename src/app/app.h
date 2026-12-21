@@ -73,10 +73,10 @@ public:
     bool mayClose();                            ///< asks when there are unsaved changes; false: stay open
 
     // Analyses (the Simulate menu and the Results tab).  They run on the job pool; the window never waits for them.
-    /// The document's first analysis of this type (added with defaultAnalysis when it has none, one undo step) is
-    /// chosen, the Results tab opens and the analysis starts.
+    /// The first analysis of this type (added when there is none) is chosen, the Results tab opens, it starts.
     void simulate(Analysis::Type t);
     void runAnalysis(int i, bool live = false);   ///< starts analysis i of the document as it is now
+    void stepPart(const std::string& id);   ///< the chosen analysis (or a new transient) over a part's values; "": asks
     void infoPress(const std::string& key);
     void runSpectrum();                         ///< the FFT of the last transient run
     void analyzeMenu(float x, float y);         ///< the toolbar's Analyze menu

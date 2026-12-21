@@ -33,6 +33,12 @@ std::string fieldHint(const std::string& key, const std::string& unit, const std
         return key == "output" ? "The name of the probe or net to look at." : "The net it is measured against. Empty: ground.";
     if (key == "part") return "The name of the part that is varied.";
     if (key == "param") return "Which of its values is varied. Empty: the main one, such as the resistance.";
+    if (key == "step") return "Runs the analysis once for each of several values of this part and draws the curves together. temp steps the temperature. Empty: one run.";
+    if (key == "stepParam") return "Which of the part's values is stepped. Empty: the main one.";
+    if (key == "stepList") return "The values, with a space between them." + kPrefixes;
+    if (key == "stepFrom") return "The first value." + kPrefixes;
+    if (key == "stepTo") return "The last value." + kPrefixes;
+    if (key == "stepRuns") return "How many values, both ends included: 2 to 200.";
     if (key == "points") return "How many points are computed. More are smoother, and slower.";
     if (key == "tstop") return "How much time is simulated." + kPrefixes;
     if (key == "tstep") return "The time between two points of the result." + kPrefixes;
@@ -66,6 +72,8 @@ std::vector<EditHelp::Example> fieldExamples(const std::string& key, const std::
     if (key == "expr" && type == "B")
         return { { "2 * V(in)", "Twice the voltage of the net in" }, { "sin(2*pi*1000*time)", "A 1 kHz sine" }, { "V(a) > V(b) ? 5 : 0", "A comparator: 5 V or 0 V" } };
     if (key == "expr") return { { "0 0 1m 5 2m 0", "Up to 5 in 1 ms, down again by 2 ms" }, { "0 0 1m 0 1m 5", "A step to 5 after 1 ms" } };
+    if (key == "stepList") return { { "1k 2.2k 4.7k 10k", "Four resistances" }, { "10n 100n 1u", "Three capacitances" }, { "4.5 5 5.5", "A 5 V supply and 10 % either way" } };
+    if (key == "stepRuns") return { { "5", "A few curves" }, { "20", "A dense family" } };
     if (key == "points") return { { "10", "Quick" }, { "50", "Smooth" } };
     if (key == "duty") return { { "50", "As long high as low" }, { "10", "Short pulses" } };
     if (unit == "Ohm") return { { "220", "220 ohms" }, { "4.7k", "4700 ohms" }, { "1M", "1 million ohms" } };

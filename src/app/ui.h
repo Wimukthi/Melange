@@ -263,7 +263,7 @@ struct EditCardGeom {
 EditCardGeom editCardGeom(const UiState& s);
 bool onEditCard(const UiState& s, float x, float y);
 Rc valueBox(const Rc& row);                     ///< where a property row's value is
-EditHelp fieldHelp(const Field& f, const std::string& type, const Schematic& doc);   ///< type: as help_text.h fieldHint
+EditHelp fieldHelp(const Field& f, const std::string& type, const Schematic& doc, const Analysis* a = nullptr);   ///< type: as help_text.h fieldHint
 EditHelp settingHelp(const std::string& key);
 EditHelp mathHelp(const Viewer& v);
 inline constexpr double kTipDelay = 0.45;

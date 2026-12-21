@@ -4,6 +4,7 @@
 #include "app_internal.h"
 #include "render_internal.h"
 #include "viewer.h"
+#include "../core/sch_analysis.h"
 
 #include <algorithm>
 
@@ -106,6 +107,10 @@ std::vector<MenuItem> sheetMenuItems(const Editor& ed, Vec at, bool canPlot) {
         if (parts.size() == 1 && wires.empty()) {
             const Part& p = ed.doc().parts[static_cast<size_t>(parts[0])];
             if (p.type == Part::Type::Component && !isBlock(p) && p.comp.type != "X") m.push_back(item("Probe its current on the scope", "probecurrent"));
+        }
+        if (parts.size() == 1 && wires.empty()) {
+            const Part& p = ed.doc().parts[static_cast<size_t>(parts[0])];
+            if (p.type == Part::Type::Component && !isBlock(p) && !stepParams(p.comp).empty()) m.push_back(item("Step its value in an analysis", "steppart"));
         }
         if (canPlot) m.push_back(item(h.type == Hit::Type::Part ? "Plot its current" : "Plot this voltage", "plot"));
         if (m.back().label.empty()) m.pop_back();
@@ -216,6 +221,8 @@ void App::runMenu(int index) {
         sync();
         ui.message = "The new probe shows the current of " + of + " on the scope";
         ui.messageIsError = false;
+    } else if (c == "steppart" && ed.selectedParts().size() == 1) {
+        stepPart(ed.prefix() + ed.doc().parts[static_cast<size_t>(ed.selectedParts()[0])].comp.id);
     } else if (c == "replace" && ed.selectedParts().size() == 1) {
         replaceBurnt(*this, ed.doc().parts[static_cast<size_t>(ed.selectedParts()[0])].comp.id);
     } else if (c == "rotate") {
@@ -263,7 +270,9 @@ void App::runMenu(int index) {
         measureCommand(*this, c);
     } else if (c.rfind("an:", 0) == 0) {   // the Analyze menu
         const std::string w = c.substr(3);
-        if (w == "spectrum") {
+        if (w == "step") {
+            stepPart("");
+        } else if (w == "spectrum") {
             runSpectrum();
         } else if (w == "fft") {
             Button b;

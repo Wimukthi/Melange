@@ -1,6 +1,9 @@
 // Tests of the import of LTspice's drawings and SPICE netlists (sch_deck.h): tests/ltspice.
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include "../src/core/sch_deck.h"
+#include "../src/core/sch_analysis.h"
 #include "../src/core/sim_system.h"
 #include "check.h"
 using namespace ohm;
@@ -91,4 +94,32 @@ TEST(netlist_parameters_and_switch) {
     const Netlist n = buildNetlist(k.schematic);
     NEAR(volts(n, "out"), 0, 0.01);   // the switch is off
     THROWS(importNetlist(std::string(MELANGE_SOURCE) + "/tests/kicad/test.kicad_sch", Library()));
+}
+
+TEST(netlist_steps) {   // a .step that is one part's value, a source's or the temperature's becomes the analyses' step
+    const auto import = [](const std::string& value, const std::string& lines) {
+        const std::filesystem::path f = std::filesystem::temp_directory_path() / "melange-step.cir";
+        std::ofstream(f) << "a divider\nV1 in 0 10\nR1 in out " << value << "\nR2 out 0 1k\n" << lines << "\n.op\n.end\n";
+        const KicadImport k = importNetlist(f.string(), standardLibrary());
+        std::filesystem::remove(f);
+        return k;
+    };
+    KicadImport k = import("{rx}", ".param rx=1k\n.step param rx list 1k 4k 9k");
+    CHECK_MSG(k.notes.empty(), notesOf(k));
+    CHECK(k.schematic.analyses.size() == 1);
+    if (k.schematic.analyses.empty()) return;
+    EQ(k.schematic.analyses[0].step.part, "R1");
+    const Dataset d = runSchematic(k.schematic, k.schematic.analyses[0]);
+    const Signal* i = d.find("I(R2)");
+    CHECK(d.x.size() == 3 && i != nullptr);
+    if (i != nullptr && i->re.size() == 3) NEAR(i->re[1], 10.0 / 5000, 1e-9);
+    k = import("1k", ".step v1 2 10 4");
+    CHECK(k.schematic.analyses[0].step.part == "V1" && k.schematic.analyses[0].step.runs == 3 && k.schematic.analyses[0].step.to == 10);
+    CHECK(runSchematic(k.schematic, k.schematic.analyses[0]).x == std::vector<double>({ 2, 6, 10 }));
+    k = import("1k", ".step temp -40 80 60");
+    CHECK(runSchematic(k.schematic, k.schematic.analyses[0]).x == std::vector<double>({ -40, 20, 80 }));
+    k = import("{rx}", ".step dec param rx 100 10k 2");
+    CHECK(k.schematic.analyses[0].step.values == StepOver::Values::Ratio && k.schematic.analyses[0].step.runs == 5);
+    k = import("{rx*2}", ".step param rx 1k 3k 1k");   // more than a plain value: one point, and a note
+    CHECK(k.schematic.analyses[0].step.part.empty() && !k.notes.empty());
 }

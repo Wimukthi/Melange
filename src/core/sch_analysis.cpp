@@ -12,6 +12,7 @@ namespace {
 using Kind = AnalysisParam::Kind;
 
 const std::vector<std::string> kScales = { "Linear", "Decade", "Octave" };
+const std::vector<std::string> kStepValues = { "A list", "Even steps", "Even ratios" };
 
 std::vector<AnalysisParam> sweepParams(const char* unit, const char* pointsLabel) {
     return { { "scale", "Sweep", "", Kind::Choice, kScales },
@@ -78,6 +79,7 @@ struct Slot {
     std::string* s = nullptr;
     bool* b = nullptr;
     Sweep::Scale* scale = nullptr;
+    StepOver::Values* values = nullptr;
 };
 
 Slot slot(Analysis& a, const std::string& key) {
@@ -98,6 +100,13 @@ Slot slot(Analysis& a, const std::string& key) {
     else if (key == "gear") s.b = &a.gear;
     else if (key == "outputCurrent") s.b = &a.outputCurrent;
     else if (key == "sensAc") s.b = &a.sensAc;
+    else if (key == "step") s.s = &a.step.part;
+    else if (key == "stepParam") s.s = &a.step.param;
+    else if (key == "stepValues") s.values = &a.step.values;
+    else if (key == "stepList") s.s = &a.step.list;
+    else if (key == "stepFrom") s.d = &a.step.from;
+    else if (key == "stepTo") s.d = &a.step.to;
+    else if (key == "stepRuns") s.i = &a.step.runs;
     else throw CircuitError("an analysis has no setting named " + key);
     return s;
 }
@@ -136,7 +145,9 @@ const char* analysisName(Analysis::Type t) {
     return "Analysis";
 }
 
-std::string analysisSummary(const Analysis& a) {
+namespace {
+
+std::string summaryOnce(const Analysis& a) {
     const std::string range = formatValue(a.sweep.start, "") + " to " + formatValue(a.sweep.stop, "");
     const std::string hz = formatValue(a.sweep.start, "Hz") + " to " + formatValue(a.sweep.stop, "Hz");
     const std::string out = a.output.empty() ? std::string() : " at " + a.output + (a.outputRef.empty() ? "" : ", " + a.outputRef);
@@ -150,6 +161,13 @@ std::string analysisSummary(const Analysis& a) {
         case Analysis::Type::Sens: return std::string("Sensitivity") + (a.sensAc ? " (AC)" : "") + " of " + (a.outputCurrent ? "I(" + a.output + ")" : a.output);
     }
     return analysisName(a.type);
+}
+
+}  // namespace
+
+std::string analysisSummary(const Analysis& a) {
+    if (a.step.part.empty()) return summaryOnce(a);
+    return summaryOnce(a) + ", stepping " + (sameText(a.step.part, "temp") ? std::string("the temperature") : a.step.part + (a.step.param.empty() ? "" : " " + a.step.param));
 }
 
 std::vector<AnalysisParam> analysisParams(const Analysis& a) {
@@ -195,6 +213,17 @@ std::vector<AnalysisParam> analysisParams(const Analysis& a) {
             }
             break;
     }
+    v.push_back({ "step", "Step a part", "", Kind::Text, {} });
+    if (a.step.part.empty()) return v;
+    if (!sameText(a.step.part, "temp")) v.push_back({ "stepParam", "Its value", "", Kind::Text, {} });
+    v.push_back({ "stepValues", "Step through", "", Kind::Choice, kStepValues });
+    if (a.step.values == StepOver::Values::List) {
+        v.push_back({ "stepList", "Values", "", Kind::Text, {} });
+    } else {
+        v.push_back({ "stepFrom", "From", "", Kind::Number, {} });
+        v.push_back({ "stepTo", "To", "", Kind::Number, {} });
+        v.push_back({ "stepRuns", "Runs", "", Kind::Count, {} });
+    }
     return v;
 }
 
@@ -204,6 +233,7 @@ std::string analysisText(const Analysis& a, const std::string& key) {
     if (s.i) return std::to_string(*s.i);
     if (s.s) return *s.s;
     if (s.b) return *s.b ? "1" : "0";
+    if (s.values) return std::to_string(static_cast<int>(*s.values));
     return std::to_string(static_cast<int>(*s.scale));
 }
 
@@ -218,9 +248,11 @@ void setAnalysisText(Analysis& a, const std::string& key, const std::string& tex
     for (const AnalysisParam& p : analysisParams(a))
         if (p.key == key) names = p.choices;
     if (s.scale) names = kScales;
+    if (s.values) names = kStepValues;
     for (size_t k = 0; k < names.size(); ++k)
         if (sameText(text, names[k])) {
             if (s.b) *s.b = k != 0;
+            else if (s.values) *s.values = static_cast<StepOver::Values>(k);
             else *s.scale = static_cast<Sweep::Scale>(k);
             return;
         }
@@ -236,7 +268,8 @@ void setAnalysisText(Analysis& a, const std::string& key, const std::string& tex
         *s.b = v != 0;
     } else {
         if (v != 0 && v != 1 && v != 2) throw CircuitError("Not one of the choices: " + text);
-        *s.scale = static_cast<Sweep::Scale>(static_cast<int>(v));
+        if (s.values) *s.values = static_cast<StepOver::Values>(static_cast<int>(v));
+        else *s.scale = static_cast<Sweep::Scale>(static_cast<int>(v));
     }
 }
 
@@ -250,11 +283,16 @@ void checkAnalysis(const Analysis& a) {
     const bool swept = a.type == Analysis::Type::AC || a.type == Analysis::Type::DC || a.type == Analysis::Type::Noise ||
                        (a.type == Analysis::Type::Sens && a.sensAc);
     if (swept) (void) sweepValues(a.sweep);
+    if (a.step.part.empty()) return;
+    const size_t runs = stepOverValues(a.step).size();
+    if (a.type == Analysis::Type::Tran && a.tstop / a.tstep * static_cast<double>(runs) > 1e7)
+        throw CircuitError("The runs together have more than 10,000,000 steps: use fewer values or a longer output step");
 }
 
 std::string formatAnalysis(const Analysis& a) {
     std::string line = analysisKeyword(a.type);
-    for (const AnalysisParam& p : analysisParams(a)) line += " " + p.key + "=" + escapeName(analysisText(a, p.key));
+    for (const AnalysisParam& p : analysisParams(a))
+        if (p.key != "step" || !a.step.part.empty()) line += " " + p.key + "=" + escapeName(analysisText(a, p.key));
     return line;
 }
 
@@ -324,30 +362,6 @@ Analysis defaultAnalysis(Analysis::Type t, const Schematic& s) {
         a.sweep = { Sweep::Scale::Linear, 0, top, 51 };
     }
     return a;
-}
-
-Dataset runSchematic(const Schematic& s, const Analysis& a, const RunControl& control) {
-    const Netlist n = buildNetlist(s);
-    Analysis b = a;
-    auto node = [&](std::string& name) {
-        const auto it = n.probes.find(name);
-        if (it != n.probes.end()) name = it->second;
-    };
-    if (!b.outputCurrent) node(b.output);
-    node(b.outputRef);
-    Dataset d = run(n.circuit, b, control);
-    bool renamed = false;
-    for (const std::string& id : n.probeIds) {   // in part order: the first probe of a node names it
-        const auto it = n.probes.find(id);
-        if (it == n.probes.end()) continue;
-        for (Signal& sg : d.signals)
-            if (sg.name == "V(" + it->second + ")") {
-                sg.name = "V(" + id + ")";
-                renamed = true;
-            }
-    }
-    if (renamed) std::sort(d.signals.begin(), d.signals.end(), [](const Signal& x, const Signal& y) { return x.name < y.name; });
-    return d;
 }
 
 }  // namespace ohm

@@ -144,6 +144,7 @@ int Editor::renumber() {
         if (!I.path.empty()) break;
         follow(a.part);
         follow(a.source);
+        follow(a.step.part);
         follow(a.output);
         follow(a.outputRef);
     }

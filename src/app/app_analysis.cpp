@@ -69,6 +69,21 @@ void App::simulate(Analysis::Type t) {
     runAnalysis(found);
 }
 
+void App::stepPart(const std::string& id) {
+    if (ui.analysis < 0 || ui.analysis >= static_cast<int>(ed.doc().analyses.size()))
+        ui.analysis = !ed.doc().analyses.empty() ? 0 : ed.addAnalysis(defaultAnalysis(Analysis::Type::Tran, ed.whole()));
+    showTab(Tab::Results);
+    ed.clearSelection();   // the properties show the analysis
+    dirtyPicture_ = true;
+    if (id.empty()) {
+        startEdit(kAnalysisEdit, "step");
+        return;
+    }
+    std::string error;
+    if (!ed.setAnalysisField(ui.analysis, "step", id, error)) say(error, true);
+    else runAnalysis(ui.analysis);
+}
+
 void App::runAnalysis(int i, bool live) {
     if (i < 0 || i >= static_cast<int>(ed.doc().analyses.size())) return;
     const Analysis a = ed.doc().analyses[static_cast<size_t>(i)];
@@ -138,6 +153,11 @@ void App::infoPress(const std::string& key) {
     if (key == "do:run") {
         if (ui.facts.spectrum) ui.view = {};   // back to time: its own axes
         analysisCommand(Act::RunAnalysis);
+    } else if (key == "do:step") {
+        stepPart("");
+    } else if (key == "do:unstep") {
+        std::string error;
+        (void) ed.setAnalysisField(ui.analysis, "step", "", error);   // it runs again by itself
     } else if (key == "do:cancel") {
         analysisCommand(Act::CancelAnalysis);
     } else if (key == "do:spectrum") {
@@ -169,6 +189,7 @@ void App::analyzeMenu(float x, float y) {
     add("Transfer function", "gain, input and output resistance", type(Analysis::Type::TF));
     add("Sensitivity", "which parts matter most", type(Analysis::Type::Sens));
     ui.menu.items.push_back({});
+    add("Step a part\xE2\x80\xA6", "a curve for each of several values", "an:step");
     add("Live spectrum on the scope", "FFT of the first probe, as it runs", "an:fft", ui.math.op == ScopeMath::Op::FFT);
     const int n = static_cast<int>(ed.doc().analyses.size());
     if (ui.analysis >= 0 && ui.analysis < n) {

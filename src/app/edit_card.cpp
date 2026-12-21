@@ -2,6 +2,7 @@
 // examples to click).  help_text.cpp has the sentences.
 #include "help_text.h"
 #include "ui.h"
+#include "../core/sch_analysis.h"
 
 #include <algorithm>
 
@@ -97,7 +98,7 @@ EditCardGeom editCardGeom(const UiState& s) {
 
 bool onEditCard(const UiState& s, float x, float y) { return s.editPart >= 0 && editCardGeom(s).card.has(x, y); }
 
-EditHelp fieldHelp(const Field& f, const std::string& type, const Schematic& doc) {
+EditHelp fieldHelp(const Field& f, const std::string& type, const Schematic& doc, const Analysis* a) {
     EditHelp h;
     h.title = f.label;
     h.hint = fieldHint(f.key, f.unit, type);
@@ -105,14 +106,26 @@ EditHelp fieldHelp(const Field& f, const std::string& type, const Schematic& doc
     h.own = f.key == "expr" || (f.key == "text" && type.empty());
     // A name of something: what the circuit has to offer.
     const bool ref = f.key.rfind("ref", 0) == 0, source = f.key == "source", output = f.key == "output" || f.key == "outputRef";
-    if (!ref && !source && !output && f.key != "part") return h;
+    if (f.key == "stepParam" && a != nullptr) {   // the values that part has
+        h.examples.clear();
+        for (const Part& p : doc.parts)
+            if (p.comp.id == a->step.part && p.type == Part::Type::Component)
+                for (const ParamDef* d : stepParams(p.comp))
+                    if (h.examples.size() < 7) h.examples.push_back({ d->label, "Now " + formatValue(p.comp.get(d->name) * d->display, d->unit) });
+        return h;
+    }
+    const bool step = f.key == "step";
+    if (!ref && !source && !output && !step && f.key != "part") return h;
     h.examples.clear();
+    if (step) h.examples.push_back({ "temp", "The temperature of the whole circuit" });
     for (const Part& p : doc.parts) {
         if (h.examples.size() >= 7) break;
         const std::string& t = p.comp.type;
         const bool component = p.type == Part::Type::Component;
         if (component && ((source && (t == "V" || t == "I")) || (ref && t == (type == "K" ? "L" : "V")) || (output && type == "dc" && t == "V")))
             h.examples.push_back({ p.comp.id, findType(t)->title });
+        else if (component && step && (t == "R" || t == "C" || t == "L" || t == "V"))
+            h.examples.push_back({ p.comp.id, findType(t)->title + (t == "V" ? std::string() : ", " + formatValue(p.comp.get("value"), "")) });
         else if (component && f.key == "part" && (t == "R" || t == "V" || t == "I" || t == "C"))
             h.examples.push_back({ p.comp.id, findType(t)->title });
         else if (output && p.type == Part::Type::Probe)

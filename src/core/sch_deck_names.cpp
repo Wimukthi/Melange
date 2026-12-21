@@ -90,6 +90,7 @@ void rename(kicad::Design& d, kicad::Parts& parts, const std::map<std::string, i
     for (Analysis& a : analyses) {
         a.part = idOf(a.part);
         a.source = idOf(a.source);
+        a.step.part = idOf(a.step.part);
         if (a.outputCurrent) a.output = idOf(a.output);
         else if (!a.output.empty()) a.output = label(a.output);
         if (!a.outputRef.empty()) a.outputRef = label(a.outputRef);

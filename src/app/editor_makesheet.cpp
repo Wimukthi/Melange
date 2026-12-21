@@ -240,7 +240,7 @@ bool Editor::makeSheet(std::string& error) {
         for (size_t i = 0; i < nParts; ++i)
             if (in[i]) moved.insert(before.parts[i].comp.id);
         for (Analysis& an : rest.analyses)
-            for (std::string* name : { &an.part, &an.source, &an.output, &an.outputRef })
+            for (std::string* name : { &an.part, &an.source, &an.step.part, &an.output, &an.outputRef })
                 if (moved.count(name->substr(0, name->find('.'))) != 0) *name = id + "." + *name;
     }
     I.doc = std::move(rest);

@@ -46,8 +46,29 @@ Analysis parseAnalysis(const std::string& text);
 /// output is the first probe.
 Analysis defaultAnalysis(Analysis::Type t, const Schematic& s);
 
+/// What a.step steps, looked up in the circuit: the parameter's name, title and unit, its value there and the values to
+/// run, all as the properties panel shows them (stored value * display).  Throws CircuitError: no such part or
+/// parameter, a value that does not read, a range that does not work, more than 200 values.
+struct StepPlan {
+    std::string param, name, unit;  ///< param "" for the temperature
+    double display = 1, now = 0;
+    std::vector<double> values;
+};
+StepPlan stepPlan(const Circuit& c, const Analysis& a);
+/// The values of a step's settings alone, without a circuit.  Throws CircuitError.
+std::vector<double> stepOverValues(const StepOver& s);
+/// Sets a.step to this part ("temp": the temperature, "": none) with values that suit it: a source at 50 to 150 % of its
+/// value, anything else at a quarter to four times it, the temperature 0 to 100.  Throws CircuitError for no such part
+/// or parameter ("": the main one).
+void setStepPart(Analysis& a, const Circuit& c, const std::string& part, const std::string& param = "");
+/// The parameters of a part that can be stepped, the main one first.
+std::vector<const ParamDef*> stepParams(const Component& c);
+
 /// Runs an analysis of the schematic: the netlist, outputs named by a probe id become its node, and in the result a
 /// probed node's voltage is named after the probe ("V(P1)", the first probe of the node).  Throws CircuitError.
+/// With a.step the runs are spread over threads of their own, and their results are Dataset::steps.  An analysis of one
+/// point (operating point, transfer function, DC sensitivity) becomes one dataset over the stepped values instead:
+/// x the values that worked, smallest first, a signal per result.  Throws when no value works.
 Dataset runSchematic(const Schematic& s, const Analysis& a, const RunControl& control = {});
 
 }  // namespace ohm

@@ -21,6 +21,15 @@ const AnalysisParam* paramOf(const std::vector<AnalysisParam>& ps, const std::st
     return nullptr;
 }
 
+/// A list about to become a range: from its first value to its last, as many runs.
+void rangeOfList(StepOver& s) {
+    const std::vector<double> v = stepOverValues(s);
+    if (v.size() < 2) return;
+    s.from = v.front();
+    s.to = v.back();
+    s.runs = static_cast<int>(v.size());
+}
+
 }  // namespace
 
 int Editor::addAnalysis(const Analysis& a) {
@@ -58,6 +67,10 @@ std::vector<Field> Editor::analysisFields(int i) const {
                 f.choice = true;
                 break;
         }
+        if (ap.key == "stepParam" && f.text.empty())   // the main one, by its name
+            for (const Part& q : p->doc.parts)
+                if (q.type == Part::Type::Component && q.comp.id == a.step.part)
+                    if (const std::vector<const ParamDef*> all = stepParams(q.comp); !all.empty()) f.text = all.front()->label;
         out.push_back(f);
     }
     return out;
@@ -76,13 +89,23 @@ bool Editor::setAnalysisField(int i, const std::string& key, const std::string& 
         error = "This analysis has no setting named " + key;
         return false;
     }
+    if (key == "stepParam" && !text.empty())
+        for (const Field& f : analysisFields(i))
+            if (f.key == key && f.text == text) return true;   // as it stands: the values stay
     std::string value = text;
     if (ap->kind == AnalysisParam::Kind::Choice && text.empty()) {   // "" steps to the next option
         const int k = std::stoi(analysisText(a, key));
         value = ap->choices[static_cast<size_t>(k + 1) % ap->choices.size()];
     }
     try {
-        setAnalysisText(a, key, value);
+        if (key == "step" || key == "stepParam") {   // a part of the circuit, with values that suit it
+            const std::string part = key == "step" ? value : a.step.part;
+            if (part.find_first_not_of(' ') == std::string::npos) a.step = {};
+            else if (part != a.step.part || key == "stepParam") setStepPart(a, buildNetlist(whole()).circuit, part, key == "step" ? "" : value);
+        } else {
+            if (key == "stepValues" && a.step.values == StepOver::Values::List) rangeOfList(a.step);
+            setAnalysisText(a, key, value);
+        }
         checkAnalysis(a);
     } catch (const CircuitError& e) {
         error = e.what();

@@ -52,6 +52,11 @@ ever simulated differently from what the netlist says:
 - `.temp`, `.options temp tnom method=gear`
 - `.op`, `.tran`, `.ac`, `.dc`, `.noise`, `.tf`, `.sens`, `.meas`, `.four`, `.step`
 
+A `.step` in a netlist or an LTspice drawing becomes the step of its analyses
+([Stepping a value](analyses.md#stepping-a-value)) when it steps a source, the temperature, or a `.param` that is the
+whole value of one resistor, capacitor, inductor or source, such as `R1 a b {rx}`. Any other is opened at its first
+value, with a note, and so is a second `.step`.
+
 ## Exporting a SPICE netlist
 
 **File › Export SPICE netlist** writes the circuit as a deck that ngspice runs and that Melange reads back into the same

@@ -43,6 +43,15 @@ Dataset transientSpectrum(const Dataset& t) {
         for (size_t k = 1; k < sp.mag.size(); ++k) o.re.push_back(20 * std::log10(std::max(sp.mag[k], 1e-15)));
         d.signals.push_back(std::move(o));
     }
+    for (const Dataset& one : t.steps) {   // a stepped run: each one's
+        Dataset s;
+        if (one.stepError.empty()) s = transientSpectrum(one);
+        s.stepValue = one.stepValue;
+        s.stepError = one.stepError;
+        d.steps.push_back(std::move(s));
+    }
+    d.stepName = t.stepName;
+    d.stepUnit = t.stepUnit;
     double top = -1e300;   // 140 dB below the strongest line: the rounding noise under it says nothing
     for (const Signal& s : d.signals)
         for (const double v : s.re) top = std::max(top, v);
@@ -85,6 +94,8 @@ void addMath(Dataset& d, const MathTrace& m) {
         }
     }
     d.signals.push_back(std::move(out));
+    for (Dataset& one : d.steps)
+        if (one.stepError.empty()) addMath(one, m);
 }
 
 std::string voltageSignal(const Dataset& d, const Netlist& net, const std::string& node) {

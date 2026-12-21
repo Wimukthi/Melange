@@ -39,6 +39,7 @@ public:
         }
         ground();
         rails();
+        for (Analysis& a : deck.analyses) a.step = r_.step_;
         rename(r_.d, m_.out, r_.nets_, placed_, deck.analyses);
         analyses = std::move(deck.analyses);
         say();

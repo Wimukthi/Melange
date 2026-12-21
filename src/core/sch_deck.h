@@ -95,6 +95,10 @@ private:
     std::map<std::string, LibraryModel> bound_;   ///< a model taken from Melange's library, by its name in the deck
     std::map<std::string, std::string> models_;   ///< the models that LTspice's files gave: the names they have there
     std::map<std::string, std::string> stepped_;  ///< a stepped parameter -> its first value
+    StepOver step_;                         ///< the first .step that Melange can take over; part: the deck's name
+    std::string stepParam_;                 ///< its .param, whose part is still to be found
+    void readStep(const std::vector<std::string>& t);   ///< sch_deck_step.cpp: a .step line
+    void placeStep();                       ///< the part whose value is the stepped .param; none: noted
     std::set<std::string> ignored_, generic_;
     std::vector<std::string> left_;         ///< "U1 (LT1234: why)"
     int depth_ = 0;                         ///< inside .subckt
