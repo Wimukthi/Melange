@@ -1,4 +1,4 @@
-// src/app/window_float.cpp - the detached panels' windows: the scope (with Bode and Results), the properties and the
+// src/app/window_float.cpp - the detached panels' windows: the scope (with Results), the properties and the
 // part palette, each in a window of its own, owned by the main window (they stay above it and go with it when it is
 // minimised), free to move to another monitor.  Each has its own render target and renderer; it draws its panel
 // shifted to its origin (ui_parts.h Surface) and passes its mouse and keys on with the panel's offset.  Closing one
@@ -154,7 +154,7 @@ void Window::syncFloats() {
                 p.x = k == 0 ? (main.left + main.right - p.w) / 2 : k == 1 || k == 3 ? main.right - p.w - 40 : main.left + 40;
                 p.y = k == 0 ? main.bottom - p.h - 60 : k == 3 ? main.top + 200 : main.top + 120;
             }
-            f.hwnd = CreateWindowExW(0, kFloatClass, k == 3 && app_.ui.docks.tab2 == Tab::Bode ? L"Bode - Melange" : k == 3 && app_.ui.docks.tab2 == Tab::Messages ? L"Messages - Melange" : titleOf(k), WS_OVERLAPPEDWINDOW, p.x, p.y, p.w, p.h,
+            f.hwnd = CreateWindowExW(0, kFloatClass, k == 3 && app_.ui.docks.tab2 == Tab::Messages ? L"Messages - Melange" : titleOf(k), WS_OVERLAPPEDWINDOW, p.x, p.y, p.w, p.h,
                                      hwnd_, nullptr, instance_, this);
             if (f.hwnd == nullptr) continue;
             darkTitle(f.hwnd);
@@ -162,7 +162,7 @@ void Window::syncFloats() {
             ShowWindow(f.hwnd, keepLayout_ ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);   // the picture modes never take the focus
         } else if (want && k == 3) {   // the second panel's title: the tab it shows
             const Tab t = app_.ui.docks.tab2;
-            const wchar_t* title = t == Tab::Bode ? L"Bode - Melange" : t == Tab::Messages ? L"Messages - Melange" : L"Results - Melange";
+            const wchar_t* title = t == Tab::Messages ? L"Messages - Melange" : L"Results - Melange";
             wchar_t now[64] = {};
             GetWindowTextW(f.hwnd, now, 64);
             if (wcscmp(now, title) != 0) SetWindowTextW(f.hwnd, title);
@@ -201,7 +201,7 @@ void Window::paintFloat(int k) {
     Engine::Hold hold(app_.eng);
     const bool second = k == 3;   // the second panel draws while it plays the scope panel
     const UiLayout l = second ? app_.enterSecond() : app_.layout();
-    const bool ok = f.renderer->draw(*f.target.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs, second ? Surface::Scope : surfaceOf(k), &hold);
+    const bool ok = f.renderer->draw(*f.target.Get(), app_.ui, l, app_.ed, app_.eng, app_.runs, second ? Surface::Scope : surfaceOf(k), &hold);
     if (second) app_.leaveSecond();
     if (!ok) {
         f.renderer->forget();

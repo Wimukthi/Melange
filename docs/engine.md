@@ -31,7 +31,7 @@ starts to zigzag gets backward-Euler steps until it settles. Gear-2 (variable-st
 
 **Live mode.** The live simulator advances by the circuit's fixed output step per call, but through the same
 error-controlled internal steps (at most 64 per output step, so the display keeps up). It runs on the window's thread in
-slices of at most 8 ms per frame. The Bode plot and analyses run on a pool of worker threads, so the window never waits.
+slices of at most 8 ms per frame. Analyses run on a pool of worker threads, so the window never waits.
 
 ## Models
 

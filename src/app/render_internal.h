@@ -220,8 +220,5 @@ void drawStart(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& canvas, const Ed
 /// The open context menu, over everything (render_menu.cpp).
 void drawMenu(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 
-/// Draws the Bode plot panel.
-void drawBodePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
-                   const BodeData& b);
 
 }  // namespace ohm

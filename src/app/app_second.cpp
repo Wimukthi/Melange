@@ -1,4 +1,4 @@
-// src/app/app_second.cpp - the second tabbed panel (ui_parts.h Surface::Tabs, Docks::moved): Bode, Results or Messages
+// src/app/app_second.cpp - the second tabbed panel (ui_parts.h Surface::Tabs, Docks::moved): Results or Messages
 // moved out of the scope panel, so that two show at once (the scope beside the Results, say).  It docks left or right
 // or floats, as the other panels do.  Nothing of a tab knows of it: while the second panel is drawn or has the mouse it
 // plays the scope panel (swapPanels: the two change their tabs, their active tab and their places), so the scope
@@ -21,7 +21,7 @@ MenuItem item(const std::string& label, const std::string& cmd) {
     return it;
 }
 
-const char* tabName(Tab t) { return t == Tab::Bode ? "Bode" : t == Tab::Results ? "Results" : t == Tab::Messages ? "Messages" : "Scope"; }
+const char* tabName(Tab t) { return t == Tab::Results ? "Results" : t == Tab::Messages ? "Messages" : "Scope"; }
 
 }  // namespace
 
@@ -52,7 +52,7 @@ SecondGuard::~SecondGuard() {
 }
 
 void SecondGuard::grip(App& a, Act act) {   // a tab that may move: dragged, it goes to the other panel
-    const Tab t = act == Act::TabBode ? Tab::Bode : act == Act::TabResults ? Tab::Results : act == Act::TabMessages ? Tab::Messages : Tab::Scope;
+    const Tab t = act == Act::TabResults ? Tab::Results : act == Act::TabMessages ? Tab::Messages : Tab::Scope;
     if (t == Tab::Scope || a.dragButton_ != MouseButton::Left) return;
     a.drag_ = App::DragKind::Grip;
     a.second_.grip = t;
@@ -172,20 +172,18 @@ void App::moveTab(Tab t, bool out) {
         const Rc before = layoutUi(ui, ed, eng).canvas;
         d.moved &= ~bit;
         ui.tab = t;
-        for (const Tab u : {Tab::Bode, Tab::Results, Tab::Messages})
+        for (const Tab u : {Tab::Results, Tab::Messages})
             if (d.tab2 == t && (d.moved & tabBit(u)) != 0) d.tab2 = u;
         const Rc after = layoutUi(ui, ed, eng).canvas;   // the panel gone: the drawing keeps its middle
         ui.originX += static_cast<double>((after.x0 + after.x1) - (before.x0 + before.x1)) / 2;
         ui.originY += static_cast<double>((after.y0 + after.y1) - (before.y0 + before.y1)) / 2;
     }
-    if (tabShown(ui, Tab::Bode)) startBode();
     dirtyPicture_ = true;
 }
 
 void App::showTab(Tab t) {   // symmetric: while swapped, the bits and the two active tabs are the other way round too
     if ((ui.docks.moved & tabBit(t)) != 0) ui.docks.tab2 = t;
     else ui.tab = t;
-    if (t == Tab::Bode) startBode();
     dirtyPicture_ = true;
 }
 

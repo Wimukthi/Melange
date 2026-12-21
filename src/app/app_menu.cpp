@@ -45,8 +45,8 @@ void App::openMenu(float x, float y) {
             channelMenu(b.key, x, y);
             return;
         }
-        if (b.act == Act::TabBode || b.act == Act::TabResults || b.act == Act::TabMessages)
-            return tabMenu(b.act == Act::TabBode ? Tab::Bode : b.act == Act::TabResults ? Tab::Results : Tab::Messages, x, y);
+        if (b.act == Act::TabResults || b.act == Act::TabMessages)
+            return tabMenu(b.act == Act::TabResults ? Tab::Results : Tab::Messages, x, y);
         if (b.act != Act::ToggleTrace) return;   // other buttons have no menu
         syncView();
         Viewer& v = ui.view;
@@ -265,8 +265,6 @@ void App::runMenu(int index) {
         const std::string w = c.substr(3);
         if (w == "spectrum") {
             runSpectrum();
-        } else if (w == "bode") {
-            showTab(Tab::Bode);
         } else if (w == "fft") {
             Button b;
             b.act = Act::Math;

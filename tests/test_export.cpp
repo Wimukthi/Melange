@@ -27,7 +27,7 @@ struct Person {
     Person() { std::vector<std::string> w; readSchemes(std::string(MELANGE_SOURCE) + "/schemes", w); applyTheme(Settings{}); a.resize(1600, 1000); }
     ~Person() { applyTheme(Settings{}); }
     Picture circuit() { return circuitPicture(a.ui, a.ed, a.eng); }
-    Picture plot() { return plotPicture(a.ui, a.ed, a.eng, a.bode, a.runs); }
+    Picture plot() { return plotPicture(a.ui, a.ed, a.eng, a.runs); }
 };
 bool has(const Picture& p, const std::wstring& t) { return std::any_of(p.texts.begin(), p.texts.end(), [&](const PicText& x) { return x.text.find(t) != std::wstring::npos; }); }
 bool inside(const Picture& p) {
@@ -76,15 +76,9 @@ TEST(export_plots) {
     Picture pic = p.plot();
     CHECK(sound(pic) && pic.w == 1120 && has(pic, L"/div") && has(pic, L"min "));
     CHECK(std::any_of(pic.shapes.begin(), pic.shapes.end(), [](const PicShape& s) { return s.clipped; }));
-    p.a.command(Act::TabBode);
-    CHECK(p.plot().shapes.empty() || has(p.plot(), L"dB"));   // not computed yet, or there
-    p.a.waitForJobs(); p.a.tick(0.02);
-    pic = p.plot();
-    CHECK(sound(pic) && has(pic, L"dB"));
-    CHECK(std::any_of(pic.shapes.begin(), pic.shapes.end(), [](const PicShape& s) { return !s.dash.empty() && s.pts.size() > 20; }));   // the phase is one dashed line
     p.a.simulate(Analysis::Type::AC); p.a.waitForJobs(); p.a.tick(0.02);
     pic = p.plot();
-    CHECK(sound(pic) && pic.w == 1120 && pic.shapes.size() > 30);
+    CHECK(sound(pic) && pic.w == 1120 && pic.shapes.size() > 30 && has(pic, L"dB"));
     p.a.simulate(Analysis::Type::OP); p.a.waitForJobs(); p.a.tick(0.02);
     pic = p.plot();   // a table
     CHECK(sound(pic) && inside(pic) && has(pic, L"V("));

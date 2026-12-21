@@ -1,5 +1,6 @@
 // src/app/app_analysis.cpp - the Simulate menu, the toolbar's Analyze menu and the Results tab: analyses run on the
-// job pool with progress and cancel; the chosen analysis runs again by itself once its settings change (AutoRun); the
+// job pool with progress and cancel; the chosen analysis runs again by itself once its settings change (AutoRun), a
+// shown AC sweep (the Bode plot) also after every change of the circuit (SimRun::live); the
 // spectrum (FFT) of a transient run is a run of its own; the properties panel's rows edit a part or the analysis.
 #include "app_internal.h"
 #include "../core/sch_analysis.h"
@@ -68,7 +69,7 @@ void App::simulate(Analysis::Type t) {
     runAnalysis(found);
 }
 
-void App::runAnalysis(int i) {
+void App::runAnalysis(int i, bool live) {
     if (i < 0 || i >= static_cast<int>(ed.doc().analyses.size())) return;
     const Analysis a = ed.doc().analyses[static_cast<size_t>(i)];
     SimRun r;
@@ -76,13 +77,15 @@ void App::runAnalysis(int i) {
     r.analysis = i;
     r.title = analysisSummary(a);
     r.type = a.type;
+    r.circuit = circuit_;
+    r.live = live;
     ui.autoRun = {i, ed.doc().analyses.size(), signature(ed, i), ui.autoRun.spectrum};
     Host* host = &host_;
     RunJob j;
     j.start = std::chrono::steady_clock::now();
     j.job = submit<Dataset>(jobs_, [doc = ed.whole(), a](const RunControl& rc) { return runSchematic(doc, a, rc); }, [host] { host->wake(); });
     // The oldest finished runs make room.
-    for (size_t k = 0; runs.size() >= static_cast<size_t>(ui.prefs.runsKept) && k < runs.size();)
+    for (size_t k = 0; !live && runs.size() >= static_cast<size_t>(ui.prefs.runsKept) && k < runs.size();)
         if (!runs[k].running) {
             runs.erase(runs.begin() + static_cast<long>(k));
             runJobs_.erase(runJobs_.begin() + static_cast<long>(k));
@@ -91,6 +94,7 @@ void App::runAnalysis(int i) {
         }
     runs.push_back(std::move(r));
     runJobs_.push_back(std::move(j));
+    if (live) return;   // quietly: what is shown stays until it is done
     ui.analysesRunning = true;
     say(runs.back().title + ": running", false);
     dirtyPicture_ = true;
@@ -157,7 +161,7 @@ void App::analyzeMenu(float x, float y) {
     };
     const auto type = [](Analysis::Type t) { return "an:" + std::to_string(static_cast<int>(t)); };
     add("Transient", "voltages and currents over time", type(Analysis::Type::Tran));
-    add("AC sweep", "gain and phase against frequency", type(Analysis::Type::AC));
+    add("AC sweep (Bode plot)", "gain and phase; follows every change", type(Analysis::Type::AC));
     add("DC sweep", "a source stepped: transfer curves", type(Analysis::Type::DC));
     add("Operating point", "the DC voltages and currents", type(Analysis::Type::OP));
     add("Spectrum (FFT)", "the frequencies in a transient run", "an:spectrum");
@@ -166,7 +170,6 @@ void App::analyzeMenu(float x, float y) {
     add("Sensitivity", "which parts matter most", type(Analysis::Type::Sens));
     ui.menu.items.push_back({});
     add("Live spectrum on the scope", "FFT of the first probe, as it runs", "an:fft", ui.math.op == ScopeMath::Op::FFT);
-    add("Live Bode plot", "follows every change", "an:bode", tabShown(ui, Tab::Bode));
     const int n = static_cast<int>(ed.doc().analyses.size());
     if (ui.analysis >= 0 && ui.analysis < n) {
         ui.menu.items.push_back({});
@@ -179,6 +182,32 @@ void App::analyzeMenu(float x, float y) {
     ui.menu.open = true;
     ui.menu.hot = -1;
     dirtyPicture_ = true;
+}
+
+void App::followCircuit() {
+    const int i = ui.analysis;
+    if (i < 0 || i >= static_cast<int>(ed.doc().analyses.size()) || ed.doc().analyses[static_cast<size_t>(i)].type != Analysis::Type::AC ||
+        !tabShown(ui, Tab::Results)) return;
+    const auto last = std::find_if(runs.rbegin(), runs.rend(), [i](const SimRun& r) { return r.analysis == i; });
+    if (last == runs.rend() || last->circuit == circuit_ || last->cancelled || (last->running && !last->live)) return;
+    for (size_t k = 0; k < runs.size(); ++k)
+        if (runs[k].analysis == i && runs[k].running) runJobs_[k].job.cancel();   // of the circuit before the last change
+    runAnalysis(i, true);
+}
+
+void App::replaceFollowed(int i) {
+    size_t keep = runs.size();   // the newest finished sweep that was not cancelled; the ones before it go
+    for (size_t k = 0; k < runs.size(); ++k)
+        if (runs[k].analysis == i && !runs[k].running && !(runs[k].live && runs[k].cancelled)) keep = k;
+    int stopped = 0;
+    for (size_t k = runs.size(); k-- > 0;) {
+        if (runs[k].analysis != i || runs[k].running || k == keep) continue;
+        if (runs[k].live && runs[k].cancelled) stopped = std::max(stopped, runs[k].circuit);
+        runs.erase(runs.begin() + static_cast<long>(k));
+        runJobs_.erase(runJobs_.begin() + static_cast<long>(k));
+        if (k < keep) --keep;
+    }
+    if (keep < runs.size() && stopped == circuit_) runs[keep].circuit = circuit_;   // cancelled by the person: not again until the next change
 }
 
 bool App::takeRuns() {
@@ -197,13 +226,15 @@ bool App::takeRuns() {
             }
         }
     }
+    followCircuit();
     bool changed = false, any = false, spectrumNow = false;
+    int followed = -1;   // the analysis whose sweep after a change is done
     for (size_t k = 0; k < runs.size(); ++k) {
         SimRun& r = runs[k];
         if (!r.running) continue;
         const Job<Dataset>& j = runJobs_[k].job;
         if (!j.done()) {
-            any = true;
+            any = any || !r.live || std::chrono::steady_clock::now() - runJobs_[k].start > std::chrono::milliseconds(500);
             const double p = j.progress();
             if (p != r.progress) {
                 r.progress = p;
@@ -219,6 +250,10 @@ bool App::takeRuns() {
         r.cancelled = j.cancelled();
         runJobs_[k].job = {};
         changed = true;
+        if (r.live) {   // no message: it comes after every change
+            followed = r.analysis;
+            continue;
+        }
         if (r.cancelled) say(r.title + ": cancelled", false);
         else if (!r.error.empty()) note(LogEntry::Kind::Error, "Run", r.title + ": " + r.error);
         else say(r.title + ": done in " + seconds(r.seconds), false);
@@ -227,6 +262,7 @@ bool App::takeRuns() {
             spectrumNow = r.error.empty() && !r.cancelled;
         }
     }
+    if (followed >= 0) replaceFollowed(followed);
     if (spectrumNow) runSpectrum();
     if (ui.analysesRunning != any) {
         ui.analysesRunning = any;

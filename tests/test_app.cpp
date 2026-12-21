@@ -88,9 +88,6 @@ TEST(eng_update_and_errors) {
     Schematic s = ex("rc-charge"); Engine g; g.restart(s); g.simulate(s.secondsPerDiv * 5); const double t = g.time(); Component r; for (auto& p : s.parts) if (p.comp.id == "R1") r = p.comp; r.set("value", r.get("value") * 2); g.update(r); g.simulate(s.secondsPerDiv); EQ(g.error(), ""); CHECK(g.time() > t);
     g.setSecondsPerDiv(s.secondsPerDiv * 2); g.simulate(s.secondsPerDiv * 30); CHECK(!g.scope().empty()); g.restart({}); CHECK(!g.error().empty()); CHECK(g.scope().empty()); g.advance(0.1); NEAR(g.pinVoltage("R1", 0), 0, 0); NEAR(g.current("nope"), 0, 0); Component z; z.id = "nope"; g.update(z); g.restart(s); EQ(g.error(), "");
 }
-TEST(eng_bode) {
-    auto b = computeBode(ex("sallen-key")); EQ(b.error, ""); CHECK(b.freqs.size() == 200); NEAR(b.freqs.front(), 10, 1e-6); NEAR(b.freqs.back(), 1e6, 1e-3); CHECK(!b.db.empty()); for (auto& [k, v] : b.db) CHECK(v.size() == 200); CHECK(!computeBode({}).error.empty()); CHECK(!computeBode(ex("astable")).error.empty());
-}
 TEST(ed_review_findings) {
     Editor e; e.addWire({0, 0}, {4, 0}, true); e.addWire({8, 0}, {20, 0}, true); const int r = e.place(Part::Type::Component, "R", {6, 0}, 0); e.click({6, 0}, false); CHECK(e.selectedParts() == std::vector<int>{r}); e.deleteSelection(); CHECK(e.doc().parts.empty() && e.doc().wires.size() == 2); e.undo();   // the wires stay
     e.load({}); e.addWire({100, 100}, {110, 100}, true); e.selectAll(); e.rotateSelection(); CHECK(e.doc().wires[0].a.x == 105 && e.doc().wires[0].b.x == 105);       // about its own centre, not the origin

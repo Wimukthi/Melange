@@ -23,6 +23,10 @@ std::string traceName(const std::string& signal, YPart p, bool complex);
 /// The unit of a trace: "dB", "\xC2\xB0" (degrees) or the signal's own.
 std::string traceUnit(const Signal& s, YPart p);
 /// Point k of a signal as the trace shows it.  A complex signal with Value shows its gain in dB.
+/// The signal of a run a probe stands for: V(P1), or I(R1) for a current probe of R1; "" for another part.
+std::string probeSignal(const Part& p);
+/// AC: the frequencies either side of the highest gain where it is 3 dB lower, none where the sweep ends first.
+std::vector<double> corners(const Dataset& d, const Signal& s);
 double traceValue(const Signal& s, size_t k, YPart p);
 /// The trace's value at x, straight between the two points around it (on a log x axis in log x).  NaN outside the data.
 double valueAt(const Dataset& d, const Signal& s, YPart p, double x, bool logX);

@@ -4,6 +4,7 @@
 //   every millisecond and prints where the time went, by function (needs a build with debug information).
 #include "../src/app/engine.h"
 #include "../src/core/schematic.h"
+#include "../src/core/sch_analysis.h"
 #include "../src/app/editor_internal.h"
 #include "../src/core/library.h"
 
@@ -108,12 +109,13 @@ int main(int argc, char** argv) {
             s.ghosts = true;
             ohm::ed::refreshRealKinds(s, ohm::standardLibrary());
         }
-        if (bode) {   // the Bode panel's analysis instead: the operating point and 200 frequencies
+        if (bode) {   // the AC sweep (Bode plot) instead
             const auto b0 = std::chrono::steady_clock::now();
-            const ohm::BodeData b = ohm::computeBode(s);
+            std::string error;
+            try { ohm::runSchematic(s, ohm::defaultAnalysis(ohm::Analysis::Type::AC, s)); } catch (const ohm::CircuitError& x) { error = x.what(); }
             const double ms = std::chrono::duration<double>(std::chrono::steady_clock::now() - b0).count() * 1000;
             total += ms / 1000;
-            std::printf("%-34s %10.2f ms bode%s\n", e.key.c_str(), ms, b.error.empty() ? "" : ("  " + b.error).c_str());
+            std::printf("%-34s %10.2f ms bode%s\n", e.key.c_str(), ms, error.empty() ? "" : ("  " + error).c_str());
             continue;
         }
         if (frames) {   // as the window runs it: 2 s of frames at 60 a second, each drawing for 4 ms with the engine held

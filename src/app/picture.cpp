@@ -107,14 +107,13 @@ Picture circuitPicture(const UiState& s, const Editor& e, const Engine& g) {
     return p;
 }
 
-Picture plotPicture(const UiState& s, const Editor& e, const Engine& g, const BodeData& bode, const std::vector<SimRun>& runs) {
+Picture plotPicture(const UiState& s, const Editor& e, const Engine& g, const std::vector<SimRun>& runs) {
     Picture p;
     const bool paper = s.prefs.exportColours == 0;
     const SimRun* run = s.tab == Tab::Results ? shownRun(s, runs) : nullptr;
     const std::vector<Curve>& curves = s.scopePaused ? s.frozen : g.scope();
     const bool any = std::any_of(curves.begin(), curves.end(), [](const Curve& c) { return !c.points.empty(); });
     if (s.tab == Tab::Results ? run == nullptr || run->running || !run->error.empty()
-        : s.tab == Tab::Bode  ? !bode.error.empty() || bode.freqs.size() < 2
                               : !any)
         return p;
     const Colours colours(paper);
@@ -138,9 +137,6 @@ Picture plotPicture(const UiState& s, const Editor& e, const Engine& g, const Bo
             v.active = -1;
             if (table) drawResultTable(rt, sc, { 20, top + 8, p.w - 20, p.h - 12 }, run->data);
             else drawViewer(rt, sc, v, { 12, top - 12, p.w - 12, p.h - 12 }, run->data, static_cast<float>(u.prefs.traceWidth));
-        } else if (u.tab == Tab::Bode) {
-            l.plot = { l.scope.x0 + 50, top, l.scope.x1 - 50, l.scope.y1 - 22 };
-            drawBodePanel(rt, sc, u, l, e, bode);
         } else {
             l.plot = { l.scope.x0 + 8, top, l.scope.x1 - theme::scopeReadoutWidth(l.scope.w()), l.scope.y1 };
             drawScopePanel(rt, sc, u, l, e, g);

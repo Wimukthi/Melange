@@ -25,7 +25,6 @@ public:
     UiState ui;
     Editor ed;
     Engine eng;
-    BodeData bode;                              ///< while Bode is shown; made on the job pool after each change
     std::vector<SimRun> runs;                   ///< the runs of the Simulate menu, oldest first, at most 30
     UiLayout layout() const { return layoutUi(ui, ed, eng); }
 
@@ -77,7 +76,7 @@ public:
     /// The document's first analysis of this type (added with defaultAnalysis when it has none, one undo step) is
     /// chosen, the Results tab opens and the analysis starts.
     void simulate(Analysis::Type t);
-    void runAnalysis(int i);                    ///< starts analysis i of the document as it is now
+    void runAnalysis(int i, bool live = false);   ///< starts analysis i of the document as it is now
     void infoPress(const std::string& key);
     void runSpectrum();                         ///< the FFT of the last transient run
     void analyzeMenu(float x, float y);         ///< the toolbar's Analyze menu
@@ -137,8 +136,9 @@ private:
     void goSheet(const std::vector<std::string>& ids);   ///< shows that sheet (Editor::show)
     void wireTo(Vec at);                        ///< a click of the wire tool
     int seenStructure_ = -1, seenValue_ = -1;   ///< the revisions the engine knows
+    int circuit_ = 0;                           ///< counts the circuit's changes: an AC sweep shown follows them
     std::string path_, name_;                   ///< the file ("" for none) and the name to show
-    void sync();                                ///< after each change: restart or update() the engine; new Bode data; ui.message
+    void sync();                                ///< after each change: restart or update() the engine; ui.message
     Picture pictureOf(bool plot);               ///< no shapes, and a message, when there is nothing (app_export.cpp)
     std::string baseName() const;               ///< the document's name without ".ohm"
     bool askFirst();                            ///< unsaved changes: true when it is fine to go on
@@ -152,8 +152,8 @@ private:
     void say(const std::string& text, bool error);
     void refreshChecks();                       ///< ui.checks in step with the engine (app_log.cpp)
     void showMessage(int row);                  ///< a message's row clicked: the part it names, selected and in view
-    void startBode();                           ///< a new Bode job for the document as it is now
-    bool takeJobs();                            ///< results of finished jobs into the members; true when one changed
+    void followCircuit();                       ///< a new AC sweep when the circuit changed since the one shown
+    void replaceFollowed(int i);                ///< its result takes the place of the one before
     bool takeRuns();                            ///< progress and the results of the analyses into runs; true when one changed
     void analysisCommand(Act a);                ///< TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis
     void pressField(const std::string& key);    ///< a properties row clicked: a choice steps, else typed
@@ -250,7 +250,6 @@ private:
     };
     std::vector<RunJob> runJobs_;               ///< one per entry of runs
     JobPool jobs_{ 2 };                         ///< last member: destroyed first, its jobs cancelled and waited for
-    JobSlot<BodeData> bodeJob_;
 };
 
 /// The program whose file this is, by the end of its name: "KiCad", "LTspice", "SPICE" (a netlist); "" for none that Open

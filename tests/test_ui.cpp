@@ -57,7 +57,7 @@ TEST(ui_move_select_rotate) {
 }
 TEST(ui_everything_explains_itself) {   // every button has a tip; Tab goes from box to box; examples of every kind read
     Person p;
-    for (Tab tab : { Tab::Scope, Tab::Bode, Tab::Results, Tab::Messages }) { p.a.ui.tab = tab; for (auto& b : p.a.layout().buttons) CHECK_MSG(!b.tip.empty(), b.label); }
+    for (Tab tab : { Tab::Scope, Tab::Results, Tab::Messages }) { p.a.ui.tab = tab; for (auto& b : p.a.layout().buttons) CHECK_MSG(!b.tip.empty(), b.label); }
     p.a.ui.tab = Tab::Scope;
     for (const Part& q : p.a.ed.doc().parts) for (const Field& f : p.a.ed.fields(static_cast<int>(&q - p.a.ed.doc().parts.data()))) {
         const EditHelp h = fieldHelp(f, q.comp.type, p.a.ed.doc()); CHECK_MSG(!h.hint.empty(), f.key);
@@ -81,8 +81,8 @@ TEST(ui_properties) {
     for (auto& b : p.a.layout().buttons) if (b.act == Act::Field && b.key == "value") { p.a.wheel((b.r.x0 + b.r.x1) / 2, (b.r.y0 + b.r.y1) / 2, 1, {}); break; } NEAR(p.part("R1")->comp.get("value"), 5600, 1e-6); const int n = p.h.edits; const Part* v = p.part("V1"); p.clickGrid(v->pos.x, v->pos.y); const auto w = v->comp.wave().type; p.press(Act::Field, "wave"); CHECK(p.part("V1")->comp.wave().type != w); CHECK(p.h.edits == n);
     p.clickGrid(p.part("R1")->pos.x, p.part("R1")->pos.y); p.press(Act::Field, "value"); CHECK(p.h.editing); p.clickGrid(p.part("C1")->pos.x, p.part("C1")->pos.y); CHECK(!p.h.editing);     // a click elsewhere closes the box
 }
-TEST(ui_scope_and_bode) { Person p; p.a.openExample("sallen-key"); const double s = p.a.eng.secondsPerDiv(); p.press(Act::Slower); NEAR(p.a.eng.secondsPerDiv() / s, 2.5, 0.6); p.press(Act::Faster); NEAR(p.a.eng.secondsPerDiv(), s, s * 1e-9); for (int i = 0; i < 60; ++i) p.press(Act::Faster); CHECK(p.a.eng.secondsPerDiv() >= 0.99e-7); for (int i = 0; i < 60; ++i) p.press(Act::Slower); CHECK(p.a.eng.secondsPerDiv() <= 1.01);
-    p.press(Act::TabBode); p.a.waitForJobs(); CHECK(p.a.ui.tab == Tab::Bode && p.a.bode.freqs.size() == 200 && !p.a.bode.computing); const auto old = p.a.bode.db; p.clickGrid(p.part("R1")->pos.x, p.part("R1")->pos.y); p.press(Act::Field, "value"); p.a.editDone("100k"); p.a.waitForJobs(); CHECK(p.a.bode.db != old); p.press(Act::TabScope); CHECK(p.a.ui.tab == Tab::Scope); }
+TEST(ui_scope_and_tabs) { Person p; p.a.openExample("sallen-key"); const double s = p.a.eng.secondsPerDiv(); p.press(Act::Slower); NEAR(p.a.eng.secondsPerDiv() / s, 2.5, 0.6); p.press(Act::Faster); NEAR(p.a.eng.secondsPerDiv(), s, s * 1e-9); for (int i = 0; i < 60; ++i) p.press(Act::Faster); CHECK(p.a.eng.secondsPerDiv() >= 0.99e-7); for (int i = 0; i < 60; ++i) p.press(Act::Slower); CHECK(p.a.eng.secondsPerDiv() <= 1.01);
+    p.press(Act::TabResults); CHECK(p.a.ui.tab == Tab::Results); p.press(Act::TabScope); CHECK(p.a.ui.tab == Tab::Scope); }
 TEST(ui_switch) { Person p; p.a.newFile(); p.key('S'); p.clickGrid(0, 0); p.key(App::kEscape); const bool c = p.part("S1")->comp.get("closed") != 0; const float x = p.a.ui.sx(0), y = p.a.ui.sy(0); p.click(x, y); p.a.doubleClick(x, y, {}); p.a.mouseUp(MouseButton::Left, x, y, {}); CHECK((p.part("S1")->comp.get("closed") != 0) != c); }
 TEST(ui_files) {
     Person p; const std::string f = tmp("melange \xC3\xBC test.ohm"), bad = tmp("melange-bad.ohm"); p.a.openExample("buck"); CHECK(!p.a.ed.dirty()); const std::string text = saveSchematic(p.a.ed.doc()); p.clickGrid(p.part("R1")->pos.x, p.part("R1")->pos.y); p.key(App::kDelete); CHECK(p.a.ed.dirty()); const std::string changed = saveSchematic(p.a.ed.doc()); CHECK(changed != text);

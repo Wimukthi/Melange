@@ -42,12 +42,18 @@ void visibleRange(const std::vector<double>& x, double lo, double hi, size_t& k0
     if (b == 0 && a == x.size()) k0 = 1, k1 = 0;
 }
 
+std::string probeSignal(const Part& p) {
+    if (p.type != Part::Type::Probe) return {};
+    return p.comp.model.empty() ? "V(" + p.comp.id + ")" : "I(" + p.comp.model + ")";
+}
+
 namespace {
 
 std::vector<std::string> defaultSignals(const Dataset& d, const Schematic& doc) {
     std::vector<std::string> out;
     for (const Part& p : doc.parts)
-        if (p.type == Part::Type::Probe && d.find("V(" + p.comp.id + ")") != nullptr && out.size() < 6) out.push_back("V(" + p.comp.id + ")");
+        if (const std::string n = probeSignal(p); !n.empty() && d.find(n) != nullptr && out.size() < 6 && std::find(out.begin(), out.end(), n) == out.end())
+            out.push_back(n);
     if (!out.empty()) return out;
     for (const char* n : { "onoise", "inoise" })
         if (d.find(n) != nullptr) out.push_back(n);
@@ -115,6 +121,33 @@ double traceValue(const Signal& s, size_t k, YPart p) {
         case YPart::Value: break;
     }
     return magnitudeDb(s, k);
+}
+
+std::vector<double> corners(const Dataset& d, const Signal& s) {
+    const size_t n = std::min(d.x.size(), s.re.size());
+    size_t top = n;
+    std::vector<double> y(n), out;
+    for (size_t k = 0; k < n; ++k) {
+        y[k] = traceValue(s, k, YPart::Db);
+        if (std::isfinite(y[k]) && (top == n || y[k] > y[top])) top = k;
+    }
+    if (top == n || s.im.empty()) return out;
+    const double limit = y[top] - 3.0103;
+    const auto cross = [&](size_t a, size_t b) {   // between two points, on a logarithmic frequency axis
+        const double f = (limit - y[a]) / (y[b] - y[a]);
+        out.push_back(d.x[a] > 0 && d.x[b] > 0 ? d.x[a] * std::pow(d.x[b] / d.x[a], f) : d.x[a] + f * (d.x[b] - d.x[a]));
+    };
+    for (size_t k = top; k > 0; --k)
+        if (!(y[k - 1] >= limit)) {
+            if (std::isfinite(y[k - 1])) cross(k - 1, k);
+            break;
+        }
+    for (size_t k = top; k + 1 < n; ++k)
+        if (!(y[k + 1] >= limit)) {
+            if (std::isfinite(y[k + 1])) cross(k, k + 1);
+            break;
+        }
+    return out;
 }
 
 double valueAt(const Dataset& d, const Signal& s, YPart p, double x, bool logX) {
@@ -239,6 +272,7 @@ void yRange(const Viewer& v, const Dataset& d, size_t pane, double& y0, double& 
         }
     }
     if (!(hi >= lo)) lo = p.logY ? 1e-3 : -1, hi = p.logY ? 1 : 1;
+    if (v.complex && p.part == YPart::Db) lo = std::max(lo, hi - 240);   // below that is only rounding
     double t0 = tf(lo, p.logY), t1 = tf(hi, p.logY);
     if (t1 - t0 < 1e-9 * (std::abs(t0) + 1)) t0 -= p.logY ? 0.5 : std::max(1.0, std::abs(t0) * 0.1), t1 += p.logY ? 0.5 : std::max(1.0, std::abs(t1) * 0.1);
     const double pad = (t1 - t0) * 0.05;

@@ -14,7 +14,7 @@ struct ID2D1RenderTarget;
 namespace ohm {
 
 enum class Mode { Select, Wire, Place };
-enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, Wire, PlaceKind, PlaceGround, PlaceProbe, Field, TabScope, TabBode, Slower, Faster, Pause, Splitter,
+enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, Wire, PlaceKind, PlaceGround, PlaceProbe, Field, TabScope, Slower, Faster, Pause, Splitter,
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
                  Overview, DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, MakeSheet, GoSheet, Settings, About, Dialog, PaletteGroup,
@@ -160,6 +160,8 @@ struct SimRun {
     double seconds = 0;             ///< how long it took
     Dataset data;                   ///< when it worked
     std::string error;              ///< "" when it worked
+    int circuit = 0;                ///< App::circuit_ then
+    bool live = false;              ///< it follows the circuit: until done, the one before is shown
 };
 
 /// What the properties panel edits: the one selected part, or - with the Results tab open and no part selected - the
@@ -174,11 +176,11 @@ struct UiLayout {
     Rc paletteList;                             ///< the palette below its header: its groups, scrolled
     float scopeHead = 0;                        ///< the scope's header: one row, two when it is narrow
     Rc fft;                                     ///< the FFT's pane above the plot (empty without)
-    Rc plot;                                    ///< the 10 x 8 grid inside the scope panel, or the Bode plot, or the result
-    Rc list;                                    ///< Results tab: the column of the document's analyses
-    Rc signals;                                 ///< Results tab: the rows of the shown run's signals in that column
+    Rc plot;                                    ///< the 10 x 8 grid, or the result
+    Rc list;                                    ///< Results tab: the analyses
+    Rc signals;                                 ///< and below them the signals
     std::vector<Button> buttons;                ///< every control of the window
-    float paletteTotal = 0;                     ///< the height of the whole palette, which may not fit
+    float paletteTotal = 0;                     ///< of the whole palette
 };
 /// The one place that decides positions.  Drawing and clicking both use it, so they always agree.
 UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g);
@@ -277,7 +279,7 @@ public:
     /// False: the render target is lost; the caller makes a new one and draws again.
     /// `surface`: what this target shows (the main window, or a detached panel's window, drawn shifted to its origin).
     /// `hold`: released once everything is drawn, before EndDraw waits for the display.
-    bool draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g, const BodeData& bode,
+    bool draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g,
               const std::vector<SimRun>& runs = {}, Surface surface = Surface::Main, Engine::Hold* hold = nullptr, PanelPass* second = nullptr);
     void forget();
 private:

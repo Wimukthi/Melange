@@ -52,7 +52,7 @@ TEST(dock_sides) {
     const Vec m2 = p.middle();
     NEAR(m2.x, mid.x, 1e-9); NEAR(m2.y, mid.y, 1e-9);   // the drawing keeps its middle
     for (const Button& b : l.buttons)   // the scope's own buttons stay inside it, none on top of another in its header
-        if (b.act == Act::Pause || b.act == Act::TabBode || b.act == Act::DetachScope || b.act == Act::Trigger) CHECK(inside(l.scope, b.r));
+        if (b.act == Act::Pause || b.act == Act::TabResults || b.act == Act::DetachScope || b.act == Act::Trigger) CHECK(inside(l.scope, b.r));
     const Button* pause = p.find(Act::Pause); const Button* trig = p.find(Act::Trigger);
     CHECK(pause != nullptr && trig != nullptr && (pause->r.y0 >= trig->r.y1 || pause->r.x0 >= trig->r.x1));
     p.a.dock(Surface::Scope, Dock::Top);

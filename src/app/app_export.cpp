@@ -16,7 +16,7 @@ std::string App::baseName() const {
 
 Picture App::pictureOf(bool plot) {
     if (plot) syncView();
-    Picture p = plot ? plotPicture(ui, ed, eng, bode, runs) : circuitPicture(ui, ed, eng);
+    Picture p = plot ? plotPicture(ui, ed, eng, runs) : circuitPicture(ui, ed, eng);
     if (p.shapes.empty()) say(plot ? "There is no plot: run the circuit or an analysis first" : "The sheet is empty", true);
     return p;
 }
@@ -24,7 +24,7 @@ Picture App::pictureOf(bool plot) {
 bool App::exportPicture(bool plot) {
     const Picture p = pictureOf(plot);
     if (p.shapes.empty()) return false;
-    const char* kind = ui.tab == Tab::Results ? "-results" : ui.tab == Tab::Bode ? "-bode" : "-scope";
+    const char* kind = ui.tab == Tab::Results ? "-results" : "-scope";
     const std::string target = host_.askPicture(baseName() + (plot ? kind : "") + ".pdf");
     if (target.empty()) return false;
     const std::string wrong = writePicture(p, target);

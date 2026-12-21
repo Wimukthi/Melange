@@ -1,5 +1,5 @@
 // src/app/render_scope.cpp - the oscilloscope: grid, filled curve bands shown as their channels say (engine_channels.h),
-// trace markers, readouts, the value at the mouse and the channel bar.  The Bode plot is in render_bode.cpp.
+// trace markers, readouts, the value at the mouse and the channel bar.
 #include "render_internal.h"
 
 #include "engine_channels.h"

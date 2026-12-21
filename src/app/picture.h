@@ -45,11 +45,11 @@ struct Picture {
 /// Runs `draw` with a render target that keeps what is drawn (record.cpp).  False when Direct2D cannot be had.
 bool record(Picture& p, const std::function<void(ID2D1RenderTarget&, StyleCache&)>& draw);
 
-/// The sheet shown, all of it; and what the panel below it shows: the scope, the Bode plot, or the result of the chosen
+/// The sheet shown, all of it; and what the panel below it shows: the scope, or the result of the chosen
 /// analysis.  No shapes when there is nothing.  In the Paper scheme's colours, or the window's when the person has set
 /// that (Settings::exportColours).
 Picture circuitPicture(const UiState& s, const Editor& e, const Engine& g);
-Picture plotPicture(const UiState& s, const Editor& e, const Engine& g, const BodeData& bode, const std::vector<SimRun>& runs);
+Picture plotPicture(const UiState& s, const Editor& e, const Engine& g, const std::vector<SimRun>& runs);
 
 std::string pictureSvg(const Picture& p);
 std::string picturePdf(const Picture& p);

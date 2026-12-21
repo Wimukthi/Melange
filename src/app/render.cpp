@@ -227,15 +227,14 @@ void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
 
 /// The panel that plays the scope panel now: its tab's drawing.
 void drawTabPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g,
-                  const BodeData& bode, const std::vector<SimRun>& runs) {
+                  const std::vector<SimRun>& runs) {
     if (s.tab == Tab::Scope) drawScopePanel(rt, sc, s, l, e, g);
-    else if (s.tab == Tab::Bode) drawBodePanel(rt, sc, s, l, e, bode);
     else if (s.tab == Tab::Messages) drawMessagesPanel(rt, sc, s, l);
     else drawResultsPanel(rt, sc, s, l, e, runs);
 }
 
 bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g,
-                    const BodeData& bode, const std::vector<SimRun>& runs, Surface surface, Engine::Hold* hold, PanelPass* second) {
+                    const std::vector<SimRun>& runs, Surface surface, Engine::Hold* hold, PanelPass* second) {
     StyleCache& sc = p->sc;
     rt.BeginDraw();
     if (surface != Surface::Main) {   // a detached panel: only it, shifted to the window's origin
@@ -244,7 +243,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
         rt.FillRectangle(D2D1::RectF(a.x0, a.y0, a.x1, a.y1), sc.brush(rt, theme::kPanel));
         if (surface == Surface::Props) drawPropsText(rt, sc, s, l, e, g);
         else if (surface == Surface::Palette) drawPaletteHead(rt, sc, l);
-        else drawTabPanel(rt, sc, s, l, e, g, bode, runs);
+        else drawTabPanel(rt, sc, s, l, e, g, runs);
         drawButtons(rt, sc, s, l, e, surface);
         if (surface == Surface::Scope) drawSplitIcons(rt, sc, s, l, nullptr);
         if (surface == Surface::Palette) drawPaletteScroll(rt, sc, l, s);
@@ -275,7 +274,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     drawToolHint(rt, sc, s, l.canvas);
     rt.PopAxisAlignedClip();
 
-    if (scopeHere) drawTabPanel(rt, sc, s, l, e, g, bode, runs);
+    if (scopeHere) drawTabPanel(rt, sc, s, l, e, g, runs);
     if (propsHere) drawPropsText(rt, sc, s, l, e, g);
     drawButtons(rt, sc, s, l, e, Surface::Main);
     if (scopeHere) drawSplitIcons(rt, sc, s, l, &l.scope);
@@ -326,7 +325,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     if (second != nullptr && s.docks.present(Surface::Tabs) && !s.docks.floating(Surface::Tabs)) {
         const UiLayout l2 = second->enter();
         drawPanelBack(rt, sc, s, l2.scope, Surface::Scope);
-        drawTabPanel(rt, sc, s, l2, e, g, bode, runs);
+        drawTabPanel(rt, sc, s, l2, e, g, runs);
         drawButtons(rt, sc, s, l2, e, Surface::Main, &l2.scope);
         drawSplitIcons(rt, sc, s, l2, &l2.scope);
         if (l2.scope.has(s.mouseX, s.mouseY)) drawTip(rt, sc, s, l2, Surface::Main);

@@ -53,9 +53,13 @@ std::vector<Field> panelFields(const UiState& s, const Editor& e) {
 }
 
 const SimRun* shownRun(const UiState& s, const std::vector<SimRun>& runs) {
+    const SimRun* first = nullptr;
     for (auto it = runs.rbegin(); it != runs.rend(); ++it)
-        if (it->analysis == s.analysis && s.analysis >= 0) return &*it;
-    return nullptr;
+        if (it->analysis == s.analysis && s.analysis >= 0) {
+            if (!it->live || !it->running) return &*it;
+            if (first == nullptr) first = &*it;   // following the circuit: the last result stays until this one is done
+        }
+    return first;
 }
 
 UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
@@ -118,13 +122,6 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
             l.buttons.push_back(textButton(r, Act::TabResults, "Results", ""));
             l.buttons.back().on = s.tab == Tab::Results;
             l.buttons.back().tip = std::string("Show the analyses and their results (Simulate menu)") + drag;
-        }
-        if (here(Tab::Bode)) {
-            split(Tab::Bode, "Bode");
-            const Rc b = place(46);
-            l.buttons.push_back(textButton(b, Act::TabBode, "Bode", ""));
-            l.buttons.back().on = s.tab == Tab::Bode;
-            l.buttons.back().tip = std::string("Show the Bode plot") + drag;
         }
         if (here(Tab::Scope)) {
             const Rc c = place(50);
@@ -287,7 +284,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
     }
 
     // The plot: the 10 x 8 grid fills the scope panel except the readouts' column on the right
-    // and a small margin; the divisions need not be square.  Or the Bode plot.
+    // and a small margin; the divisions need not be square.
     if (s.tab == Tab::Scope) {
         const float headerH = headH;
         const float colW = theme::scopeReadoutWidth(sh.w());
@@ -303,12 +300,9 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         l.buttons.back().tip = "Forget the log (what is wrong with the circuit now stays)";
         l.plot = {sh.x0 + 6, sh.y0 + headH + 4, sh.x1 - 6, sh.y1 - 6};
         layoutMessages(l, s, e);
-    } else if (s.tab == Tab::Results) {
+    } else {
         l.plot = {l.list.x1 + 8, sh.y0 + headH + 4, sh.x1 - 8, sh.y1 - 6};
         layoutViewer(l, s, signalsY);
-    } else {
-        l.plot = {sh.x0 + theme::kBodeMarginL, sh.y0 + headH - theme::kScopeHeaderH + theme::kBodeMarginT,
-                  sh.x1 - theme::kBodeMarginR, sh.y1 - theme::kBodeMarginB};
     }
 
     // Last, so that every button over them comes first: the panels' headers, which drag the panels about.

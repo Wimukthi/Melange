@@ -93,7 +93,7 @@ struct ContextMenu {
 enum class Surface { Main, Scope, Props, Palette, Tabs };
 inline constexpr float kScopeFloatX = 100000, kPropsFloatX = 200000, kPaletteFloatX = 300000, kTabsFloatX = 400000;
 inline constexpr Surface kPanels[4] = {Surface::Palette, Surface::Scope, Surface::Props, Surface::Tabs};
-enum class Tab { Scope, Bode, Results, Messages };
+enum class Tab { Scope, Results = 2, Messages };   ///< 1 was the Bode tab, now the AC sweep in Results; saved layouts keep the numbers
 inline constexpr unsigned tabBit(Tab t) { return 1u << static_cast<unsigned>(t); }
 
 /// Where a panel is: on a side of the main window or in a window of its own (Float).  The palette and the properties

@@ -1,4 +1,4 @@
-// src/app/engine.h - runs the simulation for the live display and prepares the scope and Bode curves.  No Windows headers.  FIXED CONTRACT: do not edit.
+// src/app/engine.h - runs the simulation for the live display and prepares the scope's curves.  No Windows headers.  FIXED CONTRACT: do not edit.
 #pragma once
 #include <map>
 #include <memory>
@@ -125,11 +125,5 @@ private:
     std::unique_ptr<Impl> p;
     friend class Hold;
 };
-
-/// Gain and phase from the first V or I source that is not DC to every probe, 10 Hz to 1 MHz, 200 logarithmic points.  error is set when there is no such source or the circuit cannot be solved.
-/// computing: the App has started the job that gives the next data (the panel says so while it has no curves yet).
-struct BodeData { std::vector<double> freqs; std::map<std::string, std::vector<double>> db, phaseDeg; std::string source, error; bool computing = false; };
-/// Runs on a worker thread (the App's job pool); throws Cancelled when control's cancel is set before it starts.
-BodeData computeBode(const Schematic& s, const RunControl& control = {});
 
 }  // namespace ohm

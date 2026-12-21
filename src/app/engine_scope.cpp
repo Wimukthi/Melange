@@ -1,4 +1,4 @@
-// src/app/engine_scope.cpp - scope() with its trigger and measurements, and computeBode.
+// src/app/engine_scope.cpp - scope() with its trigger and measurements.
 #include "engine_internal.h"
 
 #include <algorithm>
@@ -202,41 +202,6 @@ ScopeCapture Engine::capture(ScopeState* state) const {
     if (!I.sim || !I.err.empty() || I.probes.empty() || I.probes[0].count == 0) return {};
     const double t0 = Impl::screenStart(I, state);
     return Impl::captureOf(I, -std::numeric_limits<double>::max(), std::numeric_limits<double>::max(), t0);
-}
-
-BodeData computeBode(const Schematic& s, const RunControl& control) {
-    if (control.cancel != nullptr && control.cancel->load()) throw Cancelled();
-    BodeData b;
-    try {
-        const Netlist net = buildNetlist(s);
-        std::string source;
-        for (const Part& part : s.parts)
-            if (part.type == Part::Type::Component && (part.comp.type == "V" || part.comp.type == "I") &&
-                part.comp.wave().type != Wave::Type::DC) {
-                source = part.comp.id;
-                break;
-            }
-        if (source.empty()) {
-            b.error = "There is no source to sweep: every V and I source is DC";
-            return b;
-        }
-        std::vector<double> freqs(200);
-        for (int i = 0; i < 200; ++i) freqs[static_cast<size_t>(i)] = std::pow(10.0, 1.0 + 5.0 * i / 199.0);
-        const AcResult ac = solveAC(net.circuit, source, freqs);
-        b.source = source;
-        b.freqs = std::move(freqs);
-        for (const auto& [probe, node] : net.probes) {
-            if (net.probeParts.count(probe) != 0) continue;   // a current probe: the Bode plot shows voltages
-            const auto it = ac.db.find(node);
-            const auto phase = ac.phaseDeg.find(node);
-            if (it == ac.db.end() || phase == ac.phaseDeg.end()) continue;
-            b.db[probe] = it->second;
-            b.phaseDeg[probe] = phase->second;
-        }
-    } catch (const CircuitError& e) {
-        b.error = e.what();
-    }
-    return b;
 }
 
 }  // namespace ohm

@@ -6,6 +6,7 @@
 #include "../src/app/overview.h"
 #include "check.h"
 #include <algorithm>
+#include <cmath>
 using namespace ohm;
 namespace {
 struct Fake : Host {
@@ -40,11 +41,10 @@ TEST(analyze_runs_at_once) {
     p.settle();
     const SimRun* r = shownRun(p.a.ui, p.a.runs);
     CHECK(r != nullptr && r->type == Analysis::Type::Tran && !r->running && r->error.empty() && tabShown(p.a.ui, Tab::Results));
-    CHECK(p.analyze("AC sweep"));
+    CHECK(p.analyze("AC sweep (Bode plot)"));
     p.settle();
     r = shownRun(p.a.ui, p.a.runs);
     CHECK(r != nullptr && r->type == Analysis::Type::AC && r->error.empty());
-    CHECK(p.analyze("Live Bode plot") && tabShown(p.a.ui, Tab::Bode));
     CHECK(p.analyze("Live spectrum on the scope") && p.a.ui.math.op == ScopeMath::Op::FFT);
 }
 
@@ -111,7 +111,7 @@ TEST(panel_info_of_an_analysis) {   // under the settings: what to do, what the 
     CHECK(press("do:run"));   // back to the time plot
     p.settle();
     CHECK(!p.a.ui.facts.spectrum && p.a.ui.facts.transient);
-    CHECK(p.analyze("AC sweep"));
+    CHECK(p.analyze("AC sweep (Bode plot)"));
     p.settle();
     CHECK(value(L"P1").find(L"dB at ") != std::wstring::npos);
     CHECK(value(L"").find(L"3 dB: ") != std::wstring::npos);
@@ -128,4 +128,78 @@ TEST(panel_info_of_a_part) {   // a resistor: V, I and P that agree; its pins
     const std::vector<OverviewRow> rows = overviewRows(p.a.ui, p.a.ed, p.a.eng, p.a.layout().props);
     const auto has = [&](const std::wstring& t) { return std::any_of(rows.begin(), rows.end(), [&](const OverviewRow& r) { return r.text == t; }); };
     CHECK(has(L"Voltage") && has(L"Current") && has(L"Power") && has(L"Pins: net and voltage") && has(L"What it is"));
+}
+
+TEST(ac_sweep_follows_the_circuit) {   // the Bode plot: every change of the circuit, without the old curves going away
+    Person p;
+    CHECK(p.analyze("AC sweep (Bode plot)"));
+    p.settle();
+    const SimRun* r = shownRun(p.a.ui, p.a.runs);
+    CHECK(r != nullptr && r->error.empty());
+    if (r == nullptr) return;
+    const size_t count = p.a.runs.size();
+    const long long id = r->id;
+    const auto corner = [&] {
+        const SimRun* s = shownRun(p.a.ui, p.a.runs);
+        const Signal* g = s == nullptr ? nullptr : s->data.find("V(P1)");
+        const std::vector<double> c = g == nullptr ? std::vector<double>{} : corners(s->data, *g);
+        return c.empty() ? 0.0 : c.back();
+    };
+    const double before = corner();
+    CHECK(before > 100 && before < 400);
+    const auto set = [&](const char* part, const char* value) {   // as a person types it
+        for (size_t k = 0; k < p.a.ed.doc().parts.size(); ++k) if (p.a.ed.doc().parts[k].comp.id == part) p.a.ed.selectPart(static_cast<int>(k));
+        for (const Button& b : p.a.layout().buttons) if (b.act == Act::Field && b.key == "value") { p.click((b.r.x0 + b.r.x1) / 2, (b.r.y0 + b.r.y1) / 2); break; }
+        p.a.editDone(value);
+        p.a.ed.clearSelection();
+    };
+    set("R1", "40k");
+    p.a.tick(0.01);
+    CHECK(shownRun(p.a.ui, p.a.runs) != nullptr && !shownRun(p.a.ui, p.a.runs)->running && viewerShown(p.a.ui.view));   // never blank
+    p.settle();
+    r = shownRun(p.a.ui, p.a.runs);
+    CHECK(r != nullptr && r->id > id && r->live && r->error.empty() && p.a.runs.size() == count);   // in the old one's place
+    CHECK(corner() < before * 0.9);
+    const long long now = shownRun(p.a.ui, p.a.runs)->id;
+    p.settle();
+    CHECK(shownRun(p.a.ui, p.a.runs)->id == now);   // nothing changed: nothing runs
+    p.a.command(Act::TabScope);                      // not shown: it waits until it is
+    set("R1", "10k");
+    p.settle();
+    CHECK(shownRun(p.a.ui, p.a.runs)->id == now);
+    p.a.command(Act::TabResults);
+    p.settle();
+    NEAR(corner(), before, before * 1e-6);
+    CHECK(p.a.runs.size() == count);
+}
+
+TEST(ac_sweep_without_a_signal) {   // the PLL: its multiplier at rest passes nothing to some probes
+    Person p;
+    p.a.openExample("pll");
+    CHECK(p.analyze("AC sweep (Bode plot)"));
+    p.settle();
+    const SimRun* r = shownRun(p.a.ui, p.a.runs);
+    CHECK(r != nullptr && r->error.empty());
+    if (r == nullptr || !viewerShown(p.a.ui.view)) return;
+    for (size_t k = 0; k < p.a.ui.view.panes.size(); ++k) {
+        double lo = 0, hi = 0;
+        yRange(p.a.ui.view, r->data, k, lo, hi);
+        CHECK(std::isfinite(lo) && std::isfinite(hi) && hi > lo && hi - lo < 800);
+    }
+}
+
+TEST(current_probe_in_a_sweep) {   // a current probe shows its part's current, not the voltage where it stands
+    Part v, i;
+    v.type = i.type = Part::Type::Probe;
+    v.comp.id = "P1", i.comp.id = "P2", i.comp.model = "R1";
+    CHECK(probeSignal(v) == "V(P1)" && probeSignal(i) == "I(R1)" && probeSignal(Part{}).empty());
+    SimRun r;
+    r.id = 1, r.analysis = 0, r.type = Analysis::Type::AC, r.running = false;
+    r.data.x = { 10, 100, 1000 }, r.data.xUnit = "Hz";
+    for (const char* n : { "I(R1)", "V(P1)", "V(P2)" }) r.data.signals.push_back({ n, n[0] == 'I' ? "A" : "V", { 1, 1, 0.1 }, { 0, 0, 0 } });
+    Schematic doc;
+    doc.parts = { v, i };
+    Viewer view;
+    syncViewer(view, &r, doc);
+    CHECK(view.panes.size() == 2 && view.panes[0].signals == std::vector<std::string>({ "V(P1)", "I(R1)" }));
 }

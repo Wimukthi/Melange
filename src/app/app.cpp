@@ -111,10 +111,12 @@ void App::sync() {
     if (sr != seenStructure_ || (!eng.error().empty() && vr != seenValue_)) {
         // A new structure, or a circuit that had an error: restart and run; the time base stays.
         seenStructure_ = sr;
+        ++circuit_;
         seenValue_ = vr;
         restartEngine();
     } else if (vr != seenValue_) {
         // Only values changed: update() the components that differ; the time carries on.
+        ++circuit_;
         seenValue_ = vr;
         for (const Part& part : ed.doc().parts) {
             if (part.type != Part::Type::Component) continue;
@@ -132,39 +134,21 @@ void App::sync() {
         if (part.type == Part::Type::Component) known_[part.comp.id] = part.comp;
     if (reportEngineError(*this)) dirtyPicture_ = true;
     refreshChecks();
-    if (tabShown(ui, Tab::Bode)) startBode();
     dirtyPicture_ = true;
 }
 
-void App::startBode() {
-    bode.computing = true;
-    Host* host = &host_;
-    bodeJob_.start(jobs_, [doc = ed.whole()](const RunControl& rc) { return computeBode(doc, rc); }, [host] { host->wake(); });
-}
-
-bool App::takeJobs() {
-    const auto j = bodeJob_.take();
-    if (!j || j->cancelled()) return false;   // the newest job only
-    if (j->ok()) {
-        bode = std::move(j->result());
-    } else {
-        bode = {};
-        bode.error = j->error();
-    }
-    return true;
-}
-
 void App::waitForJobs() {
-    bodeJob_.wait();
-    for (const RunJob& r : runJobs_) r.job.wait();
-    if (takeJobs() | takeRuns()) dirtyPicture_ = true;
+    for (int k = 0; k < 2; ++k) {   // twice: the first may start a sweep that follows the circuit
+        for (const RunJob& r : runJobs_) r.job.wait();
+        if (takeRuns()) dirtyPicture_ = true;
+    }
     syncView();
 }
 
 bool App::tick(double wall) {
     const Engine::Hold hold(eng);   // one moment of the run for everything below
     wall = std::clamp(wall, 0.0, 0.1);
-    if (takeJobs() | takeRuns()) dirtyPicture_ = true;
+    if (takeRuns()) dirtyPicture_ = true;
     syncView();
     if (ui.still < kTipDelay && ui.still + wall >= kTipDelay) dirtyPicture_ = true;
     ui.still += wall;
@@ -488,9 +472,8 @@ void App::command(Act a) {
             dirtyPicture_ = true;
             break;
         case Act::TabScope:
-        case Act::TabBode:
         case Act::TabMessages:
-            showTab(a == Act::TabBode ? Tab::Bode : a == Act::TabMessages ? Tab::Messages : Tab::Scope);
+            showTab(a == Act::TabMessages ? Tab::Messages : Tab::Scope);
             break;
         case Act::ClearMessages:
             ui.log.clear();

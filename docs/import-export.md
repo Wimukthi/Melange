@@ -66,8 +66,8 @@ circuit, with a `.tran` of its time step over ten scope divisions.
 ## Pictures
 
 **File › Export circuit as a picture** and **Export plot as a picture** write a **PDF** or an **SVG** (the file name's
-ending decides). The circuit is cut to what is drawn; the plot is whatever the bottom panel shows (the scope, the Bode
-plot, an analysis's plot or table).
+ending decides). The circuit is cut to what is drawn; the plot is whatever the bottom panel shows (the scope, or an
+analysis's plot or table).
 
 - Drawn by the same code as the window, so they look the same, at any size.
 - Letters are outlines, so no font is needed to view them; a PDF also carries the text invisibly, so it can be

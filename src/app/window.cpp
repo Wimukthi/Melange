@@ -215,7 +215,7 @@ bool Window::paint() {
     // The simulation stands still while the frame reads it, and runs on while EndDraw waits for the display.
     std::optional<Engine::Hold> hold(std::in_place, app_.eng);
     const UiLayout l = app_.layout();
-    bool ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs, Surface::Main, &*hold, &second);
+    bool ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.runs, Surface::Main, &*hold, &second);
     if (!ok) {
         // A lost target is created again and the frame drawn again.
         renderer_->forget();
@@ -223,7 +223,7 @@ bool Window::paint() {
         if (!createTarget()) return false;
         hold.reset();
         hold.emplace(app_.eng);
-        ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.bode, app_.runs, Surface::Main, &*hold, &second);
+        ok = renderer_->draw(*target_.Get(), app_.ui, l, app_.ed, app_.eng, app_.runs, Surface::Main, &*hold, &second);
     }
     // draw() ends with EndDraw, which presents the frame; with the default present option
     // that wait is for the display's refresh, so the frame rate is the display's.  The detached panels follow.

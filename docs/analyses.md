@@ -14,8 +14,11 @@ Results tab and runs it at once.
 Its settings show in the properties panel. Once it has run, changing any of them runs it again by itself, so you can
 try another stop time or sweep range and see the result straight away; **Run** (or F5) runs it again unchanged.
 
-The Analyze menu also has **Spectrum (FFT)**, **Live spectrum on the scope** (the scope's FFT of the first probe, as
-it runs) and **Live Bode plot**.
+An **AC sweep** also follows the circuit: while it shows, every change of a part or a wire runs it again in the
+background, and the curves on screen stay until the new ones are ready.
+
+The Analyze menu also has **Spectrum (FFT)** and **Live spectrum on the scope** (the scope's FFT of the first probe, as
+it runs).
 
 | Analysis | What it computes | Default when added |
 |---|---|---|

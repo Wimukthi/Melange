@@ -122,6 +122,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             if (err.empty()) {
                 if (v != L"scope" && v != L"bode" && v != L"results" && v != L"messages") err = L"--tab must be scope, bode, results or messages";
                 else tab = v;
+                if (v == L"bode") tab = L"results", simulate = L"ac";   // its name before they were one
             }
         } else if (a == L"--simulate") {   // the Results tab, this analysis run (or spectrum)
             need(simulate);
@@ -231,7 +232,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         ui.mouseX = static_cast<float>(mouseX);
         ui.mouseY = static_cast<float>(mouseY);
         ui.animation = 0.0;
-        ui.tab = tab == L"bode" ? Tab::Bode : tab == L"results" ? Tab::Results : tab == L"messages" ? Tab::Messages : Tab::Scope;
+        ui.tab = tab == L"results" ? Tab::Results : tab == L"messages" ? Tab::Messages : Tab::Scope;
         ui.checks = circuitChecks(sch, g);
         ui.measures = sch.measures;
         ui.measureStats = stats;
@@ -279,9 +280,6 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             }
             if (!haveSelect) ed.clearSelection();
         }
-
-        BodeData bode;
-        if (ui.tab == Tab::Bode) bode = computeBode(sch);
 
         if (!sheet.empty()) {
             std::vector<std::string> ids(1);
@@ -334,7 +332,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         const std::wstring ext = outPath.size() > 4 ? outPath.substr(outPath.size() - 4) : L"";
         const bool vectors = ext == L".svg" || ext == L".pdf";
         if (vectors || !printer.empty()) {
-            const Picture pic = plot ? plotPicture(ui, ed, g, bode, runs) : circuitPicture(ui, ed, g);
+            const Picture pic = plot ? plotPicture(ui, ed, g, runs) : circuitPicture(ui, ed, g);
             if (pic.shapes.empty()) return report(L"there is nothing to draw");
             const std::u8string u8 = std::filesystem::path(outPath).u8string();
             const std::string out8(u8.begin(), u8.end());
@@ -370,7 +368,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE);
 
         Renderer renderer;
-        if (!renderer.draw(*rt.Get(), ui, l, ed, g, bode, runs)) return report(L"drawing failed");
+        if (!renderer.draw(*rt.Get(), ui, l, ed, g, runs)) return report(L"drawing failed");
 
         // Encode the bitmap as a PNG.
         ComPtr<IStream> stream;

@@ -149,7 +149,7 @@ void Window::buildMenu() {
     const HMENU view = CreatePopupMenu();
     AppendMenuW(view, MF_STRING, kCmdFit, L"Fit\tF");
     AppendMenuW(view, MF_STRING, kCmdScope, L"Scope");
-    AppendMenuW(view, MF_STRING, kCmdBode, L"Bode");
+    AppendMenuW(view, MF_STRING, kCmdBode, L"Bode plot (AC sweep)");
     AppendMenuW(view, MF_STRING, kCmdResults, L"Results");
     AppendMenuW(view, MF_STRING, kCmdPause, L"Pause\tSpace");
     AppendMenuW(view, MF_SEPARATOR, 0, nullptr);
@@ -163,7 +163,7 @@ void Window::buildMenu() {
     static const struct {
         Analysis::Type type;
         const wchar_t* name;
-    } kSims[] = { { Analysis::Type::OP, L"Operating point" }, { Analysis::Type::Tran, L"Transient" }, { Analysis::Type::AC, L"AC sweep" },
+    } kSims[] = { { Analysis::Type::OP, L"Operating point" }, { Analysis::Type::Tran, L"Transient" }, { Analysis::Type::AC, L"AC sweep (Bode plot)" },
                   { Analysis::Type::DC, L"DC sweep" }, { Analysis::Type::Noise, L"Noise" }, { Analysis::Type::TF, L"Transfer function" },
                   { Analysis::Type::Sens, L"Sensitivity" } };
     for (const auto& e : kSims) AppendMenuW(sim, MF_STRING, kCmdSim0 + static_cast<int>(e.type), e.name);
@@ -258,7 +258,7 @@ void Window::menuCommand(int id) {
             app_.command(Act::TabScope);
             break;
         case kCmdBode:
-            app_.command(Act::TabBode);
+            app_.simulate(Analysis::Type::AC);
             break;
         case kCmdPause:
             app_.command(Act::Pause);

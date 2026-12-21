@@ -58,6 +58,7 @@ void drawTrace(ID2D1RenderTarget& rt, ID2D1SolidColorBrush* ink, const Dataset& 
     const float w = std::abs(ax.p1 - ax.p0);
     auto ok = [&](size_t k, double& y) {
         y = traceValue(s, k, p.part);
+        if (p.part == YPart::Phase && !s.im.empty() && s.re[k] == 0 && s.im[k] == 0) return false;   // no signal: no phase to draw
         return std::isfinite(y) && (!p.logY || y > 0) && (!ax.log || d.x[k] > 0);
     };
     D2D1_POINT_2F last{};
@@ -171,6 +172,37 @@ void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc
         for (size_t k = 0; k < p.signals.size(); ++k)
             if (const Signal* s = d.find(p.signals[k]))
                 drawTrace(rt, sc.brush(rt, theme::traceColor(static_cast<int>(k))), d, *s, p, ax, ay, width);
+        std::vector<Rc> labels;
+        std::wstring dead;   // probes no signal reaches: named, as there is nothing to draw
+        const bool gains = v.complex && (p.part == YPart::Db || p.part == YPart::Value);
+        for (size_t k = 0; gains && k < p.signals.size(); ++k) {
+            const Signal* s = d.find(p.signals[k]);
+            if (s == nullptr || s->re.empty()) continue;
+            bool any = false;
+            for (size_t n = 0; n < s->re.size() && !any; ++n) any = std::isfinite(traceValue(*s, n, YPart::Db));
+            if (!any) dead += (dead.empty() ? L"" : L", ") + wide(p.signals[k]);
+            if (s->name[0] == 'Z') continue;   // an impedance has no bandwidth
+            for (const double f : corners(d, *s)) {   // the -3 dB points
+                const float x = ax.px(f), y = ay.px(valueAt(d, *s, YPart::Db, f, v.logX));
+                if (!(x >= r.x0 && x <= r.x1)) continue;
+                const uint32_t ink = theme::traceColor(static_cast<int>(k));
+                rt.DrawEllipse(D2D1::Ellipse({ x, y }, 4.0f, 4.0f), sc.brush(rt, ink), 1.5f);
+                // Its frequency beside it, a row lower for each label in the way; left out in a crowd (the panel has it).
+                const std::wstring text = label(f, d.xUnit);
+                float w = 0, h = 0;
+                textSize(sc, text, theme::kFontTiny, DWRITE_FONT_WEIGHT_NORMAL, w, h);
+                Rc at{ std::min(x + 7, r.x1 - w - 4), std::max(y + 3, r.y0 + 20), 0, 0 };
+                at.x1 = at.x0 + w, at.y1 = at.y0 + h;
+                const auto hits = [&](const Rc& o) { return at.x0 < o.x1 + 4 && o.x0 < at.x1 + 4 && at.y0 < o.y1 && o.y0 < at.y1; };
+                while (at.y1 < r.y1 && std::any_of(labels.begin(), labels.end(), hits)) at.y0 += h, at.y1 += h;
+                if (at.y1 >= r.y1 || at.y0 > y + 3 + 3 * h + 20) continue;
+                labels.push_back(at);
+                drawText(rt, sc, text, at.x0, at.y0, ink, theme::kFontTiny, w + 2);
+            }
+        }
+        if (!dead.empty())
+            drawText(rt, sc, L"No signal reaches " + dead + L" (a multiplier or a switch at rest blocks it). The scope shows what the circuit does.",
+                     r.x0 + 8, r.y0 + 24, theme::kPlotText, theme::kFontSmall, r.w() - 16);
         if (v.cursors) {
             rt.DrawLine({ ax.px(v.cursorA), r.y0 }, { ax.px(v.cursorA), r.y1 }, sc.brush(rt, theme::kCursor), 1.0f);
             rt.DrawLine({ ax.px(v.cursorB), r.y0 }, { ax.px(v.cursorB), r.y1 }, sc.brush(rt, theme::kAccent), 1.0f);

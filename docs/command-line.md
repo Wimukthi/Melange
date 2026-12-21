@@ -30,7 +30,7 @@ vector picture, or the plot when `--tab` or `--simulate` is given.
 | `--run SECONDS` | simulate this much circuit time first |
 | `--size WxH` | the window size in pixels, such as `1600x1000` |
 | `--scale FACTOR` | the display scaling, such as `1.5` |
-| `--tab scope\|bode\|results\|messages` | the bottom panel's tab |
+| `--tab scope\|results\|messages` | the bottom panel's tab (`bode`: the same as `--simulate ac`) |
 | `--simulate op\|tran\|ac\|dc\|noise\|tf\|sens` | run that analysis and show it in the Results tab |
 | `--cursors` | turn the waveform viewer's cursors on |
 | `--select ID` | select a part |

@@ -77,6 +77,8 @@ bool parseLayout(const std::string& text, SavedLayout& out) {
             unsigned mask = 0;
             int t = 0;
             if (!(in >> mask >> t) || (mask & ~0xEu) != 0 || (mask != 0 && (t < 1 || t > 3 || (mask & tabBit(static_cast<Tab>(t))) == 0))) return false;
+            mask &= ~2u;   // the Bode tab of version 0.8 and before: now the AC sweep in Results
+            if ((mask & (1u << t)) == 0) t = (mask & 4u) != 0 ? 2 : 3;
             l.docks.moved = mask;
             if (mask != 0) l.docks.tab2 = static_cast<Tab>(t);
         } else if (key == "palette" || key == "scope" || key == "props" || key == "tabs") {

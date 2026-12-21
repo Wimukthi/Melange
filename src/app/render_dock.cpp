@@ -36,7 +36,7 @@ void drawGrip(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover
 
 namespace {
 
-const wchar_t* tabTitle(Tab t) { return t == Tab::Bode ? L"Bode" : t == Tab::Results ? L"Results" : t == Tab::Messages ? L"Messages" : L"Scope"; }
+const wchar_t* tabTitle(Tab t) { return t == Tab::Results ? L"Results" : t == Tab::Messages ? L"Messages" : L"Scope"; }
 
 void drawVeil(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r) {
     const uint32_t accent = theme::kAccent, veil = (accent & 0x00FFFFFFu) | 0x40000000u;

@@ -13,7 +13,7 @@ scaling and follows the colour scheme you choose.
 | Palette | left | every part, grouped; click one or press its key to place it |
 | Drawing | middle | the circuit itself |
 | Properties | right | the selected part's values, an analysis's settings, or an overview of the circuit |
-| Scope panel | bottom | the live scope and the Bode, Results and Messages tabs |
+| Scope panel | bottom | the live scope and the Results and Messages tabs |
 
 A status bar along the bottom shows messages, what is under the mouse, and the simulated time and step.
 
@@ -91,12 +91,11 @@ The panel's **Undock** button moves it into a window of its own, for example on 
 
 ## Scope panel
 
-The bottom panel has four tabs. Drag the splitter above it to change its height.
+The bottom panel has three tabs. Drag the splitter above it to change its height.
 
 | Tab | Shows |
 |---|---|
 | **Scope** | the live oscilloscope: one trace per probe ([Live simulation](live-simulation.md)) |
-| **Bode** | gain and phase at each probe from 10 Hz to 1 MHz, updated after every change |
 | **Results** | the circuit's analyses and their results in the waveform viewer ([Analyses](analyses.md)) |
 | **Messages** | errors and warnings: the circuit's current problems first, then a log |
 
@@ -116,7 +115,7 @@ theme.
 |---|---|
 | **File** | New, Open, Save, Save as, Export SPICE netlist, Export circuit or plot as a picture, Print circuit or plot, Exit |
 | **Edit** | Undo, Redo, Copy, Paste, Duplicate, Select all, Rotate, Delete, Find a part, New sheet, Make a sheet of the selection, Renumber parts, Settings |
-| **View** | Fit, the Scope, Bode and Results tabs, Pause, each panel in its own window, Reset the panels |
+| **View** | Fit, the Scope tab, the Bode plot (AC sweep), the Results tab, Pause, each panel in its own window, Reset the panels |
 | **Simulate** | Operating point, Transient, AC sweep, DC sweep, Noise, Transfer function, Sensitivity, run the chosen analysis, Cancel |
 | **Examples** | the example circuits by group, and your own in Documents\Melange\Examples |
 | **Help** | Keys (a list of the shortcuts), About Melange |
@@ -153,14 +152,14 @@ moves, and Melange remembers the layout between runs.
 ### Analyze
 
 **Analyze** on the toolbar lists what Melange can work out about the circuit, each with a few words of what it shows:
-a transient, an AC sweep, a DC sweep, the operating point, the spectrum (FFT) of a transient run, noise, the transfer
-function and sensitivity, and the live scope spectrum and Bode plot. Choosing one runs it at once and shows the result.
+a transient, an AC sweep (the Bode plot), a DC sweep, the operating point, the spectrum (FFT) of a transient run, noise, the transfer
+function and sensitivity, and the live scope spectrum. Choosing one runs it at once and shows the result.
 Change any of its settings in the properties panel afterwards and it runs again by itself.
 
 ### Two tabs at once
 
-The scope panel's **Bode**, **Results** and **Messages** tabs can move into a second panel, so you can watch the scope
-while a sweep's results or the Bode plot sit beside it.
+The scope panel's **Results** and **Messages** tabs can move into a second panel, so you can watch the scope
+while a sweep's results, such as a Bode plot, sit beside it.
 
 - **One click:** the small two-pane icon after a tab puts that tab beside the scope, sharing the strip below the
   drawing. Drag the line between the two to share the width differently. In the second panel the same icon puts the

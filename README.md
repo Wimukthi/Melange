@@ -37,7 +37,7 @@ It is meant for everyone from someone building their first LED circuit to an eng
 - Oscilloscope with 10 × 8 divisions, channels with their own volts/div, coupling and position, a trigger with source, edge, level, position and Auto/Normal/Single/Roll modes, 20 screens of memory to zoom through, current probes, 24 automatic measurements with statistics, readouts of min, max, peak-to-peak, mean and frequency
 - Edit values while the circuit runs; the simulation follows without restarting
 - Wires coloured by voltage, moving current dots, the value under the mouse
-- A Bode plot that updates in the background after every change
+- A Bode plot (the AC sweep) that updates in the background after every change
 
 </td>
 <td width="50%" valign="top">

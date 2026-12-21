@@ -300,13 +300,15 @@ oscillation frequency move.
 
 ## The Bode plot
 
-The **Bode** tab shows the gain (dB) and phase of every probe from 10 Hz to 1 MHz, 200 points, driven by the first
-source that is not DC. It is computed in the background after every change of the circuit, so the window never waits
-for it; until the new result is ready the old curves stay.
+The Bode plot is the [AC sweep](analyses.md#ac-sweep): **Analyze > AC sweep (Bode plot)** shows the gain (dB) and phase
+of every probe, driven by the first source that is not DC, from 10 Hz to 1 MHz unless you set another range. While it
+shows, it follows the circuit: change a resistor and the curves move, computed in the background, with the old ones
+staying until the new ones are ready. A ring marks where each gain is 3 dB below its highest, with the frequency.
 
 ![The Bode plot of the Sallen-Key low-pass filter](images/bode.png)
 
-For a sweep with your own range, source or output, use an [AC analysis](analyses.md#ac-sweep).
+A probe the signal cannot reach is named in the plot: the sweep looks at small signals around the operating point, and a
+multiplier or a switch at rest passes none (the phase-locked loop example has two such probes).
 
 ## When something goes wrong
 

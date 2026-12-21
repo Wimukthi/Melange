@@ -26,12 +26,6 @@ std::string level(double db, const std::string& unit) {
     return b;
 }
 
-/// Where the gain passes `limit` between two points, on a logarithmic frequency axis when it can be one.
-double crossing(double xa, double ya, double xb, double yb, double limit) {
-    const double f = yb == ya ? 0.0 : (limit - ya) / (yb - ya);
-    return xa > 0 && xb > 0 ? xa * std::pow(xb / xa, f) : xa + f * (xb - xa);
-}
-
 using Rows = std::vector<std::pair<std::string, std::string>>;
 
 /// A gain curve or a spectrum: its highest point, and for a gain where it is 3 dB below that.
@@ -45,20 +39,12 @@ void factsOfLevels(Rows& out, const std::string& name, const Dataset& d, const S
         out.emplace_back(name, "no signal");
         return;
     }
+    for (size_t k = 0; gain && k < top; ++k)   // a flat band: from its lowest frequency, not where rounding put the top
+        if (y(k) >= y(top) - 0.01) top = k;
     out.emplace_back(name, level(y(top), gain ? "dB" : s.unit) + " at " + plain(d.x[top], d.xUnit));
     if (!gain) return;
-    const double limit = y(top) - 3.0103;
     std::string edges;
-    for (size_t k = top; k > 0; --k)
-        if (!(y(k - 1) >= limit)) {
-            if (std::isfinite(y(k - 1))) edges = plain(crossing(d.x[k - 1], y(k - 1), d.x[k], y(k), limit), d.xUnit);
-            break;
-        }
-    for (size_t k = top; k + 1 < n; ++k)
-        if (!(y(k + 1) >= limit)) {
-            if (std::isfinite(y(k + 1))) edges += (edges.empty() ? "" : ", ") + plain(crossing(d.x[k], y(k), d.x[k + 1], y(k + 1), limit), d.xUnit);
-            break;
-        }
+    for (const double f : corners(d, s)) edges += (edges.empty() ? "" : ", ") + plain(f, d.xUnit);
     if (!edges.empty()) out.emplace_back("", "\xE2\x88\x92" "3 dB: " + edges);
 }
 
@@ -86,7 +72,7 @@ const char* aboutAnalysis(Analysis::Type t) {
                    "where the circuit clips, switches or is linear.";
         case Analysis::Type::AC:
             return "Gain and phase against frequency, for a signal so small that nothing clips. The source counts as 1 V, so 0 dB is "
-                   "a gain of 1 and -20 dB a tenth. Use it for filters, amplifiers and loops.";
+                   "a gain of 1 and -20 dB a tenth. The rings mark where a gain is 3 dB below its highest. It follows every change of the circuit.";
         case Analysis::Type::Tran:
             return "What a scope would show: every voltage and current over time, from the start. Make the stop time a few periods "
                    "of the slowest signal, and the output step at most a twentieth of the fastest one's period.";
@@ -128,9 +114,7 @@ void updateFacts(UiState& s, const std::vector<SimRun>& runs, const Schematic& d
     f.spectrum = !gain && !d.signals.empty() && d.xUnit == "Hz" && d.signals.front().unit.rfind("dB", 0) == 0;
     f.transient = r->type == Analysis::Type::Tran;
     if (f.plots) f.rows.emplace_back("Points", std::to_string(d.x.size()));
-    char took[32];
-    std::snprintf(took, sizeof took, "%.3g s", r->seconds);
-    if (r->seconds > 0) f.rows.emplace_back("Took", took);
+    if (r->seconds > 0) f.rows.emplace_back("Took", plain(r->seconds, "s"));
     for (const auto& [name, v] : d.totals) {
         if (r->type == Analysis::Type::Sens) break;   // one for each value of each part: the table has them
         const char* label = name == "transfer_function" ? "Gain" : name == "input_impedance" ? "Input" : name == "output_impedance" ? "Output"
@@ -144,7 +128,7 @@ void updateFacts(UiState& s, const std::vector<SimRun>& runs, const Schematic& d
     size_t shown = 0;
     for (const Part& p : doc.parts) {
         if (p.type != Part::Type::Probe || shown >= 6) continue;
-        const Signal* sig = d.find("V(" + p.comp.id + ")");
+        const Signal* sig = d.find(probeSignal(p));
         if (sig == nullptr || sig->re.empty()) continue;
         ++shown;
         if (gain || f.spectrum) factsOfLevels(f.rows, p.comp.id, d, *sig, gain);

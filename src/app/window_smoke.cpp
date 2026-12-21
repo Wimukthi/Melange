@@ -125,7 +125,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
                 scripted = true;
                 break;
             }
-            case 32:  // the Bode tab, through the menu
+            case 32:  // the Bode plot, through the menu
                 PostMessageW(hwnd_, WM_COMMAND, kCmdBode, 0);
                 scripted = true;
                 break;
@@ -166,7 +166,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
     if (FAILED(d2d->CreateWicBitmapRenderTarget(bitmap.Get(), props, &rt))) return report(L"the render target failed");
     rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE);
     Renderer offscreen;
-    if (!offscreen.draw(*rt.Get(), app().ui, app().layout(), app().ed, app().eng, app().bode, app().runs))
+    if (!offscreen.draw(*rt.Get(), app().ui, app().layout(), app().ed, app().eng, app().runs))
         return report(L"drawing failed");
     if (!writePng(out, *wic.Get(), bitmap.Get(), w, h, static_cast<double>(dpi))) return report(L"cannot write " + out);
     return 0;
@@ -283,7 +283,7 @@ int Window::windowShot(const std::vector<std::wstring>& args) {
             if (f.hwnd != nullptr) ShowWindow(f.hwnd, SW_SHOWNOACTIVATE);
     }
     for (const std::string& t : tabs)   // --move-tab results: into the second panel
-        app_.moveTab(t == "bode" ? Tab::Bode : t == "messages" ? Tab::Messages : Tab::Results, true);
+        app_.moveTab(t == "messages" ? Tab::Messages : Tab::Results, true);
     for (const std::string& d : docks) {   // "scope:left", "tabs:float"
         const size_t colon = d.find(':');
         Dock side = Dock::Float;

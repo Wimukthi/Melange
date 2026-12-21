@@ -90,15 +90,15 @@ TEST(tabs_move_out_and_show_both) {
 
 TEST(tabs_menus_and_tabs_inside) {
     Person p;
-    CHECK(p.press(Act::TabBode, false, MouseButton::Right) && p.menu("Move Bode to a panel of its own"));
+    CHECK(p.press(Act::TabResults, false, MouseButton::Right) && p.menu("Move Results to a panel of its own"));
     const Docks& d = p.a.ui.docks;
-    CHECK(d.moved == tabBit(Tab::Bode) && d.tab2 == Tab::Bode && !d.swapped);
+    CHECK(d.moved == tabBit(Tab::Results) && d.tab2 == Tab::Results && !d.swapped);
     CHECK(p.press(Act::TabMessages, false, MouseButton::Right) && p.menu("Move Messages to the second panel"));
-    CHECK(d.moved == (tabBit(Tab::Bode) | tabBit(Tab::Messages)) && d.tab2 == Tab::Messages);
-    CHECK(p.press(Act::TabBode, true));                    // its tabs switch inside it
-    CHECK(d.tab2 == Tab::Bode && p.a.ui.tab == Tab::Scope && tabShown(p.a.ui, Tab::Bode));
-    CHECK(p.press(Act::TabBode, true, MouseButton::Right) && p.menu("Move Bode back to the scope panel"));
-    CHECK(d.moved == tabBit(Tab::Messages) && d.tab2 == Tab::Messages && p.a.ui.tab == Tab::Bode && !d.swapped);
+    CHECK(d.moved == (tabBit(Tab::Results) | tabBit(Tab::Messages)) && d.tab2 == Tab::Messages);
+    CHECK(p.press(Act::TabResults, true));                    // its tabs switch inside it
+    CHECK(d.tab2 == Tab::Results && p.a.ui.tab == Tab::Scope && tabShown(p.a.ui, Tab::Results));
+    CHECK(p.press(Act::TabResults, true, MouseButton::Right) && p.menu("Move Results back to the scope panel"));
+    CHECK(d.moved == tabBit(Tab::Messages) && d.tab2 == Tab::Messages && p.a.ui.tab == Tab::Results && !d.swapped);
     CHECK(p.press(Act::TabMessages, true, MouseButton::Right) && p.menu("Move Messages back to the scope panel"));
     CHECK(d.moved == 0 && !d.present(Surface::Tabs) && p.a.ui.tab == Tab::Messages);
     p.a.ui.tab = Tab::Scope;
@@ -121,14 +121,14 @@ TEST(tabs_drag_out_and_back) {
     CHECK(t.tab == Tab::Results && !t.fromSecond && t.to == Docks::TabDrag::To::Side && t.side == Dock::Beside && t.preview.w() > 0);
     CHECK(d.moved == tabBit(Tab::Results) && d.tabs.side == Dock::Beside && d.drag.tab == Tab::Scope && !d.swapped);
     CHECK(p.h.dragged == Surface::Main && p.a.layout().buttons.size() > 0);   // no window: it all happened here
-    // Bode dragged onto the second panel joins it; dragged from there onto the scope panel, it goes back.
+    // Messages dragged onto the second panel joins it; dragged from there onto the scope panel, it goes back.
     DockGeom g = dockGeom(p.a.ui);
-    CHECK(p.at(Act::TabBode, x, y));
+    CHECK(p.at(Act::TabMessages, x, y));
     t = p.drag(x, y, g.tabs.x0 + 60, g.tabs.y1 - 40);
-    CHECK(t.to == Docks::TabDrag::To::Join && d.moved == (tabBit(Tab::Results) | tabBit(Tab::Bode)) && d.tab2 == Tab::Bode);
-    CHECK(p.at(Act::TabBode, x, y, true) && g.tabs.has(x, y));
+    CHECK(t.to == Docks::TabDrag::To::Join && d.moved == (tabBit(Tab::Results) | tabBit(Tab::Messages)) && d.tab2 == Tab::Messages);
+    CHECK(p.at(Act::TabMessages, x, y, true) && g.tabs.has(x, y));
     t = p.drag(x, y, g.scope.x0 + 40, g.scope.y1 - 40);
-    CHECK(t.fromSecond && t.to == Docks::TabDrag::To::Back && d.moved == tabBit(Tab::Results) && p.a.ui.tab == Tab::Bode && !d.swapped);
+    CHECK(t.fromSecond && t.to == Docks::TabDrag::To::Back && d.moved == tabBit(Tab::Results) && p.a.ui.tab == Tab::Messages && !d.swapped);
     // Let go over its own panel: nothing changes.
     CHECK(p.at(Act::TabResults, x, y, true));
     t = p.drag(x, y, g.tabs.x0 + 80, g.tabs.y1 - 30);
@@ -158,7 +158,7 @@ TEST(tabs_drag_out_and_back) {
     CHECK(d.moved == 0 && p.a.ui.tab == Tab::Results && !d.swapped && !d.floating(Surface::Tabs) && d.drag.tab == Tab::Scope);
     p.h.real = false;
     // Made again, it goes where it was last: floating.  Its header still hands the window to the window.
-    p.a.moveTab(Tab::Bode, true);
+    p.a.moveTab(Tab::Messages, true);
     CHECK(d.floating(Surface::Tabs));
     p.a.dock(Surface::Tabs, Dock::Right);
     const Rc r = dockGeom(p.a.ui).tabs;
