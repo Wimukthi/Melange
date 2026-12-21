@@ -117,7 +117,7 @@ void drawEditCard(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
 }
 
 void drawTip(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, Surface surface) {
-    if (s.still < kTipDelay || s.editPart >= 0 || s.menu.open || s.finder.open || s.settings.open || s.aboutOpen || s.sourceOpen || s.mouseX < 0) return;
+    if (s.still < kTipDelay || s.editPart >= 0 || s.menu.open || s.finder.open || s.component.open || s.settings.open || s.aboutOpen || s.sourceOpen || s.mouseX < 0) return;
     for (const Button& b : l.buttons) {
         if (!b.r.has(s.mouseX, s.mouseY) || b.tip.empty() || b.act == Act::Splitter) continue;
         if (surfaceAt(s, b.r.x0, b.r.y0) != surface) return;

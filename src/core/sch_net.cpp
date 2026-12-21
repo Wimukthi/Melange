@@ -59,6 +59,8 @@ std::vector<Pt> pinPositions(const Part& p) {
         pins.push_back(turned({2, -5}));
         pins.push_back(turned({2, 5}));
     }
+    else if (p.comp.type == "X" && p.drawing.has())
+        for (const PinSpot& s : p.drawing.pins) pins.push_back(turned(chipPin(p.drawing, s)));
     else if (isAmp(p.comp))
         pins = {turned({-3, 1}), turned({-3, -1}), turned({0, -2}), turned({0, 2}), turned({3, 0})};
     else if (p.comp.type == "X") {

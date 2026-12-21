@@ -52,6 +52,7 @@ enum MenuCmd {
     kCmdUndockPalette,
     kCmdResetPanels,
     kCmdFind,
+    kCmdNewComponent,
     kCmdMakeSheet,
     kCmdNewSheet,
     kCmdSettings,
@@ -97,6 +98,10 @@ public:
     void showEdit(const Rc& r, const std::string& text) override;
     void hideEdit() override;
     void typeEdit(const std::string& text, bool all) override;
+    std::string modelText(ModelFrom from, const std::string& name) override;   ///< window_component.cpp
+    std::string saveComponent(const std::string& name, const std::string& text) override;
+    void showText(const Rc& r, const std::string& text) override;
+    void finishText();                 ///< the box of many lines lost the focus: its text goes to the App
     void endEdit() override { finishEdit(true, true); }
     void settingsChanged() override;
     void checkUpdates() override;
@@ -148,6 +153,10 @@ private:
     HFONT editFont_ = nullptr;
     HBRUSH editBrush_ = nullptr;
     HWND edit_ = nullptr;
+    void hideText();
+    HWND text_ = nullptr;        ///< the edit box of many lines
+    HFONT textFont_ = nullptr;
+    bool textOpen_ = false;
     bool editHandled_ = false;  ///< editDone or editCancelled was already forwarded, exactly once
     bool selfReleased_ = false;  ///< the window released the mouse capture itself
     unsigned tracking_ = 0;      ///< the windows (1 main, 2 scope, 4 properties, 8 palette) that asked for WM_MOUSELEAVE

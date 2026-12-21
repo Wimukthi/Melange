@@ -10,11 +10,13 @@
 
 namespace ohm {
 
-bool App::dialogOpen() const { return ui.finder.open || ui.settings.open || ui.aboutOpen || sourcePart(ui, ed) >= 0; }
+bool App::dialogOpen() const { return ui.finder.open || ui.component.open || ui.settings.open || ui.aboutOpen || sourcePart(ui, ed) >= 0; }
 
 void App::closeDialogs() {
     if (ui.editPart >= 0) editCancelled();
     ui.finder = Finder{};
+    ui.component.open = false;
+    ui.component.drag = -1;
     ui.sourceOpen = false;
     ui.settings.open = false;
     ui.aboutOpen = false;
@@ -50,9 +52,15 @@ void App::findAgain() {
     ui.finder.rows = finderRows(ed.library(), c, ui.finder.text, ed.sheetNames());
     ui.finder.hot = ui.finder.rows.empty() ? -1 : 0;
     ui.finder.top = 0;
+    FinderRow make;   // last, so alone when nothing matches
+    make.type = kNewComponentRow;
+    make.label = "New component\xE2\x80\xA6";
+    make.detail = "Not in the list? Make it from its SPICE model";
+    ui.finder.rows.push_back(make);
+    ui.finder.hot = 0;
     if (c != nullptr && ui.finder.text.empty())   // the model it has now
         for (size_t k = 0; k < ui.finder.rows.size(); ++k)
-            if (ui.finder.rows[k].model == (c->type == "X" ? c->subckt : c->model)) ui.finder.hot = static_cast<int>(k);
+            if (ui.finder.rows[k].type != kNewComponentRow && ui.finder.rows[k].model == (c->type == "X" ? c->subckt : c->model)) ui.finder.hot = static_cast<int>(k);
     showHot();
     dirtyPicture_ = true;
 }
@@ -68,7 +76,13 @@ void App::finderTake(int index) {
     const FinderRow r = ui.finder.rows[static_cast<size_t>(index)];
     const bool picks = !ui.finder.part.empty();
     const int part = finderPart();
+    const std::string typed = ui.finder.text;
     closeDialogs();
+    if (r.type == kNewComponentRow) {
+        FrameDesk::newComponent(*this, typed);
+        if (part >= 0) ui.component.part = ed.doc().parts[static_cast<size_t>(part)].comp.id;
+        return;
+    }
     if (picks) {
         std::string error;
         if (part < 0) return;
@@ -105,11 +119,20 @@ void App::character(unsigned c) {
 bool App::dialogKey(int k, Mods m) {
     Finder& f = ui.finder;
     dirtyPicture_ = true;
+    if (ui.menu.open) {   // the component editor's list of the parts in a text
+        if (k == kEscape) ui.menu.open = false;
+        return true;
+    }
+    if (ui.component.open && m.ctrl && k == 'V') {
+        FrameDesk::formDo(*this, "paste");
+        return true;
+    }
     if (k == kEscape) {
         closeDialogs();
         return true;
     }
     if (!f.open) {   // the waveform editor: Enter is Done, undo and redo work
+        if (ui.component.open) return true;
         if (k == kEnter) closeDialogs();
         else if (ui.settings.open || ui.aboutOpen) return true;
         else if (m.ctrl && (k == 'Z' || k == 'Y')) command(k == 'Z' ? Act::Undo : Act::Redo);
@@ -135,6 +158,11 @@ bool App::dialogKey(int k, Mods m) {
 
 void App::dialogDown(MouseButton b, float x, float y) {
     dirtyPicture_ = true;
+    if (ui.menu.open && menuDown(b, x, y)) return;
+    if (FrameDesk::formPress(*this, b, x, y)) {
+        swallowDouble_ = !ui.component.open;   // Save twice must not also place it
+        return;
+    }
     if (ui.settings.open || ui.aboutOpen) {
         settingsPress(b, x, y);
         swallowDouble_ = !ui.settings.open && !ui.aboutOpen;   // Done twice must not reach what is under it
@@ -179,6 +207,7 @@ void App::dialogWheel(float x, float y, double notches) {
     wheelRest_ -= steps;
     if (steps == 0) return;
     dirtyPicture_ = true;
+    if (FrameDesk::formWheel(*this, x, y, steps)) return;
     if (ui.settings.open || ui.aboutOpen) {
         settingsWheel(x, y, steps);
         return;

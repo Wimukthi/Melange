@@ -98,6 +98,9 @@ public:
     // Values.
     void setLibrary(Library lib);                               ///< the models and subcircuits parts can take (built-in by default)
     const Library& library() const;
+    /// The library has a component of this name anew: the drawing's parts of it take it, when its pins are still the same.
+    /// One undo step; returns how many parts.
+    int renewComponent(const std::string& name);
     std::vector<Field> fields(int part) const;                  ///< id first ("id" "Name"), then the type's ParamDefs in order, those whose onlyIf condition holds
     /// Text typed by the user ("4k7", "10 uF", a new name).  Choice fields: "" steps to the next option.  False with a short reason for bad input; then nothing changes.
     /// Numbers are typed in display units (ParamDef::display); choices and flags also accept an option name or "0"/"1".

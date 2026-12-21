@@ -267,3 +267,11 @@ File: `examples/02-Advanced/18-sampling.ohm`
 A loop drawn as its formulas. H2 is the thing to control, slow (1 ms) and late (0.2 ms): exp(-s*0.2m)/(1+s*1m). H1 compares it with the wanted value P1 and is a PI controller, 2+2000/s; P3 is what it orders. P2 follows without overshoot. Select H1 and try 7+7000/s, close to the limit, which rings, or 2 alone, which stops at two thirds. The AC sweep shows the closed loop.
 
 File: `examples/02-Advanced/19-control-loop.ohm`
+
+### LM3886 power amplifier with mute
+
+![LM3886 power amplifier with mute](images/examples/20-lm3886.png)
+
+A 60 W audio amplifier in the LM3886's typical application: gain 21, set by RF and RG, into 4 ohm from ±28 V. P1 is the loudspeaker, P2 the input. Open S1 to mute it: the chip plays only while more than 0.5 mA flows out of pin 8. Raise V1 to 1.3 V to see it clip, lower on the negative side first, or RL to 8 ohm. The model comes from the datasheet's figures: right-click X1, Edit as my own component, to see how it was made.
+
+File: `examples/02-Advanced/20-lm3886.ohm`

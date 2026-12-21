@@ -42,7 +42,7 @@ void panel(ID2D1RenderTarget& rt, StyleCache& sc, Rc r, int edge) {
 
 bool isPaletteAct(Act a) {
     return a == Act::Select || a == Act::Wire || a == Act::PlaceKind || a == Act::PlaceGround ||
-           a == Act::PlaceProbe || a == Act::PlaceLabel || a == Act::PlaceNote || a == Act::WireBus || a == Act::PlacePort || a == Act::PlaceSheet;
+           a == Act::PlaceProbe || a == Act::PlaceLabel || a == Act::PlaceNote || a == Act::WireBus || a == Act::PlacePort || a == Act::PlaceSheet || a == Act::NewComponent;
 }
 
 /// A plain button: the toolbar and the scope controls.  No shortcut text: the status bar shows
@@ -245,6 +245,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     }
     drawSource(rt, sc, s, e);
     if (s.finder.open) drawFinder(rt, sc, s);
+    drawComponentForm(rt, sc, s);
     if (s.settings.open) drawSettings(rt, sc, s);
     if (s.aboutOpen) drawAbout(rt, sc, s);
     if (surfaceAt(s, s.edit.anchor.x0, s.edit.anchor.y0) == Surface::Main) drawEditCard(rt, sc, s);

@@ -142,6 +142,7 @@ void Window::buildMenu() {
     AppendMenuW(edit, MF_STRING, kCmdDelete, L"Delete\tDel");
     AppendMenuW(edit, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(edit, MF_STRING, kCmdFind, L"Find a part...\tCtrl+F");
+    AppendMenuW(edit, MF_STRING, kCmdNewComponent, L"New component...");
     AppendMenuW(edit, MF_STRING, kCmdNewSheet, L"New sheet");
     AppendMenuW(edit, MF_STRING, kCmdMakeSheet, L"Make a sheet of the selection");
     AppendMenuW(edit, MF_STRING, kCmdRenumber, L"Renumber parts");
@@ -239,6 +240,9 @@ void Window::menuCommand(int id) {
             break;
         case kCmdFind:
             app_.command(Act::FindPart);
+            break;
+        case kCmdNewComponent:
+            app_.command(Act::NewComponent);
             break;
         case kCmdNewSheet:
         case kCmdMakeSheet:

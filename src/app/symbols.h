@@ -23,6 +23,7 @@ struct SymbolSpec {
     int variant = 0;                    ///< Gate, Inverter, DFF, JKFF: the function (parameter "kind" or "trigger"); X: 1 an op-amp (isAmp)
     int pins = 2;                       ///< X: its pin count; the box grows with it (schematic.h places the pins)
     int left = -1;                      ///< X: its pins on the left (Part::left); -1: the first half
+    const ChipDrawing* chip = nullptr;  ///< X: its own drawing, instead of the three above
     ID2D1Brush* ink = nullptr;          ///< strokes and fills
     float width = 2;
 };

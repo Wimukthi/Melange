@@ -117,6 +117,7 @@ std::string placeTip(Act act, const std::string& kind) {
         case Act::PlaceProbe: return "Probe: shows the voltage of a point on the scope";
         case Act::PlaceLabel: return "Net label: labels of the same name are connected without a wire";
         case Act::PlaceNote: return "Text: a remark on the drawing";
+        case Act::NewComponent: return "New part: make a component of your own from its SPICE model";
         case Act::PlaceSheet: return "Sheet: a block with a circuit of its own inside";
         case Act::PlacePort: return "Port: a pin of the block, placed inside its sheet";
         default: break;

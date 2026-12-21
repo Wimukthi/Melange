@@ -3,6 +3,7 @@
 #pragma once
 #include <string>
 #include <vector>
+#include "component_form.h"
 #include "editor.h"
 #include "engine.h"
 #include "engine_measure.h"
@@ -17,7 +18,7 @@ enum class Mode { Select, Wire, Place };
 enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, Wire, PlaceKind, PlaceGround, PlaceProbe, Field, TabScope, Slower, Faster, Pause, Splitter,
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
-                 Overview, DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, MakeSheet, GoSheet, Settings, About, Dialog, PaletteGroup,
+                 Overview, DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, NewComponent, MakeSheet, GoSheet, Settings, About, Dialog, PaletteGroup,
                  Channel, ChannelShow, RealMode, Trigger, Single, Measure, MeasureRemove, MeasureReset, Ghosts, PanelGrip, DetachPalette, ResetPanels, Cursors, Math, XY, Page };   ///< PickMessage: key: its row in messageList
 /// Act::Page: the right panel's settings page (page.h), key: what it does.
 /// Act::Channel: probe `key`'s channel (click: its page; wheel: volts/div); Act::ChannelShow: shows or hides it.
@@ -41,6 +42,7 @@ struct UiState {
     std::string placeModel;                     ///< the library model or subcircuit the placed part takes ("" for none)
     int placePins = 5;                          ///< the pins of that subcircuit, for the ghost
     Finder finder;
+    ComponentForm component;                    ///< the component editor
     bool sourceOpen = false;                    ///< the waveform editor of the selected source (sourcePart) is open
     Tab tab = Tab::Scope;
     std::vector<LogEntry> checks;               ///< what is wrong with the circuit now

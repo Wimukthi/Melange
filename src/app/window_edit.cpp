@@ -86,6 +86,7 @@ void Window::typeEdit(const std::string& text, bool all) {
 }
 
 void Window::hideEdit() {
+    hideText();
     if (edit_ == nullptr) return;
     editHandled_ = true;  // hiding takes the focus away; that must not count as a second end
     if (GetFocus() == edit_) SetFocus(GetParent(edit_));

@@ -94,6 +94,9 @@ struct SpiceDeckBuilder {
 
 /// The logical lines of a text; the first one goes to *title when title is not null.
 std::vector<SpiceLogical> spiceLogicalLines(const std::string& text, std::string* title);
+/// Puts the functions of .func lines in where they are used and takes those lines out (sim_spice_func.cpp); a .func that is
+/// written wrong stays, for the reader to complain about.  spiceLogicalLines does it.
+void spiceUseFunctions(std::vector<SpiceLogical>& lines);
 /// The tokens of a lower-case line; a parenthesised group ("sin(...)", "npn(...)") stays one token.
 std::vector<std::string> spiceTokens(const std::string& low);
 std::string spiceReadFile(const std::string& path, int line);              ///< throws "line N: cannot read"

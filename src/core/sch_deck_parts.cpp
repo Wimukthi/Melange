@@ -198,7 +198,7 @@ private:
                 for (size_t k = 0; k < order.size(); ++k) moved.push_back(nodes[order[k]]), seen.pins[k] = item.pins[order[k]];
                 return placeInstance(seen, name, turned, numbers, moved, amp);
             }
-            return placeInstance(item, name, *def, numbers, nodes, isOpAmp(def->pins));
+            return placeInstance(item, name, *def, numbers, nodes, drawnAsAmp(*def));
         }
         if (!item.symbol.pins.empty()) {   // one of Melange's, by its pins' names
             kicad::Symbol s = item.symbol;

@@ -32,6 +32,8 @@ inline D2D1_COLOR_F colorF(uint32_t argb) {
 
 /// UTF-8 to UTF-16.
 std::wstring wide(const std::string& s);
+/// As a text's weight: normal, in letters all as wide (SPICE text).
+inline constexpr DWRITE_FONT_WEIGHT kFixedWidth = static_cast<DWRITE_FONT_WEIGHT>(399);
 /// UTF-16 to UTF-8 (layout_hover.cpp).
 std::string narrow(const std::wstring& s);
 
@@ -213,6 +215,7 @@ void drawBlock(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Pa
 /// The names of a microcontroller's pins, inside its box (render_marks.cpp).
 /// Real mode: a part's stress (render_stress.cpp); called below the symbol (over = false) and above it (true).
 void drawStress(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Part& q, const PartStress& st, bool over);
+void drawPinTexts(ID2D1RenderTarget& rt, StyleCache& sc, const ChipDrawing& d, float cx, float cy, double scale, int rot);   ///< a chip's own drawing: its pins' labels and numbers
 void drawChipNames(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Part& chip);
 /// The wires, the buses and the dots where they join (render_wires.cpp).
 void drawWires(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Editor& e, const Engine& g);
@@ -220,6 +223,8 @@ void drawWires(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Ed
 /// One row of the properties panel (render.cpp), the part search and the waveform editor (render_finder.cpp), the icon of
 /// a toolbar button in the 16 x 16 box at x, y (render_icons.cpp).
 void drawFieldRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, const Editor& e, const UiState& s, bool hover);
+void drawDialogButton(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
+void drawComponentForm(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 void drawFinder(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 void drawSource(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Editor& e);
 void drawIcon(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, float x, float y, uint32_t color);

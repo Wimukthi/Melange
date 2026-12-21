@@ -21,6 +21,13 @@ public:
     virtual Printed print(const Picture&) { return Printed::Cancelled; }   ///< the print dialog, then one page
     virtual Answer askUnsaved(const std::string& name) = 0;             ///< "Save the changes to ...?"
     virtual void showEdit(const Rc& r, const std::string& text) = 0;    ///< an edit box over a property value, all text selected, with the focus
+    /// The component editor's: a model's text from the clipboard, from a file the person picks, the example, or their own
+    /// component of that name ("" for none); saving one and reading the library again ("" done, else why not); an edit
+    /// box of many lines, whose text comes to editDone when it loses the focus.  hideEdit hides it too.
+    enum class ModelFrom { Clipboard, File, Example, Own };
+    virtual std::string modelText(ModelFrom, const std::string&) { return {}; }
+    virtual std::string saveComponent(const std::string&, const std::string&) { return "Cannot save a component here"; }
+    virtual void showText(const Rc&, const std::string&) {}
     virtual void hideEdit() = 0;
     virtual void typeEdit(const std::string&, bool) {}                  ///< text into the open edit box: in place of all of it, or at the caret
     virtual void endEdit() {}                                           ///< as if Enter were pressed in it

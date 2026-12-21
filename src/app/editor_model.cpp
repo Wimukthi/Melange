@@ -84,9 +84,10 @@ bool setModel(Schematic& doc, const Library& lib, int part, const std::string& t
         bringSubckt(doc, def);
         Component& x = doc.parts[static_cast<size_t>(part)].comp;
         x.subckt = subcktTitle(def);
-        if (!isOpAmp(def.pins)) x.model.clear();   // drawn as a box
+        if (!drawnAsAmp(def)) x.model.clear();   // drawn as a box
         x.nodes = def.pins;   // its pins may differ: the wires stay where they are
         doc.parts[static_cast<size_t>(part)].left = drawnLeft(def);
+        doc.parts[static_cast<size_t>(part)].drawing = drawingOf(def);
         x.params.clear();
         change = Change::Structure;
         return true;
@@ -127,3 +128,41 @@ Change stepModel(Schematic& doc, const Library& lib, int part, int steps) {
 }
 
 }  // namespace ohm::ed
+
+int ohm::Editor::renewComponent(const std::string& name) {
+    Impl& I = *p;
+    const std::string low = ed::lowerOf(name);
+    const Subcircuit* def = I.lib.subckt(name);
+    const LibraryModel* model = I.lib.model(name);
+    Schematic before = I.doc;
+    int n = 0;
+    bool same = false;
+    if (def != nullptr)
+        for (Subcircuit& s : I.doc.subckts)
+            if (s.name == low && s.pins == def->pins && s.text != def->text) s = *def, same = true;
+    const auto renew = [&](std::vector<Part>& parts) {
+        for (Part& q : parts) {
+            if (q.type != Part::Type::Component || isBlock(q)) continue;
+            if (q.comp.type == "X") {
+                if (!same || ed::lowerOf(q.comp.subckt) != low) continue;
+                q.drawing = drawingOf(*def);
+                q.left = drawnLeft(*def);
+                q.comp.model = drawnAsAmp(*def) ? "opamp" : "";
+            } else {
+                if (model == nullptr || ed::lowerOf(q.comp.model) != low || q.comp.params == model->params || !ed::modelFits(q.comp, *model)) continue;
+                applyModel(q.comp, *model);
+            }
+            ++n;
+        }
+    };
+    renew(I.doc.parts);
+    for (Sheet& sh : I.doc.sheets) renew(sh.parts);
+    if (n == 0) {
+        I.doc = std::move(before);
+        return 0;
+    }
+    I.preEdit = std::move(before);
+    ++I.structureRev;
+    I.pushUndo();
+    return n;
+}

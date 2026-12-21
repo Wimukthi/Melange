@@ -456,6 +456,9 @@ void App::command(Act a) {
         case Act::FindPart:
             openFinder(-1);
             break;
+        case Act::NewComponent:
+            FrameDesk::newComponent(*this, "");
+            break;
         case Act::EditSource:
             openSource();
             break;

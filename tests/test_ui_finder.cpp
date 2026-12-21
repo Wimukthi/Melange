@@ -50,9 +50,9 @@ TEST(ui_finder_places) {
     Person p;
     p.key('F', ctrl); p.a.character(6);   // what Windows sends with Ctrl+F
     CHECK(p.a.ui.finder.open && p.a.ui.finder.text.empty());
-    p.type("2n39x"); CHECK(p.a.ui.finder.rows.empty() && p.a.ui.mode == Mode::Select);   // letters type, they place nothing
-    p.key(App::kBackspace); CHECK(p.a.ui.finder.text == "2n39" && p.a.ui.finder.rows.size() == 2);
-    p.key(App::kDown); CHECK(p.a.ui.finder.hot == 1); p.key(App::kDown); CHECK(p.a.ui.finder.hot == 0);
+    p.type("2n39x"); CHECK(p.a.ui.finder.rows.size() == 1 && p.a.ui.finder.rows[0].type == kNewComponentRow && p.a.ui.mode == Mode::Select);   // letters type, they place nothing
+    p.key(App::kBackspace); CHECK(p.a.ui.finder.text == "2n39" && p.a.ui.finder.rows.size() == 3);   // and "New component"
+    p.key(App::kDown); CHECK(p.a.ui.finder.hot == 1); p.key(App::kDown); p.key(App::kDown); CHECK(p.a.ui.finder.hot == 0);
     p.key(App::kEnter);
     CHECK(!p.a.ui.finder.open && p.a.ui.mode == Mode::Place);
     p.clickGrid(0, 0);

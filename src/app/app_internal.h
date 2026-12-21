@@ -76,6 +76,21 @@ struct FrameDesk {
     static void nameLayout(App& a);
     static bool layoutNamed(App& a, const std::string& name);   ///< typed; false: it cannot be, a message says why
     static void tell(App& a, const std::string& text);
+    /// The component editor (app_component.cpp, component_form.h): opened empty (`name`: what was searched for) or on a
+    /// placed part; its buttons, boxes, the text, a pin dragged (done: let go), the wheel, Tab, and saving.
+    static void newComponent(App& a, const std::string& name);
+    static void editComponent(App& a, int part);
+    static void formSays(App& a);
+    static void formText(App& a, const std::string& text, bool fresh);
+    static void formEdit(App& a, const std::string& key);
+    static void formTyped(App& a, const std::string& key, const std::string& text);
+    static std::string formNext(const App& a, const std::string& key, int step);
+    static void formTab(App& a, const std::string& key, int step);
+    static void formDo(App& a, const std::string& key);
+    static void formSave(App& a);
+    static bool formPress(App& a, MouseButton b, float x, float y);
+    static bool formMove(App& a, float x, float y, bool done);
+    static bool formWheel(App& a, float x, float y, int steps);
 };
 void measureTick(App& a);                                    ///< after each advance: counts a new screen's values
 

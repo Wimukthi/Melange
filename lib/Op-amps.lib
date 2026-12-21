@@ -884,20 +884,6 @@ Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
 Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends THS4031
-* Power op-amp, audio 68 W, 8 MHz 19 V/us, gain 10 or more
-.subckt LM3886 inp inn vcc vee out params: aol=500k gbw=8meg sr=19meg rout=0.1 vdroph=1.8 vdropl=2.5 iq=50m
-.param cc=10p gm={6.2831853*gbw*cc} imax={sr*cc}
-Rin inp inn 1meg
-Cin inp inn 3p
-Bmid mid 0 V={(v(vcc)+v(vee))/2}
-Bg mid n1 I={imax*tanh(gm*v(inp,inn)/imax)}
-R1 n1 mid {aol/gm}
-C1 n1 mid {cc}
-Bclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}
-Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
-Ro o2 out {rout}
-Biq vcc vee I={iq*tanh(v(vcc,vee))}
-.ends LM3886
 * Power op-amp, audio 25 W, 5.5 MHz 8 V/us, gain 10 or more
 .subckt LM1875 inp inn vcc vee out params: aol=30k gbw=5.5meg sr=8meg rout=0.1 vdroph=3 vdropl=3 iq=70m
 .param cc=10p gm={6.2831853*gbw*cc} imax={sr*cc}

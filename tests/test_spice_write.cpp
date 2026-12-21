@@ -62,6 +62,7 @@ TEST(spice_write_examples) {   // every example reads back part for part and run
         bool logic = false;   // gates have delays and flip-flops a memory that a SPICE deck does not
         for (const Component& c : n.circuit.components) logic = logic || !findType(c.type)->digital.empty();
         if (logic) continue;
+        const bool blocks = !e.schematic.subckts.empty();   // a deck is read with what is inside its subcircuits: only the run is the same
         const Analysis an = tran(e.schematic.dt, 10 * e.schematic.secondsPerDiv);
         const std::string deck = writeSpice(n.circuit, { an }, e.name);
         if (dir != nullptr) std::ofstream(std::string(dir) + "/" + e.key + ".cir", std::ios::binary) << deck;
@@ -72,8 +73,8 @@ TEST(spice_write_examples) {   // every example reads back part for part and run
             CHECK_MSG(false, e.key + ": " + err.what() + "\n" + deck);
             continue;
         }
-        CHECK_MSG(back.circuit.components.size() == n.circuit.components.size(), e.key);
-        for (size_t k = 0; k < n.circuit.components.size() && k < back.circuit.components.size(); ++k) {
+        CHECK_MSG(blocks || back.circuit.components.size() == n.circuit.components.size(), e.key);
+        for (size_t k = 0; !blocks && k < n.circuit.components.size() && k < back.circuit.components.size(); ++k) {
             const Component& a = n.circuit.components[k];
             const Component& b = back.circuit.components[k];
             const std::string want = a.type == "OpAmp" ? "B" : a.type == "Switch" ? "R" : a.type;

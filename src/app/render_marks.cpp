@@ -108,7 +108,42 @@ void drawBlock(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Pa
     }
 }
 
+void drawPinTexts(ID2D1RenderTarget& rt, StyleCache& sc, const ChipDrawing& d, float cx, float cy, double scale, int rot) {
+    const float font = std::max(5.0f, 0.6f * static_cast<float>(scale)), tiny = 0.75f * font;
+    const uint32_t ink = theme::mix(theme::kValue, theme::kLabel, 0.5);
+    const ChipSize z = chipSize(d);
+    const auto turned = [&](double x, double y) {   // as pinPositions
+        if (rot & 4) x = -x;
+        for (int r = rot & 3; r > 0; --r) x = -std::exchange(y, x);
+        return Vec{ x, y };
+    };
+    for (const PinSpot& p : d.pins) {
+        const Pt at = chipPin(d, p);
+        const bool level = p.side == 'L' || p.side == 'R';
+        const double ex = level ? (at.x < 0 ? -z.w : z.w) : at.x, ey = level ? at.y : (at.y < 0 ? -z.h : z.h);   // where its lead meets the box
+        const Vec edge = turned(ex, ey), out = turned(at.x, at.y);
+        const double ux = out.x - edge.x, uy = out.y - edge.y;   // outwards, one step
+        const float x = cx + static_cast<float>(edge.x * scale), y = cy + static_cast<float>(edge.y * scale), gap = 0.3f * static_cast<float>(scale);
+        float w = 0, h = 0;
+        if (d.shape != ChipDrawing::Shape::Amp) {
+            textSize(sc, wide(p.label), font, DWRITE_FONT_WEIGHT_NORMAL, w, h);
+            const float tx = std::abs(uy) > 0.5 ? x - w / 2 : ux < 0 ? x + gap : x - gap - w;
+            const float ty = std::abs(uy) < 0.5 ? y - h / 2 : uy < 0 ? y + gap * 0.5f : y - gap * 0.5f - h;
+            drawText(rt, sc, wide(p.label), tx, ty, ink, font, w + 2);
+        }
+        if (p.number.empty() || tiny < 5) continue;
+        textSize(sc, wide(p.number), tiny, DWRITE_FONT_WEIGHT_NORMAL, w, h);
+        const float mx = cx + static_cast<float>((edge.x + out.x) / 2 * scale), my = cy + static_cast<float>((edge.y + out.y) / 2 * scale);
+        if (std::abs(uy) > 0.5) drawText(rt, sc, wide(p.number), mx + 3, my - h / 2, theme::kDim, tiny, w + 2);
+        else drawText(rt, sc, wide(p.number), mx - w / 2, my - h - 0.5f, theme::kDim, tiny, w + 2);
+    }
+}
+
 void drawChipNames(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Part& chip) {
+    if (chip.drawing.has()) {
+        drawPinTexts(rt, sc, chip.drawing, s.sx(chip.pos.x), s.sy(chip.pos.y), s.zoom, chip.rot);
+        return;
+    }
     const float font = std::max(5.0f, 0.6f * static_cast<float>(s.zoom));
     const uint32_t ink = theme::mix(theme::kValue, theme::kLabel, 0.5);
     const std::vector<Pt> pins = pinPositions(chip);

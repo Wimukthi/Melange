@@ -22,6 +22,7 @@ Dataset runDeck(const std::string& deck) {
 double at(const Dataset& d, const std::string& signal, double x) {
     const Signal* s = d.find(signal);
     if (s == nullptr) throw CircuitError("no signal " + signal);
+    if (s->re.size() < 2) return s->re.at(0);   // an operating point
     size_t k = 1;
     while (k + 1 < d.x.size() && d.x[k] < x) ++k;
     return s->re[k - 1] + (s->re[k] - s->re[k - 1]) * (x - d.x[k - 1]) / (d.x[k] - d.x[k - 1]);

@@ -252,6 +252,8 @@ struct FinderRow {
     int pins = 2;                               ///< a subcircuit's
     std::string label, detail, words;           ///< words: searched, not shown
 };
+/// FinderRow::type of the last row, which opens the component editor.
+inline constexpr char kNewComponentRow[] = "new";
 /// The part search (Ctrl+F), and with `part` (an id) the picker of that part's model.  The App keeps it.
 struct Finder {
     bool open = false;

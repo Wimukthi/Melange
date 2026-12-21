@@ -27,6 +27,10 @@ void rowSymbol(ID2D1RenderTarget& rt, StyleCache& sc, const FinderRow& r, const 
         drawAnnotation(rt, sc, r.what, r.what == Part::Type::Label ? "net" : "Abc", cx - 11, cy, 0, 13, ink);
         return;
     }
+    if (r.type == kNewComponentRow) {
+        for (const auto& [dx, dy] : { std::pair{ 6.0f, 0.0f }, { 0.0f, 6.0f } }) rt.DrawLine({ cx - dx, cy - dy }, { cx + dx, cy + dy }, sc.brush(rt, theme::kAccent), 2.0f);
+        return;
+    }
     SymbolSpec d;
     d.cx = cx;
     d.cy = cy;
@@ -90,9 +94,6 @@ void drawFinder(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
         drawText(rt, sc, wide(r.detail), at.x0 + 232, at.y0 + 9, hot ? theme::mix(theme::kDim, theme::kText, 0.7) : theme::kDim, theme::kFontSmall,
                  at.x1 - at.x0 - 240);
     }
-    if (f.rows.empty())
-        drawText(rt, sc, L"Nothing matches. Put .lib files into Documents\\Melange\\Libraries to add models.", g.box.x0 + 18, g.input.y1 + 18, theme::kDim,
-                 theme::kFont, g.box.w() - 36);
     if (const int n = static_cast<int>(f.rows.size()); n > g.capacity) {   // the scroll bar
         const float y0 = g.rows.front().y0, h = g.rows.back().y1 - y0, sx = g.box.x1 - 5;
         const float a = y0 + h * static_cast<float>(g.top) / static_cast<float>(n);
@@ -101,7 +102,8 @@ void drawFinder(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     }
     drawText(rt, sc, f.part.empty() ? L"Enter: place it      ↑ ↓: choose      Esc: close" : L"Enter: take it      ↑ ↓: choose      Esc: close",
              g.foot.x0 + 2, g.foot.y0 + 7, theme::kDim, theme::kFontSmall, 400);
-    rightText(rt, sc, std::to_wstring(f.rows.size()) + (f.rows.size() == 1 ? L" match" : L" matches"), g.foot.x1 - 2, g.foot.y0 + 7);
+    const size_t found = f.rows.size() - (!f.rows.empty() && f.rows.back().type == kNewComponentRow ? 1 : 0);
+    rightText(rt, sc, std::to_wstring(found) + (found == 1 ? L" match" : L" matches"), g.foot.x1 - 2, g.foot.y0 + 7);
 }
 
 void drawSource(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Editor& e) {

@@ -78,6 +78,7 @@ bool isOn(const PaletteEntry& pe, const UiState& s) {
         case Act::PlaceSheet: return placing && s.placeType == Part::Type::Component && sheet;
         case Act::PlacePort: return placing && s.placeType == Part::Type::Label && s.placeModel == "port";
         case Act::PlaceGround: return placing && s.placeType == Part::Type::Ground;
+        case Act::NewComponent: return s.component.open;
         case Act::PlaceProbe: return placing && s.placeType == Part::Type::Probe;
         case Act::PlaceLabel: return placing && s.placeType == Part::Type::Label && s.placeModel != "port";
         case Act::PlaceNote: return placing && s.placeType == Part::Type::Note;
@@ -100,6 +101,7 @@ const std::vector<PaletteGroup>& paletteGroups() {
             g[static_cast<size_t>(groupOf(ti))].entries.push_back(
                 {Act::PlaceKind, ti.name, name == shortNames().end() ? ti.title.c_str() : name->second, key == keys().end() ? "" : key->second});
         }
+        g[4].entries.push_back({Act::NewComponent, "X", "New part\xE2\x80\xA6", ""});   // the component editor
         return g;
     }();
     return groups;
@@ -229,6 +231,16 @@ void drawPaletteCell(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, boo
     } else if (b.act == Act::PlaceLabel || b.act == Act::PlaceNote) {
         drawAnnotation(rt, sc, b.act == Act::PlaceLabel ? Part::Type::Label : Part::Type::Note, b.act == Act::PlaceLabel ? "net" : "Abc", cx - 12 * shrink, cy, 0, 15 * shrink,
                        inkColor);
+    } else if (b.act == Act::NewComponent) {   // a dashed chip with a plus
+        const float r = 9 * shrink;
+        ID2D1SolidColorBrush* ink = sc.brush(rt, inkColor);
+        rt.DrawRectangle(D2D1::RectF(cx - r - 3, cy - r, cx + r + 3, cy + r), ink, 1.4f);
+        for (const float dy : {-0.5f, 0.5f}) {
+            rt.DrawLine({cx - r - 7, cy + dy * r}, {cx - r - 3, cy + dy * r}, ink, 1.4f);
+            rt.DrawLine({cx + r + 3, cy + dy * r}, {cx + r + 7, cy + dy * r}, ink, 1.4f);
+        }
+        rt.DrawLine({cx - 4, cy}, {cx + 4, cy}, ink, 1.8f);
+        rt.DrawLine({cx, cy - 4}, {cx, cy + 4}, ink, 1.8f);
     } else {
         SymbolSpec d;
         d.cx = cx;

@@ -77,7 +77,10 @@ std::vector<MenuItem> sheetMenuItems(const Editor& ed, Vec at, bool canPlot) {
             if (p.type == Part::Type::Component && (p.comp.type == "V" || p.comp.type == "I")) m.push_back(item("Edit waveform\xE2\x80\xA6", "source"));
             if (isBlock(p)) m.push_back(item("Open the sheet", "opensheet", "Enter"));
             if (main == "sheet") m.push_back(item("Rename the sheet", "edit"));
-            else if (main == "model") m.push_back(item("Choose a model\xE2\x80\xA6", "model"));
+            else if (main == "model") {
+                m.push_back(item("Choose a model\xE2\x80\xA6", "model"));
+                m.push_back(item("Edit as my own component\xE2\x80\xA6", "component"));
+            }
             else if (!main.empty() && p.type != Part::Type::Ground)
                 m.push_back(item(p.type == Part::Type::Note ? "Edit text" : p.type == Part::Type::Label ? "Rename net" : "Edit value", "edit"));
         }

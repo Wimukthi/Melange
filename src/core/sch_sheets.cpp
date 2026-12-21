@@ -98,11 +98,15 @@ void refreshBlocks(Schematic& s) {
     for (Sheet& sh : s.sheets) refresh(sh.parts);
     const auto library = [&](std::vector<Part>& parts) {
         for (Part& p : parts) {
-            if (p.type != Part::Type::Component || p.comp.type != "X" || isBlock(p) || isAmp(p.comp)) continue;
+            if (p.type != Part::Type::Component || p.comp.type != "X" || isBlock(p)) continue;
             std::string name = p.comp.subckt;
             for (char& c : name) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
             for (const Subcircuit& d : s.subckts)
-                if (d.name == name) p.left = drawnLeft(d);
+                if (d.name == name) {
+                    p.drawing = drawingOf(d);
+                    if (p.drawing.has() && p.comp.model == "opamp") p.comp.model.clear();
+                    if (!isAmp(p.comp)) p.left = drawnLeft(d);
+                }
         }
     };
     library(s.parts);
@@ -117,7 +121,7 @@ int drawnLeft(const Subcircuit& def) {
         std::string line = def.text.substr(at, end - at);
         at = end + 1;
         for (char& c : line) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        if (line.rfind(".drawing", 0) != 0) continue;
+        if (line.rfind(".drawing", 0) != 0 || line.find("place=") != std::string::npos) continue;
         const size_t k = line.find("left=");
         if (k == std::string::npos) continue;
         const int n = std::atoi(line.c_str() + k + 5);

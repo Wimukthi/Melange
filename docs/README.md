@@ -17,6 +17,7 @@ A native Windows circuit simulator: draw a circuit, press Run, and watch it work
 ## Reference
 
 - **[Parts and libraries](parts.md)**: every part type and its settings, the library files, your own models.
+- **[Making your own component](components.md)**: a part that is not in the library, from its maker's SPICE model.
 - **[Real parts](real-parts.md)**: Real mode, with capacitors' ESR and ESL, inductors' winding resistance, sources' internal resistance, ratings (overloaded parts glow and burn out), self-heating, noise, nonlinear capacitors, inductors and supplies, and real builds on the scope.
 - **[Import and export](import-export.md)**: KiCad, LTspice and SPICE files in; SPICE, PDF, SVG and print out.
 - **[Settings and colour schemes](settings.md)**: every setting and where it is kept.

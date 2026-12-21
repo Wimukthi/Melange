@@ -75,7 +75,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
     // The options of SPEC.md, parsed strictly.
     std::vector<std::wstring> sets;   // --set key=value: settings
     int mouseX = -1, mouseY = -1;
-    std::wstring outPath, find, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate, printer, topic;
+    std::wstring outPath, component, find, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate, printer, topic;
     bool plot = false;   // --tab or --simulate given: a vector picture is of the plot
     bool add = false, haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false, finder = false, source = false, about = false;
     double runSeconds = -1, scale = 1.0;
@@ -138,6 +138,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             finder = true;
         } else if (a == L"--settings") {
             need(settings);
+        } else if (a == L"--component") {   // the component editor with the model of this file ("new": empty)
+            need(component);
         } else if (a == L"--about") {
             about = true;
         } else if (a == L"--scheme") {
@@ -299,6 +301,14 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             if (wide(settingPages()[k]) == settings) ui.settings.page = static_cast<int>(k);
         ui.settings.open = !settings.empty();
         if (settings == L"Colours") ui.settings.hue = toHsv(theme::kCanvas).h;
+        if (!component.empty()) {
+            std::ifstream in(std::filesystem::path(component), std::ios::binary);
+            std::ostringstream text;
+            if (in) text << in.rdbuf();
+            ui.component.d.text = tidySpiceText(text.str());
+            readComponent(ui.component.d);
+            ui.component.open = true;
+        }
         if (finder) {
             ui.finder.open = true;
             for (const wchar_t c : find) ui.finder.text += static_cast<char>(c);

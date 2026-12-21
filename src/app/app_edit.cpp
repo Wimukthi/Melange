@@ -55,7 +55,7 @@ void App::editDone(const std::string& text, bool stay) {
     ui.editPart = part;
     ui.editKey = key;
     ui.edit.error = ui.message;
-    ui.edit.input = editCardGeom(ui).input;
+    if (key.rfind("comp:", 0) != 0) ui.edit.input = editCardGeom(ui).input;
     host_.showEdit(ui.edit.input, text);
 }
 
@@ -100,6 +100,7 @@ void App::editTab(const std::string& text, int step) {
     const int part = ui.editPart;
     const std::string key = ui.editKey;
     editDone(text, true);
+    if (ui.editPart < 0 && part == kSettingEdit && key.rfind("comp:", 0) == 0) return FrameDesk::formTab(*this, key, step);
     if (ui.editPart >= 0 || part == kMathEdit || part == kSettingEdit) return;   // it stayed open, or has no neighbours
     std::vector<std::string> keys;
     const bool dialog = sourcePart(ui, ed) >= 0;

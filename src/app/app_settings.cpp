@@ -42,6 +42,7 @@ void App::chooseColour(const std::string& key) {
 
 /// The mouse in the colour square (drag 1) or the hue strip (2).
 void App::dragColour(float x, float y) {
+    if (FrameDesk::formMove(*this, x, y, false)) return;
     const SettingsGeom g = settingsGeom(ui);
     SettingsDialog& d = ui.settings;
     const Rc& r = d.drag == 1 ? g.square : g.hue;
@@ -60,6 +61,7 @@ void App::dragColour(float x, float y) {
 
 bool App::colourDragged() {
     if (ui.settings.drag == 0) return false;
+    if (FrameDesk::formMove(*this, 0, 0, true)) return true;
     ui.settings.drag = 0;
     host_.settingsChanged();
     return true;
@@ -77,6 +79,10 @@ void App::editSetting(const Button& b) {
 }
 
 void App::settingTyped(const std::string& key, const std::string& textIn) {
+    if (key.rfind("comp:", 0) == 0) {   // the component editor's
+        FrameDesk::formTyped(*this, key.substr(5), textIn);
+        return;
+    }
     std::string text = textIn, error;
     while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back()))) text.pop_back();
     while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front()))) text.erase(text.begin());

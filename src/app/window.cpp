@@ -262,6 +262,7 @@ LRESULT Window::onMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 target_->Resize(D2D1::SizeU(static_cast<UINT>(w), static_cast<UINT>(h)));
             const float s = dpiScale();
             if (edit_ != nullptr && GetFocus() == edit_) SetFocus(hwnd);  // the row it belongs to moves: finish typing
+            if (text_ != nullptr && GetFocus() == text_) SetFocus(hwnd);
             app_.resize(static_cast<float>(w) / s, static_cast<float>(h) / s);
             InvalidateRect(hwnd, nullptr, FALSE);
             return 0;
@@ -288,6 +289,8 @@ LRESULT Window::onMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             return 0;
         case WM_DESTROY:
+            textOpen_ = false;
+            text_ = nullptr;
             edit_ = nullptr;  // Windows destroys the child itself, and the panels' windows it owns
             for (Float& f : floats_) {
                 f.hwnd = nullptr;

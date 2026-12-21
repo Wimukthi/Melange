@@ -143,6 +143,8 @@ void drawScheme(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hov
     rt.DrawRoundedRectangle(roundF(b.r, 3), sc.brush(rt, b.on ? theme::kAccent : hover ? theme::kDim : theme::kLine), b.on ? 3.0f : 1.0f);
 }
 
+}  // namespace
+
 void drawDialogButton(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover) {
     const bool page = b.kind == "page";
     const double lift = hover && b.enabled ? 0.14 : page ? 0.0 : 0.07;
@@ -150,8 +152,6 @@ void drawDialogButton(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bo
     if (!page || b.on) rt.DrawRoundedRectangle(roundF(b.r, 4), sc.brush(rt, b.on || b.kind == "close" ? theme::kAccent : theme::kLine), 1.0f);
     label(rt, sc, wide(b.label), b.r, b.enabled ? theme::kText : theme::mix(theme::kPanel, theme::kDim, 0.6), page ? 0.06f : 0.5f);
 }
-
-}  // namespace
 
 void drawSettings(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     const SettingsGeom g = settingsGeom(s);

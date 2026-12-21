@@ -263,6 +263,29 @@ void opAmp(const Ctx& c, bool supply) {
     c.line(0, 0.94, 0, 2);
 }
 
+/// A chip with a drawing of its own: the leads to its pins, and the box or the triangle.
+void chip(const Ctx& c, const ChipDrawing& d) {
+    const ChipSize z = chipSize(d);
+    const bool amp = d.shape == ChipDrawing::Shape::Amp;
+    for (const PinSpot& s : d.pins) {
+        const Pt p = chipPin(d, s);
+        if (!amp) c.line(p.x, p.y, s.side == 'L' ? -z.w : s.side == 'R' ? z.w : p.x, s.side == 'T' ? -z.h : s.side == 'B' ? z.h : p.y);
+        else if (s.side == 'L') c.line(-3, p.y, -1.7, p.y);
+        else if (s.side == 'R') c.line(2.1, 0, 3, 0);
+        else c.line(0, p.y, 0, p.y < 0 ? -0.94 : 0.94);
+    }
+    if (amp) {
+        c.strokeTri(c.pt(-1.7, -1.7), c.pt(-1.7, 1.7), c.pt(2.1, 0));
+        c.sign(-1.2, -1, false);
+        c.sign(-1.2, 1, true);
+        return;
+    }
+    c.line(-z.w, -z.h, z.w, -z.h);
+    c.line(z.w, -z.h, z.w, z.h);
+    c.line(z.w, z.h, -z.w, z.h);
+    c.line(-z.w, z.h, -z.w, -z.h);
+}
+
 /// A subcircuit: a box with a lead to each pin, `left` of them (else (n+1)/2) on the left and the rest on the right
 /// (pinPositions).
 void subcircuitBox(const Ctx& c) {
@@ -351,6 +374,7 @@ void drawSymbol(ID2D1RenderTarget& rt, const SymbolSpec& d) {
     else if (t == "Clock") clock(c);
     else if (t == "PWM") pwm(c);
     else if (t == "MCU") mcu(c);
+    else if (t == "X" && c.d.chip != nullptr) chip(c, *c.d.chip);
     else if (t == "X" && c.d.variant == 1) opAmp(c, true);
     else if (t == "X") subcircuitBox(c);
 }

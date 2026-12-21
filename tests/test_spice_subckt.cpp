@@ -81,3 +81,14 @@ TEST(spice_subckt_errors) {
     THROWS(readSpice("t\n.param x\n.end\n"));                                         // not name=value
     THROWS(readSpice("t\n.subckt s a b\n.tran 1u 1m\n.ends\nV1 a 0 1\nX1 a 0 s\n.op\n.end\n"));   // analysis inside
 }
+TEST(spice_func) {   // functions of .func lines, global and of a subcircuit, one in another, before they are written
+    const SpiceDeck d = readSpice("t\nV1 a 0 4\nB1 b 0 V=twice(V(a))+lim(v(a), 3)\nR1 b 0 1k\nX1 a c half\nR2 c 0 1k\n.func twice(x) {2*x}\n.FUNC Lim(p,q)=min(p,q)\n"
+                             ".subckt half i o\nB1 o 0 V={twice(v(i))/part(1)}\n.func part(n) '4*n'\n.ends\n.op\n.end\n");
+    const auto v = solveDC(d.circuit).voltages;
+    CHECK(std::fabs(v.at("b") - 11) < 1e-6 && std::fabs(v.at("c") - 2) < 1e-6);
+    for (const char* bad : { ".func f(x {x}", ".func (x) {x}", ".func f(x)" }) {
+        bool threw = false;
+        try { (void) readSpice(std::string("t\nR1 a 0 1\nV1 a 0 1\n") + bad + "\n.op\n.end\n"); } catch (const CircuitError&) { threw = true; }
+        CHECK_MSG(threw, bad);
+    }
+}

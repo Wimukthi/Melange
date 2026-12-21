@@ -111,7 +111,8 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot, 
                 part.comp.subckt = subcktTitle(s);
                 part.comp.nodes = s.pins;
                 part.left = drawnLeft(s);
-                if (isOpAmp(s.pins)) part.comp.model = "opamp";
+                part.drawing = drawingOf(s);
+                if (drawnAsAmp(s)) part.comp.model = "opamp";
             }
             if (typeName == "V" || typeName == "I") {
                 part.comp.params["wave"] = static_cast<double>(Wave::Type::Sine);

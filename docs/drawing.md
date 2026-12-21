@@ -38,7 +38,7 @@ every word must match. Enter or a click places the part, with its model.
 Diodes, transistors, JFETs, MOSFETs and subcircuits have a **Model** field. Double-click the part, click its Model
 field, or choose *Choose a model* from its context menu to pick one of the library's models of that kind; turning the
 wheel over the field steps through them. "No model" keeps the values you set yourself. See
-[Parts and libraries](parts.md).
+[Parts and libraries](parts.md). A part that is not there you can [make yourself](components.md).
 
 ## Wiring
 

@@ -127,7 +127,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             if (q.comp.type == "Gate" || q.comp.type == "Inverter") d.variant = static_cast<int>(q.comp.get("kind"));
             if (q.comp.type == "DFF" || q.comp.type == "JKFF") d.variant = static_cast<int>(q.comp.get("trigger"));
             if (q.comp.type == "B") d.current = q.comp.get("output") != 0;
-            if (q.comp.type == "X") d.pins = static_cast<int>(q.comp.nodes.size()), d.left = q.left, d.variant = isAmp(q.comp) ? 1 : 0;
+            if (q.comp.type == "X") d.pins = static_cast<int>(q.comp.nodes.size()), d.left = q.left, d.variant = isAmp(q.comp) ? 1 : 0, d.chip = q.drawing.has() ? &q.drawing : nullptr;
             d.ink = sc.brush(rt, selected ? theme::kAccent : theme::kPart);
         }
         const PartStress* st = sch.real && q.type == Part::Type::Component ? g.stressOf(q.comp.id) : nullptr;   // ratings and heat
@@ -268,6 +268,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
         const Vec at = s.toGrid(s.mouseX, s.mouseY);
         const Pt q{static_cast<int>(std::lround(at.x)), static_cast<int>(std::lround(at.y))};
         SymbolSpec d;
+        ChipDrawing placed;   // the drawing of the library chip being placed
         d.cx = s.sx(q.x);
         d.cy = s.sy(q.y);
         d.scale = s.zoom;
@@ -293,6 +294,8 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
                 if (s.placeKind == "X") {
                     const Subcircuit* def = e.library().subckt(s.placeModel.empty() ? "TL072" : s.placeModel);
                     d.variant = def != nullptr && isOpAmp(def->pins) ? 1 : 0;
+                    if (def != nullptr) placed = drawingOf(*def);
+                    if (placed.has()) d.chip = &placed;
                 }
             }
             drawSymbol(rt, d);

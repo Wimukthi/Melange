@@ -64,6 +64,10 @@ std::string pinTitle(const Part& part, size_t k) {
     const TypeInfo* t = findType(type);
     if (t == nullptr) return "";
     const std::vector<std::string>& names = type == "X" ? part.comp.nodes : t->pins;   // a chip or sheet: its own pins
+    if (k < part.drawing.pins.size()) {   // as its drawing names it, and the package's pin
+        const PinSpot& p = part.drawing.pins[k];
+        return p.label + (p.number.empty() ? "" : " (pin " + p.number + ")");
+    }
     if (k >= names.size()) return "";
     const std::string& n = names[k];
     if (n == "vdd") return "vdd (+ supply)";

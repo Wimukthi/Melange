@@ -224,6 +224,14 @@ Box partBox(const Part& p) {
     else if (p.comp.type == "F" || p.comp.type == "H" || p.comp.type == "B") b = {-2, -1.1, 2, 1.1};
     else if (p.comp.type == "T" || p.comp.type == "Laplace") b = {-3, -1.6, 3, 1.6};
     else if (p.comp.type == "K") b = {-0.6, -1.2, 0.6, 1.2};
+    else if (p.comp.type == "X" && p.drawing.has()) {
+        const ChipSize z = chipSize(p.drawing);
+        b = {-1.0 * z.w, -1.0 * z.h, 1.0 * z.w, 1.0 * z.h};
+        for (const PinSpot& s : p.drawing.pins) {   // and the leads
+            const Pt at = chipPin(p.drawing, s);
+            b = {std::min(b.x0, 1.0 * at.x), std::min(b.y0, 1.0 * at.y), std::max(b.x1, 1.0 * at.x), std::max(b.y1, 1.0 * at.y)};
+        }
+    }
     else if (isAmp(p.comp)) b = {-3, -2, 3, 2};
     else if (p.comp.type == "X") {   // the box grows with the pins of its longer side
         const size_t n = p.comp.nodes.size(), left = p.left >= 0 ? std::min(static_cast<size_t>(p.left), n) : (n + 1) / 2;

@@ -1,6 +1,7 @@
 // src/app/window_smoke.cpp - --smoke: the real window, hidden and never activated, 60 frames driven by a few
 // messages, the render target checked after each; a picture of the last state; any failure exits 1.
 #include "window.h"
+#include "component_geom.h"
 
 #include "render_internal.h"  // Renderer
 
@@ -129,6 +130,38 @@ int Window::smoke(const std::vector<std::wstring>& args) {
             case 32:  // the Bode plot, through the menu
                 PostMessageW(hwnd_, WM_COMMAND, kCmdBode, 0);
                 scripted = true;
+                break;
+            case 40: {  // the component editor: its example, and its text in the edit box of many lines
+                PostMessageW(hwnd_, WM_COMMAND, kCmdNewComponent, 0);
+                scripted = true;
+                break;
+            }
+            case 42: {
+                if (!app().ui.component.open) return report(L"New component did not open");
+                app().ui.component.d.text = tidySpiceText(modelText(ModelFrom::Example, ""));
+                readComponent(app().ui.component.d);
+                if (!app().ui.component.d.ready()) return report(L"the example component cannot be read");
+                const Rc r = componentGeom(app().ui).text;
+                const LPARAM at = MAKELPARAM(static_cast<WORD>((r.x0 + 40) * dpiScale()), static_cast<WORD>((r.y0 + 40) * dpiScale()));
+                PostMessageW(hwnd_, WM_LBUTTONDOWN, MK_LBUTTON, at);
+                PostMessageW(hwnd_, WM_LBUTTONUP, 0, at);
+                scripted = true;
+                break;
+            }
+            case 46:
+                if (text_ == nullptr || !textOpen_ || (GetWindowLongPtrW(text_, GWL_STYLE) & WS_VISIBLE) == 0) return report(L"the text box did not open");
+                SendMessageW(text_, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(L"* typed\r\n"));
+                PostMessageW(text_, WM_KEYDOWN, VK_ESCAPE, static_cast<LPARAM>(1) << 16);
+                scripted = true;
+                break;
+            case 50:
+                if (app().ui.component.d.text.rfind("* typed\n*", 0) != 0 || textOpen_ || app().ui.editPart >= 0) return report(L"the typed text was not taken");
+                if (!app().ui.component.d.ready()) return report(L"the typed text broke the component");
+                PostMessageW(hwnd_, WM_KEYDOWN, VK_ESCAPE, static_cast<LPARAM>(1) << 16);
+                scripted = true;
+                break;
+            case 54:
+                if (app().ui.component.open) return report(L"the component editor did not close");
                 break;
             default:
                 break;

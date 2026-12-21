@@ -39,6 +39,7 @@ std::vector<SpiceLogical> spiceLogicalLines(const std::string& text, std::string
         const size_t semi = ln.find(';');
         if (semi != std::string::npos) ln.erase(semi);
         ln = spiceTrim(ln);
+        if (spiceStartsWith(spiceLower(ln), "*.drawing")) ln.erase(0, 1);   // Melange's own, a comment to others
         if (ln.empty() || ln[0] == '*') continue;
         if (inControl) {
             if (spiceStartsWith(spiceLower(ln), ".endc")) inControl = false;
@@ -59,6 +60,7 @@ std::vector<SpiceLogical> spiceLogicalLines(const std::string& text, std::string
         }
         logical.push_back({ static_cast<int>(i) + 1, ln });
     }
+    spiceUseFunctions(logical);
     return logical;
 }
 

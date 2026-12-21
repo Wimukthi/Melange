@@ -131,7 +131,7 @@ std::vector<size_t> amplifier(const kicad::Symbol& s) {
 
 /// A definition with its pins in another order: the new first one is the old order[0].
 Subcircuit reordered(const Subcircuit& s, const std::vector<size_t>& order) {
-    Subcircuit out = s;
+    Subcircuit out = s;   // drawn as the other program draws it, so a drawing of its own goes
     std::string head;
     std::istringstream in(s.text);
     std::string rest;
@@ -146,6 +146,7 @@ Subcircuit reordered(const Subcircuit& s, const std::vector<size_t>& order) {
             for (size_t k = 2 + s.pins.size(); k < t.size(); ++k) head += " " + t[k];
             l = head;
         }
+        if (!t.empty() && lower(t[0]) == "*.drawing") continue;
         rest += l + "\n";
     }
     out.text = rest;

@@ -189,3 +189,53 @@ TEST(parts_power_mosfets) {   // every one switches a resistor on and off throug
     double top = 0; for (const auto& [t, y] : g.tran("d", 40e-6, 20e-9)) top = std::max(top, y);
     NEAR(top, 111, 2);
 }
+/// The LM3886 in the typical application of its data sheet: gain 21 (26 dB), +-28 V, the mute resistor to V-.
+Rig amp3886(double load, double muteR = 47e3, double supply = 28) {
+    Rig g;
+    g.v("VP", "p", supply); g.v("VN", "n", -supply); g.v("VI", "in", 0);
+    g.r("RI", "in", "a", 1e3); g.r("RG", "fb", "0", 1e3); g.r("RF", "o", "fb", 20e3); g.r("RL", "o", "0", load); g.r("RM", "m", "n", muteR);
+    g.x("LM3886", { "p", "n", "0", "m", "fb", "a", "o" });
+    return g;
+}
+TEST(parts_lm3886) {   // the figures of its data sheet, SNAS091C page 4
+    Rig g = amp3886(1e6);
+    g.set("VI", 0.1);
+    CHECK_MSG(std::fabs(g.dc("o") - 2.1) < 0.01, "gain " + std::to_string(g.dc("o")));
+    CHECK_MSG(std::fabs(solveDC(g.c).currents.at("VP") + 0.05) < 0.002, "50 mA quiescent: " + std::to_string(solveDC(g.c).currents.at("VP")));
+    // Dropout at 100 mA: 1.6 V to V+, 2.5 V to V-
+    g = amp3886(260); g.set("VI", 2);
+    CHECK_MSG(std::fabs(28 - g.dc("o") - 1.6) < 0.1, "up " + std::to_string(g.dc("o")));
+    g.set("VI", -2);
+    CHECK_MSG(std::fabs(g.dc("o") + 28 - 2.5) < 0.1, "down " + std::to_string(g.dc("o")));
+    // Continuous power just below clipping: 68 W in 4 ohm, 38 W in 8 ohm
+    for (const auto& [load, watts] : { std::pair{ 4.0, 68.0 }, { 8.0, 38.0 } }) {
+        g = amp3886(load); g.set("VI", -2);
+        const double v = g.dc("o");
+        CHECK_MSG(std::fabs(v * v / 2 / load / watts - 1) < 0.05, std::to_string(load) + " ohm: " + std::to_string(v * v / 2 / load) + " W");
+    }
+    // Output current limit 11.5 A into a short, at +-20 V
+    g = amp3886(0.01, 33e3, 20); g.set("VI", 1);
+    CHECK_MSG(std::fabs(g.dc("o") / 0.01 - 11.5) < 0.6, "limit " + std::to_string(g.dc("o") / 0.01));
+    // Muted with pin 8 open; on again with (28 - 2.6) V / 0.5 mA; too little supply switches it off
+    g = amp3886(8, 1e9); g.set("VI", 0.5);
+    CHECK_MSG(std::fabs(g.dc("o")) < 0.01, "muted " + std::to_string(g.dc("o")));
+    g = amp3886(8, 50.8e3); g.set("VI", 0.5);
+    CHECK_MSG(std::fabs(g.dc("o") - 10.5) < 0.1, "on " + std::to_string(g.dc("o")));
+    g = amp3886(8, 1e3, 6); g.set("VI", 0.1);
+    CHECK_MSG(std::fabs(g.dc("o")) < 0.01, "12 V " + std::to_string(g.dc("o")));
+    // Slew rate 19 V/us, and it settles: stable at a gain of 21
+    g = amp3886(8); g.set("VI", 1.1);
+    const auto s = g.tran("o", 8e-6, 5e-9);
+    double t4 = 0, t14 = 0, peak = 0;
+    for (const auto& [t, v] : s) { if (t4 == 0 && v > 1) t4 = t; if (t14 == 0 && v > 6) t14 = t; peak = std::max(peak, v); }
+    CHECK_MSG(t14 > t4 && std::fabs(5 / (t14 - t4) / 19e6 - 1) < 0.1, "slew " + std::to_string(5 / (t14 - t4) / 1e6));
+    CHECK_MSG(!s.empty() && std::fabs(s.back().second - 23.1) < 0.1 && peak < 25.5, "settles " + std::to_string(s.empty() ? 0 : s.back().second) + ", peak " + std::to_string(peak));
+    // Bandwidth: 8 MHz / 21 = 380 kHz, and somewhat more for the second poles
+    Analysis a; a.type = Analysis::Type::AC; a.source = "VI"; a.sweep = { Sweep::Scale::Decade, 1e3, 1e7, 40 };
+    g = amp3886(1e6);
+    const Dataset d = run(g.c, a);
+    const Signal* o = d.find("V(o)");
+    double f3 = 0;
+    if (o != nullptr) for (size_t k = 0; k < o->re.size() && f3 == 0; ++k) if (std::hypot(o->re[k], o->im[k]) < 21 * 0.7071) f3 = d.x[k];
+    CHECK_MSG(f3 > 300e3 && f3 < 600e3, "bandwidth " + std::to_string(f3));
+}

@@ -49,7 +49,7 @@ ever simulated differently from what the netlist says:
 - T lines (`Z0=` with `TD=` or `F= NL=`), and O lines with an LTRA model that has L and C
 - E, G and B lines with LTspice's `Laplace=H(s)`, and PSpice's `LAPLACE {V(in)} = {H(s)}`
 - `.model`, `.subckt` (nested, with `params:`), `.include`, `.lib file section`
-- `.param` and `{expression}` values; POLY and VALUE forms of E, F, G, H become behavioural sources
+- `.param` and `{expression}` values, `.func` functions; POLY and VALUE forms of E, F, G, H become behavioural sources
 - PULSE, PWL (including `PWL FILE=`), SIN and the SPICE number suffixes
 - `.temp`, `.options temp tnom method=gear`
 - `.op`, `.tran`, `.ac`, `.dc`, `.noise`, `.tf`, `.sens`, `.meas`, `.four`, `.step`

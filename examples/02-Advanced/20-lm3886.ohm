@@ -1,0 +1,56 @@
+Melange 2
+title LM3886 power amplifier with mute
+description A 60 W audio amplifier in the LM3886's typical application: gain 21, set by RF and RG, into 4 ohm from ±28 V. P1 is the loudspeaker, P2 the input. Open S1 to mute it: the chip plays only while more than 0.5 mA flows out of pin 8. Raise V1 to 1.3 V to see it clip, lower on the negative side first, or RL to 8 ohm. The model comes from the datasheet's figures: right-click X1, Edit as my own component, to see how it was made.
+dt 1e-06
+div 5e-04
+part X1 X 20 0 0 subckt=LM3886
+part V1 V 0 0 1 amplitude=1.05 duty=0.5 freq=1000 offset=0 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=1
+part C1 C 4 -2 0 value=1e-06
+part RIN R 8 0 1 value=22000
+part RF R 20 -10 0 value=20000
+part RG R 10 -10 0 value=1000
+part C2 C 4 -10 0 value=2.2e-05
+part RM R 13 8 1 value=33000
+part S1 Switch 13 12 1 closed=1
+part RL R 34 0 1 value=4
+part V2 V 25 11 1 amplitude=0 duty=0.5 freq=1000 offset=28 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=0
+part V3 V 32 11 1 amplitude=0 duty=0.5 freq=1000 offset=-28 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=0
+label NL1 19 -6 3 VCC
+label NL2 21 7 1 VEE
+label NL3 13 16 1 VEE
+label NL4 25 7 3 VCC
+label NL5 32 7 3 VEE
+ground GND1 0 3 0
+ground GND2 8 3 0
+ground GND3 2 -9 0
+ground GND4 19 6 0
+ground GND5 34 3 0
+ground GND6 25 14 0
+ground GND7 32 14 0
+probe P1 31 -2 0
+probe P2 1 -2 0
+wire 0 -2 2 -2
+wire 6 -2 16 -2
+wire 0 2 0 3
+wire 8 2 8 3
+wire 16 0 14 0
+wire 14 0 14 -10
+wire 12 -10 18 -10
+wire 22 -10 28 -10
+wire 28 -10 28 -2
+wire 24 -2 34 -2
+wire 6 -10 8 -10
+wire 2 -10 2 -9
+wire 16 2 13 2
+wire 13 2 13 6
+wire 13 14 13 16
+wire 19 -5 19 -6
+wire 19 5 19 6
+wire 21 5 21 7
+wire 34 2 34 3
+wire 25 9 25 7
+wire 25 13 25 14
+wire 32 9 32 7
+wire 32 13 32 14
+subckt .subckt LM3886 vp vn gnd mute inn inp out params: aol=562k gbw=8meg sr=19meg vdroph=1.6 vdropl=2.5 rsat=0.3 ilim=11.5 iq=50m ib=0.2u fp=3meg\n*.drawing shape=box place=T0,B1,B0,L2,L1,L0,R0 labels=V+,V-,GND,MUTE,IN-,IN+,OUT numbers=1/5,4,7,8,9,10,3\n.param cc=100p gm={6.2831853*gbw*cc} imax={sr*cc}\nBbias bias gnd V={min(max(v(gnd,vn)-8.5,0)*2,1)*min(max(v(vp,vn)-17,0),1)}\nRmute mute gnd 10meg\nBmute gnd mute I={max(-2.5-v(mute,gnd),0)/200}\nBon on gnd V={v(bias,gnd)*min(max((max(-2.5-v(mute,gnd),0)/200-0.3m)/0.15m,0),1)}\nRin inp inn 1meg\nCin inp inn 3p\nBib1 gnd inp I={ib*v(bias,gnd)}\nBib2 gnd inn I={ib*v(bias,gnd)}\nBg gnd n1 I={v(on,gnd)*imax*tanh(gm*v(inp,inn)/imax)}\nR1 n1 gnd {aol/gm}\nC1 n1 gnd {cc}\nBoff n1 gnd I={1m*(1-v(on,gnd))*v(n1,gnd)}\nBclamp n1 gnd I={10m*(max(v(n1)-v(vp),0)+min(v(n1)-v(vn),0))}\nBp1 a gnd V={v(n1,gnd)}\nRp1 a p1 1k\nCp1 p1 gnd {1/(6.2831853*fp*1k)}\nBp2 b gnd V={v(p1,gnd)}\nRp2 b p2 1k\nCp2 p2 gnd {1/(6.2831853*fp*1k)}\nBo x gnd V={max(min(v(p2,gnd),max(v(vp,gnd)-vdroph-rsat*max(i(Vs),0),0)),min(v(vn,gnd)+vdropl-rsat*min(i(Vs),0),0))-50*(max(i(Vs)-ilim,0)+min(i(Vs)+ilim,0))}\nVs x y 0\nRo y out 0.05\nBvp vp gnd I={max(i(Vs),0)}\nBvn gnd vn I={max(-i(Vs),0)}\nBiq vp vn I={iq*v(bias,gnd)}\n.ends LM3886
+end

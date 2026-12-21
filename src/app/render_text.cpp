@@ -32,7 +32,7 @@ IDWriteTextFormat* StyleCache::format(float size, DWRITE_FONT_WEIGHT weight) {
     auto it = formats.find(key);
     if (it != formats.end()) return it->second.Get();
     ComPtr<IDWriteTextFormat> f;
-    if (FAILED(dw->CreateTextFormat(L"Segoe UI", nullptr, weight, DWRITE_FONT_STYLE_NORMAL,
+    if (FAILED(dw->CreateTextFormat(weight == kFixedWidth ? L"Consolas" : L"Segoe UI", nullptr, weight, DWRITE_FONT_STYLE_NORMAL,
                                     DWRITE_FONT_STRETCH_NORMAL, size, L"en-us", &f)))
         return nullptr;
     f->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);

@@ -12,6 +12,28 @@ namespace ohm {
 /// Integer grid coordinates, y grows downwards.
 struct Pt { int x = 0, y = 0; bool operator==(const Pt&) const = default; auto operator<=>(const Pt&) const = default; };
 
+/// Where a pin of a chip is: on which side of the box (L R T B) and which place there, from the left or the top; what
+/// is written at it, and its number on the package.
+struct PinSpot {
+    char side = 'L';
+    int slot = 0;
+    std::string label, number;
+};
+/// How a library chip is drawn, a pin each in its definition's order: "*.drawing shape=box place=L0,L1,R0 labels=IN,EN,OUT
+/// numbers=1,2,5" in its text.  An op-amp's triangle has in- at L0, in+ at L1, out at R0 and the supplies at T0 and B0.
+struct ChipDrawing {
+    enum class Shape { Box, Amp } shape = Shape::Box;
+    std::vector<PinSpot> pins;
+    bool has() const { return !pins.empty(); }
+};
+/// Half the box's width and height, and how many places a side and the top have.  The pins are one step outside it.
+struct ChipSize { int w = 2, h = 1, rows = 0, cols = 0; };
+ChipSize chipSize(const ChipDrawing& d);
+Pt chipPin(const ChipDrawing& d, const PinSpot& p);     ///< from the part's centre, unturned
+ChipDrawing drawingOf(const Subcircuit& def);           ///< none (has() is false) without the line, or with one that does not fit its pins
+std::string drawingLine(const ChipDrawing& d);
+std::string pinTextError(const std::string& text);      ///< "" when a pin's label or number can be this, else a sentence
+
 /// A placed part.  comp.type and comp.params are used; comp.nodes is ignored, except that an X part keeps its
 /// definition's pin names there (their count places its pins).  Ground and Probe have no Component (comp.id only).
 /// A Label (one pin) names its net with comp.expr: every net with a label of that name is one net, called by that
@@ -23,6 +45,7 @@ struct Part {
     Pt pos;
     int rot = 0;                    ///< quarter turns clockwise on screen, 0..3: an offset (dx, dy) becomes (-dy, dx) per turn; a Component: + 4 when mirrored left to right before the turns
     int left = -1;                  ///< a block's pins on its left side (refreshBlocks); -1: the first half
+    ChipDrawing drawing;            ///< a library chip's own drawing (refreshBlocks, from its definition); none: a plain box
 };
 /// Horizontal or vertical.  A bus carries several nets: it connects only buses, bus labels and bus pins of blocks; a
 /// plain wire that ends on it is only drawn so, its label says which of the nets it is.
@@ -42,6 +65,7 @@ inline bool isBlock(const Part& p) { return p.type == Part::Type::Component && i
 /// the order in+ in- v+ v- out.  Melange's library names these pins so: isOpAmp tells them.
 inline bool isAmp(const Component& c) { return c.type == "X" && c.model == "opamp" && c.nodes.size() == 5; }
 inline bool isOpAmp(const std::vector<std::string>& pins) { return pins == std::vector<std::string>{ "inp", "inn", "vcc", "vee", "out" }; }
+bool drawnAsAmp(const Subcircuit& def);   ///< such pins, and no drawing of its own
 inline bool isPort(const Part& p) { return p.type == Part::Type::Label && p.comp.type == "port"; }
 
 /// The scope's trigger ("trigger" line in the file, only what differs from the default).

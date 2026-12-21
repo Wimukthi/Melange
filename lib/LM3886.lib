@@ -1,0 +1,57 @@
+* Texas Instruments LM3886, 68 W audio power amplifier with mute.  Behaviour from the figures of its datasheet,
+* SNAS091C (May 1999, revised March 2013); typical values at 25 C.
+*
+* Value     From the datasheet                                               Page
+* aol       open loop voltage gain 115 dB                                    4
+* gbw       gain-bandwidth product 8 MHz                                     4
+* sr        slew rate 19 V/us                                                4
+* vdroph    output dropout to V+ 1.6 V at 100 mA                             4
+* vdropl    output dropout to V- 2.5 V at 100 mA                             4
+* rsat      more dropout per ampere: fits 68 W in 4 ohm and 38 W in 8 ohm    4
+* ilim      output current limit 11.5 A                                      4
+* iq        total quiescent supply current 50 mA                             4
+* ib        input bias current 0.2 uA                                        4
+* mute      plays only while more than 0.5 mA flows out of pin 8: the
+*           resistor to V- is at most (|VEE| - 2.6 V) / 0.5 mA               8, 17
+* supply    works from 18 V in all, with V- at least 9 V below GND           4
+* fp        a guess: two poles that make it stable from a gain of 10 up,
+*           as the datasheet asks (page 21), not taken from a figure         -
+*
+* Not in it: noise, distortion below clipping, input offset, supply ripple, heat and the SPiKe protection.
+* Pins 1 and 5 are both V+: join them on a real board.  Pins 2, 6 and 11 are not connected.
+*
+* Audio power amplifier, 68 W, with mute
+.subckt LM3886 vp vn gnd mute inn inp out params: aol=562k gbw=8meg sr=19meg vdroph=1.6 vdropl=2.5 rsat=0.3 ilim=11.5 iq=50m ib=0.2u fp=3meg
+*.drawing shape=box place=T0,B1,B0,L2,L1,L0,R0 labels=V+,V-,GND,MUTE,IN-,IN+,OUT numbers=1/5,4,7,8,9,10,3
+.param cc=100p gm={6.2831853*gbw*cc} imax={sr*cc}
+* Enough supply?  And is the mute switched off?
+Bbias bias gnd V={min(max(v(gnd,vn)-8.5,0)*2,1)*min(max(v(vp,vn)-17,0),1)}
+Rmute mute gnd 10meg
+Bmute gnd mute I={max(-2.5-v(mute,gnd),0)/200}
+Bon on gnd V={v(bias,gnd)*min(max((max(-2.5-v(mute,gnd),0)/200-0.3m)/0.15m,0),1)}
+* The inputs
+Rin inp inn 1meg
+Cin inp inn 3p
+Bib1 gnd inp I={ib*v(bias,gnd)}
+Bib2 gnd inn I={ib*v(bias,gnd)}
+* Gain, bandwidth and slew rate; muted, it goes to GND
+Bg gnd n1 I={v(on,gnd)*imax*tanh(gm*v(inp,inn)/imax)}
+R1 n1 gnd {aol/gm}
+C1 n1 gnd {cc}
+Boff n1 gnd I={1m*(1-v(on,gnd))*v(n1,gnd)}
+Bclamp n1 gnd I={10m*(max(v(n1)-v(vp),0)+min(v(n1)-v(vn),0))}
+Bp1 a gnd V={v(n1,gnd)}
+Rp1 a p1 1k
+Cp1 p1 gnd {1/(6.2831853*fp*1k)}
+Bp2 b gnd V={v(p1,gnd)}
+Rp2 b p2 1k
+Cp2 p2 gnd {1/(6.2831853*fp*1k)}
+* The output: as near to the supplies as it gets, and no more current than its limit
+Bo x gnd V={max(min(v(p2,gnd),max(v(vp,gnd)-vdroph-rsat*max(i(Vs),0),0)),min(v(vn,gnd)+vdropl-rsat*min(i(Vs),0),0))-50*(max(i(Vs)-ilim,0)+min(i(Vs)+ilim,0))}
+Vs x y 0
+Ro y out 0.05
+* What it takes from the supplies: the load's current and its own
+Bvp vp gnd I={max(i(Vs),0)}
+Bvn gnd vn I={max(-i(Vs),0)}
+Biq vp vn I={iq*v(bias,gnd)}
+.ends LM3886

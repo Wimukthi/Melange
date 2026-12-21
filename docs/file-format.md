@@ -149,7 +149,8 @@ subckt .subckt NAME pins...\n...lines...\n.ends NAME
 ```
 
 One line holding the escaped SPICE text of a `.subckt` the circuit uses. Library parts are copied in this way, so the
-file works without the library.
+file works without the library. A `*.drawing` line in it says how the part is drawn
+([Making your own component](components.md#the-file)).
 
 ## Sheets
 

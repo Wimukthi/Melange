@@ -97,7 +97,7 @@ EditCardGeom editCardGeom(const UiState& s) {
     return g;
 }
 
-bool onEditCard(const UiState& s, float x, float y) { return s.editPart >= 0 && editCardGeom(s).card.has(x, y); }
+bool onEditCard(const UiState& s, float x, float y) { return s.editPart >= 0 && !s.edit.title.empty() && editCardGeom(s).card.has(x, y); }
 
 EditHelp fieldHelp(const Field& f, const std::string& type, const Schematic& doc, const Analysis* a) {
     EditHelp h;

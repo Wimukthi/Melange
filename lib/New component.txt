@@ -1,0 +1,9 @@
+* Amplifier that makes a signal 10 times larger
+.SUBCKT MYAMP IN GND OUT
+* The line above gives the name, then the pins.
+* B1 says what comes out: 10 times the voltage at IN.
+B1 inside GND V=10*V(IN,GND)
+* R1 is the output resistance, R2 the input resistance.
+R1 inside OUT 100
+R2 IN GND 1Meg
+.ENDS MYAMP

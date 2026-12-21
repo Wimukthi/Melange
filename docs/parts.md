@@ -107,6 +107,7 @@ files, so you can read, fix and extend them.
 | `MOSFETs.lib` | about 70 power MOSFETs as VDMOS models |
 | `JFETs.lib` | about 40 JFETs |
 | `Op-amps.lib` | about 90 op-amps and comparators |
+| `LM3886.lib` | the LM3886 audio power amplifier with mute, a worked [example of a component](components.md#a-complete-example-the-lm3886) |
 | `Regulators.lib` | about 45 linear regulators and references |
 | `Optocouplers and switches.lib` | optocouplers, thyristors, triacs, relays, analog switches and drivers |
 | `Passive and electromechanical.lib` | transformers, bridges, batteries, crystals, sensors, lamps, loudspeakers, motors |
@@ -131,6 +132,8 @@ A model, once chosen, is copied into your circuit file, so the file works on a c
 library.
 
 ## Your own libraries
+
+For a single part the [New component window](components.md) does all of this for you: paste the model, name it, save.
 
 Melange reads every `.lib`, `.mod` and `.sub` file in:
 
