@@ -115,13 +115,14 @@ public:
 
 private:
     friend class SecondGuard;
+    friend struct FrameDesk;
     Host& host_;
     SecondBook second_;
     void dragLater(Surface p, float gx, float gy);
     void tabTravelled();
     enum class DragKind { None, Maybe, Move, Box, Pan, Splitter, Probe, Channel, TrigLevel, TrigPos, ScopePan, ScopeCursor, Grip, ViewMaybe, ViewBox, ViewPan, ViewCursor } drag_ = DragKind::None;
     MouseButton dragButton_ = MouseButton::Left;
-    float downX_ = 0, downY_ = 0;               ///< where the button went down
+    float downX_ = 0, downY_ = 0;               ///< the press
     double panX_ = 0, panY_ = 0;                ///< the origin at that time
     Pt lastMove_;
     bool boxAdd_ = false, spacePanned_ = false, sized_ = false, dirtyPicture_ = true;
@@ -166,7 +167,7 @@ private:
     bool viewWheel(float x, float y, double notches, Mods m);
     bool viewDouble(float x, float y);
     // The scope's channels (app_scope.cpp).  The bool ones: true when the event was theirs.
-    double shownVdiv(const std::string& probe); ///< the volts per division its trace has now, automatic or not
+    double shownVdiv(const std::string& probe); ///< its trace's volts/div now
     bool setChannel(const std::string& probe, const std::string& key, const std::string& text);   ///< a probe's channel field, any sheet
     void channelPress(const Button& b);         ///< Act::Channel opens its menu, Act::ChannelShow shows or hides it
     void channelMenu(const std::string& probe, float x, float y);

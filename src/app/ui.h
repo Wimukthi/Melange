@@ -28,47 +28,6 @@ inline constexpr int kMathEdit = 1 << 21;
 /// UiState::editPart while a setting is typed (editKey: its key).
 inline constexpr int kSettingEdit = 1 << 22;
 
-/// What a trace of a pane shows of its signal: the value, or of a complex (AC) signal its gain in dB, phase in
-/// degrees, magnitude, real or imaginary part.
-enum class YPart { Value, Db, Phase, Mag, Re, Im };
-
-/// One pane of the waveform viewer: its traces share a y axis.
-struct Pane {
-    std::vector<std::string> signals;           ///< names in the run's Dataset, at most 8
-    YPart part = YPart::Value;
-    bool logY = false;
-    bool autoY = true;                          ///< the y range fits what is shown; else y0..y1
-    double y0 = 0, y1 = 1;
-};
-
-/// A trace computed from the run's signals (viewer.h addMath): the difference of two signals (a differential
-/// probe, complex for AC) or an expression of them.  It becomes a signal of the run's Dataset, named `name`.
-struct MathTrace {
-    std::string name;
-    std::string a, b;                           ///< a difference a - b of these signals, when a is not empty
-    std::string expr;                           ///< else this expression (sim_expr.h syntax)
-    YPart part = YPart::Value;                  ///< what the expression reads of a complex signal
-};
-
-/// The waveform viewer of the Results tab: panes stacked on one x axis, two cursors.  viewer.h does the work.
-struct Viewer {
-    long long run = 0;                          ///< the SimRun::id it is set up for; 0: none
-    int analysis = -1;                          ///< that run's analysis
-    std::vector<std::string> names;             ///< the run's signals, for the list; empty for a table
-    bool complex = false;                       ///< AC data: each pane shows a YPart other than Value
-    std::vector<Pane> panes;                    ///< empty: the run is shown as a table (or there is none)
-    int active = 0;                             ///< the pane the signal list, Log Y and the part act on
-    bool logX = false, autoX = true;            ///< autoX: the whole sweep; else x0..x1
-    double x0 = 0, x1 = 1;
-    bool cursors = false;
-    double cursorA = 0, cursorB = 0;            ///< x values
-    bool boxing = false;                        ///< a box zoom is being dragged, from (bx0, by0) to (bx1, by1)
-    float bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;
-    int listTop = 0;                            ///< the first signal row shown in the list (the wheel scrolls it)
-    bool probing = false;                       ///< schematic clicks add signals to the active pane
-    std::vector<MathTrace> maths;               ///< added to every new run of the same analysis
-};
-
 struct UiState {
     float w = 1600, h = 1000;
     float scopeShare = 0.35f;                   ///< of the height below the toolbar, 0.15 to 0.7
@@ -174,11 +133,10 @@ const SimRun* shownRun(const UiState& s, const std::vector<SimRun>& runs);
 struct UiLayout {
     Rc toolbar, palette, canvas, props, scope, status;
     Rc paletteList;                             ///< the palette below its header: its groups, scrolled
-    float scopeHead = 0;                        ///< the scope's header: one row, two when it is narrow
+    float scopeHead = 0;                        ///< the scope's header: the tabs and the controls' rows
     Rc fft;                                     ///< the FFT's pane above the plot (empty without)
     Rc plot;                                    ///< the 10 x 8 grid, or the result
-    Rc list;                                    ///< Results tab: the analyses
-    Rc signals;                                 ///< and below them the signals
+    std::vector<Caption> captions;              ///< the texts between the controls
     std::vector<Button> buttons;                ///< every control of the window
     float paletteTotal = 0;                     ///< of the whole palette
 };

@@ -66,9 +66,8 @@ TEST(tabs_move_out_and_show_both) {
     CHECK(g.tabs.x0 > g.scope.x1 && g.tabs.x0 - g.scope.x1 < 8 && same(g.canvas, before.canvas));
     NEAR(g.tabs.w() / before.scope.w(), 0.45, 0.01);
     float x, y;
-    CHECK(!p.at(Act::TabResults, x, y));                   // no longer in the scope panel's header ...
-    CHECK(p.at(Act::TabResults, x, y, true) && g.tabs.has(x, y));   // ... but in the second panel's
-    CHECK(p.at(Act::PickAnalysis, x, y, true) && g.tabs.has(x, y));
+    CHECK(!p.at(Act::PickAnalysis, x, y));                   // no longer in the scope panel's header ...
+    CHECK(p.at(Act::PickAnalysis, x, y, true) && g.tabs.has(x, y));   // ... but in the second panel's
     CHECK(p.at(Act::Pause, x, y) && g.scope.has(x, y));    // the scope still in its own
     // Swapping in and out leaves everything as it was; the panels keep their places while swapped.
     const std::string layout = formatLayout(SavedLayout{{}, false, 0.35f, d, {}});
@@ -81,7 +80,10 @@ TEST(tabs_move_out_and_show_both) {
     CHECK(p.a.ed.doc().analyses.size() >= 2);
     float ax, ay;
     CHECK(p.at(Act::PickAnalysis, ax, ay, true));
-    p.click(ax, ay + 26);   // the second row
+    const UiLayout tabs2 = p.a.enterSecond();
+    p.a.leaveSecond();
+    for (const Button& b : tabs2.buttons) if (b.act == Act::PickAnalysis && b.key == "1") ax = (b.r.x0 + b.r.x1) / 2;
+    p.click(ax, ay);   // the second analysis's tab
     CHECK(p.a.ui.analysis == 1 && !d.swapped);
     // Running an analysis shows Results where it is: the scope panel keeps the scope.
     p.a.command(Act::RunAnalysis);
@@ -90,16 +92,16 @@ TEST(tabs_move_out_and_show_both) {
 
 TEST(tabs_menus_and_tabs_inside) {
     Person p;
-    CHECK(p.press(Act::TabResults, false, MouseButton::Right) && p.menu("Move Results to a panel of its own"));
+    CHECK(p.press(Act::PickAnalysis, false, MouseButton::Right) && p.menu("Show the analyses beside the live scope"));
     const Docks& d = p.a.ui.docks;
     CHECK(d.moved == tabBit(Tab::Results) && d.tab2 == Tab::Results && !d.swapped);
-    CHECK(p.press(Act::TabMessages, false, MouseButton::Right) && p.menu("Move Messages to the second panel"));
+    CHECK(p.press(Act::TabMessages, false, MouseButton::Right) && p.menu("Move the messages to the second panel"));
     CHECK(d.moved == (tabBit(Tab::Results) | tabBit(Tab::Messages)) && d.tab2 == Tab::Messages);
-    CHECK(p.press(Act::TabResults, true));                    // its tabs switch inside it
+    CHECK(p.press(Act::PickAnalysis, true));                    // its tabs switch inside it
     CHECK(d.tab2 == Tab::Results && p.a.ui.tab == Tab::Scope && tabShown(p.a.ui, Tab::Results));
-    CHECK(p.press(Act::TabResults, true, MouseButton::Right) && p.menu("Move Results back to the scope panel"));
+    CHECK(p.press(Act::PickAnalysis, true, MouseButton::Right) && p.menu("Put the analyses back with the live scope"));
     CHECK(d.moved == tabBit(Tab::Messages) && d.tab2 == Tab::Messages && p.a.ui.tab == Tab::Results && !d.swapped);
-    CHECK(p.press(Act::TabMessages, true, MouseButton::Right) && p.menu("Move Messages back to the scope panel"));
+    CHECK(p.press(Act::TabMessages, true, MouseButton::Right) && p.menu("Put the messages back with the live scope"));
     CHECK(d.moved == 0 && !d.present(Surface::Tabs) && p.a.ui.tab == Tab::Messages);
     p.a.ui.tab = Tab::Scope;
     p.press(Act::TabScope, false, MouseButton::Right);     // the scope has no such menu: it stays
@@ -111,7 +113,7 @@ TEST(tabs_drag_out_and_back) {
     const Docks& d = p.a.ui.docks;
     float x, y;
     // Results dragged from the scope panel's header: a tab under the mouse, the markers with one beside the scope.
-    CHECK(p.at(Act::TabResults, x, y));
+    CHECK(p.at(Act::PickAnalysis, x, y));
     Docks with = d;
     with.moved |= tabBit(Tab::Results);
     Rc beside;
@@ -130,20 +132,20 @@ TEST(tabs_drag_out_and_back) {
     t = p.drag(x, y, g.scope.x0 + 40, g.scope.y1 - 40);
     CHECK(t.fromSecond && t.to == Docks::TabDrag::To::Back && d.moved == tabBit(Tab::Results) && p.a.ui.tab == Tab::Messages && !d.swapped);
     // Let go over its own panel: nothing changes.
-    CHECK(p.at(Act::TabResults, x, y, true));
+    CHECK(p.at(Act::PickAnalysis, x, y, true));
     t = p.drag(x, y, g.tabs.x0 + 80, g.tabs.y1 - 30);
     CHECK(t.to == Docks::TabDrag::To::None && d.moved == tabBit(Tab::Results) && d.tabs.side == Dock::Beside);
     // To the right edge: the second panel docks there.
-    CHECK(p.at(Act::TabResults, x, y, true));
+    CHECK(p.at(Act::PickAnalysis, x, y, true));
     t = p.drag(x, y, 1592, 420);
     CHECK(t.to == Docks::TabDrag::To::Side && t.side == Dock::Right && d.tabs.side == Dock::Right && dockGeom(p.a.ui).tabs.x1 == 1600);
     // Over the drawing, away from the markers: a window of its own where the mouse let go.
     g = dockGeom(p.a.ui);
-    CHECK(p.at(Act::TabResults, x, y, true));
+    CHECK(p.at(Act::PickAnalysis, x, y, true));
     t = p.drag(x, y, g.canvas.x0 + 120, g.canvas.y0 + 80);
     CHECK(t.to == Docks::TabDrag::To::Window && d.floating(Surface::Tabs) && p.h.placed == Surface::Tabs && p.h.px == g.canvas.x0 + 80);
     // From its window (the real window tells where the mouse is in the main one) back onto the scope panel.
-    CHECK(p.at(Act::TabResults, x, y, true) && x > kTabsFloatX);
+    CHECK(p.at(Act::PickAnalysis, x, y, true) && x > kTabsFloatX);
     g = dockGeom(p.a.ui);
     p.h.real = true;
     p.h.mx = x - kTabsFloatX;   // still over its own window's spot at first
@@ -239,6 +241,6 @@ TEST(tabs_viewer_tools_stay_inside) {   // Results beside the scope: the viewer'
             CHECK(b.r.x0 >= panel.x0 && b.r.x1 <= panel.x1);
             if (b.act == Act::Math) more = &b; else ++inside;
         }
-        CHECK(more != nullptr ? static_cast<size_t>(std::atoi(more->key.c_str() + 6)) == inside : inside >= 9);
+        CHECK(more != nullptr ? static_cast<size_t>(std::atoi(more->key.c_str() + 6)) == inside : inside >= 7);
     }
 }

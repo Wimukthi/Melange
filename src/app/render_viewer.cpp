@@ -1,5 +1,5 @@
 // src/app/render_viewer.cpp - draws the Results tab's waveform viewer: the stacked panes with their grids, labels,
-// traces and legends, the cursors and their readings, the zoom box, and the rows of the list of signals.
+// traces and legends, the cursors and their readings, the zoom box.
 #include "render_internal.h"
 #include "viewer_spread.h"
 
@@ -173,7 +173,7 @@ void drawReadout(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const D
     for (const Pane& p : v.panes)
         for (size_t i = 0; i < p.signals.size(); ++i) {
             const Signal* s = d.find(p.signals[i]);
-            if (s == nullptr || y + 34 > r.y1) continue;
+            if (s == nullptr || y + 34 > r.y1 || hiddenTrace(v, p.signals[i])) continue;
             const std::string u = traceUnit(*s, p.part);
             drawText(rt, sc, wide(traceName(p.signals[i], p.part, !s->im.empty())), x, y, theme::traceColor(static_cast<int>(i)), theme::kFontSmall, w);
             y += 16;
@@ -226,6 +226,7 @@ void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc
         rt.PushAxisAlignedClip(D2D1::RectF(r.x0, r.y0, r.x1, r.y1), D2D1_ANTIALIAS_MODE_ALIASED);
         const std::vector<RunAt> all = runsOf(d);
         for (size_t k = 0; isSpread(d) && k < p.signals.size(); ++k) {
+            if (hiddenTrace(v, p.signals[k])) continue;
             const uint32_t ink = theme::traceColor(static_cast<int>(k));
             drawBand(rt, sc, d, p.signals[k], p.part, ax, ay, ink);
             if (p.part == YPart::Phase || p.signals.size() > 2) continue;   // a few of the curves in it
@@ -236,14 +237,14 @@ void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc
         if (!d.samples.empty() && !p.signals.empty()) drawBars(rt, sc, d, r, ax, ay, theme::traceColor(0));
         for (size_t k = 0; k < p.signals.size(); ++k)
             for (const RunAt& run : all)
-                if (const Signal* s = run.data->find(p.signals[k]))
+                if (const Signal* s = run.data->find(p.signals[k]); s != nullptr && !hiddenTrace(v, p.signals[k]))
                     drawTrace(rt, sc.brush(rt, inkOf(d, p.signals.size(), k, run.place)), *run.data, *s, p, ax, ay, width);
         std::vector<Rc> labels;
         std::wstring dead;   // probes no signal reaches: named, as there is nothing to draw
         const bool gains = v.complex && (p.part == YPart::Db || p.part == YPart::Value);
         for (size_t k = 0; gains && k < p.signals.size(); ++k) {
             const Signal* s = d.find(p.signals[k]);
-            if (s == nullptr || s->re.empty()) continue;
+            if (s == nullptr || s->re.empty() || hiddenTrace(v, p.signals[k])) continue;
             bool any = false;
             for (size_t n = 0; n < s->re.size() && !any; ++n) any = std::isfinite(traceValue(*s, n, YPart::Db));
             if (!any) dead += (dead.empty() ? L"" : L", ") + wide(p.signals[k]);
@@ -282,6 +283,7 @@ void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc
         // The legend, top left inside the pane.
         float lx = r.x0 + 6;
         for (size_t k = 0; k < p.signals.size(); ++k) {
+            if (hiddenTrace(v, p.signals[k])) continue;
             const Signal* sg = d.find(p.signals[k]);
             const std::wstring name = wide(traceName(p.signals[k], p.part, sg != nullptr && !sg->im.empty()));
             float w = 0, h = 0;
@@ -296,7 +298,7 @@ void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc
         }
         if (isSpread(d) && !p.signals.empty() && r.h() > 60) drawSpreadLine(rt, sc, d, r);
         else if (!d.steps.empty() && !p.signals.empty() && r.h() > 60) drawSteps(rt, sc, d, p.signals.size(), r);
-        if (p.signals.empty()) drawText(rt, sc, L"Empty pane: click signals on the left to show them here.", r.x0 + 8, r.y0 + 6, theme::kPlotText, theme::kFontSmall, r.w() - 16);
+        if (p.signals.empty()) drawText(rt, sc, L"Empty: press + Add below to show something here.", r.x0 + 8, r.y0 + 6, theme::kPlotText, theme::kFontSmall, r.w() - 16);
         rt.PopAxisAlignedClip();
         if (v.cursors && i == 0) {
             drawText(rt, sc, L"A", ax.px(v.cursorA) - 4, r.y0 - 15, theme::kText, theme::kFontTiny, 12);
@@ -304,19 +306,6 @@ void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc
         }
     }
     if (v.cursors && g.readout.w() > 0) drawReadout(rt, sc, v, d, g.readout);
-}
-
-void drawSignalRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover, const Viewer& v) {
-    if (hover) rt.FillRectangle(D2D1::RectF(b.r.x0, b.r.y0, b.r.x1, b.r.y1), sc.brush(rt, theme::mix(theme::kPanel, theme::kText, 0.08)));
-    int index = -1;
-    if (b.on && !v.panes.empty()) {
-        const Pane& p = v.panes[static_cast<size_t>(std::clamp(v.active, 0, static_cast<int>(v.panes.size()) - 1))];
-        index = static_cast<int>(std::find(p.signals.begin(), p.signals.end(), b.key) - p.signals.begin());
-    }
-    const D2D1_RECT_F box = D2D1::RectF(b.r.x0 + 4, b.r.y0 + 4, b.r.x0 + 13, b.r.y0 + 13);
-    if (index >= 0) rt.FillRectangle(box, sc.brush(rt, theme::traceColor(index)));
-    else rt.DrawRectangle(box, sc.brush(rt, theme::kDim), 1.0f);
-    drawText(rt, sc, wide(b.label), b.r.x0 + 20, b.r.y0 + 2, b.on ? theme::kText : theme::kDim, theme::kFontSmall, b.r.w() - 24);
 }
 
 }  // namespace ohm

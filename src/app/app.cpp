@@ -252,6 +252,7 @@ void App::press(const Button& b, float, float) {
             dirtyPicture_ = true;
             break;
         case Act::PickAnalysis:
+            showTab(Tab::Results);
             ui.analysis = std::atoi(b.key.c_str());
             ed.clearSelection();   // the properties show the analysis
             syncView();

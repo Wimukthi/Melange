@@ -79,7 +79,7 @@ It is meant for everyone from someone building their first LED circuit to an eng
 
 | | |
 |:---:|:---:|
-| ![AC sweep of a Sallen-Key filter in the Results tab](docs/images/results-ac.png) | ![The waveform editor for a voltage source](docs/images/waveform-editor.png) |
+| ![AC sweep of a Sallen-Key filter](docs/images/results-ac.png) | ![The waveform editor for a voltage source](docs/images/waveform-editor.png) |
 | **Analyses** with a zoomable waveform viewer, cursors and trace math | **Waveform editor** with a live preview for every source |
 | ![A microcontroller part running its program](docs/images/mcu.png) | ![The Settings dialog with seventeen colour schemes](docs/images/settings-schemes.png) |
 | **Microcontroller** part: blink, read a button, output PWM | **Seventeen colour schemes**, every colour changeable |

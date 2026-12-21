@@ -119,12 +119,12 @@ void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
             rt.PopAxisAlignedClip();
         } else if (b.act == Act::PickMessage) {
             drawMessageRow(rt, sc, b, hover);
-        } else if (b.act == Act::PickAnalysis) {
-            drawAnalysisRow(rt, sc, b, hover);
+        } else if (isTabButton(b)) {
+            drawTab(rt, sc, b, hover);
+        } else if (b.act == Act::Math && b.key == "add") {
+            drawAddBox(rt, sc, b, hover);
         } else if (b.act == Act::Overview) {
             drawOverviewRow(rt, sc, b, hover);
-        } else if (b.act == Act::ToggleTrace) {
-            drawSignalRow(rt, sc, b, hover, s.view);
         } else if (b.act == Act::Field) {
             drawFieldRow(rt, sc, b, e, s, hover);
         } else if (b.act == Act::Channel || b.act == Act::ChannelShow || (b.act == Act::Math && (b.key == "off" || b.key == "box" || b.key.find('|') != std::string::npos))) {
@@ -139,6 +139,7 @@ void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
 /// The panel that plays the scope panel now: its tab's drawing.
 void drawTabPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g,
                   const std::vector<SimRun>& runs) {
+    drawCaptions(rt, sc, l);
     if (s.tab == Tab::Scope) drawScopePanel(rt, sc, s, l, e, g);
     else if (s.tab == Tab::Messages) drawMessagesPanel(rt, sc, s, l);
     else drawResultsPanel(rt, sc, s, l, e, runs);

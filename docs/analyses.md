@@ -3,13 +3,13 @@
 [Documentation](README.md) › Analyses
 
 Besides the live scope, Melange runs the classic SPICE analyses. They run in the background (the window never waits),
-show a progress bar, and can be cancelled. Their results open in the **Results** tab's waveform viewer.
+show a progress bar, and can be cancelled. Each has a tab of its own beside **Live**, with its plot.
 
 ## Running an analysis
 
-Click **Analyze** on the toolbar and choose one; each entry says in a few words what it shows. (The **Simulate** menu
-has the same list.) If the circuit has no analysis of that kind yet, Melange adds one with sensible settings, opens the
-Results tab and runs it at once.
+Click **+ Analysis** beside the tabs (or **Analyze** on the toolbar) and choose one; each entry says in a few words what it shows. (The **Simulate** menu
+has the same list.) If the circuit has no analysis of that kind yet, Melange adds one with sensible settings, opens
+its tab and runs it at once.
 
 Its settings show in the properties panel. Once it has run, changing any of them runs it again by itself, so you can
 try another stop time or sweep range and see the result straight away; **Run** (or F5) runs it again unchanged.
@@ -128,14 +128,16 @@ part. A transient may have at most 10,000,000 steps in all its builds together.
 
 The example **Monte Carlo filter** has an AC sweep and a transient ready to try.
 
-## The Results tab
+## An analysis's tab
 
-![An AC sweep in the Results tab](images/results-ac.png)
+![An AC sweep](images/results-ac.png)
 
-On the left: the circuit's analyses (**Run**, **Cancel** and **Remove** are above them; **F5** runs the chosen one
-again) and, below, the signals of the chosen run. On the right: the newest result of the chosen analysis.
+It works as the live view does. Above the plot: **Run again** (**F5**; **Cancel** while it runs), the state, the range and
+the tools. The state tells you whether what you see is still true: **Up to date**, or **Circuit changed** when you have
+changed a part since the run. The **×** on the tab removes the analysis; Ctrl+Z brings it back. A right click on the tab
+has the same.
 
-While the Results tab is open and nothing is selected, the right panel edits the chosen analysis: type a number, turn
+While the tab is open and nothing is selected, the right panel edits the analysis: type a number, turn
 the wheel over it (25 % a notch), or click a choice to step it. Each change is one undo step.
 
 Operating point, transfer function and DC sensitivity results are tables:
@@ -148,19 +150,28 @@ Sweeps and transients are drawn in **panes** stacked on one x axis. Each pane ha
 At first the probes are shown (an AC run gets a gain pane in dB and a phase pane in degrees, on a logarithmic
 frequency axis).
 
-**Choosing traces.** Click a signal in the list to show or hide it in the chosen pane (the one you last clicked).
+**Choosing traces.** Each trace has a box under the plot, in its colour. The dot hides or shows it, in every pane; a click
+on the box offers more. **+ Add** puts another one in the chosen pane (the one you last clicked):
+
+| + Add › | Does |
+|---|---|
+| **Pick it in the circuit** | click a wire for its voltage, a part for its current |
+| **Math…** | a formula of traces, such as v(P1)/v(P2) |
+| **Spectrum (FFT)** | the frequencies in a transient run |
+| **A plot below this one** | another pane with a scale of its own |
+| a name | that voltage or current: the probes first, then every net and part |
+
+![+ Add on an AC sweep](images/add-analysis.png)
 
 **Buttons above the plot.**
 
 | Button | Does |
 |---|---|
-| Fit | fits all traces |
+| Auto set | shows the whole run, every trace on a scale that fits it |
 | Cursors | turns the two cursors on or off |
 | Log X, Log Y | logarithmic axes (Log Y for the chosen pane) |
-| dB / phase / … | for AC, what the pane shows: dB, phase, magnitude, real or imaginary part |
+| Shows dB / phase / … | for AC, what the pane shows: dB, phase, magnitude, real or imaginary part |
 | + Pane, − Pane | adds a pane (up to 6) or removes the chosen one |
-| Probe | click nets and parts on the schematic to plot them |
-| Math | adds a trace computed from others |
 | CSV | writes the points shown to a CSV file |
 
 **Mouse.**
@@ -184,7 +195,7 @@ with their difference.
 
 ### Probing the schematic
 
-Press **Probe**, then:
+Choose **+ Add › Pick it in the circuit**, then:
 
 - click a net (a wire, a pin or a probe) to plot its voltage
 - click a part to plot its current
@@ -194,7 +205,7 @@ Press **Probe**, then:
 
 ### Trace math
 
-**Math** asks for an expression in the behavioural-source language: `v(out)` reads the signal V(out), `i(r1)` the
+**+ Add › Math** asks for an expression in the behavioural-source language: `v(out)` reads the signal V(out), `i(r1)` the
 current I(R1), `time` the x value, with operators, `abs`, `sqrt`, `exp`, `ln`, `log`, the trigonometric functions,
 `min`, `max` and more. Examples:
 

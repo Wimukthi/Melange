@@ -53,6 +53,8 @@ pictures = {   # name: the arguments of --screenshot
     'scope-cursors': shot('rlc-ringing', '1600x1000', '--cursors'),
     'scope-fft': shot('fft.ohm', '1600x1000'),
     'scope-math': shot('math.ohm', '1600x1000'),
+    'add-live': shot('rc-charge', '1500x900', '--add'),
+    'add-analysis': shot('sallen-key', '1500x900', '--simulate', 'ac', '--add'),
     'scope-xy': shot('xy.ohm', '1600x1000'),
 }
 for scheme in ('Paper', 'Nord', 'Amber CRT', 'Solarized Light', 'Synthwave', 'Blueprint'):

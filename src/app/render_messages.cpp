@@ -1,4 +1,4 @@
-// src/app/render_messages.cpp - the Messages tab: a title line with the counts, then one row a message, a coloured
+// src/app/render_messages.cpp - the Messages tab: one row a message, a coloured
 // mark for its kind, its source and its text.
 #include "render_internal.h"
 
@@ -7,23 +7,10 @@
 namespace ohm {
 
 void drawMessagesPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l) {
-    int errors = 0, warnings = 0;
-    const std::vector<LogEntry> rows = messageList(s);
-    for (const LogEntry& m : rows) {
-        errors += m.kind == LogEntry::Kind::Error;
-        warnings += m.kind == LogEntry::Kind::Warning;
-    }
-    drawText(rt, sc, L"Messages", l.scope.x0 + 8, l.scope.y0 + 3, theme::kDim, theme::kFontSmall, 200);
     const Rc& r = l.plot;
-    if (rows.empty()) {
+    if (messageList(s).empty())
         drawText(rt, sc, L"Nothing to report: the circuit, the runs, the files and the library are all fine.", r.x0 + 4, r.y0 + 4,
                  theme::kText, theme::kFont, r.w() - 8);
-        return;
-    }
-    std::wstring head = std::to_wstring(errors) + (errors == 1 ? L" error, " : L" errors, ") + std::to_wstring(warnings) +
-                        (warnings == 1 ? L" warning" : L" warnings");
-    if (s.logScroll > 0) head += L"   (scrolled: " + std::to_wstring(s.logScroll) + L" above)";
-    drawText(rt, sc, head, r.x0 + 4, r.y0, theme::kDim, theme::kFontSmall, r.w() - 8);
 }
 
 void drawMessageRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover) {

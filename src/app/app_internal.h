@@ -46,6 +46,17 @@ private:
     App& a_;
     bool on_ = false;
 };
+/// What the bottom panel's frame does (app_frame.cpp): its buttons (true: it was one), its menus' commands, + Add's menu
+/// ("", "current" or "signals", from that name on), a trace's menu, a right click on a tab or a box, Auto set.
+struct FrameDesk {
+    static bool press(App& a, const Button& b);
+    static bool command(App& a, const std::string& cmd);
+    static bool menuOf(App& a, const Button& b, float x, float y);
+    static void addMenu(App& a, float x, float y, const std::string& what, size_t from);
+    static void traceMenu(App& a, const std::string& name, float x, float y);
+    static void probeCurrent(App& a, const std::string& part);
+    static void autoSet(App& a);
+};
 void measureTick(App& a);                                    ///< after each advance: counts a new screen's values
 
 /// Pausing keeps the whole memory (UiState::memory) to zoom and pan through, starting at the screen shown.

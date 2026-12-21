@@ -141,6 +141,7 @@ void App::xyCommand(const std::string& cmd) {
 }
 
 void App::mathPress(const Button& b) {
+    if (FrameDesk::press(*this, b)) return;
     if (b.act == Act::Cursors || b.act == Act::XY) {
         if (b.act == Act::XY) xyMenu(b.r.x0, b.r.y1 + 2, "");
         else cursorMenu(b.r.x0, b.r.y1 + 2);

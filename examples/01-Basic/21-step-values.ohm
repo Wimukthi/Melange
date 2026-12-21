@@ -1,6 +1,6 @@
 Melange 2
 title Stepping a value
-description The series RLC circuit with five values of R1 at once. Open Results: the transient and the AC sweep each run once for 20, 50, 100, 200 and 500 Ohm. Below 200 Ohm the capacitor's voltage overshoots and the gain peaks; above it is slow. Choose an analysis to see its settings on the right, and change the list of values or step C1 instead.
+description The series RLC circuit with five values of R1 at once. Click a tab beside Live: the transient and the AC sweep each run once for 20, 50, 100, 200 and 500 Ohm. Below 200 Ohm the capacitor's voltage overshoots and the gain peaks; above it is slow. Choose an analysis to see its settings on the right, and change the list of values or step C1 instead.
 dt 2e-06
 div 5e-04
 part V1 V 0 0 1 amplitude=2.5 duty=0.5 freq=200 offset=2.5 wave=2

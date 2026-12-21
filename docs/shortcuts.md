@@ -48,7 +48,7 @@
 |---|---|
 | F | fit the circuit in the window |
 | Space | pause the scope (hold and drag: pan the drawing or a plot) |
-| F5 | run the chosen analysis again (Results tab) |
+| F5 | run the analysis shown again |
 
 ## Mouse on the drawing
 

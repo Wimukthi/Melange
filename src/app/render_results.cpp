@@ -1,4 +1,4 @@
-// src/app/render_results.cpp - the Results tab: the list of the document's analyses and the newest result of the
+// src/app/render_results.cpp - an analysis's tab: the newest result of the
 // chosen one: progress while it runs, its error, a table of values (operating point, transfer function,
 // sensitivity) or the waveform viewer (render_viewer.cpp) for sweeps and transients.
 #include "render_internal.h"
@@ -42,27 +42,17 @@ void drawResultTable(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r, const D
     if (rows.empty()) drawText(rt, sc, L"The analysis gave no values.", r.x0, r.y0, theme::kDim, theme::kFontSmall, r.w());
 }
 
-void drawAnalysisRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover) {
-    const uint32_t bg = b.on ? theme::mix(theme::kPanel, theme::kAccent, 0.22) : theme::mix(theme::kPanel, theme::kText, hover ? 0.10f : 0.04f);
-    rt.FillRectangle(D2D1::RectF(b.r.x0, b.r.y0, b.r.x1, b.r.y1), sc.brush(rt, bg));
-    if (b.on) rt.DrawRectangle(D2D1::RectF(b.r.x0 + 0.5f, b.r.y0 + 0.5f, b.r.x1 - 0.5f, b.r.y1 - 0.5f), sc.brush(rt, theme::kAccent), 1.0f);
-    drawText(rt, sc, wide(b.label), b.r.x0 + 6, b.r.y0 + 4, theme::kText, theme::kFontSmall, b.r.w() - 10);
-}
-
 void drawResultsPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
                       const std::vector<SimRun>& runs) {
-    drawText(rt, sc, L"Analyses", l.scope.x0 + 8, l.scope.y0 + 3, theme::kDim, theme::kFontSmall, 200);
     const Rc& r = l.plot;
     if (e.doc().analyses.empty()) {
-        drawText(rt, sc, L"This circuit has no analyses yet.", r.x0, r.y0 + 4, theme::kText, theme::kFont, r.w());
-        drawText(rt, sc, L"Choose one in the Simulate menu: it is added with settings that suit the circuit and runs at once.", r.x0,
-                 r.y0 + 26, theme::kDim, theme::kFontSmall, r.w());
+        drawNoAnalyses(rt, sc, r);
         return;
     }
     const SimRun* run = shownRun(s, runs);
     const Analysis* a = s.analysis >= 0 && s.analysis < static_cast<int>(e.doc().analyses.size()) ? &e.doc().analyses[static_cast<size_t>(s.analysis)] : nullptr;
     if (run == nullptr) {
-        drawText(rt, sc, a == nullptr ? L"Choose an analysis on the left." : L"Not run yet: press Run (F5). Its settings are in the properties.", r.x0,
+        drawText(rt, sc, a == nullptr ? L"Choose an analysis in the tabs above." : L"Not run yet: press Run above (F5). Its settings are on the right.", r.x0,
                  r.y0 + 4, theme::kDim, theme::kFontSmall, r.w());
         return;
     }
@@ -80,9 +70,6 @@ void drawResultsPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, c
         drawText(rt, sc, wide(run->error), r.x0, r.y0 + 26, run->cancelled ? theme::kDim : theme::kError, theme::kFontSmall, r.w());
         return;
     }
-    char took[48];
-    std::snprintf(took, sizeof took, "   %zu point%s, %.3g s", run->data.x.size(), run->data.x.size() == 1 ? "" : "s", run->seconds);
-    drawText(rt, sc, wide(run->title + took), l.list.x1 + 8, l.scope.y0 + 3, theme::kDim, theme::kFontSmall, l.scope.x1 - l.list.x1 - 300);
     if (!plotsRun(run)) {
         if (isSpread(run->data)) drawSpreadTable(rt, sc, r, run->data);
         else drawResultTable(rt, sc, r, run->data);
@@ -92,7 +79,7 @@ void drawResultsPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, c
     if (e.prefix().empty()) syncViewer(v, run, e.doc());
     else syncViewer(v, run, e.whole());
     drawViewer(rt, sc, v, r, run->data, static_cast<float>(s.prefs.traceWidth));
-    if (l.signals.h() > 0) drawText(rt, sc, L"Signals (click: show in the chosen pane)", l.signals.x0 + 2, l.signals.y0 - 17, theme::kDim, theme::kFontTiny, l.signals.w());
+    drawTraceBoxes(rt, sc, s, l);
 }
 
 }  // namespace ohm

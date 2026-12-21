@@ -174,7 +174,7 @@ File: `examples/01-Basic/20-saturation.ohm`
 
 ![Stepping a value](images/examples/21-step-values.png)
 
-The series RLC circuit with five values of R1 at once. Open Results: the transient and the AC sweep each run once for 20, 50, 100, 200 and 500 Ohm. Below 200 Ohm the capacitor's voltage overshoots and the gain peaks; above it is slow. Choose an analysis to see its settings on the right, and change the list of values or step C1 instead.
+The series RLC circuit with five values of R1 at once. Click a tab beside Live: the transient and the AC sweep each run once for 20, 50, 100, 200 and 500 Ohm. Below 200 Ohm the capacitor's voltage overshoots and the gain peaks; above it is slow. Choose an analysis to see its settings on the right, and change the list of values or step C1 instead.
 
 File: `examples/01-Basic/21-step-values.ohm`
 
@@ -182,7 +182,7 @@ File: `examples/01-Basic/21-step-values.ohm`
 
 ![Monte Carlo filter](images/examples/22-monte-carlo.png)
 
-The Sallen-Key low-pass built 200 times, every resistor within 1 % and every capacitor within 10 % of its value. Open Results: the band is where the curves of real boards lie, and the panel on the right gives the spread of the -3 dB frequency. Choose Histogram of a figure to see how many builds land where, set Builds to Worst case for the outermost corners, or type 5 for the capacitors and see the band narrow.
+The Sallen-Key low-pass built 200 times, every resistor within 1 % and every capacitor within 10 % of its value. Click a tab beside Live: the band is where the curves of real boards lie, and the panel on the right gives the spread of the -3 dB frequency. Choose Histogram of a figure to see how many builds land where, set Builds to Worst case for the outermost corners, or type 5 for the capacitors and see the band narrow.
 
 File: `examples/01-Basic/22-monte-carlo.ohm`
 
@@ -224,7 +224,7 @@ File: `examples/02-Advanced/13-pll.ohm`
 
 ![3-way active crossover](images/examples/14-crossover.png)
 
-A three-way loudspeaker crossover with 24 dB/octave Linkwitz-Riley filters at 300 Hz and 3 kHz, eight Sallen-Key stages. The input mixes 150 Hz (V2), 1 kHz (V1) and 8 kHz (V3): P1 (low), P2 (mid) and P3 (high) each keep their own tone, and U9 adds the three back together (P4). Run the AC sweep in the Results tab to see the three bands.
+A three-way loudspeaker crossover with 24 dB/octave Linkwitz-Riley filters at 300 Hz and 3 kHz, eight Sallen-Key stages. The input mixes 150 Hz (V2), 1 kHz (V1) and 8 kHz (V3): P1 (low), P2 (mid) and P3 (high) each keep their own tone, and U9 adds the three back together (P4). Click the AC sweep tab below and Run to see the three bands.
 
 File: `examples/02-Advanced/14-crossover.ohm`
 

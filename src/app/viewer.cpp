@@ -210,7 +210,6 @@ void syncViewer(Viewer& v, const SimRun* run, const Schematic& doc) {
         for (const std::string& n : p.signals) keep = keep && run->data.find(n) != nullptr;
     v.run = run->id;
     v.names = std::move(names);
-    v.listTop = std::min(v.listTop, std::max(0, static_cast<int>(v.names.size()) - 1));
     if (keep) return;
     const Dataset& d = run->data;
     const bool cursors = v.cursors && v.analysis == run->analysis, probing = v.probing;
@@ -272,10 +271,10 @@ void yRange(const Viewer& v, const Dataset& d, size_t pane, double& y0, double& 
     std::vector<const Signal*> shown;   // of every run of a stepped analysis
     for (const RunAt& run : runsOf(d))
         for (const std::string& n : p.signals)
-            if (const Signal* s = run.data->find(n)) shown.push_back(s);
+            if (const Signal* s = run.data->find(n); s != nullptr && !hiddenTrace(v, n)) shown.push_back(s);
     if (isSpread(d))   // and of the builds: the edges of their band
         for (const std::string& n : p.signals)
-            if (const SpreadBand* b = bandOf(d, n, p.part)) shown.push_back(&b->lo), shown.push_back(&b->hi);
+            if (const SpreadBand* b = bandOf(d, n, p.part); b != nullptr && !hiddenTrace(v, n)) shown.push_back(&b->lo), shown.push_back(&b->hi);
     if (!d.samples.empty()) lo = 0;   // a histogram's bars stand on 0
     for (const Signal* s : shown) {
         for (size_t k = k0; k <= k1 && k < s->re.size(); ++k) {
@@ -296,13 +295,12 @@ void yRange(const Viewer& v, const Dataset& d, size_t pane, double& y0, double& 
 
 ViewerGeom viewerGeom(const Viewer& v, const Rc& plot) {
     ViewerGeom g;
-    g.strip = { plot.x0, plot.y0, plot.x1, plot.y0 + 22 };
     float right = plot.x1 - 8;
     if (v.cursors && plot.w() > 520) {
-        g.readout = { plot.x1 - 230, plot.y0 + 28, plot.x1, plot.y1 };
+        g.readout = { plot.x1 - 230, plot.y0 + 14, plot.x1, plot.y1 };
         right = g.readout.x0 - 10;
     }
-    const float top = plot.y0 + 30, bottom = plot.y1 - 18, gap = 10;
+    const float top = plot.y0 + (v.cursors ? 16.0f : 6.0f), bottom = plot.y1 - 18, gap = 10;
     const size_t n = std::max<size_t>(1, v.panes.size());
     const float h = (bottom - top - gap * static_cast<float>(n - 1)) / static_cast<float>(n);
     for (size_t i = 0; i < v.panes.size(); ++i) {
@@ -396,6 +394,7 @@ void panView(Viewer& v, const Viewer& from, const Dataset& d, size_t pane, const
 
 bool toggleTrace(Viewer& v, const std::string& signal) {
     if (v.panes.empty()) return false;
+    std::erase(v.hidden, signal);
     v.active = std::clamp(v.active, 0, static_cast<int>(v.panes.size()) - 1);
     Pane& p = v.panes[static_cast<size_t>(v.active)];
     const auto it = std::find(p.signals.begin(), p.signals.end(), signal);
@@ -428,7 +427,7 @@ std::string viewerCsv(const Viewer& v, const Dataset& d) {
     for (const Pane& p : v.panes)
         for (const std::string& n : p.signals) {
             const Signal* s = d.find(n);
-            if (s == nullptr) continue;
+            if (s == nullptr || hiddenTrace(v, n)) continue;
             const std::string name = traceName(n, p.part, !s->im.empty());
             bool seen = false;
             for (const Col& c : cols) seen = seen || c.name == name || c.name.rfind(name + " " + d.stepName + "=", 0) == 0;

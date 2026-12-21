@@ -50,11 +50,11 @@ void drawTrigger(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
         if (s.singleArmed) text = L"Armed", col = theme::kAccent;
         else if (t.mode == ScopeTrigger::Mode::Roll && !s.scopePaused) text = L"Roll";
         else if (s.scopePaused && t.mode == ScopeTrigger::Mode::Single) text = L"Stopped", col = theme::kWarning;
-        else if (s.scopePaused) text = L"";
+        else if (s.scopePaused) text = L"Paused", col = theme::kAccent;
         else if (st.triggered) text = L"Trig'd", col = theme::kWirePos;
         else if (t.mode == ScopeTrigger::Mode::Normal) text = L"Waiting", col = theme::kWarning;
         else if (!curves.empty()) text = L"Auto";
-        if (!text.empty()) drawText(rt, sc, text, b.r.x1 + 10, b.r.y0 + 2, col, theme::kFontSmall, 80.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        if (!text.empty()) drawText(rt, sc, text, b.r.x1 + 8, b.r.y0 + 3, col, theme::kFontSmall, 62.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     }
     if (s.xy.on) return;   // XY mode: the state only, the markers measure time
     // The level marker, in the source's colour and on its scale (none in Roll mode: there is no trigger).

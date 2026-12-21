@@ -82,7 +82,7 @@ TEST(ui_properties) {
     p.clickGrid(p.part("R1")->pos.x, p.part("R1")->pos.y); p.press(Act::Field, "value"); CHECK(p.h.editing); p.clickGrid(p.part("C1")->pos.x, p.part("C1")->pos.y); CHECK(!p.h.editing);     // a click elsewhere closes the box
 }
 TEST(ui_scope_and_tabs) { Person p; p.a.openExample("sallen-key"); const double s = p.a.eng.secondsPerDiv(); p.press(Act::Slower); NEAR(p.a.eng.secondsPerDiv() / s, 2.5, 0.6); p.press(Act::Faster); NEAR(p.a.eng.secondsPerDiv(), s, s * 1e-9); for (int i = 0; i < 60; ++i) p.press(Act::Faster); CHECK(p.a.eng.secondsPerDiv() >= 0.99e-7); for (int i = 0; i < 60; ++i) p.press(Act::Slower); CHECK(p.a.eng.secondsPerDiv() <= 1.01);
-    p.press(Act::TabResults); CHECK(p.a.ui.tab == Tab::Results); p.press(Act::TabScope); CHECK(p.a.ui.tab == Tab::Scope); }
+    p.a.command(Act::TabResults); CHECK(p.a.ui.tab == Tab::Results); p.press(Act::TabScope); CHECK(p.a.ui.tab == Tab::Scope); }
 TEST(ui_switch) { Person p; p.a.newFile(); p.key('S'); p.clickGrid(0, 0); p.key(App::kEscape); const bool c = p.part("S1")->comp.get("closed") != 0; const float x = p.a.ui.sx(0), y = p.a.ui.sy(0); p.click(x, y); p.a.doubleClick(x, y, {}); p.a.mouseUp(MouseButton::Left, x, y, {}); CHECK((p.part("S1")->comp.get("closed") != 0) != c); }
 TEST(ui_files) {
     Person p; const std::string f = tmp("melange \xC3\xBC test.ohm"), bad = tmp("melange-bad.ohm"); p.a.openExample("buck"); CHECK(!p.a.ed.dirty()); const std::string text = saveSchematic(p.a.ed.doc()); p.clickGrid(p.part("R1")->pos.x, p.part("R1")->pos.y); p.key(App::kDelete); CHECK(p.a.ed.dirty()); const std::string changed = saveSchematic(p.a.ed.doc()); CHECK(changed != text);

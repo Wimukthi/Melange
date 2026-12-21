@@ -113,14 +113,19 @@ TEST(ui_menu_in_the_viewer) {
     CHECK(p.a.ui.menu.open && p.entry("Cursors") && !p.entry("Cursors")->checked && p.entry("Remove " + first) && p.entry("Remove this pane") && !p.entry("Remove this pane")->enabled);
     CHECK(p.choose("Cursors") && v.cursors);
     p.click((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, MouseButton::Right);
-    CHECK(p.entry("Cursors")->checked && p.choose("Remove " + first));
-    bool gone = true; for (const auto& s : v.panes[0].signals) gone = gone && s != first; CHECK(gone);
-    // a signal row: show it in a new pane
-    const Button* row = p.button(Act::ToggleTrace, first);
+    CHECK(p.entry("Cursors")->checked);
+    p.a.ui.menu.open = false;
+    // a trace's box: show it in a new pane
+    const Button* row = p.button(Act::Math, "trace|" + first);
     CHECK(row != nullptr);
     if (row != nullptr) {
         p.click((row->r.x0 + row->r.x1) / 2, (row->r.y0 + row->r.y1) / 2, MouseButton::Right);
         CHECK(p.a.ui.menu.open && p.choose("Show in a new pane") && v.panes.size() == 2 && v.panes[1].signals == std::vector<std::string>({ first }));
+        const ViewerGeom g2 = viewerGeom(v, p.a.layout().plot);
+        p.click((g2.panes[0].x0 + g2.panes[0].x1) / 2, (g2.panes[0].y0 + g2.panes[0].y1) / 2, MouseButton::Right);
+        CHECK(p.choose("Remove " + first));
+        bool gone = true; for (const auto& s : v.panes[0].signals) gone = gone && s != first;
+        CHECK(gone);
     }
     // on the sheet with a plot shown: plot a voltage
     const Pt pin = pinPositions(*p.part("R1"))[1];

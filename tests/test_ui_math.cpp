@@ -32,6 +32,7 @@ struct Person {
         click((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2);
         return true;
     }
+    bool add(const std::string& label) { return press(Act::Math, "add") && menu(label); }   // + Add under the plot, then the item
     bool menu(const std::string& label) {
         const MenuGeom g = menuGeom(a.ui);
         for (size_t i = 0; i < a.ui.menu.items.size() && i < g.rows.size(); ++i)
@@ -160,13 +161,12 @@ TEST(math_mouse) {   // the Math button's menu; the math box; the FFT pane above
     p.a.eng.setRunning(true);
     for (int i = 0; i < 30; ++i) p.a.tick(0.03);
     const Rc plot0 = p.a.layout().plot;
-    CHECK(p.press(Act::Math));
+    CHECK(p.add("Math\xE2\x80\xA6"));
     CHECK(p.a.ui.menu.open && p.menu("P1 + P2"));
     CHECK(p.a.ui.math.op == ScopeMath::Op::Add);
-    CHECK(p.button(Act::Math) != nullptr && p.button(Act::Math)->on);
     CHECK(p.button(Act::Math, "box") != nullptr && p.button(Act::Math, "off") != nullptr);
     // The second signal from its page.
-    CHECK(p.press(Act::Math) && p.menu("Second signal: P2\xE2\x80\xA6"));
+    CHECK(p.add("Math\xE2\x80\xA6") && p.menu("Second signal: P2\xE2\x80\xA6"));
     CHECK(p.a.ui.menu.open && p.menu("Second signal: P3"));
     EQ(p.a.ui.math.b, "P3");
     // The box opens the same menu: the spectrum of P1 instead.
@@ -175,10 +175,10 @@ TEST(math_mouse) {   // the Math button's menu; the math box; the FFT pane above
     CHECK(p.a.ui.math.op == ScopeMath::Op::FFT);
     const UiLayout l = p.a.layout();
     CHECK(l.fft.h() > 100 && l.fft.y0 == plot0.y0 && l.plot.y0 > l.fft.y1 && l.plot.y1 == plot0.y1);
-    CHECK(p.press(Act::Math) && p.menu("FFT window: Hann\xE2\x80\xA6"));
+    CHECK(p.add("Math\xE2\x80\xA6") && p.menu("FFT window: Hann\xE2\x80\xA6"));
     CHECK(p.menu("Flat top (truest amplitudes)"));
     CHECK(p.a.ui.math.window == 5);
-    CHECK(p.press(Act::Math) && p.menu("FFT frequencies in decades"));
+    CHECK(p.add("Math\xE2\x80\xA6") && p.menu("FFT frequencies in decades"));
     CHECK(!p.a.ui.math.logFreq);
     // Saved with the circuit, and read back with it.
     Schematic s = p.a.ed.whole();
@@ -390,42 +390,48 @@ TEST(cursors_on_a_reference) {   // the Cursors menu and the references' menu of
 
 namespace ohm { std::vector<Button> scopeTools(const UiState& s, const Editor& e); }   // layout_scope.cpp
 
-TEST(scope_header_tools) {   // the tools in order of use; those that do not fit are in More's menu; FFT in one click
+TEST(scope_header_tools) {   // the tools in order of use; those that do not fit are in More's menu; + Add holds the rest
     Person p;
     p.a.openExample("crossover");
     const auto keys = [&]() {
         std::string out;
-        for (const Button& b : p.a.layout().buttons)
-            if (b.act == Act::Measure || b.act == Act::Cursors || b.act == Act::XY || (b.act == Act::Math && b.key.find('|') == std::string::npos && b.key != "off" && b.key != "box" && b.key != "analyze"))
-                out += (b.act == Act::Measure ? "M" : b.act == Act::Cursors ? "C" : b.act == Act::XY ? "X" : b.key.empty() ? "m" : b.key.substr(0, 4)) + std::string(" ");
+        for (const Button& b : p.a.layout().buttons) {
+            if (b.act == Act::Measure) out += "M ";
+            if (b.act == Act::Cursors) out += "C ";
+            if (b.act == Act::XY) out += "X ";
+            if (b.act == Act::Math && b.key == "glow") out += "g ";
+        }
         return out;
     };
-    const std::string wide = keys();
-    CHECK(wide.rfind("M C fft m ", 0) == 0);           // the first four always first
-    // Narrower: each tool still in the header or in More's menu.
+    EQ(keys(), "C M X g ");
+    // Narrower: each tool still in the row or in More's menu, everything inside the panel, nothing on top of another.
     const size_t all = scopeTools(p.a.ui, p.a.ed).size();
-    const Button* more = nullptr;
-    static UiLayout keep;
-    for (const float w : {1000.0f, 940.0f, 900.0f, 860.0f, 820.0f}) {
+    std::string more;
+    for (const float w : {1500.0f, 1300.0f, 1200.0f, 1150.0f, 1100.0f, 1050.0f, 1000.0f, 900.0f, 760.0f}) {
         p.a.resize(w, 1000);
-        keep = p.a.layout();
-        const std::string k = keys();
-        size_t n = 0;
-        for (const char c : k) n += c == ' ';
-        more = nullptr;
-        for (const Button& b : keep.buttons) if (b.act == Act::Math && b.key.rfind("more:", 0) == 0) more = &b;
-        CHECK(more != nullptr ? static_cast<size_t>(std::atoi(more->key.c_str() + 5)) == n - 1 : n == all);
-        if (more != nullptr) break;
+        const UiLayout l = p.a.layout();
+        const size_t shown = keys().size() / 2;
+        std::string here;
+        std::vector<Rc> head;
+        for (const Button& b : l.buttons) {
+            if (b.act == Act::Math && b.key.rfind("more:", 0) == 0) here = b.key;
+            if (b.act == Act::PanelGrip || b.act == Act::Splitter || !l.scope.has(b.r.x0, b.r.y0) || b.r.y0 >= l.scope.y0 + l.scopeHead) continue;
+            CHECK(b.r.x1 <= l.scope.x1);
+            for (const Rc& o : head) CHECK(o.x1 <= b.r.x0 + 0.01f || o.x0 >= b.r.x1 - 0.01f || o.y1 <= b.r.y0 || o.y0 >= b.r.y1);
+            head.push_back(b.r);
+        }
+        CHECK(here.empty() ? shown == all : static_cast<size_t>(std::atoi(here.c_str() + 5)) == shown);
+        if (!here.empty() && more.empty()) {
+            more = here;
+            CHECK(p.press(Act::Math, more) && p.a.ui.menu.items.size() == all - shown);
+            CHECK(p.menu("Afterglow\xE2\x80\xA6") && p.a.ui.menu.open && !p.a.ui.menu.items.empty());   // the tool's own menu opens
+            p.a.ui.menu.open = false;
+        }
     }
-    CHECK(more != nullptr);
-    if (more == nullptr) return;
-    const size_t shown = static_cast<size_t>(std::atoi(more->key.c_str() + 5));
-    CHECK(p.press(Act::Math, more->key) && p.a.ui.menu.items.size() == scopeTools(p.a.ui, p.a.ed).size() - shown);
-    CHECK(p.menu("Ref\xE2\x80\xA6") && p.a.ui.menu.open && !p.a.ui.menu.items.empty());   // the tool's own menu opens
-    p.a.ui.menu.open = false;
-    // FFT: one click shows the first channel's spectrum; again, it closes.
+    CHECK(!more.empty());
+    // The spectrum: one click in + Add shows the first channel's; again, it closes.
     p.a.resize(1600, 1000);
-    CHECK(p.press(Act::Math, "fft"));
+    CHECK(p.add("Spectrum (FFT)"));
     CHECK(p.a.ui.math.op == ScopeMath::Op::FFT && p.a.ui.math.a == "P1" && p.a.layout().fft.h() > 0);
-    CHECK(p.press(Act::Math, "fft") && p.a.ui.math.op == ScopeMath::Op::Off);
+    CHECK(p.add("Spectrum (FFT)") && p.a.ui.math.op == ScopeMath::Op::Off);
 }

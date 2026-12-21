@@ -76,7 +76,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
     int mouseX = -1, mouseY = -1;
     std::wstring outPath, find, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate, printer;
     bool plot = false;   // --tab or --simulate given: a vector picture is of the plot
-    bool haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false, finder = false, source = false, about = false;
+    bool add = false, haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false, finder = false, source = false, about = false;
     double runSeconds = -1, scale = 1.0;
     int sizeW = 1600, sizeH = 1000;
     std::wstring err;
@@ -147,6 +147,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             need(sheet);
         } else if (a == L"--source") {   // the --select source's waveform editor
             source = true;
+        } else if (a == L"--add") {   // + Add's menu
+            add = true;
         } else if (a == L"--menu") {   // the --select part's menu (else the sheet's)
             menu = true;
         } else if (a == L"--select") {
@@ -268,6 +270,14 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             ui.menu.y = ui.sy(at.y) + 4;
             ui.menu.hot = 1;
         }
+
+        for (const Button& b : l.buttons)
+            if (add && b.act == Act::Math && b.key == "add") {
+                ui.menu.items = addItems(ui, ed, shownRun(ui, runs), "", 0);
+                ui.menu.open = true;
+                ui.menu.x = b.r.x0, ui.menu.y = b.r.y0 - 2;
+                ui.menu.hot = 0;
+            }
 
         ui.sourceOpen = source;
         wchar_t exe[2048] = {};

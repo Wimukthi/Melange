@@ -8,6 +8,47 @@
 
 namespace ohm {
 
+/// What a trace of a pane shows of its signal: the value, or of a complex (AC) signal its gain in dB, phase in
+/// degrees, magnitude, real or imaginary part.
+enum class YPart { Value, Db, Phase, Mag, Re, Im };
+
+/// One pane of the waveform viewer: its traces share a y axis.
+struct Pane {
+    std::vector<std::string> signals;           ///< names in the run's Dataset, at most 8
+    YPart part = YPart::Value;
+    bool logY = false;
+    bool autoY = true;                          ///< the y range fits what is shown; else y0..y1
+    double y0 = 0, y1 = 1;
+};
+
+/// A trace computed from the run's signals (viewer.h addMath): the difference of two signals (a differential
+/// probe, complex for AC) or an expression of them.  It becomes a signal of the run's Dataset, named `name`.
+struct MathTrace {
+    std::string name;
+    std::string a, b;                           ///< a difference a - b of these signals, when a is not empty
+    std::string expr;                           ///< else this expression (sim_expr.h syntax)
+    YPart part = YPart::Value;                  ///< what the expression reads of a complex signal
+};
+
+/// The waveform viewer of the Results tab: panes stacked on one x axis, two cursors.  viewer.h does the work.
+struct Viewer {
+    long long run = 0;                          ///< the SimRun::id it is set up for; 0: none
+    int analysis = -1;                          ///< that run's analysis
+    std::vector<std::string> names;             ///< the run's signals, for the list; empty for a table
+    bool complex = false;                       ///< AC data: each pane shows a YPart other than Value
+    std::vector<Pane> panes;                    ///< empty: the run is shown as a table (or there is none)
+    int active = 0;                             ///< the pane + Add, Log Y and the part act on
+    bool logX = false, autoX = true;            ///< autoX: the whole sweep; else x0..x1
+    double x0 = 0, x1 = 1;
+    bool cursors = false;
+    double cursorA = 0, cursorB = 0;            ///< x values
+    bool boxing = false;                        ///< a box zoom is being dragged, from (bx0, by0) to (bx1, by1)
+    float bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;
+    bool probing = false;                       ///< schematic clicks add signals to the active pane
+    std::vector<std::string> hidden;            ///< traces of the panes not drawn now (their boxes' dots); they keep place and colour
+    std::vector<MathTrace> maths;               ///< added to every new run of the same analysis
+};
+
 /// The scope's cursors, as on a bench scope: two time lines (X1, X2) and two voltage lines (Y1, Y2) on one channel.
 /// Not saved: they are a way of looking.
 struct ScopeCursors {
@@ -32,7 +73,7 @@ struct AutoRun {
 struct RunFacts {
     long long run = 0;                          ///< the SimRun::id; 0: none
     int analysis = -1;
-    bool running = false, failed = false, plots = false, spectrum = false, transient = false, stepped = false;
+    bool running = false, stale = false, failed = false, plots = false, spectrum = false, transient = false, stepped = false;
     bool random = false, histogram = false;     ///< builds of a Monte Carlo run; the histogram of one of their figures
     std::string error;
     std::vector<std::pair<std::string, std::string>> rows;
@@ -66,6 +107,13 @@ struct Rc {
     bool has(float x, float y) const { return x >= x0 && x < x1 && y >= y0 && y < y1; }
     float w() const { return x1 - x0; }
     float h() const { return y1 - y0; }
+};
+/// A text of the bottom panel's control row (layout_frame.cpp).  tone: 0 dim, 1 plain, 2 good, 3 warning, 4 error, 5 accent.
+struct Caption {
+    Rc r;
+    std::string text;
+    int tone = 0;
+    bool strong = false;
 };
 
 /// One entry of a context menu.  A separator has an empty label.

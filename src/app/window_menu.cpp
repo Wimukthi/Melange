@@ -148,9 +148,9 @@ void Window::buildMenu() {
 
     const HMENU view = CreatePopupMenu();
     AppendMenuW(view, MF_STRING, kCmdFit, L"Fit\tF");
-    AppendMenuW(view, MF_STRING, kCmdScope, L"Scope");
+    AppendMenuW(view, MF_STRING, kCmdScope, L"Live scope");
     AppendMenuW(view, MF_STRING, kCmdBode, L"Bode plot (AC sweep)");
-    AppendMenuW(view, MF_STRING, kCmdResults, L"Results");
+    AppendMenuW(view, MF_STRING, kCmdResults, L"Analyses");
     AppendMenuW(view, MF_STRING, kCmdPause, L"Pause\tSpace");
     AppendMenuW(view, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(view, MF_STRING, kCmdUndockScope, L"Scope in its own window");
@@ -168,7 +168,7 @@ void Window::buildMenu() {
                   { Analysis::Type::Sens, L"Sensitivity" } };
     for (const auto& e : kSims) AppendMenuW(sim, MF_STRING, kCmdSim0 + static_cast<int>(e.type), e.name);
     AppendMenuW(sim, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(sim, MF_STRING, kCmdSimRun, L"Run the chosen analysis\tF5 in Results");
+    AppendMenuW(sim, MF_STRING, kCmdSimRun, L"Run the chosen analysis\tF5");
     AppendMenuW(sim, MF_STRING, kCmdSimCancel, L"Cancel");
     AppendMenuW(sim, MF_STRING, kCmdSimStep, L"Step a part\u2026");
     AppendMenuW(sim, MF_STRING, kCmdSimSpread, L"Tolerances (Monte Carlo)");

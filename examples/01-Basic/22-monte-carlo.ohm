@@ -1,6 +1,6 @@
 Melange 2
 title Monte Carlo filter
-description The Sallen-Key low-pass built 200 times, every resistor within 1 % and every capacitor within 10 % of its value. Open Results: the band is where the curves of real boards lie, and the panel on the right gives the spread of the -3 dB frequency. Choose Histogram of a figure to see how many builds land where, set Builds to Worst case for the outermost corners, or type 5 for the capacitors and see the band narrow.
+description The Sallen-Key low-pass built 200 times, every resistor within 1 % and every capacitor within 10 % of its value. Click a tab beside Live: the band is where the curves of real boards lie, and the panel on the right gives the spread of the -3 dB frequency. Choose Histogram of a figure to see how many builds land where, set Builds to Worst case for the outermost corners, or type 5 for the capacitors and see the band narrow.
 dt 2e-06
 div 0.002
 part V1 V 0 0 1 amplitude=2 duty=0.5 freq=5000 offset=0 per=0.001 phase=0 pw=5e-04 repeat=0 td=0 tf=1e-06 theta=0 tr=1e-06 v1=0 v2=1 wave=1

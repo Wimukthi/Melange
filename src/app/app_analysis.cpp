@@ -137,6 +137,7 @@ void App::runSpectrum() {
     r.id = ++nextRunId_;
     r.analysis = from->analysis;
     r.title = "Spectrum of " + from->title;
+    r.circuit = from->circuit;
     r.type = Analysis::Type::AC;
     ui.analysis = from->analysis;
     Host* host = &host_;
@@ -350,7 +351,7 @@ void App::analysisCommand(Act a) {
             break;
         case Act::RunAnalysis:
             if (ui.analysis >= 0 && ui.analysis < n) runAnalysis(ui.analysis);
-            else say("Choose an analysis first: the Simulate menu adds one", true);
+            else say("Choose an analysis first: + Analysis adds one", true);
             break;
         case Act::CancelAnalysis:
             cancelAnalyses();

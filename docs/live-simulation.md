@@ -18,13 +18,15 @@ file. A new circuit starts with the ones in Settings › Simulation.
 
 ## Probes and the scope
 
-Place a **probe** (key **T**) on any net; each probe gets its own colour and its own trace.
+Press **+ Add** under the plot, choose **A voltage** and click a wire: that places a **probe** (key **T** does the same).
+Each probe gets its own colour, its own trace and its own box under the plot.
 
 ![The scope with three probes on a microcontroller circuit](images/mcu.png)
 
 | Feature | How |
 |---|---|
-| Time base | the − and + buttons, or the wheel over the scope (1-2-5 steps) |
+| Everything at once | **Auto set**: a time base that shows about three periods, automatic scales and the trigger on the signal |
+| Time | the − and + buttons at **Time**, or the wheel over the scope (1-2-5 steps) |
 | Volts per division | automatic for each trace, or fixed per channel (see below) |
 | Trigger | on any probe's rising or falling edge, at an automatic or chosen level (see below) |
 | Readouts | min, max, peak-to-peak, mean and frequency of every trace |
@@ -51,28 +53,28 @@ and undone like any other change.
 
 ### Current probes
 
-A probe can show a **part's current** instead of its net's voltage: right-click a part and choose **Probe its current
-on the scope**, or set a probe's **Measures** field to the part (type `R1`, or step through the parts). The probe is
+A probe can show a **part's current** instead of its net's voltage: press **+ Add › A current** and choose
+the part, right-click the part and choose **Probe its current on the scope**, or set a probe's **Measures** field to the part (type `R1`, or step through the parts). The probe is
 labelled `I(R1)` on the drawing, its trace reads in amps (`50 µA/div`), and it needs no wire: it may stand anywhere on
-the sheet. The current is positive into the part's first pin, the convention of the Results tab. A rename of the part
+the sheet. The current is positive into the part's first pin, the convention of the analyses. A rename of the part
 carries its probes along.
 
 ![P2 shows the current through R1: 100 µA peak, 1 V across 10 kΩ](images/scope-current.png)
 
 ### Trigger
 
-The trigger holds a periodic signal still: every screen starts at the same point of the waveform. The **Trig** button
-in the scope's header shows its source, edge and level (`Trig P1 ↓ 500mV`); a click opens its menu.
+The trigger holds a periodic signal still: every screen starts at the same point of the waveform. The **Trigger** button
+above the plot shows its source, edge and level (`Trigger P1 ↓ 500 mV`); a click opens its menu.
 
 ![Triggered on the falling edge of P1 through 0.5 V, 30 % across the screen](images/scope-trigger.png)
 
 | Do | Does |
 |---|---|
-| Trig menu › Trigger on P1, P2... | the probe whose edges trigger |
-| Trig menu › Rising, Falling or Either edge | which way the signal must cross the level |
+| Trigger menu › Trigger on P1, P2... | the probe whose edges trigger |
+| Trigger menu › Rising, Falling or Either edge | which way the signal must cross the level |
 | Drag the level marker (the triangle at the right edge, in the source's colour) | a level of your own, in fiftieths of a division; double-click it for the automatic level again |
 | Drag the position marker (the triangle on the top edge) | where the trigger sits across the screen: at the left edge you see what came after it, in the middle also what came before; double-click it to put it back |
-| Trig menu › Auto, Normal or Single | the mode, below |
+| Trigger menu › Auto, Normal or Single | the mode, below |
 | **Single** button | capture one screen at the next edge, then stop |
 
 | Mode | What the scope does |
@@ -83,12 +85,12 @@ in the scope's header shows its source, edge and level (`Trig P1 ↓ 500mV`); a 
 | **Roll** | no trigger: the newest signal at the right edge, the trace moving left, as a chart recorder; for slow signals |
 
 The automatic level is the middle of what the source did recently. Beside the Single button the scope says what it is
-doing: **Trig'd**, **Auto** (running untriggered), **Waiting**, **Armed**, **Stopped** or **Roll**. The trigger is saved
+doing: **Trig'd**, **Auto** (running untriggered), **Waiting**, **Armed**, **Stopped**, **Paused** or **Roll**. The trigger is saved
 with the circuit, as the time base is.
 
 ### Measurements
 
-The **Measure** button in the scope's header (also **Measurements of P1…** in a channel's menu) adds automatic
+**+ Add › A value to measure**, or the **Measure** button (also **Measurements of P1…** in a channel's menu) adds automatic
 measurements, up to eight. Each gets a row in a table under the channel bar: its value on the screen now and, since it
 was added, the **mean, minimum, maximum, standard deviation** and how many screens it has counted.
 
@@ -121,7 +123,7 @@ The measurements are saved with the circuit.
 ### Cursors
 
 For a number the automatic measurements don't give, such as the time between two particular peaks or the height of one
-step, use the cursors. The **Cursors** button in the scope's header turns them on:
+step, use the cursors. The **Cursors** button above the plot turns them on:
 
 - **Time cursors** are two dashed vertical lines, **X1** and **X2** (their tabs are at the bottom of the plot).
 - **Voltage cursors** are two dashed horizontal lines, **Y1** and **Y2**, in the colour of the channel they measure
@@ -145,19 +147,19 @@ drag on a line moves the line, a drag anywhere else pans the memory. **Put the c
 first places and **Hide the cursors** turns both pairs off. They are a way of looking, so they are not saved with the
 circuit.
 
-### The scope's tools
+### The tools
 
-The scope's header holds its tools in the order you are likely to want them: **Measure**, **Cursors**, **FFT**,
-**Math**, then **XY**, **Afterglow**, **Ref** (and **Ghosts** in Real mode). When the scope panel is narrower, its
-header takes a second row for them; when even that is too narrow, the ones that do not fit go into a **More ▾** menu
-at the end, so none is ever out of reach.
+The row above the plot reads from left to right: run, time, trigger, **Auto set**, then the tools: **Cursors**,
+**Measure**, **XY**, **Afterglow** (and **Ghosts** in Real mode). In a narrow panel the row continues below, and the tools
+that do not fit go into a **More ▾** menu at the end, so none is ever out of reach. What becomes a trace of its own, math,
+a spectrum or a reference, is in **+ Add** under the plot.
 
 ### Math and FFT
 
-**FFT** in the scope's header shows a channel's spectrum in one click: the first probe's, above the traces. Click it
+**+ Add › Spectrum (FFT)** shows a trace's spectrum: the first probe's, above the traces. Choose it
 again to close it. Its box in the channel bar picks another channel or a different window.
 
-The **Math** button (also **Math and FFT…** in a channel's menu) adds one computed channel. It is saved with the
+**+ Add › Math** (also **Math and FFT…** in a channel's menu) adds one computed channel. It is saved with the
 circuit.
 
 | Choose | Shows |
@@ -199,7 +201,7 @@ the screen's ends so that a tone that doesn't fit a whole number of times doesn'
 ### XY mode
 
 Normally time runs across the screen. In **XY mode** one channel moves the trace across and another moves it up, as on
-an analog scope with its time base switched off. The **XY** button in the header (also **XY mode…** in a channel's
+an analog scope with its time base switched off. The **XY** button above the plot (also **XY mode…** in a channel's
 menu) switches it on:
 
 - **XY: P1 across, P2 up** turns it on, and **Time across (normal)** turns it off.
@@ -229,7 +231,7 @@ same: each earlier screen stays behind the newest one and fades out. A signal th
 without it, but anything that changes from screen to screen shows: jitter as a widened edge, noise as a band, a slow
 drift as a fan of traces, and a rare glitch as a faint trace you would otherwise miss.
 
-The **Afterglow** button in the scope's header chooses how long the screens last: **Short** (0.3 s), **Medium** (1 s),
+The **Afterglow** button above the plot chooses how long the screens last: **Short** (0.3 s), **Medium** (1 s),
 **Long** (3 s) or **Very long** (10 s); **No afterglow** turns it off and **Clear the afterglow** starts it fresh. It
 works in XY mode too, where it leaves the earlier figures behind. The choice is a setting (**Settings → Drawing →
 Scope afterglow**), so it stays the next time Melange starts.
@@ -246,8 +248,8 @@ A **reference trace** is a channel's screen saved to compare later ones with, li
 Save one, change the circuit (a resistor, a part's model, Real mode) and the new trace runs over the old, so you see at
 a glance what the change did.
 
-To save one, open a channel's menu (click its box below the scope) and choose **Save as a reference trace**, or use the
-**Ref** button in the scope's header when it fits. Up to four are kept, **Ref A** to **Ref D**. Each is drawn near
+To save one, open a channel's menu (click its box below the scope) and choose **Save as a reference trace**, or use
+**+ Add › Reference**. Up to four are kept, **Ref A** to **Ref D**. Each is drawn near
 white, tinted by the channel it came from, and has its own box in the channel bar: the ring in the box shows or hides it,
 and the box opens the references' menu (save another, show or hide, **Clear Ref A**, **Clear all references**).
 
@@ -269,7 +271,7 @@ the picture, to look through:
 | Drag in the plot | pan through the memory |
 | Double-click the plot | back to the screen that was shown when it paused |
 
-The time base in the header shows the zoomed time per division, the readouts measure what is shown, and a strip along
+**Time** above the plot shows the zoomed time per division, the readouts measure what is shown, and a strip along
 the bottom of the plot shows where the window is in the memory. Press Pause again to go back to the live picture.
 
 ## Seeing the circuit work

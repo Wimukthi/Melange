@@ -74,102 +74,9 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
     l.scope = dg.scope;
     l.canvas = dg.canvas;
     l.paletteList = {l.palette.x0, l.palette.y0 + theme::kPanelHeadH, l.palette.x1, l.palette.y1};
-    const bool scopeFloat = s.docks.floating(Surface::Scope), propsFloat = s.docks.floating(Surface::Props);
+    const bool propsFloat = s.docks.floating(Surface::Props);
 
-    // The scope controls, right-aligned in the scope header.  "+" gives more seconds per
-    // division, "-" less; their tips and the status bar explain them.
-    const Rc& sh = l.scope;
-    // A narrow scope (docked left or right) has two rows in its header: the time base and the trigger above, the tabs below.
-    const float headH = sh.w() < 1250 ? 2 * theme::kScopeHeaderH : theme::kScopeHeaderH;   // under 1250: Measure, Cursors, FFT and Math need a row
-    l.scopeHead = headH;
-    const float hdrY = sh.y0 + headH - theme::kScopeHeaderH + 1, hdrH = theme::kScopeHeaderH - 2;
-    float x = sh.x1 - 8;
-    auto place = [&](float width) {
-        x -= width;
-        return Rc{x, hdrY, x + width, hdrY + hdrH};
-    };
-    {
-        const Rc d = place(scopeFloat ? 50.0f : 64.0f);
-        l.buttons.push_back(textButton(d, Act::DetachScope, scopeFloat ? "Dock" : "Undock", ""));
-        l.buttons.back().tip = scopeFloat ? "Put this panel back where it was docked (or drag its header onto a marker)"
-                                          : "Move this panel into a window of its own (or drag its header)";
-        place(6);
-        int bad = 0;
-        for (const LogEntry& m : s.checks) bad += m.kind != LogEntry::Kind::Info;
-        for (const LogEntry& m : s.log) bad += m.kind != LogEntry::Kind::Info;
-        const std::string ml = bad > 0 ? "Messages " + std::to_string(std::min(bad, 999)) : "Messages";
-        // The tabs of this panel (Docks::moved: those in the other); drag one out, or right-click it, to move it.
-        const auto here = [&](Tab t) { return (s.docks.moved & tabBit(t)) == 0; };
-        const char* drag = s.docks.swapped ? "; drag it to the scope panel to move it back" : "; drag it out to put it beside the scope or anywhere else";
-        const auto split = [&](Tab t, const char* name) {   // the icon after the tab: one click, beside the scope or back
-            Button b;
-            b.r = place(20);
-            b.act = Act::Math;
-            b.key = "split|" + std::to_string(static_cast<int>(t));
-            b.tip = s.docks.swapped ? std::string("Put ") + name + " back in the scope panel" : std::string("Show ") + name + " beside the scope (or drag its tab where you want it)";
-            l.buttons.push_back(b);
-        };
-        if (here(Tab::Messages)) {
-            split(Tab::Messages, "Messages");
-            const Rc mb = place(bad > 0 ? 100.0f : 76.0f);
-            l.buttons.push_back(textButton(mb, Act::TabMessages, ml.c_str(), ""));
-            l.buttons.back().on = s.tab == Tab::Messages;
-            l.buttons.back().tip = std::string("Show the errors and warnings of the runs, the files, the library and the circuit") + drag;
-        }
-        if (here(Tab::Results)) {
-            split(Tab::Results, "Results");
-            const Rc r = place(62);
-            l.buttons.push_back(textButton(r, Act::TabResults, "Results", ""));
-            l.buttons.back().on = s.tab == Tab::Results;
-            l.buttons.back().tip = std::string("Show the analyses and their results (Simulate menu)") + drag;
-        }
-        if (here(Tab::Scope)) {
-            const Rc c = place(50);
-            l.buttons.push_back(textButton(c, Act::TabScope, "Scope", ""));
-            l.buttons.back().on = s.tab == Tab::Scope;
-            l.buttons.back().tip = "Show the scope";
-        }
-    }
-    float signalsY = 0;   // Results tab: where the list of the shown run's signals starts
-    if (s.tab == Tab::Results) {
-        const bool chosen = s.analysis >= 0 && s.analysis < static_cast<int>(e.doc().analyses.size());
-        const Rc rm = place(64);
-        l.buttons.push_back(textButton(rm, Act::RemoveAnalysis, "Remove", "", chosen));
-        l.buttons.back().tip = "Remove the chosen analysis from the circuit";
-        const Rc c = place(56);
-        l.buttons.push_back(textButton(c, Act::CancelAnalysis, "Cancel", "", s.analysesRunning));
-        l.buttons.back().tip = "Stop the analyses that are running";
-        const Rc r = place(40);
-        l.buttons.push_back(textButton(r, Act::RunAnalysis, "Run", "", chosen));
-        l.buttons.back().tip = "Run the chosen analysis";
-        // The column of analyses, one row each.
-        l.list = {sh.x0 + 6, sh.y0 + headH + 4, sh.x0 + 236, sh.y1 - 6};
-        float y = l.list.y0;
-        // With a plot shown the analyses leave room below them for its signals.
-        const float lastY = !viewerShown(s.view) ? l.list.y1 : std::max(l.list.y0 + 52, l.list.y0 + l.list.h() * 0.4f);
-        for (size_t k = 0; k < e.doc().analyses.size() && y + 24 <= lastY; ++k, y += 26) {
-            Button b;
-            b.r = {l.list.x0, y, l.list.x1, y + 24};
-            b.act = Act::PickAnalysis;
-            b.key = std::to_string(k);
-            b.label = analysisSummary(e.doc().analyses[k]);
-            b.on = static_cast<int>(k) == s.analysis;
-            b.tip = "Show this analysis: its settings in the properties, its newest result here";
-            l.buttons.push_back(b);
-        }
-        signalsY = y + 4;
-    } else if (s.tab != Tab::Messages) {
-        const Rc p = place(52);
-        l.buttons.push_back(textButton(p, Act::Pause, "Pause", ""));
-        l.buttons.back().on = s.scopePaused;
-        l.buttons.back().tip = "Pause the scope";
-        const Rc f = place(28);
-        l.buttons.push_back(textButton(f, Act::Slower, "+", ""));
-        l.buttons.back().tip = "More time per division";
-        const Rc sl = place(28);
-        l.buttons.push_back(textButton(sl, Act::Faster, "-", ""));
-        l.buttons.back().tip = "Less time per division";
-    }
+    layoutFrame(l, s, e, g);   // the bottom panel: tabs, controls, plot, trace boxes (layout_frame.cpp)
 
     // The splitters: one at the inner edge of each side that has panels.
     for (const DockGeom::Split& sp : dg.splits) {
@@ -278,7 +185,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
                     : r.key == "do:unstep" ? "Back to one run, with the values of the drawing"
                     : r.key == "do:fit" ? "Show the whole sweep and every value"
                     : r.key == "do:csv" ? "Save what the plot shows as a table for a spreadsheet"
-                    : r.key[0] == 'm' ? "Show where it is" : r.key[0] == 'p' ? "Select this probe" : "Show this analysis in the Results tab";
+                    : r.key[0] == 'm' ? "Show where it is" : r.key[0] == 'p' ? "Select this probe" : "Show this analysis";
             l.buttons.push_back(b);
         }
         Button d = textButton({l.props.x1 - (propsFloat ? 58 : 72), l.props.y1 - 30, l.props.x1 - 8, l.props.y1 - 8}, Act::DetachProps,
@@ -288,34 +195,12 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         l.buttons.push_back(d);
     }
 
-    // The plot: the 10 x 8 grid fills the scope panel except the readouts' column on the right
-    // and a small margin; the divisions need not be square.
-    if (s.tab == Tab::Scope) {
-        const float headerH = headH;
-        const float colW = theme::scopeReadoutWidth(sh.w());
-        l.plot = {sh.x0 + 6, sh.y0 + headerH, sh.x1 - colW - 6, sh.y1 - 6 - theme::kChannelBarH - measureTableH(s)};
-        if (s.math.op == ScopeMath::Op::FFT && l.plot.h() > 160) {   // the spectrum's pane on top, its axis labels between
-            l.fft = {l.plot.x0, l.plot.y0, l.plot.x1, l.plot.y0 + std::floor(l.plot.h() * 0.45f)};
-            l.plot.y0 = l.fft.y1 + 18;
-        }
-        layoutChannels(l, s, e, g);
-    } else if (s.tab == Tab::Messages) {
-        const Rc cb = place(54);
-        l.buttons.push_back(textButton(cb, Act::ClearMessages, "Clear", "", !s.log.empty()));
-        l.buttons.back().tip = "Forget the log (what is wrong with the circuit now stays)";
-        l.plot = {sh.x0 + 6, sh.y0 + headH + 4, sh.x1 - 6, sh.y1 - 6};
-        layoutMessages(l, s, e);
-    } else {
-        l.plot = {l.list.x1 + 8, sh.y0 + headH + 4, sh.x1 - 8, sh.y1 - 6};
-        layoutViewer(l, s, signalsY);
-    }
-
     // Last, so that every button over them comes first: the panels' headers, which drag the panels about.
     for (const Surface p : kPanels) {   // the second panel's is its own, laid out while it plays the scope panel
         if (p == Surface::Tabs) continue;
         const Rc r = p == Surface::Palette ? l.palette : p == Surface::Scope ? l.scope : l.props;
         Button b;
-        b.r = {r.x0, r.y0, r.x1, r.y0 + (p == Surface::Scope ? headH : theme::kPanelHeadH)};
+        b.r = {r.x0, r.y0, r.x1, r.y0 + (p == Surface::Scope ? l.scopeHead : theme::kPanelHeadH)};
         b.act = Act::PanelGrip;
         b.key = panelName(p);
         b.tip = "Drag to move this panel: onto a marker to dock it there, anywhere else for a window of its own";

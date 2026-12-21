@@ -62,10 +62,10 @@ void fitViewer(Viewer& v);
 void xRange(const Viewer& v, const Dataset& d, double& x0, double& x1);
 void yRange(const Viewer& v, const Dataset& d, size_t pane, double& y0, double& y1);
 
-/// Where the viewer's parts are inside the plot area: a strip of buttons on top, the panes stacked below it (each
+/// Where the viewer's parts are inside the plot area: the panes, stacked (each
 /// the rectangle of its traces, the labels outside), and on the right the cursor readings when the cursors are on.
 struct ViewerGeom {
-    Rc strip, readout;
+    Rc readout;
     std::vector<Rc> panes;
 };
 ViewerGeom viewerGeom(const Viewer& v, const Rc& plot);
@@ -87,10 +87,13 @@ bool toggleTrace(Viewer& v, const std::string& signal);
 /// Turns the cursors on (at a third and two thirds of the x range) or off.
 void setCursors(Viewer& v, const Dataset& d, bool on);
 
-/// The Results tab's part of the layout: the viewer's buttons in the strip on top of l.plot and, from y = listY
-/// down in l.list, one row per signal of the shown run (ToggleTrace, on when the active pane shows it), l.signals.
-void layoutViewer(UiLayout& l, const UiState& s, float listY);
-/// The strip's tools in order (widths in r); those that do not fit go into its More menu.
+/// Is this trace hidden for now (its box's dot)?
+inline bool hiddenTrace(const Viewer& v, const std::string& n) {
+    for (const std::string& h : v.hidden)
+        if (h == n) return true;
+    return false;
+}
+/// The tools of the control row in order (widths in r); those that do not fit go into its More menu.
 std::vector<Button> viewerTools(const UiState& s);
 
 /// Adds the computed trace to the run's data as a signal named m.name (nothing when there is one).  A difference

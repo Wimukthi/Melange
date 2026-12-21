@@ -72,7 +72,7 @@ TEST(step_from_a_part) {
     p.a.editDone("Resistance");
     CHECK(p.field("stepList") == "1k 10k");
     // a computed trace is there for every run
-    CHECK(p.button(Act::AddMath, ""));
+    CHECK(p.button(Act::Math, "add") && p.menuRow("Math\xE2\x80\xA6"));
     p.a.editDone("V(P1)*2");
     for (const Dataset& one : p.run()->data.steps) CHECK(one.find("V(P1)*2") != nullptr);
     // a range starts from the list's ends

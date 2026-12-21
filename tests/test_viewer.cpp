@@ -25,6 +25,7 @@ struct Person {
     bool press(Act act, const std::string& k = "") { const Button* b = find(act, k); if (b == nullptr || !b->enabled) return false; click((b->r.x0 + b->r.x1) / 2, (b->r.y0 + b->r.y1) / 2); return true; }
     void click(float x, float y, MouseButton b = MouseButton::Left) { a.mouseMove(x, y, {}); a.mouseDown(b, x, y, {}); a.mouseUp(b, x, y, {}); }
     /// Chooses an entry of the open context menu by its label, with the mouse.
+    bool add(const std::string& label) { return press(Act::Math, "add") && choose(label); }   // + Add under the plot, then the item
     bool choose(const std::string& label) { const MenuGeom g = menuGeom(a.ui); for (size_t i = 0; i < g.rows.size(); ++i) if (a.ui.menu.items[i].label == label) { const Rc r = g.rows[i]; a.mouseMove((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, {}); a.mouseDown(MouseButton::Left, (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, {}); a.mouseUp(MouseButton::Left, (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, {}); return true; } return false; }
     void drag(float x0, float y0, float x1, float y1, MouseButton b = MouseButton::Left) {
         a.mouseMove(x0, y0, {}); a.mouseDown(b, x0, y0, {});
@@ -71,11 +72,11 @@ TEST(ui_viewer_defaults) {   // a transient: the probes in one linear pane; AC: 
     Person p; p.a.openExample("rc-charge"); p.a.simulate(Analysis::Type::Tran); p.a.waitForJobs();
     const Viewer& v = p.a.ui.view;
     CHECK(viewerShown(v) && v.panes.size() == 1 && !v.logX && !v.complex && v.panes[0].signals == std::vector<std::string>{ "V(P1)" });
-    CHECK(p.find(Act::ToggleTrace, "V(P1)") != nullptr && p.find(Act::ToggleTrace, "V(P1)")->on && p.find(Act::ViewFit) != nullptr);
+    CHECK(p.find(Act::Math, "trace|V(P1)") != nullptr && p.find(Act::Math, "trace|V(P1)")->on && p.find(Act::ViewFit) != nullptr);
     Person q; q.a.openExample("sallen-key"); q.a.simulate(Analysis::Type::AC); q.a.waitForJobs();
     const Viewer& w = q.a.ui.view;
     CHECK(w.panes.size() == 2 && w.logX && w.complex && w.panes[0].part == YPart::Db && w.panes[1].part == YPart::Phase);
-    CHECK(q.find(Act::ViewPart) != nullptr && q.find(Act::ViewPart)->label == "dB");
+    CHECK(q.find(Act::ViewPart) != nullptr && q.find(Act::ViewPart)->label == "Shows dB");
     q.a.simulate(Analysis::Type::OP); q.a.waitForJobs();   // a table: no viewer
     CHECK(!viewerShown(q.a.ui.view) && q.find(Act::ViewFit) == nullptr);
 }
@@ -116,9 +117,9 @@ TEST(ui_viewer_signals_panes_csv) {
     const std::string first = v.panes[0].signals.front();
     std::string other;
     for (const std::string& n : v.names) if (n != first && n.rfind("V(", 0) == 0 && other.empty()) other = n;
-    CHECK(!other.empty() && p.press(Act::ToggleTrace, other) && v.panes[0].signals.back() == other);
+    CHECK(!other.empty() && p.add(other) && v.panes[0].signals.back() == other);
     CHECK(p.press(Act::AddPane) && v.panes.size() == 2 && v.active == 1 && v.panes[1].signals.empty());
-    CHECK(p.press(Act::ToggleTrace, first) && v.panes[1].signals == std::vector<std::string>{ first });
+    CHECK(p.add(first) && v.panes[1].signals == std::vector<std::string>{ first });
     CHECK(p.press(Act::ViewLogY) && v.panes[1].logY && !v.panes[0].logY);
     // a zoom and the run again: the panes and the zoom stay
     const Rc r = p.pane(0); p.a.wheel((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, 1, {});

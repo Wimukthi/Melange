@@ -13,7 +13,7 @@ scaling and follows the colour scheme you choose.
 | Palette | left | every part, grouped; click one or press its key to place it |
 | Drawing | middle | the circuit itself |
 | Properties | right | the selected part's values, an analysis's settings, or an overview of the circuit |
-| Scope panel | bottom | the live scope and the Results and Messages tabs |
+| Scope panel | bottom | the live scope, a tab for each analysis, and the messages |
 
 A status bar along the bottom shows messages, what is under the mouse, and the simulated time and step.
 
@@ -66,7 +66,7 @@ all work) or turn the wheel over it to step it: resistors and capacitors step th
 button. Below the fields: the part's voltage, current and power now (and in Real mode its load and temperature), the
 net and voltage of each pin, and what the part is for.
 
-**An analysis chosen in the Results tab**: the analysis's settings, and below them
+**An analysis's tab open** (and no part selected): the analysis's settings, and below them
 
 - **Actions**: run it again, the spectrum of a transient run (and back), show all of it, save as CSV
 - **What the run found**: for each probe the range and rms over time, the highest gain and the −3 dB points of an AC sweep,
@@ -82,26 +82,48 @@ net and voltage of each pin, and what the part is for.
 - its description, which the examples use to say what to try
 - up to four problems with the circuit; click one to see where it is
 - the probes with their live readings; click one to select it
-- the analyses; click one to open it in the Results tab
+- the analyses; click one to open its tab
 - the most useful keys, when there is room
 
 **Several things selected**: how many, and what you can do to them (rotate, mirror, copy, delete, make a sheet).
 
 The panel's **Undock** button moves it into a window of its own, for example on a second monitor.
 
-## Scope panel
+## Bottom panel
 
-The bottom panel has three tabs. Drag the splitter above it to change its height.
+Everything you measure is here, and every view works the same way. Read it from the top:
 
-| Tab | Shows |
+1. **The tabs** choose what you look at. **Live** is the running circuit (its dot is green while it runs). Each analysis
+   has a tab of its own, and **+ Analysis** adds one.
+2. **The row of controls** runs it, sets its range, and holds the tools. Lost? **Auto set** finds the signal for you.
+3. **The plot.**
+4. **The boxes under the plot**, one for each trace, in the trace's colour. The dot hides or shows it; a click on the box
+   opens what you can do with it. **+ Add** puts something new in the view.
+
+![The live view: tabs, controls, plot, and a box for each trace](images/window.png)
+
+| You want to | Do |
 |---|---|
-| **Scope** | the live oscilloscope: one trace per probe ([Live simulation](live-simulation.md)) |
-| **Results** | the circuit's analyses and their results in the waveform viewer ([Analyses](analyses.md)) |
-| **Messages** | errors and warnings: the circuit's current problems first, then a log |
+| see a voltage | **+ Add › A voltage**, then click a wire |
+| see a current | **+ Add › A current**, then choose the part |
+| see which frequencies get through | **+ Analysis › AC sweep (Bode plot)** |
+| see which frequencies are in a signal | **+ Add › Spectrum (FFT)** |
+| add, subtract or multiply two traces | **+ Add › Math** |
+| get a number such as frequency or RMS | **+ Add › A value to measure** |
+| compare before and after a change | **+ Add › Reference**, then change something |
+| know if every board you build would work | **+ Analysis › Tolerances (Monte Carlo)** |
+
+![+ Add on the live view: each line says what it does](images/add-live.png)
+
+[Live simulation](live-simulation.md) has everything about the live view, [Analyses](analyses.md) about the others.
+When there are more analyses than room, the rest are in a menu at the end of the tabs. Tools that do not fit are in
+**More ▾**. Drag the splitter above the panel to change its height.
+
+**Messages**, at the right, has the errors and warnings: the circuit's present problems first, then a log.
 
 ![The Messages tab](images/messages.png)
 
-The Messages tab's label carries the number of errors and warnings. A message that names a part selects that part and
+Its label carries their number. A message that names a part selects that part and
 brings it into view when you click it. Problems that you fix leave the list by themselves.
 
 The panel has its own **Undock** button too.
@@ -115,7 +137,7 @@ theme.
 |---|---|
 | **File** | New, Open, Save, Save as, Export SPICE netlist, Export circuit or plot as a picture, Print circuit or plot, Exit |
 | **Edit** | Undo, Redo, Copy, Paste, Duplicate, Select all, Rotate, Delete, Find a part, New sheet, Make a sheet of the selection, Renumber parts, Settings |
-| **View** | Fit, the Scope tab, the Bode plot (AC sweep), the Results tab, Pause, each panel in its own window, Reset the panels |
+| **View** | Fit, the live scope, the Bode plot (AC sweep), the analyses, Pause, each panel in its own window, Reset the panels |
 | **Simulate** | Operating point, Transient, AC sweep, DC sweep, Noise, Transfer function, Sensitivity, run the chosen analysis, Cancel |
 | **Examples** | the example circuits by group, and your own in Documents\Melange\Examples |
 | **Help** | Keys (a list of the shortcuts), About Melange |
@@ -142,8 +164,8 @@ second monitor. Dragging a panel's window by its title bar shows the markers too
 ![The parts palette dragged over the right-hand marker](images/docking.png)
 
 The palette and the properties dock on the left or the right; the scope also docks on top or below. Panels on the same
-side share it, one above the other. Drag the edge between a side and the drawing to resize it. A narrow scope puts its
-tabs on a second row of its header.
+side share it, one above the other. Drag the edge between a side and the drawing to resize it. A narrow panel puts
+its controls on more rows.
 
 **Undock**, **Dock**, the View menu or closing a panel's window also move a panel: Dock puts it back where it was last
 docked. **View > Reset the panels** puts everything back where it started. The drawing keeps its middle whatever
@@ -153,26 +175,26 @@ moves, and Melange remembers the layout between runs.
 
 **Analyze** on the toolbar lists what Melange can work out about the circuit, each with a few words of what it shows:
 a transient, an AC sweep (the Bode plot), a DC sweep, the operating point, the spectrum (FFT) of a transient run, noise, the transfer
-function and sensitivity, and the live scope spectrum. Choosing one runs it at once and shows the result.
+function and sensitivity, and the live scope spectrum. **+ Analysis** in the bottom panel opens the same list. Choosing one runs it at once and shows the result.
 Change any of its settings in the properties panel afterwards and it runs again by itself.
 
 ### Two tabs at once
 
-The scope panel's **Results** and **Messages** tabs can move into a second panel, so you can watch the scope
-while a sweep's results, such as a Bode plot, sit beside it.
+The analyses and the messages can move into a second panel, so you can watch the live scope
+while a sweep, such as a Bode plot, sits beside it.
 
-- **One click:** the small two-pane icon after a tab puts that tab beside the scope, sharing the strip below the
-  drawing. Drag the line between the two to share the width differently. In the second panel the same icon puts the
-  tab back.
-- **Drag a tab** wherever you want it. The tab follows the mouse, with a note under it saying what letting go does, and
+- **One click:** the small two-pane icon beside Undock puts the analyses (or the messages, when they show) beside the
+  live scope, sharing the strip below the drawing. Drag the line between the two to share the width differently. In the second panel the same icon puts
+  them back.
+- **Drag a tab** wherever you want it; the analyses move together. The tab follows the mouse, with a note under it saying what letting go does, and
   the place it would take is shaded. Markers show where it can dock: beside the scope (in the middle of the scope
   panel), left or right (also the window's edges). Let go over the second panel to add the tab to it, over the scope
   panel to put it back, or anywhere else for a window of its own.
 - **Right-click a tab** for the same moves as menu entries.
 
-The second panel's tabs work there as in the scope panel; it goes when its last tab leaves, and the Scope tab always
+The second panel's tabs work there as in the first; it goes when its last tab leaves, and Live always
 stays where it is.
 
-![The scope and the AC sweep's Results side by side below the drawing](images/second-panel.png)
+![The live scope and the AC sweep side by side below the drawing](images/second-panel.png)
 
-![Results dragged over the marker beside the scope: the shaded place it would take, and what letting go does](images/tab-drag.png)
+![The analyses dragged over the marker beside the scope: the shaded place it would take, and what letting go does](images/tab-drag.png)

@@ -12,7 +12,7 @@ namespace ohm {
 void layoutMessages(UiLayout& l, const UiState& s, const Editor& e) {
     const std::vector<LogEntry> rows = messageList(s);
     const float rowH = 22;
-    float y = l.plot.y0 + 18;   // under the panel's title line
+    float y = l.plot.y0;
     const int first = std::clamp(s.logScroll, 0, std::max(static_cast<int>(rows.size()) - 1, 0));
     for (int k = first; k < static_cast<int>(rows.size()) && y + rowH <= l.plot.y1; ++k) {
         const LogEntry& m = rows[static_cast<size_t>(k)];

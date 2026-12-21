@@ -35,7 +35,7 @@ TEST(dock_default_layout) {
     const UiLayout l = p.a.layout();
     CHECK(l.palette.x0 == 0 && near(l.palette.w(), 150) && l.palette.y0 == theme::kToolbarH);
     CHECK(near(l.props.x1, 1600) && near(l.props.w(), 240) && near(l.canvas.x0, 150) && near(l.canvas.x1, 1360));
-    CHECK(near(l.scope.x0, 150) && near(l.scope.x1, 1360) && near(l.scope.y1, 1000 - theme::kStatusH) && l.scopeHead == 2 * theme::kScopeHeaderH);   // its tools' row
+    CHECK(near(l.scope.x0, 150) && near(l.scope.x1, 1360) && near(l.scope.y1, 1000 - theme::kStatusH) && l.scopeHead == 2 * theme::kScopeHeaderH + 2);   // the tabs, the controls
     for (const char* k : {"palette", "scope", "props"}) CHECK(p.find(Act::PanelGrip, k) != nullptr);
     for (const char* k : {"left", "right", "bottom"}) CHECK(p.find(Act::Splitter, k) != nullptr);
     CHECK(p.find(Act::Splitter, "top") == nullptr);
@@ -48,13 +48,13 @@ TEST(dock_sides) {
     p.a.dock(Surface::Scope, Dock::Left);   // shares the left column with the palette, below it
     UiLayout l = p.a.layout();
     CHECK(l.scope.x0 == 0 && near(l.palette.x1, l.scope.x1) && near(l.palette.y1, l.scope.y0) && l.palette.y0 < l.scope.y0);
-    CHECK(near(l.canvas.x0, l.scope.x1) && near(l.canvas.y1, 1000 - theme::kStatusH) && l.scopeHead == 2 * theme::kScopeHeaderH);
+    CHECK(near(l.canvas.x0, l.scope.x1) && near(l.canvas.y1, 1000 - theme::kStatusH) && l.scopeHead >= 3 * theme::kScopeHeaderH);   // narrow: more rows
     const Vec m2 = p.middle();
     NEAR(m2.x, mid.x, 1e-9); NEAR(m2.y, mid.y, 1e-9);   // the drawing keeps its middle
     for (const Button& b : l.buttons)   // the scope's own buttons stay inside it, none on top of another in its header
-        if (b.act == Act::Pause || b.act == Act::TabResults || b.act == Act::DetachScope || b.act == Act::Trigger) CHECK(inside(l.scope, b.r));
+        if (b.act == Act::Pause || b.act == Act::PickAnalysis || b.act == Act::DetachScope || b.act == Act::Trigger) CHECK(inside(l.scope, b.r));
     const Button* pause = p.find(Act::Pause); const Button* trig = p.find(Act::Trigger);
-    CHECK(pause != nullptr && trig != nullptr && (pause->r.y0 >= trig->r.y1 || pause->r.x0 >= trig->r.x1));
+    CHECK(pause != nullptr && trig != nullptr && (trig->r.y0 >= pause->r.y1 || trig->r.x0 >= pause->r.x1));
     p.a.dock(Surface::Scope, Dock::Top);
     l = p.a.layout();
     CHECK(l.scope.y0 == theme::kToolbarH && near(l.canvas.y0, l.scope.y1 + theme::kSplitterH / 2) && p.find(Act::Splitter, "top") != nullptr);
@@ -110,13 +110,13 @@ TEST(dock_header_drag) {
     p.drag((pr.x0 + pr.x1) / 2, (pr.y0 + pr.y1) / 2, (pr.x0 + pr.x1) / 2 - 60, (pr.y0 + pr.y1) / 2 - 60);
     CHECK(p.h.dragged == Surface::Main && p.a.ui.scopePaused);
     l = p.a.layout();
-    p.a.mouseMove(l.scope.x0 + 30, l.scope.y0 + 8, {});
+    p.a.mouseMove(l.scope.x0 + 6, l.scope.y0 + 8, {});
     CHECK(p.a.cursor() == Cursor::Move);
-    p.a.mouseDown(MouseButton::Left, l.scope.x0 + 30, l.scope.y0 + 8, {});   // a click without travel is nothing
-    p.a.mouseUp(MouseButton::Left, l.scope.x0 + 30, l.scope.y0 + 8, {});
+    p.a.mouseDown(MouseButton::Left, l.scope.x0 + 6, l.scope.y0 + 8, {});   // a click without travel is nothing
+    p.a.mouseUp(MouseButton::Left, l.scope.x0 + 6, l.scope.y0 + 8, {});
     CHECK(p.h.dragged == Surface::Main && !p.a.ui.docks.floating(Surface::Scope));
-    p.drag(l.scope.x0 + 30, l.scope.y0 + 8, l.scope.x0 + 30, l.scope.y0 - 200);
-    CHECK(p.h.dragged == Surface::Scope && near(p.h.gx, 30) && near(p.h.gy, 8));
+    p.drag(l.scope.x0 + 6, l.scope.y0 + 8, l.scope.x0 + 6, l.scope.y0 - 200);
+    CHECK(p.h.dragged == Surface::Scope && near(p.h.gx, 6) && near(p.h.gy, 8));
 }
 
 TEST(dock_splitters) {

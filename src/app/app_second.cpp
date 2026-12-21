@@ -21,7 +21,7 @@ MenuItem item(const std::string& label, const std::string& cmd) {
     return it;
 }
 
-const char* tabName(Tab t) { return t == Tab::Results ? "Results" : t == Tab::Messages ? "Messages" : "Scope"; }
+const char* tabName(Tab t) { return t == Tab::Messages ? "the messages" : "the analyses"; }
 
 }  // namespace
 
@@ -52,7 +52,7 @@ SecondGuard::~SecondGuard() {
 }
 
 void SecondGuard::grip(App& a, Act act) {   // a tab that may move: dragged, it goes to the other panel
-    const Tab t = act == Act::TabResults ? Tab::Results : act == Act::TabMessages ? Tab::Messages : Tab::Scope;
+    const Tab t = act == Act::PickAnalysis ? Tab::Results : act == Act::TabMessages ? Tab::Messages : Tab::Scope;
     if (t == Tab::Scope || a.dragButton_ != MouseButton::Left) return;
     a.drag_ = App::DragKind::Grip;
     a.second_.grip = t;
@@ -193,8 +193,8 @@ void App::tabMenu(Tab t, float x, float y) {
     ui.menu.x = x;
     ui.menu.y = y;
     const std::string n = std::to_string(static_cast<int>(t)), name = tabName(t);
-    if (ui.docks.swapped) ui.menu.items.push_back(item("Move " + name + " back to the scope panel", "tab:back|" + n));
-    else ui.menu.items.push_back(item("Move " + name + (ui.docks.moved != 0 ? " to the second panel" : " to a panel of its own"), "tab:out|" + n));
+    if (ui.docks.swapped) ui.menu.items.push_back(item("Put " + name + " back with the live scope", "tab:back|" + n));
+    else ui.menu.items.push_back(item(ui.docks.moved != 0 ? "Move " + name + " to the second panel" : "Show " + name + " beside the live scope", "tab:out|" + n));
     ui.menu.open = true;
     ui.menu.hot = -1;
     dirtyPicture_ = true;

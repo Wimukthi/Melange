@@ -113,12 +113,27 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
 void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
                     const Engine& g);
 
-/// Draws the Results tab (render_results.cpp), and one row of its list of analyses.
+/// Draws the Results tab (render_results.cpp).
 void drawResultsPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e,
                       const std::vector<SimRun>& runs);
 void drawResultTable(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r, const Dataset& d);   ///< one without a sweep
-void drawAnalysisRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
-/// Draws the waveform viewer inside the plot area (render_viewer.cpp), and one row of its list of signals.
+/// The frame of the bottom panel (layout_frame.cpp, render_frame.cpp): its tabs, controls, plot and trace boxes; the
+/// name of each analysis's tab; the boxes under an analysis's plot, a colour's index each; + Add after them.
+void layoutFrame(UiLayout& l, const UiState& s, const Editor& e, const Engine& g);
+std::vector<std::string> analysisTabs(const Schematic& doc);
+struct TraceBox { std::string name; int index = 0; bool shown = true; };
+std::vector<TraceBox> traceBoxes(const Viewer& v);
+inline constexpr float kAddBoxW = 62;
+/// + Add's menu in the view shown (run: its run); what: "", "current" or "signals", from that name on (app_frame.cpp).
+std::vector<MenuItem> addItems(const UiState& ui, const Editor& ed, const SimRun* run, const std::string& what, size_t from);
+void addBox(UiLayout& l, float x, float y0, float y1);
+bool isTabButton(const Button& b);
+void drawTab(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
+void drawAddBox(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
+void drawCaptions(ID2D1RenderTarget& rt, StyleCache& sc, const UiLayout& l);
+void drawTraceBoxes(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l);
+void drawNoAnalyses(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r);
+/// Draws the waveform viewer inside the plot area (render_viewer.cpp).
 /// The builds of a run within the tolerances (render_spread.cpp): the band of a trace; the line under the legend; the
 /// readout's rows at the cursors (gives the y below them); a histogram's bars; how many samples lie between a and b;
 /// the table of single values.
@@ -129,7 +144,6 @@ void drawBars(ID2D1RenderTarget& rt, StyleCache& sc, const Dataset& d, const Rc&
 std::wstring samplesBetween(const Dataset& d, double a, double b);
 void drawSpreadTable(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r, const Dataset& d);
 void drawViewer(ID2D1RenderTarget& rt, StyleCache& sc, const Viewer& v, const Rc& plot, const Dataset& d, float width);
-void drawSignalRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover, const Viewer& v);
 
 /// The Messages tab (layout_messages.cpp, render_messages.cpp): its rows as PickMessage buttons (kind: "error",
 /// "warning" or "info"; shortcut: the source; tip: what a click does), the panel's text, one row.
@@ -164,9 +178,8 @@ inline float measureTableH(const UiState& s) {
 /// The table's rows: measures and their statistics, a remove button each (render_measure.cpp).
 void drawMeasures(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Engine& g, const Editor& e,
                   const std::vector<Curve>& curves);
-/// Also the header's trigger button (its source, slope and level) and Single.
-void layoutChannels(UiLayout& l, const UiState& s, const Editor& e, const Engine& g);
-/// The scope header's tools in order of use, each with its width in r (layout_scope.cpp); More's menu lists the rest.
+void layoutChannels(UiLayout& l, const UiState& s, const Editor& e);
+/// The live view's tools in order of use, each with its width in r (layout_scope.cpp); More's menu lists the rest.
 std::vector<Button> scopeTools(const UiState& s, const Editor& e);
 void drawMessagesPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l);
 void drawMessageRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);

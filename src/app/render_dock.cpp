@@ -28,7 +28,7 @@ void drawPaletteHead(ID2D1RenderTarget& rt, StyleCache& sc, const UiLayout& l) {
 /// Six dots in the header's left margin: this is where the panel is picked up.
 void drawGrip(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover) {
     ID2D1SolidColorBrush* ink = sc.brush(rt, hover ? theme::kAccent : theme::mix(theme::kPanel, theme::kText, 0.35));
-    const float cy = b.r.y0 + b.r.h() / 2;
+    const float cy = b.r.y0 + std::min(b.r.h(), 28.0f) / 2;   // on the first row
     for (int i = 0; i < 3; ++i)
         for (int j = 0; j < 2; ++j)
             rt.FillEllipse(D2D1::Ellipse({b.r.x0 + 3.0f + 3.5f * static_cast<float>(j), cy + 4.0f * static_cast<float>(i - 1)}, 1.1f, 1.1f), ink);
@@ -36,7 +36,7 @@ void drawGrip(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover
 
 namespace {
 
-const wchar_t* tabTitle(Tab t) { return t == Tab::Results ? L"Results" : t == Tab::Messages ? L"Messages" : L"Scope"; }
+const wchar_t* tabTitle(Tab t) { return t == Tab::Results ? L"Analyses" : t == Tab::Messages ? L"Messages" : L"Scope"; }
 
 void drawVeil(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r) {
     const uint32_t accent = theme::kAccent, veil = (accent & 0x00FFFFFFu) | 0x40000000u;
@@ -48,15 +48,15 @@ void drawVeil(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r) {
 
 std::wstring tabDragHint(const UiState& s) {
     const Docks::TabDrag& d = s.docks.drag;
-    const std::wstring n = tabTitle(d.tab);
+    const std::wstring n = d.tab == Tab::Messages ? L"the messages" : L"the analyses";
     using To = Docks::TabDrag::To;
     switch (d.to) {
-        case To::Back: return L"Let go to put " + n + L" back in the scope panel";
+        case To::Back: return L"Let go to put " + n + L" back with the live scope";
         case To::Join: return L"Let go to add " + n + L" to the second panel";
-        case To::Window: return L"Let go to show " + n + L" in a window of its own (or move it onto a marker to dock it)";
+        case To::Window: return L"Let go to show " + n + L" in a window of their own (or move onto a marker to dock it there)";
         case To::Side:
             return L"Let go to show " + n + (d.side == Dock::Beside ? L" beside the scope" : d.side == Dock::Left ? L" on the left" : L" on the right");
-        default: return L"Move " + n + L" onto a marker, or back onto its panel to leave it there";
+        default: return L"Move " + n + L" onto a marker, or back onto their panel to leave them there";
     }
 }
 
@@ -110,7 +110,7 @@ void drawDockMarkers(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     drawText(rt, sc, hint, t.x0 + 8, t.y0 + 2, theme::kText, theme::kFontSmall, hw + 4);
 }
 
-/// The icon after each tab that can move (layout.cpp, key split|N): two panes, the one it would go to filled.
+/// The icon beside Undock (layout_frame.cpp, key split|N): two panes, the one it would go to filled.
 void drawSplitIcons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Rc* within) {
     for (const Button& b : l.buttons) {
         if (b.act != Act::Math || b.key.rfind("split|", 0) != 0 || (within != nullptr && !within->has(b.r.x0 + 1, b.r.y0 + 1))) continue;

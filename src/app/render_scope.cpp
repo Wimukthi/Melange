@@ -85,16 +85,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
                     const Engine& g) {
     const Rc& panel = l.scope;
     const Rc& plot = l.plot;
-    // The time base in the header, and PAUSED while the scope is paused.
     const bool zoomed = s.scopePaused && s.viewSpan > 0;   // a paused scope shows its window of the memory
-    const std::wstring tbText = num(zoomed ? s.viewSpan / 10 : g.secondsPerDiv(), "s") + L"/div";
-    float tbW = 0, tbH = 0;
-    textSize(sc, tbText, theme::kFontSmall, DWRITE_FONT_WEIGHT_NORMAL, tbW, tbH);
-    drawText(rt, sc, L"Time base  ", panel.x0 + 8, panel.y0 + 3, theme::kDim, theme::kFontSmall, 200.0f);
-    drawText(rt, sc, tbText, panel.x0 + 86, panel.y0 + 3, theme::kText, theme::kFontSmall, 300.0f);
-    if (s.scopePaused)
-        drawText(rt, sc, L"PAUSED", panel.x0 + 86 + tbW + 14, panel.y0 + 3, theme::kAccent, theme::kFontSmall,
-                 200.0f);
 
     // The plot background and the 10 x 8 grid.
     rt.FillRectangle(D2D1::RectF(plot.x0, plot.y0, plot.x1, plot.y1), sc.brush(rt, theme::kPlot));
@@ -150,9 +141,11 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     for (size_t k = 0; k < curves.size(); ++k)
         if (!curves[k].points.empty() && chans[k].shown) any = true;
     if (!any) {
+        const std::vector<Part>& parts = e.whole().parts;
+        const bool probes = std::any_of(parts.begin(), parts.end(), [](const Part& p) { return p.type == Part::Type::Probe; });
         drawText(rt, sc, waiting && !live.empty() ? L"Waiting for an edge of " + wide(st.source) + L" through the trigger level (Normal mode)."
-                         : curves.empty() ? L"No signal yet.  Place a probe with T, then press Run." : L"Every channel is hidden: click a dot below to show one.", plot.x0 + 12,
-                 plot.y0 + plot.h() / 2 - 8, theme::kPlotText, theme::kFontSmall, plot.w() - 24);
+                         : curves.empty() && !probes ? L"Nothing to show yet: press + Add below, choose A voltage, then click a wire in the circuit." : curves.empty() ? L"The traces appear as soon as the circuit runs: press Run at the top." : L"Every channel is hidden: click a dot below to show one.", plot.x0 + 12,
+                 plot.y0 + plot.h() * 7 / 16 - 8, theme::kPlotText, theme::kFontSmall, plot.w() - 24);
         return;
     }
 

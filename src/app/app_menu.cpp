@@ -1,5 +1,5 @@
 // src/app/app_menu.cpp - context menus: a right click (released where it was pressed) on the sheet in Select mode, on
-// a pane of the waveform viewer or on a signal row, or the menu key, opens the menu of what is there.  The menu is
+// a pane of the waveform viewer, a tab or a trace's box, or the menu key, opens the menu of what is there.  The menu is
 // part of the picture (UiState::menu), so it looks like the rest of the window and the tests use it like a person.
 #include "app_internal.h"
 #include "render_internal.h"
@@ -46,20 +46,8 @@ void App::openMenu(float x, float y) {
             channelMenu(b.key, x, y);
             return;
         }
-        if (b.act == Act::TabResults || b.act == Act::TabMessages)
-            return tabMenu(b.act == Act::TabResults ? Tab::Results : Tab::Messages, x, y);
-        if (b.act != Act::ToggleTrace) return;   // other buttons have no menu
-        syncView();
-        Viewer& v = ui.view;
-        if (!viewerShown(v)) return;
-        const int act = std::clamp(v.active, 0, static_cast<int>(v.panes.size()) - 1);
-        const std::vector<std::string>& sigs = v.panes[static_cast<size_t>(act)].signals;
-        const bool shown = std::find(sigs.begin(), sigs.end(), b.key) != sigs.end();
-        const std::string where = v.panes.size() > 1 ? " pane " + std::to_string(act + 1) : " plot";
-        ui.menu.items = { item(shown ? "Remove from the" + where : "Show in the" + where, "trace:" + b.key),
-                          item("Show in a new pane", "newpane:" + b.key, "", v.panes.size() < 6) };
-        ui.menu.open = true;
-        break;
+        FrameDesk::menuOf(*this, b, x, y);   // other buttons have no menu
+        return;
     }
     if (!ui.menu.open && ui.tab == Tab::Results && l.plot.has(x, y)) {
         syncView();
@@ -192,6 +180,7 @@ void App::runMenu(int index) {
     const std::string& c = it.cmd;
     const Mods ctrl{true, false, false};
     if (m.pane >= 0 && m.pane < static_cast<int>(ui.view.panes.size())) ui.view.active = m.pane;
+    if (FrameDesk::command(*this, c)) return;
     // The sheet.
     if (c == "edit" || c == "toggle") {
         if (ed.selectedParts().size() != 1) return;
@@ -215,12 +204,7 @@ void App::runMenu(int index) {
     } else if (c == "find") {
         openFinder(-1);
     } else if (c == "probecurrent" && ed.selectedParts().size() == 1) {   // a probe beside the part, measuring its current
-        const Part& q = ed.doc().parts[static_cast<size_t>(ed.selectedParts()[0])];
-        const std::string of = q.comp.id;
-        ed.place(Part::Type::Probe, "", {q.pos.x + 2, q.pos.y - 3}, 0, of);
-        sync();
-        ui.message = "The new probe shows the current of " + of + " on the scope";
-        ui.messageIsError = false;
+        FrameDesk::probeCurrent(*this, ed.doc().parts[static_cast<size_t>(ed.selectedParts()[0])].comp.id);
     } else if (c.rfind("do:", 0) == 0) {
         infoPress(c);
     } else if (c == "steppart" && ed.selectedParts().size() == 1) {
@@ -285,15 +269,6 @@ void App::runMenu(int index) {
             analysisCommand(Act::RunAnalysis);
         } else {
             simulate(static_cast<Analysis::Type>(std::atoi(w.c_str())));
-        }
-    } else if (c.rfind("tool:", 0) == 0 || c.rfind("vtool:", 0) == 0) {   // a tool from a More menu: as its button
-        const bool viewer = c[0] == 'v';
-        const std::vector<Button> tools = viewer ? viewerTools(ui) : scopeTools(ui, ed);
-        const size_t k = static_cast<size_t>(std::atoi(c.c_str() + (viewer ? 6 : 5)));
-        if (k < tools.size()) {
-            Button b = tools[k];
-            b.r = {m.x, m.y - 20, m.x + 60, m.y - 2};
-            press(b, m.x, m.y);
         }
     } else if (c.rfind("tab:", 0) == 0 && c.size() > 4) {   // "tab:out|2", "tab:back|2"
         moveTab(static_cast<Tab>(c.back() - '0'), c.rfind("tab:out", 0) == 0);

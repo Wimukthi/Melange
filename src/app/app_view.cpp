@@ -32,6 +32,9 @@ void App::syncView() {
                     // that signal is gone: the viewer starts again
                 }
     updateFacts(ui, runs, ed.prefix().empty() ? ed.doc() : ed.whole());
+    const SimRun* now = shownRun(ui, runs);
+    ui.facts.stale = now != nullptr && now->circuit != circuit_ &&   // a sweep that follows the circuit is on its way
+                     std::none_of(runs.begin(), runs.end(), [&](const SimRun& r) { return r.running && r.analysis == now->analysis; });
     if (ed.prefix().empty()) syncViewer(ui.view, shownRun(ui, runs), ed.doc());
     else syncViewer(ui.view, shownRun(ui, runs), ed.whole());
 }
@@ -111,12 +114,6 @@ bool App::viewWheel(float x, float y, double notches, Mods m) {
     const SimRun* run = shownRun(ui, runs);
     if (!viewerShown(ui.view) || run == nullptr) return false;
     const UiLayout l = layoutUi(ui, ed, eng);
-    if (l.signals.has(x, y)) {
-        const int n = static_cast<int>(ui.view.names.size());
-        ui.view.listTop = std::clamp(ui.view.listTop - static_cast<int>(std::lround(notches * 3)), 0, std::max(0, n - 1));
-        dirtyPicture_ = true;
-        return true;
-    }
     if (!l.plot.has(x, y)) return false;
     const ViewerGeom g = viewerGeom(ui.view, l.plot);
     const int pane = paneAt(g, x, y);
@@ -195,7 +192,7 @@ void App::viewCommand(Act a, const std::string& key) {
             n.part = v.complex ? YPart::Db : YPart::Value;
             v.panes.push_back(n);
             v.active = static_cast<int>(v.panes.size()) - 1;
-            say("A new pane: click signals on the left to show them there", false);
+            say("A new plot below: press + Add to show something there", false);
             break;
         }
         case Act::RemovePane:

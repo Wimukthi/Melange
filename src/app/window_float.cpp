@@ -28,7 +28,7 @@ int floatOf(Surface p) { return p == Surface::Scope ? 0 : p == Surface::Props ? 
 float offsetOf(int k) { return k == 0 ? kScopeFloatX : k == 1 ? kPropsFloatX : k == 2 ? kPaletteFloatX : kTabsFloatX; }
 /// SavedLayout::places is in kPanels order: the palette, the scope, the properties, the second panel.
 SavedLayout::Place& placeFor(SavedLayout& l, int k) { return l.places[k == 2 ? 0 : k == 3 ? 3 : k + 1]; }
-const wchar_t* titleOf(int k) { return k == 0 ? L"Scope - Melange" : k == 1 ? L"Properties - Melange" : k == 2 ? L"Parts - Melange" : L"Results - Melange"; }
+const wchar_t* titleOf(int k) { return k == 0 ? L"Scope - Melange" : k == 1 ? L"Properties - Melange" : k == 2 ? L"Parts - Melange" : L"Analyses - Melange"; }
 
 /// True when a good part of the rectangle is on a monitor that is there now (a second monitor may be gone).
 bool onScreen(const SavedLayout::Place& p) {
@@ -162,7 +162,7 @@ void Window::syncFloats() {
             ShowWindow(f.hwnd, keepLayout_ ? SW_SHOWNORMAL : SW_SHOWNOACTIVATE);   // the picture modes never take the focus
         } else if (want && k == 3) {   // the second panel's title: the tab it shows
             const Tab t = app_.ui.docks.tab2;
-            const wchar_t* title = t == Tab::Messages ? L"Messages - Melange" : L"Results - Melange";
+            const wchar_t* title = t == Tab::Messages ? L"Messages - Melange" : L"Analyses - Melange";
             wchar_t now[64] = {};
             GetWindowTextW(f.hwnd, now, 64);
             if (wcscmp(now, title) != 0) SetWindowTextW(f.hwnd, title);

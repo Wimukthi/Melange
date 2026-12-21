@@ -78,7 +78,7 @@ inline constexpr float kPanelHeadH = 26;  ///< the header of the palette and the
 inline constexpr float kStatusH = 24;     ///< the status bar at the bottom
 inline constexpr float kSplitterH = 6;    ///< the strip above the scope that resizes it
 inline constexpr float kFieldRowH = 34;   ///< one row of the properties panel
-inline constexpr float kScopeHeaderH = 20;
+inline constexpr float kScopeHeaderH = 24;   ///< a row of the bottom panel's header: its tabs, its controls
 inline constexpr float kChannelBarH = 28;   // the scope's channel bar under the plot
 inline constexpr float kMeasureRowH = 16;   // a row of the scope's measurement table, under the channel bar
 
