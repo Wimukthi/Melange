@@ -142,7 +142,7 @@ File: `examples/01-Basic/16-magic-smoke.ohm`
 
 ![Tolerance spread](images/examples/17-tolerance-spread.png)
 
-Real mode with tolerance ghosts: besides the real trace, the scope shows eight faint builds of the same circuit, each with R1 and C1 somewhere within their tolerances (1 % for the metal film resistor, 20 % for the electrolytic). The band they make is the spread a batch of real boards would have. Choose a C0G capacitor for C1 in its properties and the band narrows; the Ghosts button above the scope turns them off.
+Real mode with Real builds on: besides the real trace, the scope shows eight faint builds of the same circuit, each with R1 and C1 somewhere within their tolerances (1 % for the metal film resistor, 20 % for the electrolytic). The band they make is the spread a batch of real boards would have. Choose a C0G capacitor for C1 in its properties and the band narrows; the Ghosts button above the scope turns them off.
 
 File: `examples/01-Basic/17-tolerance-spread.ohm`
 

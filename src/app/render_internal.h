@@ -20,6 +20,7 @@
 namespace ohm {
 
 struct ScopeTraces;                             // scope_math.h
+struct PageItem;                                // page.h
 
 /// 0xAARRGGBB as a D2D1 colour.
 inline D2D1_COLOR_F colorF(uint32_t argb) {
@@ -134,7 +135,7 @@ void drawTab(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover)
 void drawAddBox(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bool hover);
 void drawCaptions(ID2D1RenderTarget& rt, StyleCache& sc, const UiLayout& l);
 void drawTraceBoxes(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l);
-void drawNoAnalyses(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r);
+void drawNoAnalyses(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Rc& r);
 /// Draws the waveform viewer inside the plot area (render_viewer.cpp).
 /// The builds of a run within the tolerances (render_spread.cpp): the band of a trace; the line under the legend; the
 /// readout's rows at the cursors (gives the y below them); a histogram's bars; how many samples lie between a and b;
@@ -200,6 +201,7 @@ std::wstring tabDragHint(const UiState& s);
 /// The properties panel's title, or the help when nothing is selected (render_props.cpp).
 /// The right panel's page of settings (render_page.cpp).
 void drawPage(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g);
+void drawPageItems(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Editor& e, const std::vector<PageItem>& items);
 void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g);
 /// A row of the overview (overview.h): a check (b.on; b.kind "e" an error, "w" a warning: a dot of its colour), a probe with its
 /// reading (b.shortcut) at the right, or an analysis.

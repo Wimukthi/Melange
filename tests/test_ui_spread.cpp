@@ -46,7 +46,7 @@ TEST(spread_from_the_panel) {
     Person p("sallen-key");
     p.a.simulate(Analysis::Type::AC);
     p.settle();
-    CHECK(p.button(Act::Overview, "do:mc"));
+    CHECK(p.button(Act::Page, "rep:real"));
     p.settle();
     const SimRun* r = p.run();
     CHECK(r != nullptr && r->error.empty() && r->data.steps.size() == 100 && viewerShown(p.a.ui.view) && p.a.ui.view.panes.size() == 2);
@@ -110,7 +110,7 @@ TEST(spread_from_the_panel) {
     CHECK(p.field("tolC") == "-" && p.field("tolOwn") != "-");
     p.settle();
     CHECK_MSG(p.run()->error.empty() && isSpread(p.run()->data), p.run()->title + " running " + std::to_string(p.run()->running) + " cancelled " + std::to_string(p.run()->cancelled) + " live " + std::to_string(p.run()->live) + " n " + std::to_string(p.run()->data.steps.size()) + " runs " + std::to_string(p.a.runs.size()));
-    CHECK(p.button(Act::Overview, "do:unstep"));
+    CHECK(p.button(Act::Page, "rep:once"));
     p.settle();
     CHECK(p.run()->data.steps.empty() && p.field("step").empty());
 }
@@ -119,8 +119,7 @@ TEST(spread_table_and_menu) {   // an operating point: a table of ranges
     Person p("ce-amp");
     p.a.simulate(Analysis::Type::OP);
     p.settle();
-    p.a.analyzeMenu(300, 60);
-    CHECK(p.menuRow("Tolerances (Monte Carlo)"));
+    CHECK(p.button(Act::Page, "rep:real"));
     p.settle();
     const SimRun* r = p.run();
     CHECK(r != nullptr && r->error.empty() && isSpread(r->data) && !viewerShown(p.a.ui.view));

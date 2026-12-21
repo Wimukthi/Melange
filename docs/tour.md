@@ -119,7 +119,8 @@ Everything you measure is here, and every view works the same way. Read it from 
 | get a number such as frequency or RMS | **+ Add › A value to measure** |
 | compare before and after a change | **+ Add › Reference**, then change something |
 | change a trace's scale, or do more with it | click the trace or its box: everything is on the right |
-| know if every board you build would work | **+ Analysis › Tolerances (Monte Carlo)** |
+| see what another value of a part would do | an analysis's settings: **Repeat it › Values** |
+| know if every board you build would work | an analysis's settings: **Repeat it › Real builds** |
 
 ![+ Add on the live view: each line says what it does](images/add-live.png)
 
@@ -146,7 +147,7 @@ theme.
 | **File** | New, Open, Save, Save as, Export SPICE netlist, Export circuit or plot as a picture, Print circuit or plot, Exit |
 | **Edit** | Undo, Redo, Copy, Paste, Duplicate, Select all, Rotate, Delete, Find a part, New sheet, Make a sheet of the selection, Renumber parts, Settings |
 | **View** | Fit, the live scope, the Bode plot (AC sweep), the analyses, Pause, the layouts, each panel in its own window, Reset the panels |
-| **Simulate** | Operating point, Transient, AC sweep, DC sweep, Noise, Transfer function, Sensitivity, run the chosen analysis, Cancel |
+| **Simulate** | the same analyses as **+ Analysis**, run the shown one again (F5), Cancel, Real parts |
 | **Examples** | the example circuits by group, and your own in Documents\Melange\Examples |
 | **Help** | Keys (a list of the shortcuts), About Melange |
 
@@ -210,8 +211,8 @@ monitor, so it fits a screen of another size too.
 
 **Analyze** on the toolbar lists what Melange can work out about the circuit, each with a few words of what it shows:
 a transient, an AC sweep (the Bode plot), a DC sweep, the operating point, the spectrum (FFT) of a transient run, noise, the transfer
-function and sensitivity, and the live scope spectrum. **+ Analysis** in the bottom panel opens the same list. Choosing one runs it at once and shows the result.
-Change any of its settings in the properties panel afterwards and it runs again by itself.
+function and sensitivity. **+ Analysis** in the bottom panel opens the same list, and so does the **Simulate** menu. Choosing one runs it at once and shows the result.
+Change any of its settings on the right afterwards and it runs again by itself; **Repeat it** there runs it for several values of a part or for many real builds.
 
 ### Two tabs at once
 

@@ -28,7 +28,7 @@ std::vector<Button> scopeTools(const UiState& s, const Editor& e) {
     add("Afterglow", Act::Math, "glow", s.prefs.afterglow > 0, 74,
         "Earlier screens fade out behind the newest, as on an analog scope, so jitter, noise and rare glitches show");
     if (e.real())
-        add("Ghosts", Act::Ghosts, "", e.doc().ghosts, 54, "Show the spread of real builds: 8 faint traces of the circuit with every R, C and L somewhere in its tolerance");
+        add("Real builds", Act::Ghosts, "", e.doc().ghosts, 80, "Show the spread of real builds: 8 faint traces of the circuit with every R, C and L somewhere in its tolerance");
     return out;
 }
 

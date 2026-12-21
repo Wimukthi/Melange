@@ -7,8 +7,8 @@ show a progress bar, and can be cancelled. Each has a tab of its own beside **Li
 
 ## Running an analysis
 
-Click **+ Analysis** beside the tabs (or **Analyze** on the toolbar) and choose one; each entry says in a few words what it shows. (The **Simulate** menu
-has the same list.) If the circuit has no analysis of that kind yet, Melange adds one with sensible settings, opens
+Click **+ Analysis** beside the tabs and choose one; each entry says in a few words what it shows. **Analyze** on the
+toolbar and the **Simulate** menu have the same list, with the same names in the same order. If the circuit has no analysis of that kind yet, Melange adds one with sensible settings, opens
 its tab and runs it at once.
 
 Its settings show in the properties panel. Once it has run, changing any of them runs it again by itself, so you can
@@ -17,8 +17,15 @@ try another stop time or sweep range and see the result straight away; **Run** (
 An **AC sweep** also follows the circuit: while it shows, every change of a part or a wire runs it again in the
 background, and the curves on screen stay until the new ones are ready.
 
-The Analyze menu also has **Spectrum (FFT)** and **Live spectrum on the scope** (the scope's FFT of the first probe, as
-it runs).
+**Spectrum (FFT)** in the list is the spectrum of a transient run. For the spectrum of a trace as it runs, use **+ Add ›
+Spectrum (FFT)** on the live view.
+
+Below its own settings every analysis has the same two choices:
+
+| Choice | Means |
+|---|---|
+| **Parts** | *Ideal*: every part exactly as drawn. *Real*: with the resistance, leakage and limits of bought parts ([Real parts](real-parts.md)). It is the toolbar's Ideal/Real button |
+| **Repeat it** | *Once*. *Values*: a curve for each of [several values of a part](#stepping-a-value). *Real builds*: many circuits with [every part a little off](#tolerances-monte-carlo-and-worst-case) |
 
 | Analysis | What it computes | Default when added |
 |---|---|---|
@@ -42,18 +49,19 @@ each of several values, and the plot shows a curve for each:
 
 ![A transient with five values of R1](images/results-step.png)
 
-Three ways to start:
+Two ways to start:
 
+- press **Values** at **Repeat it** in the analysis's settings and choose a part, or the temperature
 - right-click a part and choose **Step its value in an analysis**
-- choose **Try several values of a part…** under *Actions* in the analysis's panel
-- choose **Analyze › Step a part…** on the toolbar
+
+**Once** goes back to one run.
 
 The values Melange fills in suit the part: a quarter to four times its value, or 50 to 150 % for a source. Change them
 in the panel and it runs again at once:
 
 | Setting | Means |
 |---|---|
-| Step a part | the part's name, or `temp` for the temperature of the whole circuit; empty: one run |
+| Which part | the part's name, or `temp` for the temperature of the whole circuit |
 | Its value | which of the part's values, such as *Resistance*, or *Amplitude* and *Frequency* of a source |
 | Step through | *A list*, *Even steps* (the same distance apart) or *Even ratios* (the same factor apart) |
 | Values | the list, with spaces between: `1k 2.2k 4.7k` |
@@ -82,8 +90,7 @@ Any analysis can run for many **builds** of the circuit, each with every part so
 
 ![A filter's gain and phase over 200 random builds](images/results-spread.png)
 
-Start it with **Spread of real builds (Monte Carlo)** under *Actions* in the analysis's panel, with **Analyze ›
-Tolerances (Monte Carlo)** on the toolbar, or by typing `tolerance` into *Step a part*. Then the panel has:
+Press **Real builds** at **Repeat it** in the analysis's settings. Then the panel has:
 
 | Setting | Means |
 |---|---|
@@ -101,7 +108,7 @@ gives the band's edges at A and B. The panel lists what the builds do to each pr
 deviation (σ) of a gain's highest point and −3 dB frequencies, or of a transient's highest, lowest and rms value. **CSV**
 writes the drawn curve and one column per build.
 
-**Histogram.** Choose **Histogram of a figure…** under *Actions* and one of those figures. With the cursors on, their
+**Histogram.** Choose **Histogram of a figure…** under the settings and one of those figures. With the cursors on, their
 values at A and B are in the list too:
 
 ![How many of 200 builds have which cutoff frequency](images/results-histogram.png)

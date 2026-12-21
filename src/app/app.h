@@ -76,7 +76,7 @@ public:
     /// The first analysis of this type (added when there is none) is chosen, the Results tab opens, it starts.
     void simulate(Analysis::Type t);
     void runAnalysis(int i, bool live = false);   ///< starts analysis i of the document as it is now
-    void stepPart(const std::string& id);   ///< the chosen analysis (or a new transient) over a part's values; "": asks
+    void stepPart(const std::string& id);   ///< the chosen analysis (or a new transient) over a part's values
     void infoPress(const std::string& key);
     void runSpectrum();                         ///< the FFT of the last transient run
     void analyzeMenu(float x, float y);         ///< the toolbar's Analyze menu

@@ -1,6 +1,7 @@
 // src/app/render_frame.cpp - draws what layout_frame.cpp places: the tabs (the shown one open to the panel below, a
 // green dot on Live while the simulation runs), the texts between the controls, and under an analysis's plot the boxes
 // of its traces and + Add; and what an analysis view says while there is nothing to plot.
+#include "analyses.h"
 #include "render_internal.h"
 
 #include <algorithm>
@@ -76,21 +77,18 @@ void drawTraceBoxes(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     }
 }
 
-void drawNoAnalyses(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r) {
-    drawText(rt, sc, L"Ask the circuit a question: press + Analysis above.", r.x0 + 4, r.y0 + 8, theme::kText, theme::kFont, r.w(), DWRITE_FONT_WEIGHT_SEMI_BOLD);
-    static const wchar_t* rows[][2] = { { L"Transient", L"What happens, exactly, from the moment it is switched on?" },
-                                        { L"AC sweep (Bode plot)", L"Which frequencies get through, and how strongly?" },
-                                        { L"DC sweep", L"What does the output do as an input rises step by step?" },
-                                        { L"Operating point", L"What are all the voltages and currents at rest?" },
-                                        { L"Tolerances (Monte Carlo)", L"Would every board I build work, with real parts?" } };
-    float y = r.y0 + 34;
-    for (const auto& row : rows) {
-        if (y + 16 > r.y1) break;
-        drawText(rt, sc, row[0], r.x0 + 4, y, theme::kAccent, theme::kFontSmall, 160);
-        drawText(rt, sc, row[1], r.x0 + 164, y, theme::kDim, theme::kFontSmall, r.w() - 168);
-        y += 19;
+void drawNoAnalyses(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Rc& r) {
+    drawText(rt, sc, L"Ask the circuit a question: click one of these.", r.x0 + 4, r.y0 + 8, theme::kText, theme::kFont, r.w(), DWRITE_FONT_WEIGHT_SEMI_BOLD);
+    float y = choiceRowY(r.y0, 0) + 2;
+    for (size_t k = 0; k < analysisChoices().size() && choiceRowFits(r.y0, r.y1, k); ++k) {   // the buttons are layoutFrame's
+        const AnalysisChoice& c = analysisChoices()[k];
+        y = choiceRowY(r.y0, k) + 2;
+        if (Rc{ r.x0, y - 2, r.x1, y + 18 }.has(s.mouseX, s.mouseY)) rt.FillRectangle(D2D1::RectF(r.x0, y - 2, r.x1, y + 18), sc.brush(rt, theme::mix(theme::kPanel, theme::kText, 0.08f)));
+        drawText(rt, sc, wide(c.name), r.x0 + 4, y, theme::kAccent, theme::kFontSmall, 160);
+        drawText(rt, sc, wide(c.asks), r.x0 + 164, y, theme::kDim, theme::kFontSmall, r.w() - 168);
     }
-    if (y + 16 <= r.y1) drawText(rt, sc, L"It runs at once with settings that suit the circuit; change them on the right and it runs again by itself.", r.x0 + 4, y + 4, theme::kDim, theme::kFontSmall, r.w());
+    y += 20;
+    if (y + 16 <= r.y1) drawText(rt, sc, L"It runs at once. On the right you change its settings, or repeat it with other values of a part or with many real builds.", r.x0 + 4, y + 4, theme::kDim, theme::kFontSmall, r.w());
 }
 
 }  // namespace ohm

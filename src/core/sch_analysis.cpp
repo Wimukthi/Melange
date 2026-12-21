@@ -226,7 +226,7 @@ std::vector<AnalysisParam> analysisParams(const Analysis& a) {
             }
             break;
     }
-    v.push_back({ "step", spreads(a) ? "Vary" : "Step a part", "", Kind::Text, {} });
+    v.push_back({ "step", spreads(a) ? "Vary" : "Which part", "", Kind::Text, {} });
     if (a.step.part.empty()) return v;
     if (spreads(a)) {
         v.push_back({ "tolPick", "Builds", "", Kind::Choice, kPicks });

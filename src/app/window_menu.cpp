@@ -3,6 +3,8 @@
 // no accelerator table.
 #include "window.h"
 
+#include "analyses.h"
+#include "app_internal.h"
 #include "render_internal.h"  // wide()
 #include "theme.h"
 
@@ -161,21 +163,12 @@ void Window::buildMenu() {
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(view), L"&View");
 
     const HMENU sim = CreatePopupMenu();
-    static const struct {
-        Analysis::Type type;
-        const wchar_t* name;
-    } kSims[] = { { Analysis::Type::OP, L"Operating point" }, { Analysis::Type::Tran, L"Transient" }, { Analysis::Type::AC, L"AC sweep (Bode plot)" },
-                  { Analysis::Type::DC, L"DC sweep" }, { Analysis::Type::Noise, L"Noise" }, { Analysis::Type::TF, L"Transfer function" },
-                  { Analysis::Type::Sens, L"Sensitivity" } };
-    for (const auto& e : kSims) AppendMenuW(sim, MF_STRING, kCmdSim0 + static_cast<int>(e.type), e.name);
+    for (size_t k = 0; k < analysisChoices().size(); ++k) AppendMenuW(sim, MF_STRING, kCmdSim0 + k, wide(analysisChoices()[k].name).c_str());
     AppendMenuW(sim, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(sim, MF_STRING, kCmdSimRun, L"Run the chosen analysis\tF5");
+    AppendMenuW(sim, MF_STRING, kCmdSimRun, L"Run the shown analysis again\tF5");
     AppendMenuW(sim, MF_STRING, kCmdSimCancel, L"Cancel");
-    AppendMenuW(sim, MF_STRING, kCmdSimStep, L"Step a part\u2026");
-    AppendMenuW(sim, MF_STRING, kCmdSimSpread, L"Tolerances (Monte Carlo)");
     AppendMenuW(sim, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(sim, MF_STRING, kCmdReal, L"Ideal or real parts");
-    AppendMenuW(sim, MF_STRING, kCmdGhosts, L"Tolerance ghosts on the scope (Real mode)");
+    AppendMenuW(sim, MF_STRING, kCmdReal, L"Real parts");   // ticked while it is so
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(sim), L"&Simulate");
 
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(examplesMenu()), L"E&xamples");
@@ -285,24 +278,19 @@ void Window::menuCommand(int id) {
         case kCmdSimRun:
             app_.command(Act::RunAnalysis);
             break;
-        case kCmdSimStep:
-        case kCmdSimSpread:
-            app_.stepPart(id == kCmdSimStep ? "" : "tolerance");
-            break;
         case kCmdSimCancel:
             app_.command(Act::CancelAnalysis);
             break;
         case kCmdReal:
-        case kCmdGhosts:
-            app_.command(id == kCmdReal ? Act::RealMode : Act::Ghosts);
+            FrameDesk::run(app_, "rep:parts", 0, 0);
             break;
         case kCmdKeys:
             MessageBoxW(hwnd_, kKeysText, L"Melange keys", MB_OK | MB_ICONINFORMATION);
             break;
         default: {
             if (layoutCommand(id)) break;
-            if (id >= kCmdSim0 && id <= kCmdSim0 + static_cast<int>(Analysis::Type::Sens)) {
-                app_.simulate(static_cast<Analysis::Type>(id - kCmdSim0));
+            if (id >= kCmdSim0 && id < kCmdSim0 + static_cast<int>(analysisChoices().size())) {
+                FrameDesk::run(app_, analysisChoices()[static_cast<size_t>(id - kCmdSim0)].cmd, 0, 0);
                 break;
             }
             const std::vector<Example>& list = examples();

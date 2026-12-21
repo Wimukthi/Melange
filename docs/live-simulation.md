@@ -184,7 +184,7 @@ circuit.
 ### The tools
 
 The row above the plot reads from left to right: run, time, trigger, **Auto set**, then the tools: **Cursors**,
-**Measure**, **XY**, **Afterglow** (and **Ghosts** in Real mode). In a narrow panel the row continues below, and the tools
+**Measure**, **XY**, **Afterglow** (and **Real builds** in Real mode). In a narrow panel the row continues below, and the tools
 that do not fit go into a **More ▾** menu at the end, so none is ever out of reach. What becomes a trace of its own, math,
 a spectrum or a reference, is in **+ Add** under the plot.
 

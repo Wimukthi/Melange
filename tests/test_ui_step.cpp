@@ -79,7 +79,7 @@ TEST(step_from_a_part) {
     CHECK(p.button(Act::Field, "stepValues"));
     p.settle();
     CHECK(p.field("stepFrom") == "1k" && p.field("stepTo") == "10k" && p.field("stepRuns") == "2" && p.run()->error.empty());
-    CHECK(p.button(Act::Overview, "do:unstep"));
+    CHECK(p.button(Act::Page, "rep:once"));
     p.settle();
     CHECK(p.run()->data.steps.empty() && p.field("step").empty() && p.run()->error.empty());
 }
@@ -88,7 +88,11 @@ TEST(step_from_the_panel) {   // Actions, then the card's offer of parts; a wron
     Person p("sallen-key");
     p.a.simulate(Analysis::Type::AC);
     p.settle();
-    CHECK(p.button(Act::Overview, "do:step"));
+    CHECK(!p.button(Act::Field, "step"));   // Once: no part to name
+    CHECK(p.button(Act::Page, "rep:values|0") && p.menuRow("C2"));
+    p.settle();
+    CHECK(p.field("step") == "C2" && p.run()->error.empty() && p.run()->data.steps.size() == 5);
+    CHECK(p.button(Act::Field, "step"));
     CHECK(p.a.ui.editKey == "step" && !p.a.ui.edit.examples.empty() && p.a.ui.edit.examples[0].text == "temp" && p.a.ui.edit.examples.size() > 3);
     p.a.editDone("nobody", true);
     CHECK(p.a.ui.editKey == "step" && p.a.ui.edit.error.find("nobody") != std::string::npos);
@@ -104,7 +108,7 @@ TEST(step_from_the_panel) {   // Actions, then the card's offer of parts; a wron
     CHECK(p.button(Act::Field, "stepParam") && !p.a.ui.edit.examples.empty());
     p.a.editCancelled();
     p.a.key('Z', { true, false, false }, false);   // one undo step
-    CHECK(p.field("step").empty());
+    CHECK(p.field("step") == "C2");
 }
 
 TEST(step_of_one_point_is_a_plot) {   // an operating point over the temperature

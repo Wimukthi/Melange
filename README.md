@@ -49,7 +49,7 @@ It is meant for everyone from someone building their first LED circuit to an eng
 - Any analysis stepped over several values of a part or temperatures, with the curves overlaid
 - Monte Carlo and worst-case runs of any analysis: the band real boards lie in, their statistics and histograms
 - Every model and analysis checked against **ngspice 47** reference results
-- **Real mode**: capacitors with ESR, ESL and leakage, inductors with winding resistance, sources with their internal resistance, ratings (an overloaded part glows, one at twice its rating burns out and smokes), self-heating with thermal runaway, thermal and shot noise at their true levels, ceramic capacitors that lose capacitance with DC bias, saturating inductors, current-limited supplies, and tolerance ghosts: faint traces of eight builds spread by the parts' tolerances
+- **Real mode**: capacitors with ESR, ESL and leakage, inductors with winding resistance, sources with their internal resistance, ratings (an overloaded part glows, one at twice its rating burns out and smokes), self-heating with thermal runaway, thermal and shot noise at their true levels, ceramic capacitors that lose capacitance with DC bias, saturating inductors, current-limited supplies, and real builds on the scope: faint traces of eight builds spread by the parts' tolerances
 
 </td>
 </tr>
@@ -106,7 +106,7 @@ The [Getting started](docs/getting-started.md) guide walks through a first circu
 | [Analyses](docs/analyses.md) | OP, transient, AC, DC, noise, TF, sensitivity; the waveform viewer |
 | [Digital parts and the microcontroller](docs/digital.md) | Gates, flip-flops, clocks, PWM, MCU programs, logic chips |
 | [Parts and libraries](docs/parts.md) | Every part type, the library files, adding your own models |
-| [Real parts](docs/real-parts.md) | Real mode: ESR, ESL, leakage, winding and source resistance, ratings and burnt parts, self-heating, noise, nonlinear parts, tolerance ghosts, from a file |
+| [Real parts](docs/real-parts.md) | Real mode: ESR, ESL, leakage, winding and source resistance, ratings and burnt parts, self-heating, noise, nonlinear parts, real builds on the scope, from a file |
 | [Import and export](docs/import-export.md) | KiCad, LTspice, SPICE; PDF, SVG, printing |
 | [Settings and colour schemes](docs/settings.md) | Every setting, schemes, Melange.ini |
 | [Keyboard and mouse](docs/shortcuts.md) | All shortcuts in one place |

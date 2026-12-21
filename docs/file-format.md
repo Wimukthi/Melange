@@ -137,7 +137,7 @@ realkind [C: Ceramic X7R]\nesr = 0.005 + 5e-11 / value\nesl = 0.8n\n...
 ```
 
 `real on` builds the circuit from [real parts](real-parts.md); `ghosts on` adds the scope's
-[tolerance ghosts](real-parts.md#tolerance-ghosts). Each `realkind` line holds one kind the circuit uses,
+eight faint [real builds](real-parts.md#real-builds-on-the-scope). Each `realkind` line holds one kind the circuit uses,
 escaped, in the format of `lib\Real parts.ini`. A resistor, capacitor, inductor or source names its kind with
 `model=NAME`; without one it takes the automatic kind. A diode or transistor's `model=` is its library model, and its
 ratings come from the kind whose `models` list fits it.

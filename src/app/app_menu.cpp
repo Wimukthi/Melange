@@ -256,15 +256,8 @@ void App::runMenu(int index) {
         measureCommand(*this, c);
     } else if (c.rfind("an:", 0) == 0) {   // the Analyze menu
         const std::string w = c.substr(3);
-        if (w == "step") {
-            stepPart("");
-        } else if (w == "spectrum") {
+        if (w == "spectrum") {
             runSpectrum();
-        } else if (w == "fft") {
-            Button b;
-            b.act = Act::Math;
-            b.key = "fft";
-            press(b, m.x, m.y);
         } else if (w == "again") {
             analysisCommand(Act::RunAnalysis);
         } else {

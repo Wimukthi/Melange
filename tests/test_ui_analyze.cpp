@@ -45,7 +45,6 @@ TEST(analyze_runs_at_once) {
     p.settle();
     r = shownRun(p.a.ui, p.a.runs);
     CHECK(r != nullptr && r->type == Analysis::Type::AC && r->error.empty());
-    CHECK(p.analyze("Live spectrum on the scope") && p.a.ui.maths.size() == 1 && p.a.ui.maths[0].op == ScopeMath::Op::FFT);
 }
 
 TEST(analyze_spectrum_of_a_transient) {

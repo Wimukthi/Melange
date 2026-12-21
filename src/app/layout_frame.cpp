@@ -11,6 +11,7 @@
 
 #include <algorithm>
 
+#include "analyses.h"
 #include "values.h"
 
 namespace ohm {
@@ -202,7 +203,7 @@ std::vector<std::string> analysisTabs(const Schematic& doc) {
     std::vector<std::string> out;
     for (const Analysis& a : doc.analyses) {
         std::string t = a.type == Analysis::Type::Tran ? "Transient " + spaced(formatValue(a.tstop, "s")) : a.type == Analysis::Type::DC ? "DC sweep " + a.part : analysisName(a.type);
-        if (!a.step.part.empty()) t += spreads(a) ? ", builds" : ", " + a.step.part + " stepped";
+        if (!a.step.part.empty()) t += spreads(a) ? ", real builds" : ", " + a.step.part + " stepped";
         const std::string base = t;
         for (int k = 2; std::find(out.begin(), out.end(), t) != out.end(); ++k) t = base + " (" + std::to_string(k) + ")";
         out.push_back(t);
@@ -291,6 +292,13 @@ void layoutFrame(UiLayout& l, const UiState& s, const Editor& e, const Engine& g
         const bool plots = viewerShown(s.view);
         l.plot = {sh.x0 + 8, top + 2, sh.x1 - 8, sh.y1 - 6 - (plots ? theme::kChannelBarH : 0.0f)};
         if (plots) layoutTraces(l, s, pageTopic(s, e));
+        const std::vector<AnalysisChoice>& all = analysisChoices();
+        for (size_t k = 0; e.doc().analyses.empty() && k < all.size() && choiceRowFits(l.plot.y0, l.plot.y1, k); ++k) {   // nothing yet: the list itself (drawNoAnalyses)
+            const float y = choiceRowY(l.plot.y0, k);
+            l.buttons.push_back(made(all[k].name, Act::Page, all[k].cmd, 0, "Add it and run it: " + all[k].says));
+            l.buttons.back().kind = "row";
+            l.buttons.back().r = {l.plot.x0, y, l.plot.x1, y + 20};
+        }
     }
 }
 

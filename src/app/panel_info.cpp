@@ -183,18 +183,12 @@ void analysisInfo(RowList& l, const UiState& s, const Analysis& a, int index) {
                 if (!l.add(Kind::Key, wide(k), wide(v))) break;
         }
     };
-    if (spreads(a)) found();   // they are what it is for
-    l.add(Kind::Heading, L"Actions");
-    if (spreads(a)) {
+    if (spreads(a)) {   // what is special about them first: a small window has no room for the rest
         if (mine && !f.running && (f.random || f.histogram)) l.add(Kind::Row, L"Histogram of a figure\u2026", L"", "do:hist");
         if (a.step.pick != StepOver::Pick::Worst) l.add(Kind::Row, L"Other random builds", L"", "do:reseed");
-        l.add(Kind::Row, L"As drawn only: run it once", L"", "do:unstep");
-    } else if (!a.step.part.empty()) {
-        l.add(Kind::Row, L"Stop stepping: run it once", L"", "do:unstep");
-    } else {
-        l.add(Kind::Row, L"Try several values of a part\u2026", L"", "do:step");
-        l.add(Kind::Row, L"Spread of real builds (Monte Carlo)", L"", "do:mc");
+        found();
     }
+    l.add(Kind::Heading, L"Actions");
     if (mine && f.running) {
         l.add(Kind::Row, L"Cancel the run", L"", "do:cancel");
     } else {

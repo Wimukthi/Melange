@@ -181,7 +181,7 @@ bool FrameDesk::menuOf(App& a, const Button& b, float x, float y) {
 }
 
 bool FrameDesk::command(App& a, const std::string& c) {
-    if (pageCommand(a, c)) return true;
+    if (pageCommand(a, c) || repeat(a, c)) return true;
     UiState& ui = a.ui;
     if (c.rfind("tool:", 0) == 0 || c.rfind("vtool:", 0) == 0) {   // a tool from a More menu: as its button
         const bool viewer = c[0] == 'v';

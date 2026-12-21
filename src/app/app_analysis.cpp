@@ -2,6 +2,7 @@
 // job pool with progress and cancel; the chosen analysis runs again by itself once its settings change (AutoRun), a
 // shown AC sweep (the Bode plot) also after every change of the circuit (SimRun::live); the
 // spectrum (FFT) of a transient run is a run of its own; the properties panel's rows edit a part or the analysis.
+#include "analyses.h"
 #include "app_internal.h"
 #include "../core/sch_analysis.h"
 #include "viewer_spread.h"
@@ -75,10 +76,6 @@ void App::stepPart(const std::string& id) {
     showTab(Tab::Results);
     ed.clearSelection();   // the properties show the analysis
     dirtyPicture_ = true;
-    if (id.empty()) {
-        startEdit(kAnalysisEdit, "step");
-        return;
-    }
     std::string error;
     if (!ed.setAnalysisField(ui.analysis, "step", id, error)) say(error, true);
     else runAnalysis(ui.analysis);
@@ -193,8 +190,6 @@ void App::infoPress(const std::string& key) {
             syncView();
         }
         dirtyPicture_ = true;
-    } else if (key == "do:mc") {
-        stepPart("tolerance");
     } else if (key == "do:reseed") {
         std::string error;
         const int seed = ed.doc().analyses[static_cast<size_t>(ui.analysis)].step.seed;
@@ -202,11 +197,6 @@ void App::infoPress(const std::string& key) {
     } else if (key == "do:run") {
         if (ui.facts.spectrum || ui.facts.histogram) ui.view = {};   // back to time: its own axes
         analysisCommand(Act::RunAnalysis);
-    } else if (key == "do:step") {
-        stepPart("");
-    } else if (key == "do:unstep") {
-        std::string error;
-        (void) ed.setAnalysisField(ui.analysis, "step", "", error);   // it runs again by itself
     } else if (key == "do:cancel") {
         analysisCommand(Act::CancelAnalysis);
     } else if (key == "do:spectrum") {
@@ -220,27 +210,13 @@ void App::analyzeMenu(float x, float y) {
     ui.menu = ContextMenu{};
     ui.menu.x = x;
     ui.menu.y = y;
-    const auto add = [&](const char* label, const char* what, const std::string& cmd, bool checked = false) {
+    for (const AnalysisChoice& c : analysisChoices()) {
         MenuItem it;
-        it.label = label;
-        it.shortcut = what;
-        it.cmd = cmd;
-        it.checked = checked;
+        it.label = c.name;
+        it.shortcut = c.says;
+        it.cmd = c.cmd;
         ui.menu.items.push_back(it);
-    };
-    const auto type = [](Analysis::Type t) { return "an:" + std::to_string(static_cast<int>(t)); };
-    add("Transient", "voltages and currents over time", type(Analysis::Type::Tran));
-    add("AC sweep (Bode plot)", "gain and phase; follows every change", type(Analysis::Type::AC));
-    add("DC sweep", "a source stepped: transfer curves", type(Analysis::Type::DC));
-    add("Operating point", "the DC voltages and currents", type(Analysis::Type::OP));
-    add("Spectrum (FFT)", "the frequencies in a transient run", "an:spectrum");
-    add("Noise", "the noise at the output, by frequency", type(Analysis::Type::Noise));
-    add("Transfer function", "gain, input and output resistance", type(Analysis::Type::TF));
-    add("Sensitivity", "which parts matter most", type(Analysis::Type::Sens));
-    ui.menu.items.push_back({});
-    add("Step a part\xE2\x80\xA6", "a curve for each of several values", "an:step");
-    add("Tolerances (Monte Carlo)", "the spread of real builds; worst case", "do:mc");
-    add("Live spectrum on the scope", "FFT of the first probe, as it runs", "an:fft", std::any_of(ui.maths.begin(), ui.maths.end(), [](const ScopeMath& m) { return m.op == ScopeMath::Op::FFT; }));
+    }
     const int n = static_cast<int>(ed.doc().analyses.size());
     if (ui.analysis >= 0 && ui.analysis < n) {
         ui.menu.items.push_back({});

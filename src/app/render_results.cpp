@@ -46,7 +46,7 @@ void drawResultsPanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, c
                       const std::vector<SimRun>& runs) {
     const Rc& r = l.plot;
     if (e.doc().analyses.empty()) {
-        drawNoAnalyses(rt, sc, r);
+        drawNoAnalyses(rt, sc, s, r);
         return;
     }
     const SimRun* run = shownRun(s, runs);

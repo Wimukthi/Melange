@@ -66,6 +66,7 @@ struct FrameDesk {
     static bool wheel(App& a, float x, float y, int steps);
     static void released(App& a, MouseButton b, float x, float y);
     static void timeStep(App& a, int steps);
+    static bool repeat(App& a, const std::string& cmd);       ///< "rep:...": an analysis once, over values, over real builds (app_repeat.cpp)
     static bool addMath(App& a, ScopeMath m);                  ///< named, its settings opened (app_math.cpp)
     static void addSpectrum(App& a, const std::string& of);    ///< "": of the first trace without one
     static bool formula(App& a, const std::string& name, const std::string& text);

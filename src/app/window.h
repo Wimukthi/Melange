@@ -45,10 +45,7 @@ enum MenuCmd {
     kCmdResults,
     kCmdSimRun,
     kCmdSimCancel,
-    kCmdSimStep,
-    kCmdSimSpread,
     kCmdReal,
-    kCmdGhosts,
     kCmdRenumber,
     kCmdUndockScope,
     kCmdUndockProps,
@@ -66,7 +63,7 @@ enum MenuCmd {
     kCmdSaveLayout,
     kCmdKeys = 100,
     kCmdExample0 = 200,
-    kCmdSim0 = 300,       ///< + Analysis::Type: the Simulate menu's analyses
+    kCmdSim0 = 300,       ///< + its index in analysisChoices (analyses.h)
     kCmdLayout0 = 400,    ///< + its index: View > Layout
 };
 

@@ -119,7 +119,6 @@ EditHelp fieldHelp(const Field& f, const std::string& type, const Schematic& doc
     if (!ref && !source && !output && !step && f.key != "part") return h;
     h.examples.clear();
     if (step) h.examples.push_back({ "temp", "The temperature of the whole circuit" });
-    if (step) h.examples.push_back({ "tolerance", "Every part within its tolerance: Monte Carlo" });
     for (const Part& p : doc.parts) {
         if (h.examples.size() >= 7) break;
         const std::string& t = p.comp.type;

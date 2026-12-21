@@ -38,7 +38,7 @@ std::string fieldHint(const std::string& key, const std::string& unit, const std
         return key == "output" ? "The name of the probe or net to look at." : "The net it is measured against. Empty: ground.";
     if (key == "part") return "The name of the part that is varied.";
     if (key == "param") return "Which of its values is varied. Empty: the main one, such as the resistance.";
-    if (key == "step") return "Runs the analysis once for each of several values of this part and draws the curves together. temp steps the temperature; tolerance builds the circuit many times with every part somewhere in its tolerance. Empty: one run.";
+    if (key == "step") return "Runs the analysis once for each of several values of this part and draws the curves together. temp steps the temperature.";
     if (key == "stepParam") return "Which of the part's values is stepped. Empty: the main one.";
     if (key == "stepList") return "The values, with a space between them." + kPrefixes;
     if (key == "stepFrom") return "The first value." + kPrefixes;

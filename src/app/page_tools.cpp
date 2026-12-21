@@ -95,8 +95,10 @@ void screenPage(PageRows& p, const UiState& s, const Editor& e) {
     p.choices("Afterglow: older screens fade slowly", glow);
     p.text("Makes jitter, noise and rare glitches visible, as on an old scope.");
     const bool ghosts = e.real() && e.doc().ghosts;
-    p.choices("Real builds beside it", { choice("Off", "page:ghosts", !ghosts), choice("8 builds", "page:ghosts", ghosts, "The same circuit built 8 times from real parts") });
-    p.text("Faint traces of 8 circuits whose resistors, capacitors and coils are a little off, as bought ones are. It switches to real parts.");
+    p.choices("Parts", partsChoices(e.real()));
+    p.choices("Repeat it", { choice("Once", "page:ghosts", !ghosts, "Only the circuit as drawn"), choice("Real builds", "page:ghosts", ghosts, "The same circuit built 8 times from real parts") });
+    p.text(ghosts ? "The faint traces are 8 circuits whose resistors, capacitors and coils are a little off, as bought ones are."
+                  : "Real builds adds faint traces of 8 circuits whose parts are a little off, as bought ones are. It switches to real parts.");
 }
 
 }  // namespace ohm

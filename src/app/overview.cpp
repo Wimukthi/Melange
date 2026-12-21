@@ -60,7 +60,7 @@ std::vector<OverviewRow> overviewRows(const UiState& s, const Editor& e, const E
 
     if (!pageTopic(s, e).empty()) return out;   // page.h has the panel
     if (const PanelTarget t = panelTarget(s, e); t.part >= 0 || t.analysis >= 0) {   // below the fields
-        y = panel.y0 + 34 + theme::kFieldRowH * static_cast<float>(panelFields(s, e).size());
+        y = panelRows(s, e, panel).end + 4;
         if (t.part >= 0) {
             const Part& p = doc.parts[static_cast<size_t>(t.part)];
             if (p.type == Part::Type::Component && (p.comp.type == "V" || p.comp.type == "I")) y += 38;   // Edit waveform

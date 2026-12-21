@@ -10,7 +10,7 @@ simulation is closer to what the circuit does on the bench.
 ## Switching it on
 
 Press **Ideal** in the toolbar; it becomes **Real**, and the circuit restarts with real parts. The same switch is in
-**Simulate › Ideal or real parts**. It is saved with the circuit and undone like any other change.
+**Simulate › Real parts** and, as **Parts**, in the settings of every analysis and of the live screen. It is saved with the circuit and undone like any other change.
 
 The *RLC ringing* example, ideal and real. The 10 mH ferrite inductor's winding resistance, about 30 Ω, damps the
 ringing far sooner:
@@ -66,7 +66,7 @@ the circuit's temperature, and its temperature shows under it once it is 5 degre
 - Real parts take seconds to warm, which the live view (a screen every 2 seconds) would hardly show at a fast time base.
   Melange lets them warm within about two screens at any time base: the temperature they settle at is the real one, only
   the way there is faster.
-- The tolerance ghosts share the real parts' temperatures.
+- The [real builds](#real-builds-on-the-scope) share the real parts' temperatures.
 
 The example **Thermal runaway** shows it.
 
@@ -108,10 +108,10 @@ energy add up, and the AC analyses use the capacitance or inductance at the oper
 
 The example **Inductor saturation** shows it.
 
-## Tolerance ghosts
+## Real builds on the scope
 
 No two real resistors or capacitors are the same: a 1 % resistor is somewhere within 1 % of its value, an electrolytic
-within 20 %. With **Ghosts** on (the button above the scope in Real mode, or **Simulate › Tolerance ghosts**), Melange
+within 20 %. With **Real builds** on (the button above the scope in Real mode, or **Repeat it** in the screen's settings: click the empty screen), Melange
 runs eight more builds of the circuit beside the real one, each with every resistor, capacitor and inductor somewhere
 within its kind's tolerance (`tol`), and draws their traces faintly behind the real trace. The band they make is the
 spread a batch of real boards would have: a filter's corner, an oscillator's frequency, a timer's delay.
@@ -120,7 +120,7 @@ spread a batch of real boards would have: a filter's corner, an oscillator's fre
 
 - The values are spread evenly over the tolerance, and the spreads are the same at every Restart, so a picture repeats.
 - Changing a part's value moves every build with it; each keeps its own offset from the value.
-- The ghosts follow the trigger and memory of the real trace, also on a stopped scope.
+- The faint traces follow the trigger and memory of the real trace, also on a stopped scope.
 - Each build is a whole simulation, so the circuit runs slower with them on. They run on your processor's other cores,
   beside the real one, so on a multi-core PC they cost far less than eight times the time.
 - A part whose kind has no `tol` (the Ideal kinds) doesn't spread. The setting is saved with the circuit.

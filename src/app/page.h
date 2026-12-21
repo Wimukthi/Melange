@@ -45,6 +45,17 @@ struct PageChoice {
     std::string tip;
 };
 
+/// The rows of the selected part or the shown analysis (page_repeat.cpp): a place for each of panelFields; an analysis's
+/// Parts and Repeat it; where what comes below starts.
+struct PanelRows {
+    std::vector<Rc> fields;
+    std::vector<PageItem> items;
+    float end = 0;
+};
+PanelRows panelRows(const UiState& s, const Editor& e, Rc panel);
+/// Ideal and Real, as the toolbar's button.
+std::vector<PageChoice> partsChoices(bool real);
+
 /// Places the items from the top down.
 struct PageRows {
     std::vector<PageItem> out;

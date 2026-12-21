@@ -50,8 +50,11 @@ PanelTarget panelTarget(const UiState& s, const Editor& e) {
 std::vector<Field> panelFields(const UiState& s, const Editor& e) {
     const PanelTarget t = panelTarget(s, e);
     if (t.part >= 0) return e.fields(t.part);
-    if (t.analysis >= 0) return e.analysisFields(t.analysis);
-    return {};
+    if (t.analysis < 0) return {};
+    std::vector<Field> fs = e.analysisFields(t.analysis);   // without the part to step when Repeat it says once or real builds
+    const Analysis& a = e.doc().analyses[static_cast<size_t>(t.analysis)];
+    if (a.step.part.empty() || spreads(a)) std::erase_if(fs, [](const Field& f) { return f.key == "step"; });
+    return fs;
 }
 
 const SimRun* shownRun(const UiState& s, const std::vector<SimRun>& runs) {
@@ -145,19 +148,20 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
     // The properties: one row of 34 for each field of the selected part or the chosen analysis.
     {
         const std::vector<Field> fs = panelFields(s, e);
-        float y = l.props.y0 + 30;
+        const PanelRows rows = panelRows(s, e, l.props);
+        const float y = rows.end;
+        size_t at = 0;
         std::string type;
         if (const PanelTarget t = panelTarget(s, e); t.part >= 0) type = e.doc().parts[static_cast<size_t>(t.part)].comp.type;
         else if (t.analysis >= 0) type = analysisKeyword(e.doc().analyses[static_cast<size_t>(t.analysis)].type);
         for (const Field& f : fs) {
             Button b;
-            b.r = {l.props.x0 + 8, y, l.props.x1 - 8, y + theme::kFieldRowH - 4};
+            b.r = rows.fields[at++];
             b.act = Act::Field;
             b.key = f.key;
             b.label = f.label;
             l.buttons.push_back(b);
             l.buttons.back().tip = f.choice ? "Click to change it (or turn the mouse wheel over it)" : fieldHint(f.key, f.unit, type);
-            y += theme::kFieldRowH;
         }
         if (const PanelTarget t = panelTarget(s, e); t.part >= 0) {
             const Part& q = e.doc().parts[static_cast<size_t>(t.part)];
@@ -166,7 +170,9 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
                 l.buttons.back().tip = "Edit the waveform with a preview of it (or double-click the source)";
             }
         }
-        for (const PageItem& it : pageOf(s, e, g, l.props, false).items) {
+        std::vector<PageItem> items = pageOf(s, e, g, l.props, false).items;
+        items.insert(items.end(), rows.items.begin(), rows.items.end());
+        for (const PageItem& it : items) {
             if (it.cmd.empty() && it.tip.empty()) continue;
             Button b;
             b.r = it.r;
@@ -193,11 +199,8 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
                     : r.key == "do:run" ? "Run this analysis with the settings above"
                     : r.key == "do:cancel" ? "Stop the run"
                     : r.key == "do:spectrum" ? "The frequencies in this run, as a plot of its own"
-                    : r.key == "do:step" ? "One curve for each of several values of a part, or for several temperatures"
-                    : r.key == "do:mc" ? "Many builds with every part somewhere in its tolerance: what a batch of real boards would do"
                     : r.key == "do:hist" ? "How many builds give which value: a bar chart of one figure"
                     : r.key == "do:reseed" ? "Draws the values by chance again; the same circuit file always gives the same builds"
-                    : r.key == "do:unstep" ? "Back to one run, with the values of the drawing"
                     : r.key == "do:fit" ? "Show the whole sweep and every value"
                     : r.key == "do:csv" ? "Save what the plot shows as a table for a spreadsheet"
                     : r.key[0] == 'm' ? "Show where it is" : r.key[0] == 'p' ? "Select this probe" : "Show this analysis";

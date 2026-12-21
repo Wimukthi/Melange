@@ -348,6 +348,7 @@ bool Window::darkMenuMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT&
             set(kCmdDelete, sel);
             set(kCmdPaste, ed.canPaste());
             set(kCmdSimCancel, app_.ui.analysesRunning);
+            CheckMenuItem(m, kCmdReal, MF_BYCOMMAND | (ed.real() ? MF_CHECKED : MF_UNCHECKED));
             CheckMenuItem(m, kCmdUndockScope, MF_BYCOMMAND | (app_.ui.docks.floating(Surface::Scope) ? MF_CHECKED : MF_UNCHECKED));
             CheckMenuItem(m, kCmdUndockProps, MF_BYCOMMAND | (app_.ui.docks.floating(Surface::Props) ? MF_CHECKED : MF_UNCHECKED));
             CheckMenuItem(m, kCmdUndockPalette, MF_BYCOMMAND | (app_.ui.docks.floating(Surface::Palette) ? MF_CHECKED : MF_UNCHECKED));
