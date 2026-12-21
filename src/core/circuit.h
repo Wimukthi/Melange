@@ -198,5 +198,7 @@ AcResult solveAC(const Circuit& c, const std::string& source, const std::vector<
 bool parseValue(const std::string& text, double& out);
 /// 4700 -> "4.7k", 1e-5 -> "10u", 0 -> "0", 1e6 -> "1M"; at most 4 significant digits, `unit` appended ("4.7kOhm").
 std::string formatValue(double v, const std::string& unit = "");
+/// The text of formatValue for reading: "20us" with a space and the micro sign.
+std::string spaced(const std::string& value);
 
 }  // namespace ohm

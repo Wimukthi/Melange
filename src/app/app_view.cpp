@@ -1,6 +1,7 @@
 // src/app/app_view.cpp - the mouse, the wheel and the buttons of the Results tab's waveform viewer, and its CSV.
 //   wheel: zoom x about the mouse; Ctrl+wheel: zoom the pane's y; Shift+wheel: move along x.
 //   left drag: box zoom; middle or right drag, or left with the space bar: pan; double click: fit.
+//   left click: the settings of the trace there, or of the analysis.
 //   with the cursors on: left click puts cursor A there, right click cursor B; dragging a cursor moves it.
 #include "app_internal.h"
 #include "viewer.h"
@@ -18,6 +19,32 @@ namespace {
 bool moved(float x0, float y0, float x1, float y1) {
     const float dx = x1 - x0, dy = y1 - y0;
     return dx * dx + dy * dy > kTravelPx * kTravelPx;
+}
+
+/// The signal whose curve passes within 5 pixels of the mouse in a pane, the closest one; "" for none.  Between two
+/// pixel columns a curve covers all the heights from one to the other, so a steep edge is easy to hit too.
+std::string signalNear(const Viewer& v, const Dataset& d, size_t pane, const Rc& r, float x, float y) {
+    const Axis ax = xAxis(v, d, r), ay = yAxis(v, d, pane, r);
+    const Pane& p = v.panes[pane];
+    std::string best;
+    float least = 5;
+    for (const std::string& n : p.signals) {
+        if (hiddenTrace(v, n)) continue;
+        for (const RunAt& run : runsOf(d)) {
+            const Signal* s = run.data->find(n);
+            if (s == nullptr) continue;
+            float last = NAN;
+            for (float at = std::max(r.x0, x - 3); at <= std::min(r.x1, x + 3); at += 1) {
+                const float now = ay.px(valueAt(*run.data, *s, p.part, ax.value(at), v.logX));
+                if (std::isfinite(now) && std::isfinite(last)) {
+                    const float away = std::max({ 0.0f, std::min(now, last) - y, y - std::max(now, last) });
+                    if (away < least) least = away, best = n;
+                }
+                last = now;
+            }
+        }
+    }
+    return best;
 }
 
 }  // namespace
@@ -107,6 +134,9 @@ void App::viewUp(MouseButton b, float x, float y) {
     } else if (drag_ == DragKind::ViewMaybe && ok && ui.view.cursors && !viewSpace_ && b == MouseButton::Left) {
         const Rc& r = g.panes[static_cast<size_t>(viewPane_)];
         ui.view.cursorA = xAxis(ui.view, run->data, r).value(std::clamp(x, r.x0, r.x1));
+    } else if (drag_ == DragKind::ViewMaybe && ok && !viewSpace_ && b == MouseButton::Left) {   // a trace: its settings; the empty plot: the analysis's
+        const std::string n = signalNear(ui.view, run->data, static_cast<size_t>(viewPane_), g.panes[static_cast<size_t>(viewPane_)], x, y);
+        FrameDesk::open(*this, n.empty() ? "" : "trace:" + n);
     }
 }
 

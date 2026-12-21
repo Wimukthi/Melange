@@ -24,13 +24,6 @@ float textW(const std::string& s) {   // of a label at kFont
     return 6.9f * static_cast<float>(n);
 }
 
-/// "20us" as "20 µs": the number, a space, its unit.
-std::string spaced(const std::string& v) {
-    const size_t k = v.find_first_not_of("0123456789.-+");
-    if (k == std::string::npos || k == 0) return v;
-    return v.substr(0, k) + " " + (v[k] == 'u' ? "\xC2\xB5" + v.substr(k + 1) : v.substr(k));
-}
-
 Button made(const std::string& label, Act act, const std::string& key, float w, const std::string& tip, bool on = false, bool enabled = true) {
     Button b;
     b.label = label;

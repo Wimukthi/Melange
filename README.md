@@ -34,7 +34,9 @@ It is meant for everyone from someone building their first LED circuit to an eng
 <td width="50%" valign="top">
 
 ### Live, like a bench
-- Oscilloscope with 10 × 8 divisions, channels with their own volts/div, coupling and position, a trigger with source, edge, level, position and Auto/Normal/Single/Roll modes, 20 screens of memory to zoom through, current probes, 24 automatic measurements with statistics, readouts of min, max, peak-to-peak, mean and frequency
+- Oscilloscope with 10 × 8 divisions, channels with their own volts/div, coupling and position, a trigger with source, edge, level, position and Auto/Normal/Single/Roll modes, 20 screens of memory to zoom through, current probes, 24 automatic measurements with statistics, a table of every trace's values, cursors
+- Math traces from any formula, live spectra (FFT), XY mode, afterglow and reference traces
+- One rule for all of it: **+ Add** puts something on the screen, a click on anything opens its settings on the right
 - Edit values while the circuit runs; the simulation follows without restarting
 - Wires coloured by voltage, moving current dots, the value under the mouse
 - A Bode plot (the AC sweep) that updates in the background after every change
@@ -46,8 +48,8 @@ It is meant for everyone from someone building their first LED circuit to an eng
 - SPICE models: Gummel-Poon BJTs, level 1 and VDMOS power MOSFETs, JFETs, diodes with breakdown and charge storage
 - Operating point, transient, AC, DC sweep, noise, transfer function, sensitivity
 - Trapezoidal and Gear-2 integration with error-controlled time steps
-- Any analysis stepped over several values of a part or temperatures, with the curves overlaid
-- Monte Carlo and worst-case runs of any analysis: the band real boards lie in, their statistics and histograms
+- **Repeat it** in any analysis: once, for several values of a part or temperatures with the curves overlaid, or for many real builds
+- Real builds are Monte Carlo and worst-case runs: the band real boards lie in, their statistics and histograms
 - Every model and analysis checked against **ngspice 47** reference results
 - **Real mode**: capacitors with ESR, ESL and leakage, inductors with winding resistance, sources with their internal resistance, ratings (an overloaded part glows, one at twice its rating burns out and smokes), self-heating with thermal runaway, thermal and shot noise at their true levels, ceramic capacitors that lose capacitance with DC bias, saturating inductors, current-limited supplies, and real builds on the scope: faint traces of eight builds spread by the parts' tolerances
 

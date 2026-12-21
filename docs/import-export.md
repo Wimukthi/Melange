@@ -35,7 +35,7 @@ Not read: KiCad 5's older `.sch` format. Buses are joined by their labels only.
 - Five-pin op-amps are drawn as triangles with their supply pins.
 - Every net is checked against the original, as for KiCad.
 
-Not read: encrypted chip models, transmission lines, Laplace sources and EXP sources. They are listed in Messages.
+Not read: encrypted chip models and EXP sources. They are listed in Messages.
 
 ## SPICE netlists (`.cir`, `.net`, `.sp`, `.spi`)
 

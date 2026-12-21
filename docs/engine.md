@@ -56,11 +56,13 @@ TC2).
 
 Operating point, DC sweep (any numeric parameter), AC sweep (linear, decade, octave, with input and output
 impedances), transient, noise (thermal, shot, channel and flicker, with per-part contributions and band totals),
-transfer function and sensitivity (DC and AC) are in the window's Simulate menu.
+transfer function and sensitivity (DC and AC) are in the window under **+ Analysis**, and each can be repeated for several values of a part or for many real builds
+([Analyses](analyses.md)). A spectrum (FFT) works on a transient run and on the live scope.
 
-Built into the engine and tested, not yet offered in the window:
+The engine itself goes further than the window:
 
-- **Stepping** over up to three axes (a part parameter, the temperature or a `.param`), runs spread over all cores
+- **Stepping** over up to three axes at once (a part parameter, the temperature or a `.param`), runs spread over all cores; the window
+  steps one
 - **Monte Carlo** (uniform or Gaussian tolerances; results that do not depend on the number of threads) and
   **worst case** (every corner for up to 10 parameters, else the corners the sensitivities choose)
 - **Measurements**: ngspice's `.meas` (FIND/WHEN, TRIG/TARG, MAX MIN PP AVG RMS INTEG, DERIV, PARAM)

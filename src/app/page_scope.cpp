@@ -14,13 +14,6 @@ namespace ohm {
 
 namespace {
 
-/// "20us" with a space and the micro sign: the number, a space, its unit.
-std::string spaced(const std::string& v) {
-    const size_t k = v.find_first_not_of("0123456789.-+");
-    if (k == std::string::npos || k == 0) return v;
-    return v.substr(0, k) + " " + (v[k] == 'u' ? "\xC2\xB5" + v.substr(k + 1) : v.substr(k));
-}
-
 /// 0.5 as "0.5", not "500m".
 std::string plain(double v) {
     char b[32];

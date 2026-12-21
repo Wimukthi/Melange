@@ -27,7 +27,8 @@ const wchar_t* kKeysText =
     L"F fit the view      Space pause the scope      Esc select or cancel\n"
     L"Arrow keys move the selection      Del delete      Ctrl+R rotate      Ctrl+M mirror\n"
     L"Ctrl+Z undo      Ctrl+Y redo      Ctrl+C copy      Ctrl+V paste      Ctrl+D duplicate\n"
-    L"Ctrl+A select all      Ctrl+P print      F5 restart      + and - zoom      Mouse wheel: zoom, fields, time base\n"
+    L"Ctrl+A select all      Ctrl+P print      F5 run the shown analysis again, or restart      + and - zoom      Mouse wheel: zoom, fields, time base\n"
+    L"In the panel below: click anything (a trace, its box, the time, the trigger) for its settings on the right; + Add for more\n"
     L"Right click or the menu key (Shift+F10): a menu of what can be done there";
 
 }  // namespace

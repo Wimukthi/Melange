@@ -214,5 +214,17 @@ TEST(page_of_an_analysis_trace) {   // its box under the plot: what the plot sho
     CHECK(p.row("newpane:" + n) && v.panes.size() == panes + 1 && p.topic() == "trace:" + n);
     CHECK(p.row("page:viewcursors") && v.cursors);
     CHECK(p.press(Act::PickAnalysis, std::to_string(p.a.ui.analysis)) && p.topic().empty() && panelTarget(p.a.ui, p.a.ed).analysis == p.a.ui.analysis);
+    // On its curve too; beside the curves the analysis's settings are back.
+    if (v.cursors) p.a.command(Act::ViewCursors);
+    while (v.panes.size() > 1) v.active = static_cast<int>(v.panes.size()) - 1, p.a.command(Act::RemovePane);
+    const SimRun* run = shownRun(p.a.ui, p.a.runs);
+    const Rc r = viewerGeom(v, p.a.layout().plot).panes[0];
+    const float x = r.x0 + r.w() * 0.7f;   // where the low-pass output is far below the others
+    const float y = yAxis(v, run->data, 0, r).px(valueAt(run->data, *run->data.find(n), v.panes[0].part, xAxis(v, run->data, r).value(x), v.logX));
+    const auto click = [&](float at) { p.a.mouseMove(x, at, {}); p.a.mouseDown(MouseButton::Left, x, at, {}); p.a.mouseUp(MouseButton::Left, x, at, {}); };
+    click(y + 2);
+    EQ(p.topic(), "trace:" + n);
+    click(r.y1 - 3);
+    CHECK(p.topic().empty() && panelTarget(p.a.ui, p.a.ed).analysis == p.a.ui.analysis);
     CHECK(p.press(Act::Math, "trace|" + n) && p.press(Act::TabScope) && p.topic().empty());   // the live view: not its trace
 }

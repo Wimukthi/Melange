@@ -295,8 +295,7 @@ Scope afterglow**), so it stays the next time Melange starts.
 
 ![Afterglow: the second sine drifts against the trigger and leaves a fading fan of its earlier screens](images/scope-afterglow.png)
 
-The glow is made of whole screens, so it shows most when the screens come quickly: at the faster run speeds (**+** in
-the scope's header) or in Normal trigger mode with a steady signal. Pausing the scope holds the glow as it is, and a
+The glow is made of whole screens, so it shows most when the screens come quickly: at a fast time base, or in Normal trigger mode with a steady signal. Pausing the scope holds the glow as it is, and a
 new time base, a restart or another circuit clears it.
 
 ### Reference traces
@@ -358,7 +357,7 @@ oscillation frequency move.
 
 ## The Bode plot
 
-The Bode plot is the [AC sweep](analyses.md#ac-sweep): **Analyze > AC sweep (Bode plot)** shows the gain (dB) and phase
+The Bode plot is the [AC sweep](analyses.md#ac-sweep): **+ Analysis › AC sweep (Bode plot)** shows the gain (dB) and phase
 of every probe, driven by the first source that is not DC, from 10 Hz to 1 MHz unless you set another range. While it
 shows, it follows the circuit: change a resistor and the curves move, computed in the background, with the old ones
 staying until the new ones are ready. A ring marks where each gain is 3 dB below its highest, with the frequency.

@@ -9,7 +9,7 @@ scaling and follows the colour scheme you choose.
 
 | Area | Where | What it does |
 |---|---|---|
-| Toolbar | top | New, Open, Save, Undo, Redo, Run/Stop, Restart, Fit, Find part |
+| Toolbar | top | New, Open, Save, Undo, Redo, Run/Stop, Restart, Ideal/Real, Analyze, Fit, Find part |
 | Palette | left | every part, grouped; click one or press its key to place it |
 | Drawing | middle | the circuit itself |
 | Properties | right | the selected part's values, an analysis's settings, or an overview of the circuit |
@@ -25,6 +25,8 @@ A status bar along the bottom shows messages, what is under the mouse, and the s
 | **Undo**, **Redo** | up to 200 steps back (Ctrl+Z, Ctrl+Y) |
 | **Run** / **Stop** | starts or stops the live simulation |
 | **Restart** | starts the circuit again from t = 0 |
+| **Ideal** / **Real** | parts exactly as drawn, or with the losses and limits of bought ones ([Real parts](real-parts.md)) |
+| **Analyze** | the list of analyses, as **+ Analysis** has it |
 | **Fit** | zooms so the whole circuit fits (F) |
 | **Find part** | searches every part type and library model (Ctrl+F or /) |
 
@@ -68,6 +70,7 @@ net and voltage of each pin, and what the part is for.
 
 **An analysis's tab open** (and no part selected): the analysis's settings, and below them
 
+- **Parts** (Ideal or Real) and **Repeat it** (Once, Values or Real builds)
 - **Actions**: run it again, the spectrum of a transient run (and back), show all of it, save as CSV
 - **What the run found**: for each probe the range and rms over time, the highest gain and the −3 dB points of an AC sweep,
   the strongest frequency of a spectrum; gain and resistances of a transfer function; the total noise
@@ -128,7 +131,17 @@ Everything you measure is here, and every view works the same way. Read it from 
 When there are more analyses than room, the rest are in a menu at the end of the tabs. Tools that do not fit are in
 **More ▾**. Drag the splitter above the panel to change its height.
 
-**Messages**, at the right, has the errors and warnings: the circuit's present problems first, then a log.
+### Analyses
+
+**+ Analysis** beside the tabs, **Analyze** on the toolbar and the **Simulate** menu all have the same list of what
+Melange can work out about the circuit, each with a few words of what it shows: a transient, an AC sweep (the Bode plot),
+a DC sweep, the operating point, the spectrum (FFT) of a transient run, noise, the transfer function and sensitivity.
+Choosing one runs it at once and shows the result. Change any of its settings on the right and it runs again by itself.
+**Repeat it** there runs it for several values of a part, or for many real builds.
+
+### Messages
+
+The **Messages** tab, at the right, has the errors and warnings: the circuit's present problems first, then a log.
 
 ![The Messages tab](images/messages.png)
 
@@ -206,13 +219,6 @@ Every layout is a small text file in the `layouts` folder beside the program (yo
 `%LOCALAPPDATA%\Melange\layouts`), so you can copy one to another computer; delete the file
 and the layout is gone the next time Melange starts (Messages says where a layout was saved). A panel's window is kept in percent of its
 monitor, so it fits a screen of another size too.
-
-### Analyze
-
-**Analyze** on the toolbar lists what Melange can work out about the circuit, each with a few words of what it shows:
-a transient, an AC sweep (the Bode plot), a DC sweep, the operating point, the spectrum (FFT) of a transient run, noise, the transfer
-function and sensitivity. **+ Analysis** in the bottom panel opens the same list, and so does the **Simulate** menu. Choosing one runs it at once and shows the result.
-Change any of its settings on the right afterwards and it runs again by itself; **Repeat it** there runs it for several values of a part or for many real builds.
 
 ### Two tabs at once
 

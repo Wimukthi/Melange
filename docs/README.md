@@ -9,7 +9,7 @@ A native Windows circuit simulator: draw a circuit, press Run, and watch it work
 1. **[Getting started](getting-started.md)**: install Melange, build a first circuit, read the scope.
 2. **[A tour of the window](tour.md)**: what each part of the window does.
 3. **[Drawing circuits](drawing.md)**: parts, wires, net labels, buses, sheets, notes, the part search.
-4. **[Live simulation](live-simulation.md)**: running, the scope, the Bode plot, changing values while it runs.
+4. **[Live simulation](live-simulation.md)**: running, the scope and its tools, the Bode plot, changing values while it runs.
 5. **[Analyses](analyses.md)**: operating point, transient, AC, DC sweep, noise, transfer function, sensitivity,
    and the waveform viewer.
 6. **[Digital parts and the microcontroller](digital.md)**: gates, flip-flops, clocks, PWM, MCU programs, logic chips.
@@ -17,7 +17,7 @@ A native Windows circuit simulator: draw a circuit, press Run, and watch it work
 ## Reference
 
 - **[Parts and libraries](parts.md)**: every part type and its settings, the library files, your own models.
-- **[Real parts](real-parts.md)**: Real mode, with capacitors' ESR and ESL, inductors' winding resistance, sources' internal resistance, ratings (overloaded parts glow and burn out), self-heating, noise, nonlinear capacitors, inductors and supplies, and real builds on the scope on the scope.
+- **[Real parts](real-parts.md)**: Real mode, with capacitors' ESR and ESL, inductors' winding resistance, sources' internal resistance, ratings (overloaded parts glow and burn out), self-heating, noise, nonlinear capacitors, inductors and supplies, and real builds on the scope.
 - **[Import and export](import-export.md)**: KiCad, LTspice and SPICE files in; SPICE, PDF, SVG and print out.
 - **[Settings and colour schemes](settings.md)**: every setting and where it is kept.
 - **[Keyboard and mouse](shortcuts.md)**: every shortcut.

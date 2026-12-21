@@ -160,11 +160,11 @@ namespace {
 
 std::string summaryOnce(const Analysis& a) {
     const std::string range = formatValue(a.sweep.start, "") + " to " + formatValue(a.sweep.stop, "");
-    const std::string hz = formatValue(a.sweep.start, "Hz") + " to " + formatValue(a.sweep.stop, "Hz");
+    const std::string hz = spaced(formatValue(a.sweep.start, "Hz")) + " to " + spaced(formatValue(a.sweep.stop, "Hz"));
     const std::string out = a.output.empty() ? std::string() : " at " + a.output + (a.outputRef.empty() ? "" : ", " + a.outputRef);
     switch (a.type) {
         case Analysis::Type::OP: return "Operating point";
-        case Analysis::Type::Tran: return "Transient to " + formatValue(a.tstop, "s");
+        case Analysis::Type::Tran: return "Transient to " + spaced(formatValue(a.tstop, "s"));
         case Analysis::Type::AC: return "AC sweep " + hz + (a.source.empty() ? "" : " from " + a.source);
         case Analysis::Type::DC: return "DC sweep of " + a.part + "." + a.param + " " + range;
         case Analysis::Type::Noise: return "Noise " + hz + out;

@@ -59,6 +59,7 @@ pictures = {   # name: the arguments of --screenshot
     'panel-trigger': shot('trigger.ohm', '1400x900', '--topic', 'trig'),
     'add-live': shot('rc-charge', '1500x900', '--add'),
     'add-analysis': shot('sallen-key', '1500x900', '--simulate', 'ac', '--add'),
+    'analyses-list': shot('rc-charge', '1400x1000', '--tab', 'results'),
     'scope-xy': shot('xy.ohm', '1600x1000'),
 }
 for scheme in ('Paper', 'Nord', 'Amber CRT', 'Solarized Light', 'Synthwave', 'Blueprint'):

@@ -8,11 +8,15 @@ show a progress bar, and can be cancelled. Each has a tab of its own beside **Li
 ## Running an analysis
 
 Click **+ Analysis** beside the tabs and choose one; each entry says in a few words what it shows. **Analyze** on the
-toolbar and the **Simulate** menu have the same list, with the same names in the same order. If the circuit has no analysis of that kind yet, Melange adds one with sensible settings, opens
-its tab and runs it at once.
+toolbar and the **Simulate** menu have the same list, with the same names in the same order. If the circuit has no
+analysis of that kind yet, Melange adds one with sensible settings, opens its tab and runs it at once.
+
+With no analysis in the circuit yet, **View › Analyses** shows the list with the question each one answers. Click one:
+
+![The analyses, each with the question it answers](images/analyses-list.png)
 
 Its settings show in the properties panel. Once it has run, changing any of them runs it again by itself, so you can
-try another stop time or sweep range and see the result straight away; **Run** (or F5) runs it again unchanged.
+try another stop time or sweep range and see the result straight away; **Run again** (or F5) runs it again unchanged.
 
 An **AC sweep** also follows the circuit: while it shows, every change of a part or a wire runs it again in the
 background, and the curves on screen stay until the new ones are ready.
@@ -158,7 +162,7 @@ At first the probes are shown (an AC run gets a gain pane in dB and a phase pane
 frequency axis).
 
 **Choosing traces.** Each trace has a box under the plot, in its colour. The dot hides or shows it, in every pane; a click
-on the box opens its settings in the right panel: hide it, show it in dB or as a phase, read its values, combine it with another in
+on the box, or on the curve itself, opens its settings in the right panel: hide it, show it in dB or as a phase, read its values, combine it with another in
 a formula, give it a plot of its own, or remove it. A click on the empty plot or on the tab brings the analysis's settings back.
 **+ Add** puts another one in the chosen pane (the one you last clicked):
 
@@ -193,10 +197,12 @@ a formula, give it a plot of its own, or remove it. A click on the empty plot or
 | Box zoom | left drag (also y when the box is at least 6 px high) |
 | Pan | middle or right drag, or left drag with Space held |
 | Fit | double-click |
+| A trace's settings | click the trace (with the cursors off) |
+| The analysis's settings | click the empty plot |
 
 ### Cursors
 
-With **Cursors** on, a left click puts cursor A there; a right click offers A or B; either can be dragged. The
+With **Cursors** on, a left click in the plot puts cursor A there (and the boxes open the traces' settings); a right click offers A or B; either can be dragged. The
 readout gives A, B, B − A and 1 / (B − A) for time (B / A on a log axis), and every trace's values at both cursors
 with their difference.
 
@@ -283,6 +289,6 @@ named `R1:value`, `Q1:beta` and so on. DC, or over an AC sweep.
 
 ## Beyond the menus
 
-The engine underneath can do more than the Simulate menu offers yet: stepping two or three values at once, Monte Carlo and worst-case runs, `.meas` measurements, and Fourier and FFT analysis with THD,
-SINAD, SNR and ENOB. They are built and tested against ngspice, but the window does not offer them yet. See
+The engine underneath can do more than the window offers yet: stepping two or three values at once, `.meas`
+measurements, and Fourier analysis with THD, SINAD, SNR and ENOB. They are built and tested against ngspice. See
 [How the engine works](engine.md).

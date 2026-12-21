@@ -23,8 +23,8 @@ Melange opens with an example circuit already running: a common-emitter amplifie
 
 - The **circuit** is in the middle. While it runs, the wires are coloured by their voltage (green is positive, grey
   is zero, red is negative) and small dots move along with the current.
-- The **oscilloscope** along the bottom shows the voltage at each probe (the yellow flag, P1). The numbers on the
-  right of it are that trace's minimum, maximum, peak-to-peak, mean and frequency.
+- The **oscilloscope** along the bottom shows the voltage at each probe (the yellow flag, P1). The table
+  under it has that trace's minimum, maximum, peak to peak, mean and frequency.
 - The **right panel** describes the circuit: its name, its size, what it shows and what to try, the probes with their
   readings, and its analyses.
 - The **palette** on the left holds every part. The small letter on each one is its key.
@@ -88,15 +88,21 @@ Press **Ctrl+S**. Melange saves `.ohm` files, which are plain text ([format](fil
 
 ## Reading the scope
 
-- **Time base**: the time per division, at the top left of the scope. The **−** and **+** buttons, or the wheel over
+- **Lost?** Press **Auto set** above the scope: it finds the signal for you.
+- **Time base**: the time per division, above the scope. The **−** and **+** buttons, or the wheel over
   the scope, change it.
-- **Volts per division**: chosen for each trace by itself, shown beside the probe's name.
+- **Volts per division**: chosen for each trace by itself, shown in the trace's box under the scope. Turn the wheel over the box to set it yourself.
+- **Click anything** to change it: a trace, its box, the time, the trigger. Its settings open on the right, each with a
+  line that says what it is for. **Esc** closes them.
+- **+ Add** under the scope puts something new on it: another voltage, a current, a formula, a spectrum, a number.
 - **Pause** (or **Space**) freezes the picture while the circuit keeps running.
 - Hover the scope to read the time and voltage under the mouse.
 
 ## Where to go next
 
 - Open the **Examples** menu. Every example says in the right panel what it shows and what to change.
-- Run a proper analysis, such as a frequency sweep or an operating point: [Analyses](analyses.md).
+- Run a proper analysis, such as a frequency sweep: **+ Analysis** beside the scope's **Live** tab lists them all, each
+  with what it shows. See [Analyses](analyses.md).
+- Learn what else the scope can do: [Live simulation](live-simulation.md).
 - Learn the drawing tools properly: [Drawing circuits](drawing.md).
 - Make it look the way you like: [Settings and colour schemes](settings.md).

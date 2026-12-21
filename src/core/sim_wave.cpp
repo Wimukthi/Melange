@@ -258,4 +258,10 @@ bool parseValue(const std::string& text, double& out) { return sim::detail::pars
 
 std::string formatValue(double v, const std::string& unit) { return sim::detail::formatValue(v, unit); }
 
+std::string spaced(const std::string& v) {
+    const size_t k = v.find_first_not_of("0123456789.-+");
+    if (k == std::string::npos || k == 0) return v;
+    return v.substr(0, k) + " " + (v[k] == 'u' ? "\xC2\xB5" + v.substr(k + 1) : v.substr(k));
+}
+
 }  // namespace ohm

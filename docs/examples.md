@@ -224,7 +224,7 @@ File: `examples/02-Advanced/13-pll.ohm`
 
 ![3-way active crossover](images/examples/14-crossover.png)
 
-A three-way loudspeaker crossover with 24 dB/octave Linkwitz-Riley filters at 300 Hz and 3 kHz, eight Sallen-Key stages. The input mixes 150 Hz (V2), 1 kHz (V1) and 8 kHz (V3): P1 (low), P2 (mid) and P3 (high) each keep their own tone, and U9 adds the three back together (P4). Click the AC sweep tab below and Run to see the three bands.
+A three-way loudspeaker crossover with 24 dB/octave Linkwitz-Riley filters at 300 Hz and 3 kHz, eight Sallen-Key stages. The input mixes 150 Hz (V2), 1 kHz (V1) and 8 kHz (V3): P1 (low), P2 (mid) and P3 (high) each keep their own tone, and U9 adds the three back together (P4). Click the AC sweep tab below and press Run to see the three bands.
 
 File: `examples/02-Advanced/14-crossover.ohm`
 

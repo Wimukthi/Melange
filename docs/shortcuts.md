@@ -48,7 +48,9 @@
 |---|---|
 | F | fit the circuit in the window |
 | Space | pause the scope (hold and drag: pan the drawing or a plot) |
-| F5 | run the analysis shown again |
+| F5 | run the analysis shown again; with the live view, start the circuit again |
+| Arrow keys | move the selection |
+| + and − | zoom the drawing |
 
 ## Mouse on the drawing
 
@@ -67,18 +69,33 @@
 | Middle drag | pan |
 | Wheel over a value in the properties | step it (E12 for R, C and L; 10 % otherwise) |
 
-## Mouse on the scope and plots
+## Mouse on the live scope
 
 | Do | Does |
 |---|---|
-| Wheel over the scope | change the time base |
-| Wheel over a plot | zoom x about the mouse |
+| Click a trace, a box, a marker or a value | its settings on the right; Esc closes them |
+| Click the dot in a box | hide or show the trace |
+| Wheel over the scope | change the time base; on a paused scope, zoom about the mouse |
+| Wheel over a box | volts per division |
+| Drag a triangle at an edge | move the trace, the trigger level or the trigger position; double-click puts it back |
+| Drag a cursor line | move it |
+| Drag on a paused scope | pan through the memory |
+| Right click | a short menu of the same settings |
+
+## Mouse on an analysis's plot
+
+| Do | Does |
+|---|---|
+| Click a trace or its box | its settings on the right |
+| Click the empty plot | the analysis's settings |
+| Wheel | zoom x about the mouse |
 | Ctrl+wheel | zoom the pane's y |
 | Shift+wheel | move along x |
 | Left drag | box zoom |
 | Middle or right drag | pan |
 | Double-click | fit |
 | Click (cursors on) | put cursor A |
+| Right click | a menu, also to put cursor A or B there |
 
 ## In text boxes
 
