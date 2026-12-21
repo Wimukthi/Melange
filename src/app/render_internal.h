@@ -19,6 +19,8 @@
 
 namespace ohm {
 
+struct ScopeTraces;                             // scope_math.h
+
 /// 0xAARRGGBB as a D2D1 colour.
 inline D2D1_COLOR_F colorF(uint32_t argb) {
     return D2D1::ColorF(static_cast<float>((argb >> 16) & 0xFFu) / 255.0f,
@@ -171,13 +173,8 @@ void drawXY(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLay
 uint32_t curveColour(const std::vector<Channel>& chans, size_t k);
 void drawRefBoxes(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const std::vector<Curve>& curves,
                   const std::vector<Channel>& chans, const std::vector<TraceView>& views);
-/// The height of the scope's measurement table: a heading and a row per measurement; 0 without any.
-inline float measureTableH(const UiState& s) {
-    return s.measures.empty() ? 0.0f : (static_cast<float>(s.measures.size()) + 1) * theme::kMeasureRowH + 6;
-}
-/// The table's rows: measures and their statistics, a remove button each (render_measure.cpp).
-void drawMeasures(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Engine& g, const Editor& e,
-                  const std::vector<Curve>& curves, const std::vector<Channel>& chans);
+/// The scope's table of values under the channel bar (render_table.cpp).
+void drawValues(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Engine& g, const Editor& e, const ScopeTraces& all);
 void layoutChannels(UiLayout& l, const UiState& s, const Editor& e);
 /// The live view's tools in order of use, each with its width in r (layout_scope.cpp); More's menu lists the rest.
 std::vector<Button> scopeTools(const UiState& s, const Editor& e);

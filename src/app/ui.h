@@ -54,6 +54,7 @@ struct UiState {
     int trigDrag = 0;                           ///< a trigger marker dragged: 1 the level, 2 the position
     std::vector<ScopeMeasure> measures;         ///< the scope's measurements (saved with the file) ...
     std::vector<ScopeStats> measureStats;     ///< ... and their statistics, one each
+    float valuesScroll = 0;                     ///< pixels of the table of values (values.h) scrolled away
     std::string measureSource;                  ///< the channel the Measure menu adds to
     double measureT0 = -1;                      ///< the screen whose measurements were last counted
     std::string chanDrag;                       ///< the probe whose trace marker is being dragged ("" for none) ...
@@ -140,6 +141,8 @@ struct UiLayout {
     float scopeHead = 0;                        ///< the scope's header: the tabs and the controls' rows
     Rc fft;                                     ///< the FFT's pane above the plot (empty without)
     Rc plot;                                    ///< the 10 x 8 grid, or the result
+    Rc values;                                  ///< the scope's table of values under the channel bar (values.h), scrolled ...
+    float valuesOver = 0;                       ///< ... at most so far
     std::vector<Caption> captions;              ///< the texts between the controls
     std::vector<Button> buttons;                ///< every control of the window
     float paletteTotal = 0;                     ///< of the whole palette

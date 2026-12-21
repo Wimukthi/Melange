@@ -55,7 +55,7 @@ void drawPlainButton(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, boo
                      sc.brush(rt, b.on ? theme::kAccent : theme::kLine), 1.0f);
     const uint32_t color = !b.enabled ? theme::kDim : theme::mix(theme::kPanel, theme::kText, 0.85);
     if (!icon) {
-        drawCentered(rt, sc, wide(b.label), b.r, color, theme::kFont);
+        drawCentered(rt, sc, wide(b.label), b.r, color, b.r.h() < 18 ? theme::kFontSmall : theme::kFont);   // small ones in a row of a table
         return;
     }
     float w = 0, h = 0;   // the icon and the text, centred together

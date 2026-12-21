@@ -9,7 +9,7 @@ namespace ohm {
 
 void cursorPage(PageRows& p, const UiState& s, const Editor& e) {
     const ScopeCursors& c = s.cursors;
-    p.text("Lines to drag over the screen. Their readings are at its top left.");
+    p.text("Lines to drag over the screen. The table under it reads them.");
     p.choices("Upright lines, to read times", offOn(c.time, "cur:time", "cur:time", "X1 and X2: how far apart two moments are, and each trace's value there"));
     p.text("How long something takes: put one line where it starts and one where it ends.");
     p.choices("Level lines, to read heights", offOn(c.volts, "cur:volts", "cur:volts", "Y1 and Y2: how high a trace is and the difference"));
@@ -30,7 +30,7 @@ void measurePage(PageRows& p, const UiState& s, const Editor& e) {
     const Ids ids = traceIds(s, e.probeIds());
     if (ids.empty()) return p.text("Add a trace first: + Add under the screen.");
     const std::string src = has(ids, s.measureSource) ? s.measureSource : ids.front();
-    p.text("Numbers of a trace, in a table under the screen with their mean, least and most.");
+    p.text("Numbers to watch, in the table under the screen: each one now, and its mean, minimum and maximum so far.");
     std::vector<PageChoice> c;
     for (const std::string& id : ids) c.push_back(choice(id, "page:src|" + id, id == src));
     p.choices("Of the trace", c);
@@ -51,8 +51,10 @@ void measurePage(PageRows& p, const UiState& s, const Editor& e) {
     p.choices("How long, how often", time);
     if (!two.empty()) p.choices("Against another trace", two);
     if (full) p.text("The table is full: take one away to add another.");
+    const bool every = s.prefs.scopeValues != 0;
+    p.choices("The usual numbers of every trace", offOn(every, "page:values", "page:values", "A row for each trace: minimum, maximum, peak to peak, mean and frequency"));
     p.act("Start the statistics again", "from the next screen on", "meas:reset", !s.measures.empty());
-    p.act("Take them all away", "the table closes", "meas:clear", !s.measures.empty());
+    p.act("Take them all away", "the usual numbers stay", "meas:clear", !s.measures.empty());
 }
 
 void copiesPage(PageRows& p, const UiState& s, const Editor& e) {

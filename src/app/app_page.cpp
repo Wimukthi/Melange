@@ -70,6 +70,9 @@ bool FrameDesk::pageCommand(App& a, const std::string& c) {
         autoSet(a);
     } else if (key == "pause") {
         togglePause(a);
+    } else if (key == "values") {
+        ui.prefs.scopeValues = ui.prefs.scopeValues == 0 ? 1 : 0;
+        a.settingsApplied(true);   // a setting: written into Melange.ini
     } else if (key == "ghosts") {
         a.command(Act::Ghosts);
     } else if (key == "src") {
@@ -202,7 +205,13 @@ void FrameDesk::typed(App& a, const std::string& key, std::string text) {
 }
 
 bool FrameDesk::wheel(App& a, float x, float y, int steps) {
-    const Rc panel = layoutUi(a.ui, a.ed, a.eng).props;
+    const UiLayout l = layoutUi(a.ui, a.ed, a.eng);
+    if (l.valuesOver > 0 && l.values.has(x, y)) {   // the table of values: two rows a notch
+        a.ui.valuesScroll = std::clamp(std::min(a.ui.valuesScroll, l.valuesOver) - static_cast<float>(steps) * 2 * theme::kValueRowH, 0.0f, l.valuesOver);
+        a.dirtyPicture_ = true;
+        return true;
+    }
+    const Rc panel = l.props;
     if (!panel.has(x, y) || pageTopic(a.ui, a.ed).empty()) return false;
     const Page p = pageOf(a.ui, a.ed, a.eng, panel, false);
     for (const PageItem& it : p.items) {   // over a value: away from the person is more

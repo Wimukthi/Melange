@@ -61,6 +61,7 @@ by a test for enough contrast between text and background.
 | Run at once | a circuit runs as soon as it is opened |
 | Time step of a new circuit | the live simulation's step for new circuits |
 | Time base of a new circuit | the scope's time per division for new circuits |
+| Numbers of every trace | under the scope: the minimum, maximum, peak to peak, mean and frequency of each trace (on at first) |
 | Results kept | how many analysis runs are kept |
 
 ## Updates

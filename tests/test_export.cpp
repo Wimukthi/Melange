@@ -74,7 +74,7 @@ TEST(export_plots) {
     Person p;
     for (int i = 0; i < 30; ++i) p.a.tick(0.05);
     Picture pic = p.plot();
-    CHECK(sound(pic) && pic.w == 1120 && has(pic, L"/div") && has(pic, L"min "));
+    CHECK(sound(pic) && pic.w == 1120 && has(pic, L"/div") && has(pic, L"Minimum"));
     CHECK(std::any_of(pic.shapes.begin(), pic.shapes.end(), [](const PicShape& s) { return s.clipped; }));
     p.a.simulate(Analysis::Type::AC); p.a.waitForJobs(); p.a.tick(0.02);
     pic = p.plot();

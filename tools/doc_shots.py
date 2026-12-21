@@ -49,7 +49,7 @@ pictures = {   # name: the arguments of --screenshot
     'scope-channels': shot('channels.ohm', '1600x1000', '--run', '0.02', '--mouse', '300x780'),
     'scope-current': shot('current.ohm', '1400x900'),
     'scope-trigger': shot('trigger.ohm', '1400x900'),
-    'scope-measure': shot('measure.ohm', '1400x900'),
+    'scope-measure': shot('measure.ohm', '1700x1000'),
     'scope-cursors': shot('rlc-ringing', '1600x1000', '--cursors'),
     'scope-fft': shot('fft.ohm', '1600x1000'),
     'scope-math': shot('math.ohm', '1600x1000'),

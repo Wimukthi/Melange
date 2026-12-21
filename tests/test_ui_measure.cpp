@@ -132,7 +132,7 @@ TEST(measure_menu_and_statistics) {   // the menu adds them, a screen at a time 
     CHECK(p.a.ui.measures.size() == 2);
     // The plot made room for the table.
     const UiLayout l = p.a.layout();
-    CHECK(l.plot.y1 + theme::kChannelBarH + 3 * theme::kMeasureRowH <= l.scope.y1);
+    CHECK(l.values.y0 >= l.plot.y1 + theme::kChannelBarH - 1 && l.values.y1 <= l.scope.y1 && l.values.h() >= 3 * theme::kValueRowH);
     p.a.eng.setRunning(true);
     p.a.eng.simulate(p.a.eng.secondsPerDiv() * 12);
     for (int i = 0; i < 10; ++i) p.a.tick(0.05);

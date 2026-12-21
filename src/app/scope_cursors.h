@@ -1,5 +1,5 @@
 // src/app/scope_cursors.h - what the scope's cursors read (ui_parts.h ScopeCursors): the times of the X lines from the
-// trigger point, each channel's value at them, and the values of the Y lines on their channel; and the readout's lines.
+// trigger point, each channel's value at them, and the values of the Y lines on their channel (shown in the table of values, values.h).
 // No Windows headers: the drawing is render_cursors.cpp, the mouse app_cursors.cpp.
 #pragma once
 #include <string>
@@ -38,8 +38,5 @@ int cursorSource(const ScopeCursors& c, const std::vector<Curve>& curves, const 
 
 CursorReading cursorReading(const ScopeCursors& c, const std::vector<Curve>& curves, const std::vector<Channel>& chans,
                             const std::vector<TraceView>& views, double perDiv, double zeroDiv);
-
-/// The readout, a line each: its text and the curve whose colour it takes (-1: the text colour).
-std::vector<std::pair<std::string, int>> cursorLines(const ScopeCursors& c, const CursorReading& r);
 
 }  // namespace ohm

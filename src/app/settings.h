@@ -15,6 +15,7 @@ struct Settings {
     double grid = 0;                            ///< 0 dots, 1 lines, 2 crosses, 3 none
     double wireWidth = 2, traceWidth = 1.5;
     double afterglow = 0;                       ///< 0 off, then 0.3, 1, 3 or 10 seconds (afterglowSeconds)
+    double scopeValues = 1;                     ///< the numbers of every trace in the table under the scope
     double glow = 0, dots = 1, dotSpeed = 1, voltageColours = 1, showNames = 1, showValues = 1;
     double paletteSize = 0;                     ///< 0 normal, 1 compact, 2 icons only (three columns, no names)
     double exportColours = 0;                   ///< of exported and printed pictures: 0 for paper, 1 as on the screen

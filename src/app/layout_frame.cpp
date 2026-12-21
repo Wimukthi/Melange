@@ -11,6 +11,8 @@
 
 #include <algorithm>
 
+#include "values.h"
+
 namespace ohm {
 
 namespace {
@@ -264,9 +266,20 @@ void layoutFrame(UiLayout& l, const UiState& s, const Editor& e, const Engine& g
     }
     l.scopeHead = theme::kScopeHeaderH * static_cast<float>(f.row + 2) + 2;
     const float top = sh.y0 + l.scopeHead;
-    if (s.tab == Tab::Scope) {   // the 10 x 8 grid fills the panel except the readouts' column; its divisions need not be square
-        l.plot = {sh.x0 + 6, top, sh.x1 - theme::scopeReadoutWidth(sh.w()) - 6, sh.y1 - 6 - theme::kChannelBarH - measureTableH(s)};
-        if (std::any_of(s.maths.begin(), s.maths.end(), [](const ScopeMath& m) { return m.op == ScopeMath::Op::FFT && m.shown; }) && l.plot.h() > 160) {   // the spectrum's pane on top, its axis labels between
+    if (s.tab == Tab::Scope) {   // the 10 x 8 grid fills the panel over the table of values; its divisions need not be square
+        std::vector<ValueBlock> blocks = valueBlocks(s, e.whole(), e.probeIds(), nullptr);
+        std::vector<ValueBlock> placed = blocks;
+        const float x0 = sh.x0 + 6, x1 = sh.x1 - 6, foot = sh.y1 - 4;
+        const float want = placeValues(placed, x1 - x0), rowH = theme::kValueRowH;
+        const bool spectrum = std::any_of(s.maths.begin(), s.maths.end(), [](const ScopeMath& m) { return m.op == ScopeMath::Op::FFT && m.shown; });
+        // At most two fifths of the height, in whole rows, less when a spectrum needs its pane; the wheel scrolls the rest.
+        const float room = foot - top - theme::kChannelBarH, share = spectrum ? std::min(room * 0.4f, room - 163) : room * 0.4f;
+        const float most = std::max(3.0f, std::floor(share / rowH)) * rowH;
+        const float tall = want <= most + 4 ? want : most, under = want <= most + 4 ? 0.0f : 13.0f;
+        l.values = {x0, foot - under - tall, x1, foot - under};
+        l.plot = {x0, top, x1, l.values.y0 - theme::kChannelBarH - (tall > 0 ? 0.0f : 2.0f)};
+        layoutValues(l, s, std::move(blocks));
+        if (spectrum && l.plot.h() > 130) {   // the spectrum's pane on top, its axis labels between
             l.fft = {l.plot.x0, l.plot.y0, l.plot.x1, l.plot.y0 + std::floor(l.plot.h() * 0.45f)};
             l.plot.y0 = l.fft.y1 + 18;
         }

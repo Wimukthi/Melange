@@ -35,34 +35,19 @@ std::vector<Button> scopeTools(const UiState& s, const Editor& e) {
 void layoutChannels(UiLayout& l, const UiState& s, const Editor& e) {
     const std::vector<std::string> ids = e.probeIds();
     const std::string topic = pageTopic(s, e);   // the box whose settings are open is drawn stronger
-    if (!s.measures.empty()) {   // the measurement table: a remove button at the end of each row, Reset in the heading
-        const float y = l.plot.y1 + theme::kChannelBarH, x1 = l.scope.x1 - 8;
-        Button reset;
-        reset.label = "Reset";
-        reset.r = {x1 - 104, y + 1, x1 - 54, y + theme::kMeasureRowH};
-        reset.act = Act::MeasureReset;
-        reset.tip = "Start the statistics again";
-        l.buttons.push_back(reset);
-        Button all;
-        all.label = "Add";
-        all.r = {x1 - 48, y + 1, x1, y + theme::kMeasureRowH};
-        all.act = Act::Measure;
-        all.tip = "Add or remove measurements";
-        l.buttons.push_back(all);
-        for (size_t i = 0; i < s.measures.size(); ++i) {
-            Button x;
-            x.label = "\xC3\x97";
-            const float ry = y + theme::kMeasureRowH * static_cast<float>(i + 1);
-            x.r = {x1 - 18, ry + 1, x1, ry + theme::kMeasureRowH};
-            x.act = Act::MeasureRemove;
-            x.key = std::to_string(i);
-            x.tip = "Remove this measurement";
-            l.buttons.push_back(x);
-        }
-    }
     const float y0 = l.plot.y1 + 5, y1 = y0 + theme::kChannelBarH - 6;
     const float gap = 6;
-    const float avail = l.plot.w() - kAddBoxW - gap;   // + Add after the boxes
+    const float valueW = !ids.empty() && l.plot.w() > 420 ? 96.0f : 0.0f;
+    if (valueW > 0) {   // at the right end, over the table it adds to
+        Button v;
+        v.label = "+ Add a value";
+        v.act = Act::Page;
+        v.key = "page:open|meas";
+        v.tip = "A number to watch in the table below: frequency, RMS, rise time, duty cycle and more, with its mean, minimum and maximum";
+        v.r = {l.plot.x1 - valueW, y0, l.plot.x1, y1};
+        l.buttons.push_back(v);
+    }
+    const float avail = l.plot.w() - kAddBoxW - gap - (valueW > 0 ? valueW + gap : 0);   // + Add after the boxes
     const size_t boxes = ids.size() + s.maths.size() + s.refs.size();   // the maths' boxes after the probes', then the references'
     const float w = std::clamp(boxes == 0 ? 0.0f : (avail - gap * static_cast<float>(boxes - 1)) / static_cast<float>(boxes), 54.0f, 190.0f);
     float x = l.plot.x0;

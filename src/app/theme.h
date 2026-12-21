@@ -80,10 +80,7 @@ inline constexpr float kSplitterH = 6;    ///< the strip above the scope that re
 inline constexpr float kFieldRowH = 34;   ///< one row of the properties panel
 inline constexpr float kScopeHeaderH = 24;   ///< a row of the bottom panel's header: its tabs, its controls
 inline constexpr float kChannelBarH = 28;   // the scope's channel bar under the plot
-inline constexpr float kMeasureRowH = 16;   // a row of the scope's measurement table, under the channel bar
-
-/// The width of the scope readouts' column: 230, or 170 when the scope is narrower than 560.
-inline float scopeReadoutWidth(float scopeW) { return scopeW < 560.0f ? 170.0f : 230.0f; }
+inline constexpr float kValueRowH = 16;     // a row of the scope's table of values, under the channel bar
 
 // Font sizes.
 inline constexpr float kFont = 13;

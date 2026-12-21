@@ -55,6 +55,7 @@ const std::vector<SettingDef>& settingDefs() {
         { "runOnOpen", "Simulation", "Run at once", "A circuit runs as soon as it is opened", K::Toggle, {}, 0, 1, 1, "", &Settings::runOnOpen },
         { "newStep", "Simulation", "Time step of a new circuit", "The step a new circuit's live simulation takes", K::Number, {}, 1e-10, 1e-2, 0, "s", &Settings::newStep },
         { "newDiv", "Simulation", "Time base of a new circuit", "The time per division a new circuit's scope starts with", K::Number, {}, 1e-7, 1, 0, "s", &Settings::newDiv },
+        { "scopeValues", "Simulation", "Numbers of every trace", "Under the scope: the minimum, maximum, peak to peak, mean and frequency of each trace", K::Toggle, {}, 0, 1, 1, "", &Settings::scopeValues },
         { "runsKept", "Simulation", "Results kept", "How many runs of analyses are kept", K::Number, {}, 1, 200, 1, "", &Settings::runsKept },
         { "checkUpdates", "Updates", "Look for updates", "Asks GitHub now and then whether there is a newer version", K::Toggle, {}, 0, 1, 1, "", &Settings::checkUpdates },
         { "updateDays", "Updates", "Days between looks", "How many days pass before the next look", K::Number, {}, 1, 90, 1, "", &Settings::updateDays },

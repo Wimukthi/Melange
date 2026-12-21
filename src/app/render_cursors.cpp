@@ -66,25 +66,6 @@ void drawCursors(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
         }
     }
     rt.PopAxisAlignedClip();
-    // The readout.
-    const std::vector<std::pair<std::string, int>> lines = cursorLines(c, r);
-    if (lines.empty()) return;
-    std::vector<std::wstring> text;
-    float maxW = 0, lineH = 0;
-    for (const auto& [t, k] : lines) {
-        text.push_back(wide(t));
-        float w = 0, h = 0;
-        textSize(sc, text.back(), theme::kFontTiny, DWRITE_FONT_WEIGHT_NORMAL, w, h);
-        maxW = std::max(maxW, w);
-        lineH = std::max(lineH, h);
-    }
-    const float x0 = plot.x0 + 18, y0 = plot.y0 + 16;
-    const float x1 = std::min(plot.x1 - 4, x0 + maxW + 14), y1 = y0 + lineH * static_cast<float>(text.size()) + 8;
-    rt.FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x0, y0, x1, y1), 4, 4), sc.brush(rt, (theme::mix(theme::kPlot, theme::kPlotText, 0.12f) & 0x00FFFFFFu) | 0xE6000000u));
-    rt.DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x0 + 0.5f, y0 + 0.5f, x1 - 0.5f, y1 - 0.5f), 4, 4), sc.brush(rt, theme::kPlotGrid), 1.0f);
-    for (size_t i = 0; i < text.size(); ++i)
-        drawText(rt, sc, text[i], x0 + 7, y0 + 4 + lineH * static_cast<float>(i), lines[i].second < 0 ? theme::kText : curveColour(chans, static_cast<size_t>(lines[i].second)),
-                 theme::kFontTiny, x1 - x0 - 10);
 }
 
 }  // namespace ohm

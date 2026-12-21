@@ -120,6 +120,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
     drawChannelBar(rt, sc, s, l, curves, chans, views);
     drawMathBoxes(rt, sc, s, l, e, curves, chans, views);
     drawRefBoxes(rt, sc, s, l, curves, chans, views);
+    drawValues(rt, sc, s, l, g, e, all);
     if (l.fft.h() > 0) drawSpectra(rt, sc, s, l, e, curves, chans, perDiv);
     bool any = false;
     for (size_t k = 0; k < curves.size(); ++k)
@@ -208,45 +209,7 @@ void drawScopePanel(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         rt.PopAxisAlignedClip();
     }
     drawTrigger(rt, sc, s, l, g, st, curves, chans, views);   // XY mode: only the state beside Single
-    drawMeasures(rt, sc, s, l, g, e, curves, chans);
     if (!s.xy.on) drawCursors(rt, sc, s, l, g, curves, chans, views);
-
-    // One block per probe: the name and the volts per division in the trace colour, then the
-    // measurements in kText.  When the blocks do not fit into the height, one line per probe with
-    // the name, the volts per division and the peak-to-peak.
-    const float colAll = theme::scopeReadoutWidth(panel.w());
-    const float colX = panel.x1 - colAll + 8;
-    const float colW = colAll - 16;
-    const float lineH = 15.0f;
-    const float blockH = 3 * lineH + 6;
-    size_t visible = 0;
-    for (const Channel& ch : chans) visible += ch.shown;
-    const bool compact = visible * blockH > plot.h();
-    float ry = plot.y0 + 4;
-    for (size_t k = 0; k < curves.size(); ++k) {
-        if (!chans[k].shown || (chans[k].math && curves[k].points.empty())) continue;
-        const Curve& c = curves[k];
-        const Measurement m = shownMeasurement(c, views[k]);
-        const uint32_t col = curveColour(chans, k);
-        const double pp = m.max - m.min;
-        const double noise = std::max(1e-9, 1e-5 * pp);
-        const auto shown = [&](double v) { return std::abs(v) < noise ? 0.0 : v; };
-        const char* u = unitOf(chans[k]);
-        const std::wstring vdiv = num(views[k].vpd, u) + L"/div";
-        const std::wstring name = wide(chans[k].ref ? refLabel(s.refs, c.probe) : chans[k].math ? c.probe + " = " + mathLabel(*mathNamed(s, c.probe), mathSources(s, e.probeIds(), c.probe)) : traceName(c.probe, chans[k]));
-        if (compact) {
-            drawText(rt, sc, name + L"   " + vdiv + L"   p-p " + num(pp, u), colX, ry, col, theme::kFontSmall, colW);
-            ry += lineH;
-            continue;
-        }
-        drawText(rt, sc, name + L"   " + vdiv + (m.hasFreq ? L"   " + num(m.freq, "Hz") : std::wstring()),
-                 colX, ry, col, theme::kFontSmall, colW);
-        const std::wstring l2 = L"min " + num(shown(m.min), u) + L"   max " + num(shown(m.max), u);
-        const std::wstring l3 = L"p-p " + num(pp, u) + L"   mean " + num(shown(m.mean), u);
-        drawText(rt, sc, l2, colX, ry + lineH, theme::kText, theme::kFontSmall, colW);
-        drawText(rt, sc, l3, colX, ry + 2 * lineH, theme::kText, theme::kFontSmall, colW);
-        ry += blockH;
-    }
 
     // The values at the mouse.
     if (!s.xy.on && s.mouseX >= plot.x0 && s.mouseX < plot.x1 && s.mouseY >= plot.y0 && s.mouseY < plot.y1) {

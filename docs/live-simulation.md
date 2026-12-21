@@ -30,7 +30,7 @@ that says what it is for:
 | the time (`2 ms/div`) | how much time the screen shows |
 | **Trigger**, or a triangle at the top or right edge | what keeps the picture still |
 | **Cursors**, or a cursor line | the lines that read times and heights |
-| **Measure** | the numbers in the table |
+| **Measure**, **+ Add a value**, or a row of the table | the numbers in the table under the screen |
 | a math trace's, a spectrum's or a reference's box | what it computes, its scale; the trace and the window; the kept copies |
 | the empty screen, **XY** or **Afterglow** | how the screen draws |
 
@@ -47,7 +47,7 @@ Type into a value or turn the wheel over it. When there is more than fits, the w
 | Time | the − and + buttons at **Time**, or the wheel over the scope (1-2-5 steps) |
 | Volts per division | automatic for each trace, or fixed per channel (see below) |
 | Trigger | on any probe's rising or falling edge, at an automatic or chosen level (see below) |
-| Readouts | min, max, peak-to-peak, mean and frequency of every trace |
+| Values | a table under the boxes: minimum, maximum, peak to peak, mean and frequency of every trace, the values you add, and what the cursors read (below) |
 | Cursor readout | hover the scope to read time and voltage under the mouse |
 | Pause | the Pause button or **Space**: freezes the picture, the circuit keeps running; then zoom and pan through the memory (below) |
 
@@ -108,11 +108,25 @@ The automatic level is the middle of what the source did recently. Beside the Si
 doing: **Trig'd**, **Auto** (running untriggered), **Waiting**, **Armed**, **Stopped**, **Paused** or **Roll**. The trigger is saved
 with the circuit, as the time base is.
 
+### The table of values
+
+Every number of the scope is in one table under the channel bar. It has up to three parts, beside each other when the
+panel is wide enough:
+
+| Part | Shows |
+|---|---|
+| **Trace** | what each trace does on the screen now: minimum, maximum, peak to peak, mean and frequency. It is there from the start; its **×** hides it, and **Measure** has the switch that brings it back |
+| **Measured** | the values you add, with their statistics |
+| **Cursor lines** | what the cursors read, while they are on |
+
+Click a row for the settings behind it. When there are more rows than fit, the wheel over the table scrolls them; drag
+the strip above the scope up for more room.
+
 ### Measurements
 
-**+ Add › A value to measure**, or the **Measure** button (also **Measure it** in a trace's settings) adds automatic
-measurements, up to eight. Each gets a row in a table under the channel bar: its value on the screen now and, since it
-was added, the **mean, minimum, maximum, standard deviation** and how many screens it has counted.
+**+ Add a value** at the right end of the channel bar, or the **Measure** button (also **Measure it** in a trace's
+settings) adds automatic measurements, up to eight. Each gets a row in the table: its value **now** and, since it was
+added, the **mean, minimum and maximum**; a wide panel has the standard deviation and the number of screens counted too.
 
 ![Frequency, duty cycle, rise and fall time and peak-to-peak of an astable multivibrator, with their statistics](images/scope-measure.png)
 
@@ -151,17 +165,16 @@ settings:
   (their tabs are at the right). **Read the level lines on** chooses the channel, and so does **Read values on it**
   in a trace's settings.
 
-Drag a line anywhere along its length; the mouse pointer turns into a double arrow over one. The box at the top left of
-the plot reads:
+Drag a line anywhere along its length; the mouse pointer turns into a double arrow over one. **Cursor lines** in the
+table of values reads:
 
-| Line | Reads |
-|---|---|
-| **X1**, **X2** | each line's time, counted from the trigger point (in Roll mode from the newest data, so earlier times are negative) |
-| **ΔX**, **1/ΔX** | the time from X1 to X2, and the frequency of a cycle that long |
-| **P1  10.35 V → 10.1 V  Δ −258 mV** | every channel's value at X1 and at X2, and the change between them |
-| **Y1**, **Y2**, **ΔY** | the values of the voltage lines on their channel, and the difference |
+| Row | Line 1, Line 2 | Difference | As a frequency |
+|---|---|---|---|
+| **Time at X1, X2** | each upright line's time, counted from the trigger point (in Roll mode from the newest data, so earlier times are negative) | the time from X1 to X2 | of a cycle that long |
+| **P1** and every other trace | its value at X1 and at X2 | the change between them | |
+| **Level at Y1, Y2** | the values of the level lines on their channel | how far apart they are | |
 
-![The time and voltage cursors on the ringing of an RLC circuit, with their readout at the top left](images/scope-cursors.png)
+![The time and voltage cursors on the ringing of an RLC circuit, with their readings in the table](images/scope-cursors.png)
 
 The cursors stay where they are on the screen while the traces move under them, and they work on a paused scope too: a
 drag on a line moves the line, a drag anywhere else pans the memory. **Put the lines back** returns them to their
@@ -300,7 +313,7 @@ and the box opens the kept copies' settings (keep another, show or hide, **Forge
 
 A reference keeps its time: when the time base changes, it is stretched to match, so its edges stay where they
 happened. It takes its channel's present scale and position when that channel is on the scope, so moving the channel
-moves its reference with it. The measurement table reads references like any channel, and the voltage cursors can be put on one (**Read values** beside it in the settings). They are
+moves its reference with it. The table of values reads references like any channel, and the voltage cursors can be put on one (**Read values** beside it in the settings). They are
 kept while Melange runs, also when another circuit is opened, until you clear them.
 
 ### Memory

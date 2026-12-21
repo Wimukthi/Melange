@@ -1,6 +1,8 @@
 // src/app/picture.cpp - the circuit and the plots as pictures to keep or print: the window's own drawing code, recorded,
 // in the colours of paper.
 #include "picture.h"
+#include "scope_cursors.h"
+#include "values.h"
 
 #include <algorithm>
 #include <utility>
@@ -138,7 +140,13 @@ Picture plotPicture(const UiState& s, const Editor& e, const Engine& g, const st
             if (table) drawResultTable(rt, sc, { 20, top + 8, p.w - 20, p.h - 12 }, run->data);
             else drawViewer(rt, sc, v, { 12, top - 12, p.w - 12, p.h - 12 }, run->data, static_cast<float>(u.prefs.traceWidth));
         } else {
-            l.plot = { l.scope.x0 + 8, top, l.scope.x1 - theme::scopeReadoutWidth(l.scope.w()), l.scope.y1 };
+            std::vector<ValueBlock> blocks = valueBlocks(u, e.whole(), e.probeIds(), nullptr);
+            const float x0 = l.scope.x0 + 8, x1 = l.scope.x1 - 8, tall = placeValues(blocks, x1 - x0);
+            l.values = { x0, l.scope.y1 - tall, x1, l.scope.y1 };   // all of it: a picture does not scroll
+            l.plot = { x0, top, x1, l.values.y0 - 12 };
+            double perDiv = 0, zeroDiv = 0;
+            cursorTimeBase(u, g, perDiv, zeroDiv);
+            drawText(rt, sc, wide(p.title) + L"   " + num(perDiv, "s") + L"/div", 20, 14, theme::kText, theme::kFont, p.w - 40);
             drawScopePanel(rt, sc, u, l, e, g);
         }
     });

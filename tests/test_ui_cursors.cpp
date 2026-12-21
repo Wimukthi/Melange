@@ -2,6 +2,8 @@
 // point, Roll's right edge, a paused scope's window), and the menu, the drags and the mouse's shape as a person uses them.
 #include "../src/app/app.h"
 #include "../src/app/scope_cursors.h"
+#include "../src/app/scope_math.h"
+#include "../src/app/values.h"
 #include "check.h"
 #include <cmath>
 using namespace ohm;
@@ -47,10 +49,6 @@ struct Person {
         a.mouseMove((x0 + x1) / 2, (y0 + y1) / 2, {}); a.mouseMove(x1, y1, {}); a.mouseUp(MouseButton::Left, x1, y1, {});
     }
 };
-bool hasLine(const std::vector<std::pair<std::string, int>>& lines, const std::string& part) {
-    for (const auto& [t, k] : lines) if (t.find(part) != std::string::npos) return true;
-    return false;
-}
 }  // namespace
 
 TEST(cursor_readings) {   // a ramp of 1 V per division: the X lines read their times and values, the Y lines their volts
@@ -86,13 +84,6 @@ TEST(cursor_readings) {   // a ramp of 1 V per division: the X lines read their 
     CHECK((r.source) == (0));                               // no source chosen: the first shown
     NEAR(r.y1, 1, 1e-12);                          // 2 divisions at 0.5 V/div
     NEAR(r.y2, -0.5, 1e-12);
-    std::vector<std::pair<std::string, int>> lines = cursorLines(c, r);
-    CHECK(hasLine(lines, "X1 -3 ms"));
-    CHECK(hasLine(lines, "\xCE\x94X 5 ms"));
-    CHECK(hasLine(lines, "1/\xCE\x94X 200 Hz"));
-    CHECK(hasLine(lines, "\xCE\x94Y -1.5 V"));
-    CHECK(hasLine(lines, "on P1"));
-    CHECK((lines.size()) == (size_t(6)));                   // 2 time lines, a row per channel, 2 voltage lines
     // The Y lines on P2; a hidden channel has no row and cannot be the source.
     c.source = "P2";
     r = cursorReading(c, curves, chans, views, 1e-3, 5);
@@ -102,14 +93,51 @@ TEST(cursor_readings) {   // a ramp of 1 V per division: the X lines read their 
     r = cursorReading(c, curves, chans, views, 1e-3, 5);
     CHECK((r.source) == (0));
     CHECK((r.rows.size()) == (size_t(1)));
+}
+
+TEST(cursor_rows) {   // the readings in the table of values, and their rows without any curve (the layout's)
+    Curve ramp, flat;
+    ramp.probe = "P1"; flat.probe = "P2";
+    flat.m.min = flat.m.max = flat.m.mean = 2.5;
+    for (int i = 0; i <= 100; ++i) {
+        const double x = i / 10.0;
+        ramp.points.push_back({x, x - 0.01, x + 0.01});
+        flat.points.push_back({x, 2.5, 2.5});
+    }
+    ScopeTraces t;
+    t.curves = {ramp, flat};
+    t.chans.resize(2);
+    t.views.resize(2);
+    t.views[0].vpd = 0.5; t.views[0].automatic = false;
+    t.views[1].vpd = 1;
+    UiState s;
+    s.cursors.time = s.cursors.volts = true;
+    s.cursors.x1 = 2; s.cursors.x2 = 7; s.cursors.y1 = 2; s.cursors.y2 = -1;
+    ValueSource src;
+    src.t = &t; src.perDiv = 1e-3; src.zeroDiv = 5;
+    const Schematic doc;
+    std::vector<ValueBlock> b = valueBlocks(s, doc, {"P1", "P2"}, &src);
+    CHECK(b.size() == 2);                          // the traces' numbers, the cursors'
+    if (b.size() != 2) return;
+    const std::vector<ValueRow>& q = b[1].rows;
+    CHECK(b[1].kind == ValueBlock::Kind::Cursors && q.size() == 4);   // the times, a row for each trace, the levels
+    if (q.size() != 4) return;
+    CHECK((q[0].cells == std::vector<std::string>{"-3 ms", "2 ms", "5 ms", "200 Hz"}));
+    CHECK((q[1].cells == std::vector<std::string>{"2 V", "7 V", "5 V"}));
+    CHECK((q[3].cells == std::vector<std::string>{"1 V", "-500 mV", "-1.5 V"}) && q[3].name.find("P1") != std::string::npos);
+    const std::vector<ValueBlock> bare = valueBlocks(s, doc, {"P1", "P2"}, nullptr);
+    CHECK(bare.size() == 2 && bare[1].rows.size() == 4 && bare[0].rows.size() == b[0].rows.size());   // as many rows as are drawn
+    // The usual numbers: the ramp's from its lowest to its highest; a flat trace has no frequency.
+    CHECK(b[0].rows.size() == 2 && b[0].rows[1].cells.size() == 5);
+    if (b[0].rows.size() == 2 && b[0].rows[1].cells.size() == 5) { EQ(b[0].rows[1].cells[3], "2.5 V"); EQ(b[0].rows[1].cells[4], "--"); }
     // A current probe reads amps; the X lines on top of each other: no frequency.
-    chans[0].of = "R1";
-    c.x2 = c.x1;
-    lines = cursorLines(c, cursorReading(c, curves, chans, views, 1e-3, 5));
-    CHECK(hasLine(lines, "1/\xCE\x94X --"));
-    CHECK(hasLine(lines, " A"));
-    c.time = c.volts = false;
-    CHECK(cursorLines(c, r).empty());
+    t.chans[0].of = "R1";
+    s.cursors.x2 = s.cursors.x1;
+    b = valueBlocks(s, doc, {"P1", "P2"}, &src);
+    EQ(b[1].rows[0].cells[3], "--");
+    EQ(b[1].rows[1].cells[0], "2 A");
+    s.cursors.time = s.cursors.volts = false;
+    CHECK(valueBlocks(s, doc, {"P1", "P2"}, &src).size() == 1);
 }
 
 TEST(cursor_time_zero) {   // X times count from the trigger point; Roll from the newest; paused from the window's trigger
@@ -152,7 +180,7 @@ TEST(cursor_mouse) {   // the Cursors button's menu turns them on; the lines dra
     const Button* cb = p.button(Act::Cursors);
     CHECK(cb != nullptr && cb->on);
     const UiLayout l = p.a.layout();
-    const float divW = l.plot.w() / 10, divH = l.plot.h() / 8, mid = l.plot.y0 + l.plot.h() / 2;
+    const float divW = l.plot.w() / 10, mid = l.plot.y0 + l.plot.h() / 2;
     const float x2 = l.plot.x0 + 7 * divW;
     CHECK((p.a.cursorAt(x2 + 3, mid + 20)) == (2));
     CHECK((p.a.cursorAt(x2 + 9, mid + 20)) == (0));
@@ -170,11 +198,13 @@ TEST(cursor_mouse) {   // the Cursors button's menu turns them on; the lines dra
     CHECK(p.rpress(Act::Channel));                  // the first channel's box: its menu
     CHECK(p.menu("Voltage cursors on " + id));
     CHECK(p.a.ui.cursors.volts && p.a.ui.cursors.source == id);
-    const float y1 = mid - 2 * divH;
-    CHECK((p.a.cursorAt(l.plot.x0 + 5.3f * divW, y1 + 2)) == (3));
-    p.a.mouseMove(l.plot.x0 + 5.3f * divW, y1 + 2, {});
+    const UiLayout l2 = p.a.layout();              // the table of values has a row more, the plot a little less
+    const float divH2 = l2.plot.h() / 8, mid2 = l2.plot.y0 + l2.plot.h() / 2;
+    const float y1 = mid2 - 2 * divH2;
+    CHECK((p.a.cursorAt(l2.plot.x0 + 5.3f * divW, y1 + 2)) == (3));
+    p.a.mouseMove(l2.plot.x0 + 5.3f * divW, y1 + 2, {});
     CHECK(p.a.cursor() == Cursor::SizeNS);
-    p.drag(l.plot.x0 + 5.3f * divW, y1, l.plot.x0 + 5.3f * divW, mid - 0.5f * divH);
+    p.drag(l2.plot.x0 + 5.3f * divW, y1, l2.plot.x0 + 5.3f * divW, mid2 - 0.5f * divH2);
     NEAR(p.a.ui.cursors.y1, 0.5, 0.021);
     // The readings follow: the gap between the X lines in the time base's seconds.
     double perDiv = 0, zero = 0;
