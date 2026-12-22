@@ -91,6 +91,8 @@ struct FrameDesk {
     /// Its values (app_kind.cpp): the model made anew and measured, a kind or a choice picked, one typed, its card.
     static void formMade(App& a);
     static bool formKind(App& a, const std::string& key);
+    static bool formAsk(App& a, const std::string& key);       ///< app_ask.cpp: a component from an AI chat
+    static void formAnswer(App& a, const std::string& text);
     static bool formDrawing(App& a, const std::string& key);   ///< app_drawn.cpp: a component from a drawing
     static void componentOfSelection(App& a);
     static void formValue(App& a, const std::string& key, const std::string& text);

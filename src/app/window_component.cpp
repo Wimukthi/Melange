@@ -64,6 +64,7 @@ std::string Window::modelText(ModelFrom from, const std::string& name) {
         return ownComponent(ownFolder(), name);
     }
     if (from == ModelFrom::Example) return readModelText(fromUtf8(besideProgram("lib")) / L"New component.txt");
+    if (from == ModelFrom::Question) return readModelText(fromUtf8(besideProgram("lib")) / L"AI question.txt");
     Microsoft::WRL::ComPtr<IFileOpenDialog> dlg;
     if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return {};
     const COMDLG_FILTERSPEC filters[] = {{L"SPICE models (*.lib, *.mod, *.sub, *.cir, *.txt)", L"*.lib;*.mod;*.sub;*.cir;*.ckt;*.sp;*.spi;*.mdl;*.txt"}, {L"All files", L"*.*"}};
@@ -76,6 +77,25 @@ std::string Window::modelText(ModelFrom from, const std::string& name) {
     const fs::path file(path);
     CoTaskMemFree(path);
     return readModelText(file);
+}
+
+bool Window::copyText(const std::string& text) {
+    std::string lines;
+    for (const char c : text) lines += c == '\n' ? "\r\n" : std::string(1, c);
+    const std::wstring w = wide(lines);
+    const HGLOBAL h = GlobalAlloc(GMEM_MOVEABLE, (w.size() + 1) * sizeof(wchar_t));
+    if (h == nullptr) return false;
+    if (void* p = GlobalLock(h); p != nullptr) {
+        std::copy_n(w.c_str(), w.size() + 1, static_cast<wchar_t*>(p));
+        GlobalUnlock(h);
+    }
+    bool ok = false;
+    if (OpenClipboard(hwnd_)) {
+        ok = EmptyClipboard() && SetClipboardData(CF_UNICODETEXT, h) != nullptr;   // Windows owns it now
+        CloseClipboard();
+    }
+    if (!ok) GlobalFree(h);
+    return ok;
 }
 
 std::string Window::saveComponent(const std::string& name, const std::string& text) {

@@ -9,6 +9,8 @@ inline D2D1_ROUNDED_RECT roundF(const Rc& r, float k) { return D2D1::RoundedRect
 void wrapped(ID2D1RenderTarget& rt, StyleCache& sc, const std::string& t, const Rc& r, uint32_t ink, float font, size_t most);
 void drawModelText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const ComponentGeom& g);
 void drawValues(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const ComponentGeom& g);
+/// The steps with an AI chat, and what came of them.
+void drawAsk(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const ComponentGeom& g);
 /// The sheets it can be made from, and how to draw one.
 void drawDrawings(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const ComponentGeom& g);
 /// A value of several lines: a program, a function table; without one the table the model gives.

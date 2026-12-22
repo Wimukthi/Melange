@@ -12,6 +12,7 @@ struct ComponentGeom {
     std::vector<Button> buttons;                ///< kind "box" a text box, "comp" a button; key: what (app_component.cpp)
     std::vector<std::pair<Rc, std::string>> headings;
     std::vector<std::pair<Rc, int>> values;     ///< the rows of the datasheet's values shown, each with its place in the kind
+    std::vector<Rc> steps;                      ///< of the page for an AI chat: where each one's words are
     Rc help;                                    ///< what the value under the mouse means
     float unitX = 0, pageX = 0, modelX = 0;     ///< their columns
     int valueTop = 0, valueCapacity = 0;        ///< the first row shown, how many are
@@ -35,6 +36,8 @@ std::string savedText(const ComponentForm& f);
 /// The drawings of a document; the one it was opened on for a selection (named "\n") stays first.  One of them used.
 void drawnSheets(ComponentForm& f, const Schematic& whole);
 void useSheet(ComponentForm& f, int i, const std::string& title);
+/// What an AI chat has to put right: lines of its answer, values that contradict or do not come out.
+std::vector<std::string> askProblems(const ComponentForm& f);
 /// The pin of the symbol at a position, -1 for none.
 int componentPinAt(const UiState& s, const ComponentGeom& g, float x, float y);
 /// The side and the place on it that a position means for the pin being dragged.

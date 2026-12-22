@@ -4,6 +4,7 @@
 #include "component_geom.h"
 #include "help_text.h"
 #include "editor_internal.h"
+#include "../core/answer.h"
 #include "../core/spice.h"
 
 #include <algorithm>
@@ -145,7 +146,9 @@ void FrameDesk::formText(App& a, const std::string& text, bool fresh) {
         f.textTop = f.top = 0;
     }
     if (fresh) {
-        f.values = f.drawing = false;
+        f.values = f.drawing = f.answered = f.ask = false;
+        f.problems.clear();
+        f.told.clear();
         f.picked = -1;
         f.hand.clear();
         f.d.kind.clear();
@@ -161,6 +164,11 @@ void FrameDesk::formText(App& a, const std::string& text, bool fresh) {
 void FrameDesk::formEdit(App& a, const std::string& key) {
     const ComponentGeom g = componentGeom(a.ui);
     const ComponentDraft& d = a.ui.component.d;
+    if (key == "part") {   // its name, on the page for an AI chat
+        for (const Button& b : g.buttons)
+            if (b.key == key) a.openEdit(kSettingEdit, "comp:part", b.r, d.name, helpFor("name", d)), a.ui.edit.input = b.r, a.host_.showEdit(b.r, d.name);
+        return;
+    }
     if (key == "text") {
         a.ui.editPart = kSettingEdit;
         a.ui.editKey = "comp:text";
@@ -193,7 +201,7 @@ void FrameDesk::formTyped(App& a, const std::string& key, const std::string& raw
     }
     const std::string text = trimmed(raw);
     const size_t colon = key.find(':');
-    if (key == "name") {
+    if (key == "name" || key == "part") {
         if (const std::string wrong = componentNameError(text); !wrong.empty()) return a.say(wrong, true);
         d.name = text;
         if (a.ui.component.values && !d.kind.empty()) makeFromValues(a.ui.component);
@@ -218,13 +226,15 @@ void FrameDesk::formDo(App& a, const std::string& key) {
     a.ui.messageIsError = false;
     const auto take = [&](Host::ModelFrom from, const char* none) {
         const std::string text = a.host_.modelText(from, "");
-        if (text.empty()) {
+        if (looksLikeAnswer(text) || (a.ui.component.ask && from == Host::ModelFrom::Clipboard)) {
+            formAnswer(a, text);
+        } else if (text.empty()) {
             if (none != nullptr) a.say(none, true);
         } else {
             formText(a, text, true);
         }
     };
-    if (formKind(a, key) || formDrawing(a, key)) return;
+    if (formAsk(a, key) || formKind(a, key) || formDrawing(a, key)) return;
     if (key == "paste") take(Host::ModelFrom::Clipboard, "There is no text to paste: copy the model first");
     else if (key == "file") take(Host::ModelFrom::File, nullptr);
     else if (key == "example") take(Host::ModelFrom::Example, "The example is missing: lib\\New component.txt beside Melange.exe");
@@ -273,12 +283,13 @@ void FrameDesk::formDo(App& a, const std::string& key) {
             movePin(d.drawing, k, order[(order.find(p.side) + 1) % order.size()], d.drawing.shape == ChipDrawing::Shape::Amp ? 0 : 99);
         }
     } else if (key == "clear") {
-        const bool values = f.values, drawing = f.drawing;
+        const bool values = f.values, drawing = f.drawing, ask = f.ask;
         const std::vector<FormSheet> sheets = f.sheets;
         f = ComponentForm{};
         f.open = true;
         f.values = values;
         f.drawing = drawing;
+        f.ask = ask;
         f.sheets = sheets;
         if (!values) readComponent(d);
     } else if (key == "close") {
@@ -290,7 +301,7 @@ void FrameDesk::formDo(App& a, const std::string& key) {
 
 void FrameDesk::formSave(App& a) {
     ComponentForm& f = a.ui.component;
-    if (f.values && f.d.kind.empty()) return a.say("Choose first what it is", true);
+    if (f.values && f.d.kind.empty()) return a.say(f.ask ? "Paste the chat's answer first" : "Choose first what it is", true);
     if (f.drawing && f.d.text.empty()) return a.say("Choose first the drawing it is made from", true);
     if (!f.d.ready()) return a.say(f.d.error, true);
     if (const std::string wrong = componentNameError(f.d.name); !wrong.empty()) return a.say(wrong, true);
@@ -373,6 +384,7 @@ bool FrameDesk::formWheel(App& a, float x, float y, int steps) {
     if (a.ui.editPart >= 0) return true;
     const ComponentGeom g = componentGeom(a.ui);
     if (g.text.has(x, y)) f.textTop = std::clamp(f.textTop - 3 * steps, 0, std::max(0, static_cast<int>(std::count(f.d.text.begin(), f.d.text.end(), '\n')) - 3));
+    else if (f.ask && x < g.preview.x0) return true;
     else if (f.values && x < g.preview.x0) f.valueTop = std::clamp(g.valueTop - steps, 0, g.valueLast);
     else if (f.drawing && x < g.preview.x0) f.textTop = std::clamp(f.textTop - steps, 0, std::max(0, static_cast<int>(f.sheets.size()) - 2));
     else f.top = std::clamp(g.top - steps, 0, std::max(0, static_cast<int>(f.d.pins.size()) - g.capacity));

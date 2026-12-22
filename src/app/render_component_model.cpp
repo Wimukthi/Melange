@@ -45,6 +45,31 @@ void drawModelText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
     rt.PopAxisAlignedClip();
 }
 
+void drawAsk(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const ComponentGeom& g) {
+    const ComponentForm& f = s.component;
+    static const char* kSteps[] = { "Which part is it?", "Paste the question into an AI chat, such as Claude, ChatGPT or Gemini, and attach the datasheet, best as a PDF.",
+                                    "Copy the whole answer in the chat, come back and paste it. Melange fills in the form and measures the model." };
+    for (size_t k = 0; k < g.steps.size() && k < 3; ++k) {
+        drawText(rt, sc, std::wstring(1, static_cast<wchar_t>(L'a' + k)), g.steps[k].x0 - 22, g.steps[k].y0, theme::kAccent, theme::kFont, 18, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        wrapped(rt, sc, kSteps[k], g.steps[k], theme::kText, theme::kFont, 2);
+    }
+    const size_t most = static_cast<size_t>(std::max(1.0f, g.help.h() / (theme::kFont + 5)));
+    if (!f.answered) {
+        wrapped(rt, sc, "Melange sends nothing anywhere: only what you paste yourself goes to the chat. An AI can misread a datasheet, so guesses are marked and every value shows its page: check those that matter.",
+                g.help, theme::kDim, theme::kFont, most);
+        return;
+    }
+    const std::vector<std::string> bad = askProblems(f);
+    if (bad.empty()) {
+        const bool all = std::all_of(f.checks.begin(), f.checks.end(), [](const FormCheck& c) { return c.job.done(); });
+        wrapped(rt, sc, (all ? "\xE2\x9C\x93  The answer is in the form. " : "Measuring the model\xE2\x80\xA6 ") + f.told, g.help, all ? theme::kAccent : theme::kDim, theme::kFont, most);
+        return;
+    }
+    std::string text = "Not right yet: " + bad[0];
+    for (size_t k = 1; k < bad.size(); ++k) text += (text.back() == '.' ? " Also: " : ". Also: ") + bad[k];
+    wrapped(rt, sc, text, g.help, theme::kError, theme::kFont, most);
+}
+
 void drawDrawings(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const ComponentGeom& g) {
     float y = g.help.y0;
     if (s.component.sheets.empty()) drawText(rt, sc, L"There is no drawing yet.", g.help.x0, y, theme::kText, theme::kFont, g.help.w()), y += 26;
@@ -104,6 +129,8 @@ void drawValues(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const C
     for (const auto& [x, t] : { std::pair{ first.x0 + first.w() * 0.43f, L"Datasheet" }, { g.pageX, L"Page" }, { g.modelX, L"The model" } })
         drawText(rt, sc, t, x, first.y0 - 18, theme::kDim, theme::kFontSmall, 90);
     std::string help = "Point at a value to see where the datasheet has it. Those you leave empty get the typical value shown dim. Not in this model: " + k->missing + ".";
+    if (!f.told.empty()) help = f.told;
+    const auto guesses = std::count_if(f.d.given.begin(), f.d.given.end(), [](const auto& v) { return v.second.page == "guess"; });
     size_t done = 0, good = 0;
     std::string bad;
     for (const FormCheck& c : f.checks) {
@@ -153,8 +180,8 @@ void drawValues(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const C
     wrapped(rt, sc, help, g.help, theme::kDim, theme::kFontSmall, 3);
     const std::string all = std::to_string(f.checks.size());
     if (done < f.checks.size()) drawText(rt, sc, L"Measuring the model… " + wide(std::to_string(done) + " of " + all), g.status.x0, g.status.y0, theme::kDim, theme::kFont, g.status.w());
-    else if (good == done) drawText(rt, sc, L"✓  Measured on the model: all " + wide(all) + L" values come out as entered", g.status.x0, g.status.y0, theme::kAccent, theme::kFont, g.status.w());
-    else drawText(rt, sc, L"✗  " + wide(std::to_string(good) + " of " + all + " values fit. " + bad), g.status.x0, g.status.y0, theme::kError, theme::kFont, g.status.w());
+    else if (good == done) drawText(rt, sc, L"✓  Measured on the model: all " + wide(all) + L" values come out as entered" + wide(guesses == 0 ? "" : guesses == 1 ? ". 1 is a guess: check it" : ". " + std::to_string(guesses) + " are guesses: check them"), g.status.x0, g.status.y0, theme::kAccent, theme::kFont, g.status.w());
+    else drawText(rt, sc, L"✗  " + wide(std::to_string(good) + " of " + all + " values fit. " + (f.answered ? "An AI chat, above, can correct it. " : "") + bad), g.status.x0, g.status.y0, theme::kError, theme::kFont, g.status.w());
 }
 
 }  // namespace ohm

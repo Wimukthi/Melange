@@ -32,6 +32,10 @@ struct ComponentForm {
     bool values = true;                         ///< made from the datasheet's values (d.kind, d.given), not from a SPICE text
     bool drawing = false;                       ///< (not values) made from one of `sheets`
     std::vector<FormSheet> sheets;              ///< the document's, and first the parts it was opened on
+    bool ask = false;                           ///< the page for an AI chat shows, over whichever of the others it is
+    bool asked = false, answered = false;       ///< the question was copied; an answer was read
+    std::string told;                           ///< what the answer brought
+    std::vector<std::string> problems;          ///< lines of it that cannot be used
     int picked = -1;                            ///< the one chosen
     std::string hand;                           ///< the SPICE text that was there before the values, until one is entered
     int valueTop = 0;                           ///< the first value row shown

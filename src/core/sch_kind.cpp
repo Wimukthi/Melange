@@ -126,7 +126,7 @@ std::string kindText(const ComponentKind& k, const ComponentDraft& d) {
         };
         pad(left, 16);
         pad(mid, 9);
-        out += left + mid + "  " + q.ask + "; " + (!given ? "not given, typical" : page.empty() ? "given" : "page " + page) + "\n";
+        out += left + mid + "  " + q.ask + "; " + (!given ? "not given, typical" : page.empty() ? "given" : page == "guess" ? "guess" : "page " + page) + "\n";
     }
     if (!k.missing.empty()) out += "* Not in it: " + k.missing + "\n";
     out += "\n";
@@ -195,6 +195,7 @@ bool readKindText(const std::string& text, std::string& kind, std::map<std::stri
         if (q == nullptr || how.rfind("not given", 0) == 0) continue;
         GivenValue g;
         g.text = spiceTrim(line.substr(eq + 3, line.find("  ", eq + 3) - eq - 3));
+        if (how == "guess") g.page = how;
         if (how.rfind("page ", 0) == 0) g.page = spiceTrim(how.substr(5));
         double v = 0;
         if (!q->text.empty()) g.text = manyLines(g.text);

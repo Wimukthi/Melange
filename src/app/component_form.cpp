@@ -58,6 +58,29 @@ void drawingGeom(const UiState& s, ComponentGeom& g, float x0, float x1, float y
     g.help = { x0, by + 10, x1, g.status.y0 - 4 };
 }
 
+/// The left side for an AI chat: three steps, then what came of it.
+void askGeom(const UiState& s, ComponentGeom& g, float x0, float x1, float y, float bottom) {
+    const ComponentForm& f = s.component;
+    const bool low = bottom - y < 330;   // a small window: the words get less room
+    const float gap = low ? 6.0f : 16.0f, bx = x0 + 22, bw = std::min(210.0f, (x1 - bx) * 0.5f);
+    const auto words = [&](float top, float h) { g.steps.push_back({ bx, top, x1, top + h }); };
+    words(y, 18);
+    g.buttons.push_back(made({ bx, y + 20, x1, y + 48 }, "box", "part", ""));
+    y += 48 + gap;
+    words(y, 36);
+    g.buttons.push_back(made({ bx, y + 42, bx + bw, y + 72 }, "comp", "question", "Copy the question", "Puts it on the clipboard. It asks for the figures Melange needs, in a form Melange can read", !f.asked && !f.answered));
+    y += 72 + gap;
+    words(y, 36);
+    g.buttons.push_back(made({ bx, y + 42, bx + bw, y + 72 }, "comp", "answer", "Paste the answer", "Reads the answer you copied from the chat (Ctrl+V)", f.asked));
+    y += 72 + gap;
+    g.status = { x0, bottom - 18, x1, bottom };
+    g.help = { x0, y, x1, bottom - 36 };
+    if (f.answered && !askProblems(f).empty()) {
+        g.help.y1 = bottom - 54;
+        g.buttons.push_back(made({ bx, bottom - 50, bx + bw, bottom - 20 }, "comp", "correct", "Copy a correction", "Asks the same chat to put these things right; then paste its new answer", !f.asked));
+    }
+}
+
 }  // namespace
 
 std::string pinPlaceName(const ChipDrawing& d, const PinSpot& p) {
@@ -69,17 +92,19 @@ ComponentGeom componentGeom(const UiState& s) {
     ComponentGeom g;
     const ComponentForm& f = s.component;
     const ComponentDraft& d = f.d;
-    const float w = std::min(f.values ? 1080.0f : 980.0f, s.w - 24), h = std::min(700.0f, s.h - 24), x = (s.w - w) / 2, y = (s.h - h) / 2;
+    const float w = std::min(f.values || f.ask ? 1080.0f : 980.0f, s.w - 24), h = std::min(700.0f, s.h - 24), x = (s.w - w) / 2, y = (s.h - h) / 2;
     g.box = { x, y, x + w, y + h };
-    const float lx0 = x + 18, lx1 = x + w * (f.values ? 0.57f : 0.47f), rx0 = lx1 + 22, rx1 = x + w - 18, bottom = y + h - 58;
+    const float lx0 = x + 18, lx1 = x + w * (f.values || f.ask ? 0.57f : 0.50f), rx0 = lx1 + 22, rx1 = x + w - 18, bottom = y + h - 58;
     // The model: from values or from a text.
-    const float by = y + 74, third = (lx1 - lx0 - 16) / 3;
+    const float by = y + 74, quarter = (lx1 - lx0 - 24) / 4;
     g.headings.push_back({ { lx0, y + 50, lx1, y + 68 }, "1   What it does: take it from" });
-    g.buttons.push_back(made({ lx0, by, lx0 + third, by + 30 }, "comp", "values", "Its datasheet", d.kind.empty() || f.values ? "Enter the figures of the datasheet; Melange writes the model" :
-                             "Makes the model from the values again; what was changed in the text goes", f.values));
-    g.buttons.push_back(made({ lx0 + third + 8, by, lx0 + 2 * third + 8, by + 30 }, "comp", "drawing", "A drawing", "Draw what is inside it as a circuit; its ports become the pins", !f.values && f.drawing));
-    g.buttons.push_back(made({ lx0 + 2 * third + 16, by, lx1, by + 30 }, "comp", "spice", "A SPICE model", "Paste or open the maker's model, or see and change the text of this one", !f.values && !f.drawing));
-    if (f.values) valuesGeom(s, g, lx0, lx1, by + 40, bottom);
+    g.buttons.push_back(made({ lx0, by, lx0 + quarter, by + 30 }, "comp", "values", "Its datasheet", d.kind.empty() || f.values ? "Enter the figures of the datasheet; Melange writes the model" :
+                             "Makes the model from the values again; what was changed in the text goes", f.values && !f.ask));
+    g.buttons.push_back(made({ lx0 + quarter + 8, by, lx0 + 2 * quarter + 8, by + 30 }, "comp", "ask", "An AI chat", "Any AI chat reads the datasheet for you; Melange writes the question and checks the answer", f.ask));
+    g.buttons.push_back(made({ lx0 + 2 * quarter + 16, by, lx0 + 3 * quarter + 16, by + 30 }, "comp", "drawing", "A drawing", "Draw what is inside it as a circuit; its ports become the pins", !f.values && f.drawing && !f.ask));
+    g.buttons.push_back(made({ lx0 + 3 * quarter + 24, by, lx1, by + 30 }, "comp", "spice", "A SPICE model", "Paste or open the maker's model, or see and change the text of this one", !f.values && !f.drawing && !f.ask));
+    if (f.ask) askGeom(s, g, lx0, lx1, by + 44, bottom);
+    else if (f.values) valuesGeom(s, g, lx0, lx1, by + 40, bottom);
     else if (f.drawing) drawingGeom(s, g, lx0, lx1, by + 40, bottom);
     else modelGeom(s, g, lx0, lx1, by + 40, bottom);
     // The name.

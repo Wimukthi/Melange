@@ -2,11 +2,12 @@
 
 [Documentation](README.md) › Making your own component
 
-Is the part you need not in the library? There are three ways to make it, and the result is a part like any other: found by
+Is the part you need not in the library? There are four ways to make it, and the result is a part like any other: found by
 the part search, placed with a click, simulated live.
 
 - **From its datasheet**: say what it is, an op-amp, a transistor, a logic chip, and copy a few figures from the datasheet.
   Melange writes the model and measures whether it does what the datasheet says.
+- **With an AI chat**: Claude, ChatGPT, Gemini or any other reads the datasheet and fills in the same form for you.
 - **From a drawing**: draw what is inside it, or select parts you have drawn already, and make them one part.
 - **From a SPICE model**: a short text that says how the part behaves. Most makers offer it for free on the part's web page.
 
@@ -53,6 +54,36 @@ look for the maker's SPICE model.
 
 **A SPICE model** at the top shows the text Melange wrote. You can change it there; the values are then no longer
 what makes the part, and **Its datasheet** makes the model from them again.
+
+## With an AI chat
+
+You need a chat that can read a file, and the datasheet as a PDF. Melange itself sends nothing: only what you paste goes to the chat.
+
+![The page for an AI chat: name the part, copy the question, paste the answer](images/component-ask.png)
+
+1. Open **New part…** and choose **An AI chat**.
+2. Type the **part number**.
+3. Press **Copy the question**. Paste it into the chat (Ctrl+V), attach the datasheet and send it.
+4. Copy the chat's whole answer, come back to Melange and press **Paste the answer** (Ctrl+V).
+5. **Look at the values**, then name the part and press **Save and place it**.
+
+The answer is now in the same form you would fill in by hand, with the page of the datasheet for each value, and Melange has measured the
+model against it.
+
+![The filled-in form: pages for the values, and a red mark where the AI guessed](images/component-guess.png)
+
+**An AI can misread a datasheet.** The ✓ says that the model does what the form says, not that the form says what the datasheet does.
+So look up the values that matter for your circuit on the page given. A value the AI could not find has a red **guess** in place of
+the page; put in a better one, and the mark goes.
+
+**When something is not right**, the page *An AI chat* says what: a value that cannot be read, two that contradict each other, one
+the model does not reach. Press **Copy a correction**, paste it into the same chat, and paste the new answer here.
+
+**When the part is none of the kinds**, the AI writes a SPICE model instead. Melange reads it and shows its symbol, but there are
+no automatic checks for it: try the part in a small circuit first.
+
+The wording of the question is a file, `lib\AI question.txt` beside `Melange.exe`. The kinds in it are always those Melange has, your
+own included.
 
 ## A logic chip
 
@@ -172,6 +203,8 @@ drawing uses it (one Ctrl+Z takes that back); the version before stays beside it
 
 | Melange says | What to do |
 |---|---|
+| That is the question | The clipboard still has the question. Copy the chat's answer first |
+| There is no filled-in form in this text | Copy the whole answer, from MELANGE COMPONENT to END. If the chat asked for the datasheet, attach it |
 | There is no .SUBCKT and no .MODEL line in this text | It is not the model: a web page or a test circuit was copied. Look for the `.lib`, `.mod` or `.sub` file |
 | … has no .ENDS line | The end is missing: copy the text again, to the last line |
 | This model is encrypted | Only the maker's own program can read it. Ask the maker for an open one, or use a similar part |
@@ -219,7 +252,7 @@ says how the part is drawn, its pins in the order of the `.subckt` line:
 `place` is the side (Left, Right, Top, Bottom) and the position on it from the top or the left, starting at 0;
 `shape=opamp` draws the triangle. The line above `.subckt` is the description the part search shows.
 
-A component made from its datasheet keeps the values at the top of its file, with the page or the word *typical* for each.
+A component made from its datasheet keeps the values at the top of its file, with the page or the word *guess* or *typical* for each.
 
 ## A kind of your own
 

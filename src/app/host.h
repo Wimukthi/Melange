@@ -24,8 +24,9 @@ public:
     /// The component editor's: a model's text from the clipboard, from a file the person picks, the example, or their own
     /// component of that name ("" for none); saving one and reading the library again ("" done, else why not); an edit
     /// box of many lines, whose text comes to editDone when it loses the focus.  hideEdit hides it too.
-    enum class ModelFrom { Clipboard, File, Example, Own };
+    enum class ModelFrom { Clipboard, File, Example, Own, Question };   ///< Question: the wording of the one for an AI chat
     virtual std::string modelText(ModelFrom, const std::string&) { return {}; }
+    virtual bool copyText(const std::string&) { return false; }         ///< onto the clipboard
     virtual std::string saveComponent(const std::string&, const std::string&) { return "Cannot save a component here"; }
     virtual void showText(const Rc&, const std::string&) {}
     virtual void hideEdit() = 0;

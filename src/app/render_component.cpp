@@ -18,7 +18,7 @@ void drawSymbolBox(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
     rt.FillRoundedRectangle(roundF(g.preview, 4), sc.brush(rt, theme::kCanvas));
     rt.DrawRoundedRectangle(roundF(g.preview, 4), sc.brush(rt, theme::kLine), 1.0f);
     if (f.d.type.empty()) {
-        wrapped(rt, sc, f.values ? "Its symbol shows here as soon as you have chosen what it is." : f.drawing ? "Its symbol shows here as soon as you have chosen a drawing." : "Its symbol shows here as soon as there is a model.", { g.preview.x0 + 14, g.preview.y0 + 12, g.preview.x1 - 14, g.preview.y1 }, theme::kDim, theme::kFont, 2);
+        wrapped(rt, sc, f.ask ? "Its symbol shows here as soon as you have pasted the answer." : f.values ? "Its symbol shows here as soon as you have chosen what it is." : f.drawing ? "Its symbol shows here as soon as you have chosen a drawing." : "Its symbol shows here as soon as there is a model.", { g.preview.x0 + 14, g.preview.y0 + 12, g.preview.x1 - 14, g.preview.y1 }, theme::kDim, theme::kFont, 2);
         return;
     }
     SymbolSpec d;
@@ -63,13 +63,14 @@ void drawComponentForm(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) 
     drawText(rt, sc, f.part.empty() ? std::wstring(L"New component") : L"Edit " + wide(f.part) + L" as your own component", g.box.x0 + 18, g.box.y0 + 14, theme::kText, 16, g.box.w() - 36,
              DWRITE_FONT_WEIGHT_SEMI_BOLD);
     for (const auto& [r, t] : g.headings) drawText(rt, sc, wide(t), r.x0, r.y0, theme::kText, theme::kFont, r.w(), DWRITE_FONT_WEIGHT_SEMI_BOLD);
-    if (f.values) drawValues(rt, sc, s, g);
+    if (f.ask) drawAsk(rt, sc, s, g);
+    else if (f.values) drawValues(rt, sc, s, g);
     else if (f.drawing) drawDrawings(rt, sc, s, g);
     else drawModelText(rt, sc, s, g);
     // Under the text: does it work?
     const Rc st = g.status;
-    if (f.values) {
-        // drawValues says it
+    if (f.values || f.ask) {
+        // drawValues or drawAsk says it
     } else if (f.drawing && f.picked < 0) {
         // nothing chosen yet
     } else if (f.d.ready()) {
@@ -108,7 +109,10 @@ void drawComponentForm(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) 
         std::string value;
         bool guess = false;   // shown dim: what it is when nothing is entered
         const ComponentKind* k = f.values ? findKind(f.d.kind) : nullptr;
-        if (b.key == "name" || b.key == "note") {
+        if (b.key == "part") {
+            value = f.d.name;
+            if (value.empty()) guess = true, value = "the part number, such as OPA1656";
+        } else if (b.key == "name" || b.key == "note") {
             drawText(rt, sc, wide(b.label), r.x0, r.y0 + 7, theme::kText, theme::kFont, 80);
             r.x0 += 84;
             r.y0 += 2, r.y1 -= 2;
@@ -128,6 +132,8 @@ void drawComponentForm(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) 
             value = b.key[0] == 'l' ? p.label : p.number;
         }
         drawValueBox(rt, sc, r, guess ? L"" : wide(value), editing ? BoxLook::Editing : BoxLook::Text, hover);
+        if (b.key.rfind("page:", 0) == 0 && value == "guess" && !editing)   // to be looked at
+            rt.DrawRoundedRectangle(roundF(r, 4), sc.brush(rt, theme::kError), 1.5f);
         if (guess && !editing) drawText(rt, sc, wide(value), r.x0 + 8, r.y0 + 4, theme::mix(theme::kPanel, theme::kDim, 0.75), theme::kFont, r.w() - 14);
     }
     if (s.editPart == kSettingEdit && s.editKey.rfind("comp:value:", 0) == 0)

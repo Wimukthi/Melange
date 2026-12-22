@@ -1,0 +1,74 @@
+What New component copies for an AI chat.  Change it as you like: Melange puts something in place of the words in square brackets.
+=== question
+I use the circuit simulator Melange and need a model of [PART]. Its datasheet is attached to this message or follows it. Please read it and fill in the form below. If I gave you no datasheet, ask me for it first; do not answer from memory.
+
+How to choose:
+- Pick the one kind from the list at the end that this part is. For a chip with several equal units (a dual op-amp, a quad gate), describe one unit.
+- If none of the kinds fits, use kind = none and write a SPICE model yourself, as shown under "When no kind fits".
+
+How to fill it in:
+- Take the values from the electrical characteristics: the column "typical", at 25 degrees C. Use the main supply voltage of the datasheet, and the same conditions for values that belong together.
+- Give each value in the unit the list asks for, and after a semicolon the page of the datasheet it is on: gbw = 53 ; page 5
+- A value read from a graph counts too: ; page 9
+- A value that is not in the datasheet and that you estimate gets the word guess in place of the page: ; guess
+- If you cannot say anything about a value, write: not given. Never make up a page number.
+- name is the part number without the package code, with letters, digits, _ + and - only. note says in under 100 characters what it is.
+- pin lines give the numbers on the package, for the names listed for that kind. Leave them out if you are not sure.
+- remark is one or two sentences: what about this part matters in a circuit and is not covered by these values.
+
+Answer with the filled-in form in one code block, and nothing else in that block. It looks like this:
+
+```
+MELANGE COMPONENT
+kind = Op-amp
+name = ABC1234
+note = Audio op-amp, 53 MHz, 24 V/us
+gbw = 53 ; page 5
+sr = 24 ; page 5
+iq = 3.9 ; guess
+pin 3 = IN+
+remark = The datasheet gives a higher distortion below 600 ohm.
+END
+```
+
+A value of several lines stands between begin and end:
+
+```
+code = begin
+if (rise(CLK)) Q = D
+QN = !Q
+end
+```
+
+When no kind fits:
+
+```
+MELANGE COMPONENT
+kind = none
+name = ABC123
+note = What it is
+pin 1 = IN
+model = begin
+.subckt ABC123 IN GND OUT
+* a line here for each figure, with its page: * gain 10, page 4
+E1 x GND IN GND 10
+R1 x OUT 100
+.ends ABC123
+end
+remark = What is left out
+END
+```
+
+In such a model use only these SPICE elements: R, C, L, V, I, E, F, G, H, B (with V= or I=), S, D, Q, M, J, with .model and .param lines. Name the pins as the datasheet does, with p for + and n for -. Reference inner nodes to the part's own ground or supply pins, not to node 0. Keep it small and robust: smooth functions such as tanh and limit, not steps.
+
+The kinds, with the values each one asks for:
+
+[KINDS]
+(end of the question)
+=== correction
+Melange built the model from your answer and measured it. These things are not right yet:
+
+[PROBLEMS]
+
+Please look at the datasheet again and correct them. If two values contradict each other, check that they belong to the same conditions. Do not bend a value away from the datasheet to make a check pass: if the datasheet really says so, keep it and explain it in remark. Then give me the complete form again, all lines, in one code block as before, from MELANGE COMPONENT to END.
+(end of the question)

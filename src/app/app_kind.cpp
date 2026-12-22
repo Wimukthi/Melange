@@ -133,6 +133,7 @@ void FrameDesk::formValue(App& a, const std::string& key, const std::string& tex
         if (const std::string wrong = readKindValue(*q, text, v); !wrong.empty()) return a.say(wrong, true);
         g.text = q->choices.empty() ? keptNumber(v) : text;
     }
+    if (!page && g.page == "guess" && g.text != was.text) g.page.clear();   // now it is the person's
     if (g.text == was.text && g.page == was.page) return;
     f.hand.clear();
     if (g.text.empty()) f.d.given.erase(q->key);
@@ -178,7 +179,7 @@ bool FrameDesk::formValueEdit(App& a, const Button& b) {
 /// The box Tab goes to: the name, the note, then each pin's label and number.
 std::string FrameDesk::formNext(const App& a, const std::string& key, int step) {
     std::vector<std::string> keys;
-    if (const ComponentKind* k = a.ui.component.values ? findKind(a.ui.component.d.kind) : nullptr; k != nullptr) {
+    if (const ComponentKind* k = a.ui.component.values && !a.ui.component.ask ? findKind(a.ui.component.d.kind) : nullptr; k != nullptr) {
         const bool pages = key.rfind("comp:page:", 0) == 0;   // down the column of pages, or the values and then all else
         for (const KindValue& q : k->values)
             if (q.choices.empty() && !(pages && !q.text.empty())) keys.push_back((pages ? "comp:page:" : "comp:value:") + q.key);
