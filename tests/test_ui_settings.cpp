@@ -103,12 +103,12 @@ TEST(ui_settings_dialog) {
     p.press("set", "wireWidth"); p.a.editDone("400"); CHECK(p.a.ui.prefs.wireWidth == 4);
     for (const Button& b : settingsGeom(p.a.ui).buttons) if (b.key == "wireWidth") p.a.wheel(b.r.x0 + 20, b.r.y0 + 10, -1, {});
     CHECK(p.a.ui.prefs.wireWidth == 3.5);
-    p.press("page", "5"); CHECK(p.press("act", "check") && p.h.looked == 1);
+    p.press("page", "6"); CHECK(p.press("act", "check") && p.h.looked == 1);
     // Keys stay in the dialog; Escape, Done and a click beside it close it.
     const size_t parts = p.a.ed.doc().parts.size();
     p.a.ed.selectAll(); p.a.key(App::kDelete, {}, false); p.a.key('Z', { true, false, false }, false); CHECK(p.a.ed.doc().parts.size() == parts);
     p.a.key(App::kEscape, {}, false); CHECK(!p.a.ui.settings.open);
-    p.a.command(Act::Settings); CHECK(p.a.ui.settings.page == 5 && p.press("close", "") && !p.a.ui.settings.open);
+    p.a.command(Act::Settings); CHECK(p.a.ui.settings.page == 6 && p.press("close", "") && !p.a.ui.settings.open);
     p.a.command(Act::Settings); p.click(3, 3); CHECK(!p.a.ui.settings.open);
     p.a.command(Act::About); CHECK(p.a.ui.aboutOpen && p.press("act", "github") && p.h.link == "https://github.com/Wimukthi/Melange");
     CHECK(p.press("act", "updates") && p.a.ui.settings.open && !p.a.ui.aboutOpen);

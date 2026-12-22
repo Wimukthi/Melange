@@ -88,31 +88,23 @@ own included.
 
 ## With an AI service, or a model on your PC
 
-Melange can ask by itself, and put the answer into the form. Choose under *Who reads the datasheet?*:
-
-| | Needs | Good to know |
-|---|---|---|
-| **Claude Opus 5.6**, **Claude Sonnet 5.6** | a key of your own from [platform.claude.com](https://platform.claude.com), and credit there | sees the PDF as it is, with tables and graphs. A subscription to the Claude chat app is another thing than this key |
-| **A model on this PC** | a program such as llama.cpp, LM Studio or Ollama with its server running | nothing leaves the computer, and it costs nothing. It gets the text of the PDF without the graphs, and small models make more mistakes |
+Melange can ask an AI by itself, and put the answer into the form. Set one up once in **Edit › Settings**, on the page [AI](settings.md#ai): any
+provider you have a key for, or a program that runs a model on your PC. *Who reads the datasheet?* then offers it, and also takes you to that page.
 
 ![Before anything is sent: which file, where it goes, and about what it costs](images/component-service.png)
 
 1. Type the **part number** and press **Choose the PDF…**.
-2. For a service, click the key box and paste **your key**, once. For your own model, enter **where the server is**; its program shows the address.
-3. Press **Ask**. For a service, Melange first shows what it would send, where to, and about what it costs. Nothing goes out before you press **Yes, send it**.
-4. The answer takes a minute or two, on your own PC perhaps longer. **Stop** breaks it off. You can close the window and go on working.
-5. **Look at the values**, as with a chat, then press **Save and place it**.
+2. Press **Ask the AI**. For a service, Melange first shows what it would send, where to, and about what it costs. Nothing goes out before you press **Yes, send it**.
+3. The answer takes a minute or two, on your own PC perhaps longer. **Stop** breaks it off. You can close the window and go on working.
+4. **Look at the values**, as with a chat, then press **Save and place it**.
 
 When something is not right yet, **Ask to correct it** sends the datasheet again, with what is wrong. That costs about as much as the first time, and
 Melange asks again before it sends.
 
-**What is sent:** the PDF you chose and the question, nothing else about you or your circuit. The key goes only to the address it was
-entered for, over an encrypted connection, and [Windows keeps it](settings.md#keys-of-ai-services), not a file of Melange's.
+**Which AI?** Claude gets the PDF as it is, with its tables and graphs. Every other service, and a model on your PC, gets the text of the PDF
+without the graphs, so a scanned datasheet does not work there. Small models make more mistakes.
 
-Anthropic keeps what is sent to Claude Opus 5.6 for 30 days. If a Claude model declines a question, Anthropic may let another Claude model answer it.
-
-**Other services** can be added in a text file: copy `lib\AI services.txt`, which explains its lines, to `Documents\Melange\AI services.txt` and change it there. Any
-service that speaks *chat completions* will do; it gets the text of the PDF.
+**What is sent:** the PDF you chose and the question, nothing else about you or your circuit.
 
 ## A logic chip
 

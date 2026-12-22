@@ -93,12 +93,16 @@ struct FrameDesk {
     static bool formKind(App& a, const std::string& key);
     static bool formAsk(App& a, const std::string& key);       ///< app_ask.cpp: a component from an AI chat
     static void formAnswer(App& a, const std::string& text);
-    /// app_ai.cpp: a service or a model on this computer asked for it; the host tells how it goes.
+    /// app_ai_setup.cpp: the page AI of the settings.
     static void aiReady(App& a);
+    static void aiProvider(App& a, const std::string& name);
+    static bool aiSetupPress(App& a, const Button& b);
+    static void aiSetupNews(App& a, const AiNews& n);
+    static bool aiTyped(App& a, const std::string& key, const std::string& text);
+    static void settingsDone(App& a);           ///< closes the settings, back to where they were opened from
+    /// app_ai.cpp: that AI asked for a component; the host tells how it goes.
     static bool formAi(App& a, const std::string& key);
     static void aiSend(App& a, bool correction);
-    static bool aiEdit(App& a, const Button& b);
-    static bool aiTyped(App& a, const std::string& key, const std::string& text);
     static void aiNews(App& a, const AiNews& n);
     static bool formDrawing(App& a, const std::string& key);   ///< app_drawn.cpp: a component from a drawing
     static void componentOfSelection(App& a);

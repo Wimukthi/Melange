@@ -21,6 +21,7 @@ void App::closeDialogs() {
     ui.settings.open = false;
     ui.aboutOpen = false;
     ui.settings.drag = 0;
+    ui.settings.back = false;
     dirtyPicture_ = true;
 }
 
@@ -128,7 +129,7 @@ bool App::dialogKey(int k, Mods m) {
         return true;
     }
     if (k == kEscape) {
-        closeDialogs();
+        FrameDesk::settingsDone(*this);
         return true;
     }
     if (!f.open) {   // the waveform editor: Enter is Done, undo and redo work

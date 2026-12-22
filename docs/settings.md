@@ -76,11 +76,35 @@ Updates are looked up in the background, over https only, and nothing about you 
 you press **Install**, and the installer only runs when its SHA-256 matches the one the release gives, checked again
 right before it starts. Windows asks for administrator rights then, unless it is set not to.
 
-## Keys of AI services
+## AI
 
-A key you enter in the [New component window](components.md#with-an-ai-service-or-a-model-on-your-pc) is in none of Melange's files. Windows keeps it, for your
-account on this computer: you find it in Windows' **Credential Manager**, under *Windows Credentials*, as `Melange:` and the service's address.
-**Forget** in the window removes it.
+Melange can ask an AI for you, now to [fill in a new component from its datasheet](components.md#with-an-ai-service-or-a-model-on-your-pc). It is
+yours to choose, and nothing needs one: without it everything else works the same.
+
+![The AI page: provider, address, model and key](images/settings-ai.png)
+
+| Setting | What it does |
+|---|---|
+| Provider | Anthropic (Claude), OpenAI, Google Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, a program on this PC (llama.cpp, LM Studio, Ollama), or **Another provider** |
+| Address | where it is. It is filled in, except for another provider: enter the *base URL* from its documents |
+| Model | the model that answers. **Show its models** lists those it has: click one |
+| Your key | the API key you got from the provider. Paste it once |
+
+1. Choose the **provider**.
+2. Click **Your key** and paste it. The page says where you get one. A subscription to a chat app, such as Claude or ChatGPT, is usually another thing than such a key.
+3. Choose a **model** if none is filled in.
+4. Press **Test it**. It asks for one word, which costs less than a cent, and says whether all is right.
+
+**The key** is in none of Melange's files. Windows keeps it, for your account on this computer: you find it in Windows' **Credential Manager**,
+under *Windows Credentials*, as `Melange:` and the service's address. It is sent only to the address it was entered for, over an encrypted connection.
+**Forget the key** removes it. Each provider keeps its own, so you can change between them.
+
+**What it costs** is between you and the provider. Before a datasheet is sent, Melange shows an estimate: in dollars for the models whose price it
+knows, else in tokens.
+
+Anthropic keeps what is sent to Claude Opus 5.6 for 30 days. If one of the two Claude models in the list declines a question, Anthropic may let another Claude model answer it.
+
+**The list of providers** is a text file, `lib\AI services.txt`, which explains its lines. Put your own in `Documents\Melange\AI services.txt`.
 
 ## Where settings live
 

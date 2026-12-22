@@ -1,4 +1,4 @@
-// src/app/window_ai.cpp - asks an AI service for a component (core/service.h) on a thread of its own, when the person
+// src/app/window_ai.cpp - asks an AI service (core/service.h) on a thread of its own, when the person
 // has said so, and keeps the services' keys in Windows' credential store.  A key goes from there into the request and
 // nowhere else: to the host it was entered for, over https or to this computer, never on to another address.
 #include "window.h"
@@ -143,20 +143,28 @@ void ask(HWND window, const std::shared_ptr<Talk>& talk, const AiAsk& q) {
     const bool local = serviceLocal(q.url);
     const std::string key = keptKey(q.keyHost);
     std::wstring headers = kFormHeaders;
-    if (q.speaks == "claude") headers += L"anthropic-version: 2026-10-21\r\nanthropic-beta: server-side-fallback-2026-07-01\r\n";
-    if (!key.empty()) headers += (q.speaks == "claude" ? L"x-api-key: " : L"Authorization: Bearer ") + wide(key) + L"\r\n";
+    if (q.claude) headers += L"anthropic-version: 2026-10-21\r\n";
+    if (q.fallback) headers += L"anthropic-beta: server-side-fallback-2026-07-01\r\n";
+    if (!key.empty()) headers += (q.claude ? L"x-api-key: " : L"Authorization: Bearer ") + wide(key) + L"\r\n";
     std::string model = q.model;
     int retryAfter = 0;
-    if (model.empty()) {
+    if (q.list || model.empty()) {
         std::string list, body;
         const int status = fetch(*talk, modelsUrl(q.url), headers, nullptr, body, retryAfter, [&](const char* p, size_t n) { list.append(p, n); });
         if (talk->stop) return;
         if (status == 0 || status == 401) return fail(statusText(status, body, local, !key.empty()));
-        model = firstModel(list);   // a server without a list has one model, and takes a question without a name
+        if (q.list) {
+            if (status != 200) return fail(statusText(status, body, local, !key.empty()));
+            AiNews n;
+            n.done = true;
+            n.text = list;
+            return tell(n);
+        }
+        if (const std::vector<std::string> names = modelNames(list); !names.empty()) model = names[0];   // a server without a list has one model, and takes a question without a name
     }
     const std::string post = askBody(q, model);
     for (int attempt = 0;; ++attempt) {
-        AiReply r(q.speaks);
+        AiReply r(q.claude);
         std::string body;
         retryAfter = 0;
         const int status = fetch(*talk, q.url, headers, &post, body, retryAfter, [&](const char* p, size_t n) {
@@ -215,16 +223,17 @@ bool Window::aiMessage(UINT msg, LPARAM lp) {
     return true;
 }
 
-/// --ask-ai FILE.pdf claude|chat ADDRESS OUT.txt [SECONDS [KEY]]: the question sent to a server on this computer and what
+/// --ask-ai FILE.pdf MODEL|-|list ADDRESS OUT.txt [SECONDS [KEY]]: the question sent to a server on this computer and what
 /// comes back, for tests of the network and the key store.  SECONDS: stopped after them (0 not); KEY: kept, used, forgotten.
 int askAiNow(const std::vector<std::wstring>& args) {
     if (args.size() < 6) return 2;
     AiService s;
     s.name = "Test";
-    s.speaks = toUtf8(args[3]);
-    s.model = s.speaks == "claude" ? "test-model" : "";
-    const std::string url = toUtf8(args[4]), host = serviceHost(url);
-    if (!serviceLocal(url)) return 3;   // never one that costs money
+    s.url = toUtf8(args[4]);
+    if (args[3] != L"-") s.model.name = toUtf8(args[3]);
+    s.model.fallback = s.claude();
+    const std::string host = serviceHost(s.url);
+    if (!serviceLocal(s.url)) return 3;   // never one that costs money
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 1;
     const Datasheet d = readDatasheet(args[2]);
     std::ofstream out(std::filesystem::path(args[5]), std::ios::binary);
@@ -235,7 +244,7 @@ int askAiNow(const std::vector<std::wstring>& args) {
     const HWND window = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, nullptr, nullptr);
     auto talk = std::make_shared<Talk>();
     talk->run = 1;
-    std::thread worker(ask, window, talk, aiAsk(s, url, "The question", d));
+    std::thread worker(ask, window, talk, args[3] == L"list" ? askModels(s) : aiAsk(s, "The question", d));
     const double stopAt = args.size() > 6 ? _wtof(args[6].c_str()) : 0;
     const ULONGLONG began = GetTickCount64();
     int news = 0;

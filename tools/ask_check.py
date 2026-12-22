@@ -27,8 +27,8 @@ class H(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
     def note(self, body):
-        seen.setdefault(self.path, []).append((self.command, {k.lower(): v for k, v in self.headers.items()}, body))
-        return len(seen[self.path])
+        seen.setdefault(self.path.removesuffix('/messages'), []).append((self.command, {k.lower(): v for k, v in self.headers.items()}, body))
+        return len(seen[self.path.removesuffix('/messages')])
     def whole(self, status, body, **more):
         self.send_response(status); self.send_header('Content-Length', str(len(body)))
         for k, v in more.items(): self.send_header(k.replace('_', '-'), v)
@@ -37,9 +37,11 @@ class H(BaseHTTPRequestHandler):
         self.send_response(200); self.send_header('Content-Type', 'text/event-stream'); self.send_header('Connection', 'close'); self.end_headers(); self.close_connection = True
         for p in parts: self.wfile.write(p); self.wfile.flush(); time.sleep(wait)
     def do_GET(self):
-        self.note(b''); self.whole(200, b'{"data":[{"id":"local-model"},{"id":"other"}]}')
+        self.note(b'')
+        if self.path != '/v1/models': return self.whole(404, b'{}')
+        self.whole(200, b'{"data":[{"id":"local-model"},{"id":"other"}]}')
     def do_POST(self):
-        n = self.note(self.rfile.read(int(self.headers['Content-Length']))); p = self.path
+        n = self.note(self.rfile.read(int(self.headers['Content-Length']))); p = self.path.removesuffix('/messages')
         if p == '/claude': self.stream(claude('MELANGE COMPONENT \u00b5\u03a9'), 0.05)
         elif p == '/v1/chat/completions': self.stream([b'data: %s\n\n' % json.dumps(d).encode() for d in ({'choices': [{'delta': {'reasoning_content': 'hm'}}]}, {'choices': [{'delta': {'content': 'local'}}]}, {'choices': [{'delta': {}, 'finish_reason': 'stop'}]})] + [b'data: [DONE]\n\n'])
         elif p == '/key': self.whole(401, b'{"error":{"type":"authentication_error","message":"invalid x-api-key"}}')
@@ -63,18 +65,18 @@ with socket.socket() as free: free.bind(('127.0.0.1', 0)); closed = free.getsock
 
 def run(name, speaks, url, *more, file='sheet.pdf'):
     out = folder / (name + '.txt'); t = time.time()
-    code = subprocess.run([exe, '--ask-ai', str(folder / file), speaks, url, str(out), *more], timeout=50).returncode
+    code = subprocess.run([exe, '--ask-ai', str(folder / file), {'claude': 'test-model', 'chat': '-'}.get(speaks, speaks), url, str(out), *more], timeout=50).returncode
     return code, out.read_text('utf-8') if out.exists() and code == 0 else '', time.time() - t
 base = f'http://127.0.0.1:{port}'
 KEY = 'test-key-for-the-stand-in-only'
-cases = { 'claude': ('claude', base + '/claude'), 'chat': ('chat', base + '/v1/chat/completions'), 'key': ('claude', base + '/key'), 'busy': ('claude', base + '/busy'), 'limit': ('claude', base + '/limit'),
-          'away': ('claude', base + '/away'), 'broken': ('claude', base + '/broken'), 'refused': ('claude', base + '/refused'), 'bad': ('claude', base + '/bad'), 'silent': ('claude', base + '/silent', '1'),
-          'nobody': ('claude', f'http://127.0.0.1:{closed}/x'), 'far': ('claude', 'https://example.com/v1') }
+cases = { 'claude': ('claude', base + '/claude/messages'), 'chat': ('chat', base + '/v1/chat/completions'), 'key': ('claude', base + '/key/messages'), 'busy': ('claude', base + '/busy/messages'), 'limit': ('claude', base + '/limit/messages'),
+          'away': ('claude', base + '/away/messages'), 'broken': ('claude', base + '/broken/messages'), 'refused': ('claude', base + '/refused/messages'), 'bad': ('claude', base + '/bad/messages'), 'silent': ('claude', base + '/silent/messages', '1'),
+          'nobody': ('claude', f'http://127.0.0.1:{closed}/x'), 'list': ('list', base + '/v1/chat/completions'), 'nolist': ('list', base + '/none/messages'), 'far': ('claude', 'https://example.com/v1') }
 with ThreadPoolExecutor(6) as pool:
     jobs = {k: pool.submit(run, k, *v) for k, v in cases.items()}
-    jobs['scan'] = pool.submit(run, 'scan', 'chat', base + '/v1/chat/completions', file='scan.pdf'); jobs['no'] = pool.submit(run, 'no', 'claude', base + '/claude', file='no.pdf')
+    jobs['scan'] = pool.submit(run, 'scan', 'chat', base + '/v1/chat/completions', file='scan.pdf'); jobs['no'] = pool.submit(run, 'no', 'claude', base + '/claude/messages', file='no.pdf')
     r = {k: j.result() for k, j in jobs.items()}
-before = len(seen['/claude']); r['kept'] = run('kept', 'claude', base + '/claude', '0', KEY); r['keptaway'] = run('keptaway', 'claude', base + '/away', '0', KEY); r['keptchat'] = run('keptchat', 'chat', base + '/v1/chat/completions', '0', KEY)
+before = len(seen['/claude']); r['kept'] = run('kept', 'claude', base + '/claude/messages', '0', KEY); r['keptaway'] = run('keptaway', 'claude', base + '/away/messages', '0', KEY); r['keptchat'] = run('keptchat', 'chat', base + '/v1/chat/completions', '0', KEY)
 
 bad = 0
 def check(what, ok, shown=''):
@@ -88,7 +90,7 @@ check('the PDF whole', base64.b64decode(j['messages'][0]['content'][0]['source']
 says('claude', 'pages=3\n', 'text=MELANGE COMPONENT \u00b5\u03a9\n', 'error=\n', 'tokens=1000 200'); check('progress', int(r['claude'][1].split('news=')[1].split()[0]) >= 3, r['claude'][1])
 posts = seen['/v1/chat/completions']; j = json.loads(posts[0][2]); t = j['messages'][0]['content']
 says('chat', 'text=local\n', 'error=\n'); check('the model asked for', j['model'] == 'local-model' and '=== page 3 ===\nThird page: supply current 2 mA' in t and '=== page 2 ===\n\n' in t, t)
-says('key', 'It wants a key'); check('asked once', len(seen['/key']) == 1); says('busy', 'text=third time', 'error=\n'); check('three times', len(seen['/busy']) == 3)
+says('list', 'local-model', '"other"', 'error=\n'); says('nolist', 'does not know'); check('the list where it is', '/none/models' in seen); says('key', 'It wants a key'); check('asked once', len(seen['/key']) == 1); says('busy', 'text=third time', 'error=\n'); check('three times', len(seen['/busy']) == 3)
 says('limit', 'monthly limit'); check('no waiting for minutes', r['limit'][2] < 8 and len(seen['/limit']) == 1, r['limit'][2])
 says('away', 'does not follow'); check('never led away', '/stolen' not in seen); says('broken', 'broke off'); says('refused', 'declined'); says('bad', 'prompt is too long'); says('nobody', 'No server answers')
 check('only this computer', r['far'][0] == 3, r['far']); says('scan', 'pages=2', 'no text in it'); says('no', 'is not a PDF')

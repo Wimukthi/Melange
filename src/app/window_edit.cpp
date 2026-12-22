@@ -70,7 +70,7 @@ void Window::showEdit(const Rc& rIn, const std::string& text) {
     editHandled_ = false;
     // Inside the drawn frame; as high as the text, in the middle.
     const float h = theme::kFont * 1.5f, y = r.y0 + (r.h() - h) / 2;
-    editSecret_ = app_.ui.editKey == "comp:aikey";   // also when it opens again after a mistake
+    editSecret_ = app_.ui.editKey == "aiKey";   // also when it opens again after a mistake
     SendMessageW(edit_, EM_SETPASSWORDCHAR, editSecret_ ? 0x25CF : 0, 0);
     SetWindowTextW(edit_, wide(text).c_str());
     SetWindowPos(edit_, HWND_TOP, static_cast<int>((r.x0 + 6) * s), static_cast<int>(y * s), static_cast<int>((r.w() - 12) * s), static_cast<int>(h * s),

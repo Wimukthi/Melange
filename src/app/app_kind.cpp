@@ -26,20 +26,25 @@ void FrameDesk::formTick(App& a) {
     f.seen = done;
 }
 
-/// A list below the button of that key.
-void listBelow(UiState& ui, const std::string& key, const std::vector<std::pair<std::string, std::string>>& items, const std::string& now) {
+void listAt(UiState& ui, const Rc& above, const std::vector<std::pair<std::string, std::string>>& items, const std::string& now, const std::string& before) {
     ui.menu = ContextMenu{};
-    for (const Button& b : componentGeom(ui).buttons)
-        if (b.key == key) ui.menu.x = b.r.x0, ui.menu.y = b.r.y1;
+    ui.menu.x = above.x0, ui.menu.y = above.y1;
     for (const auto& [label, cmd] : items) {
         MenuItem it;
         it.label = label;
-        it.cmd = "form:" + cmd;
+        it.cmd = before + cmd;
         it.checked = label == now;
         ui.menu.items.push_back(it);
     }
     ui.menu.hot = -1;
     ui.menu.open = true;
+}
+
+void listBelow(UiState& ui, const std::string& key, const std::vector<std::pair<std::string, std::string>>& items, const std::string& now) {
+    Rc r{};
+    for (const Button& b : componentGeom(ui).buttons)
+        if (b.key == key) r = b.r;
+    listAt(ui, r, items, now, "form:");
 }
 
 bool FrameDesk::formKind(App& a, const std::string& key) {

@@ -24,6 +24,8 @@ struct Settings {
     std::string libraries;                      ///< folders of .lib files, with ; between them
     // Simulation
     double runOnOpen = 1, newStep = 1e-6, newDiv = 1e-3, runsKept = 30;
+    // AI: the provider ("" none; lib/AI services.txt), its address and the model.  The key is with Windows, not here
+    std::string aiProvider, aiAddress, aiModel;
     // Updates
     double checkUpdates = 1, updateDays = 1;
     std::string repository = "Wimukthi/Melange";
@@ -31,7 +33,7 @@ struct Settings {
     std::string lastFile;
     std::string paletteFolded = "Advanced";   ///< the palette's folded groups, apart by ';'
     std::string recentParts;                    ///< the part types placed last, the latest first, apart by ';'
-    std::string aiService, aiAddress;           ///< who read the last datasheet ("" any chat), and where the model on this computer is
+    double aiByHand = 0;                        ///< the last datasheet went to a chat by copy and paste, though an AI is set up
     double updateLast = 0;                      ///< seconds since 1970
     bool operator==(const Settings&) const = default;
 };
@@ -111,6 +113,7 @@ struct SettingsDialog {
     std::string colour = "canvas";              ///< the colour chosen on the Colours page
     float hue = 0;                              ///< a grey has none of its own
     int drag = 0;                               ///< 1 in the colour square, 2 in the hue strip
+    bool back = false;                          ///< opened from the component editor: that comes back
     bool changed = false;                       ///< since the host was told
 };
 const std::vector<std::string>& settingPages();

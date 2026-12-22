@@ -23,14 +23,17 @@ std::string shortened(std::string t, size_t most) {
 
 }  // namespace
 
-AiAsk aiAsk(const AiService& s, const std::string& url, const std::string& question, const Datasheet& d, const std::string& answer, const std::string& correction) {
+AiAsk aiAsk(const AiService& s, const std::string& question, const Datasheet& d, const std::string& answer, const std::string& correction) {
     AiAsk q;
-    q.url = url;
-    q.speaks = s.speaks;
-    q.model = s.model;
-    q.keyHost = serviceHost(url);
+    q.url = s.url;
+    q.claude = s.claude();
+    q.fallback = q.claude && s.model.fallback;
+    q.model = s.model.name;
+    q.keyHost = serviceHost(s.url);
     std::string first;
-    if (s.speaks == "claude") {
+    if (!d.has()) {
+        first = jsonString(question);
+    } else if (q.claude) {
         first = "[{\"type\":\"document\",\"source\":{\"type\":\"base64\",\"media_type\":\"application/pdf\",\"data\":\"" + base64(d.bytes) + "\"}},{\"type\":\"text\",\"text\":" + jsonString(question) + "}]";
     } else {
         std::string text = question + "\nThe text of the datasheet follows, page by page; its tables have lost their lines and columns.\n";
@@ -40,10 +43,19 @@ AiAsk aiAsk(const AiService& s, const std::string& url, const std::string& quest
     std::string turns = "\"messages\":[" + turn("user", first);
     if (!correction.empty()) turns += "," + turn("assistant", jsonString(answer)) + "," + turn("user", jsonString(correction));
     turns += "]";
-    if (s.speaks == "claude")   // when its safety check declines by mistake, the service asks another model by itself
-        q.rest = "\"max_tokens\":64000,\"stream\":true,\"fallbacks\":\"default\"," + (s.effort.empty() ? std::string() : "\"output_config\":{\"effort\":" + jsonString(s.effort) + "},") + turns;
+    if (q.claude)   // when its safety check declines by mistake, the service asks another model by itself
+        q.rest = std::string("\"max_tokens\":64000,\"stream\":true,") + (q.fallback ? "\"fallbacks\":\"default\"," : "") + turns;
     else
-        q.rest = std::string("\"stream\":true,") + (s.priceIn > 0 ? "\"stream_options\":{\"include_usage\":true}," : "") + turns;
+        q.rest = std::string("\"stream\":true,") + (s.model.priceIn > 0 ? "\"stream_options\":{\"include_usage\":true}," : "") + turns;
+    return q;
+}
+
+AiAsk askModels(const AiService& s) {
+    AiAsk q;
+    q.url = s.url;
+    q.claude = s.claude();
+    q.keyHost = serviceHost(s.url);
+    q.list = true;
     return q;
 }
 
@@ -74,7 +86,7 @@ void AiReply::event(const std::string& data) {
         error = e["type"].text == "overloaded_error" ? "The service is overloaded right now. Try again in a minute." : "The service stopped with an error: " + shortened(words, 200);
         return;
     }
-    if (speaks_ == "claude") {
+    if (claude_) {
         const std::string& type = j["type"].text;
         const Json& u = type == "message_start" ? j["message"]["usage"] : j["usage"];
         if (!u["input_tokens"].null()) tokensIn = u["input_tokens"].number;
@@ -112,10 +124,14 @@ bool worthRetrying(int status) { return status == 408 || status == 409 || status
 std::string statusText(int status, const std::string& body, bool local, bool keySent) {
     Json j;
     std::string words;
-    if (readJson(body, j)) words = j["error"].kind == Json::Kind::String ? j["error"].text : j["error"]["message"].text;
+    if (readJson(body, j)) {
+        const Json& e = j["error"].null() ? j.at(0)["error"] : j["error"];   // some send a list of one
+        words = e.kind == Json::Kind::String ? e.text : e["message"].text;
+        if (words.empty()) words = j["message"].text;
+    }
     const std::string said = words.empty() ? "." : ": " + shortened(words, 240);
     if (status == 0) return local ? "No server answers at this address. Start it, and check the address." : "The service cannot be reached. Is this computer connected to the internet?";
-    if (status == 401) return keySent ? "The key was not accepted. Copy it again from where you got it." : "It wants a key: enter it above.";
+    if (status == 401) return keySent ? "The key was not accepted. Copy it again from where you got it." : "It wants a key: enter it in Settings, on the page AI.";
     if (status == 402) return "The account of this key has no credit left" + said;
     if (status == 403) return "This key may not do that" + said;
     if (status == 404) return local ? "There is a server, but it does not know this address or model" + said : "The service does not know this model" + said;

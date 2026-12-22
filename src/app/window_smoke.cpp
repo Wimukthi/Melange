@@ -197,22 +197,22 @@ int Window::smoke(const std::vector<std::wstring>& args) {
             case 68:
                 if (textOpen_) return report(L"the table's box did not close");
                 app().ui.component = ComponentForm{};
-                app().ui.component.open = true;
-                FrameDesk::formDo(app(), "ask");
-                FrameDesk::formDo(app(), "who:0");
-                for (const Button& b : componentGeom(app().ui).buttons)
-                    if (b.key == "aikey") FrameDesk::formEdit(app(), b.key);
+                app().openSettings("AI");
+                FrameDesk::aiProvider(app(), "Anthropic (Claude)");
+                for (const Button& b : settingsGeom(app().ui).buttons)
+                    if (b.key == "aiKey") FrameDesk::aiSetupPress(app(), b);
                 scripted = true;
                 break;
             case 72:   // a key is typed as dots, and the box forgets it
-                if (edit_ == nullptr || app().ui.editKey != "comp:aikey" || SendMessageW(edit_, EM_GETPASSWORDCHAR, 0, 0) == 0) return report(L"the box for a key shows what is typed");
+                if (edit_ == nullptr || app().ui.editKey != "aiKey" || SendMessageW(edit_, EM_GETPASSWORDCHAR, 0, 0) == 0) return report(L"the box for a key shows what is typed");
                 SendMessageW(edit_, EM_REPLACESEL, FALSE, reinterpret_cast<LPARAM>(L"not-a-key"));
                 PostMessageW(edit_, WM_KEYDOWN, VK_ESCAPE, static_cast<LPARAM>(1) << 16);
                 scripted = true;
                 break;
             case 76:
                 if (app().ui.editPart >= 0 || GetWindowTextLengthW(edit_) != 0) return report(L"the box for a key kept what was typed");
-                app().ui.component = ComponentForm{};
+                FrameDesk::aiProvider(app(), "");
+                FrameDesk::settingsDone(app());
                 break;
             default:
                 break;

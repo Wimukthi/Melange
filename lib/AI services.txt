@@ -1,40 +1,75 @@
-Who can read a datasheet for New component, without copying and pasting.  Change it as you like, or put your own in
+The providers offered in Settings, on the page AI.  Change them as you like, or put your own in
 Documents\Melange\AI services.txt: one of the same name there takes the place of the one here.
 
-  url      where the question goes: https, or http to this computer
-  speaks   claude: Anthropic's Messages API; it gets the PDF itself.  chat: "chat completions", as most local servers and
-           many services have it; it gets the PDF's text, page by page.
-  model    as the service calls it; without one, the first that the server offers
-  effort   (claude) low, medium, high, xhigh or max: how long it thinks
-  price    US dollars for a million tokens read, and for a million written; for the estimate shown before anything is sent
-  key      needed, or optional.  The key itself is never in a file: Windows keeps it.
-  address  yes: the window asks where the server is
-  keys     where a person gets a key
-  about    a sentence shown beside it
+  url    where questions go: https, or http to this computer.  An address that ends in /messages is asked as Anthropic's
+         Messages API is, and gets a PDF itself; any other as "chat completions", which most services and local servers
+         have, and gets a PDF's text, page by page.  Without a url, the person enters it.
+  key    needed, or optional.  The key itself is never in a file: Windows keeps it.
+  keys   where a person gets a key
+  model  a line for each model to suggest, the first to begin with.  After its name may stand its price in US dollars for
+         a million tokens read, and for a million written, for the estimate shown before a datasheet is sent; then the word
+         fallback, when the service may let another model answer what this one declines.
+  about  a sentence shown beside it
 
-[Claude Opus 5.6]
+[Anthropic (Claude)]
 url = https://api.anthropic.com/v1/messages
-speaks = claude
-model = claude-opus-5-6
-effort = medium
-price = 4 20
 key = needed
-keys = platform.claude.com, under API keys
-about = Sees the PDF as it is, with its tables and graphs. Anthropic keeps what is sent to this model for 30 days.
+keys = platform.claude.com
+model = claude-opus-5-6 4 20 fallback
+model = claude-sonnet-5-6 2 10 fallback
+about = Sees a PDF as it is, with its tables and graphs. Opus is the more careful one, Sonnet costs half. Anthropic keeps what is sent to Opus 5.6 for 30 days.
 
-[Claude Sonnet 5.6]
-url = https://api.anthropic.com/v1/messages
-speaks = claude
-model = claude-sonnet-5-6
-effort = medium
-price = 2 10
+[OpenAI]
+url = https://api.openai.com/v1/chat/completions
 key = needed
-keys = platform.claude.com, under API keys
-about = Sees the PDF as it is, for half the price of Opus. Check its values with more care.
+keys = platform.openai.com
 
-[A model on this PC]
+[Google Gemini]
+url = https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
+key = needed
+keys = aistudio.google.com
+
+[Mistral]
+url = https://api.mistral.ai/v1/chat/completions
+key = needed
+keys = console.mistral.ai
+
+[DeepSeek]
+url = https://api.deepseek.com/v1/chat/completions
+key = needed
+keys = platform.deepseek.com
+
+[xAI (Grok)]
+url = https://api.x.ai/v1/chat/completions
+key = needed
+keys = console.x.ai
+
+[Groq]
+url = https://api.groq.com/openai/v1/chat/completions
+key = needed
+keys = console.groq.com
+
+[OpenRouter]
+url = https://openrouter.ai/api/v1/chat/completions
+key = needed
+keys = openrouter.ai
+about = One key for the models of many providers.
+
+[This PC: llama.cpp]
 url = http://127.0.0.1:8080/v1/chat/completions
-speaks = chat
 key = optional
-address = yes
-about = Nothing leaves this computer. It gets the text of the PDF, not its graphs, and small models make more mistakes.
+about = Nothing leaves this computer. Start llama.cpp's server first. Small models make more mistakes.
+
+[This PC: LM Studio]
+url = http://127.0.0.1:1234/v1/chat/completions
+key = optional
+about = Nothing leaves this computer. Start the server in LM Studio first. Small models make more mistakes.
+
+[This PC: Ollama]
+url = http://127.0.0.1:11434/v1/chat/completions
+key = optional
+about = Nothing leaves this computer. Ollama must be running. Small models make more mistakes.
+
+[Another provider]
+key = optional
+about = Any service that has "chat completions", as most do: its documents show the address, often called base URL.

@@ -300,7 +300,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         applyTheme(ui.prefs);
         ui.aboutOpen = about;
         for (size_t k = 0; k < settingPages().size(); ++k)
-            if (wide(settingPages()[k]) == settings) ui.settings.page = static_cast<int>(k);
+            if (wide(settingPages()[k]) == settings.substr(0, settings.find(L' '))) ui.settings.page = static_cast<int>(k);
+        if (settings.rfind(L"AI", 0) == 0) showProviders(ui, settings);
         ui.settings.open = !settings.empty();
         if (settings == L"Colours") ui.settings.hue = toHsv(theme::kCanvas).h;
         if (!component.empty()) showComponent(ui, ed, component);

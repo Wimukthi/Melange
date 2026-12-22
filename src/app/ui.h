@@ -93,6 +93,7 @@ struct UiState {
     ContextMenu menu;
     Settings prefs;                             ///< what the person has set
     SettingsDialog settings;
+    AiSetup ai;
     bool aboutOpen = false;
     UpdateState update;
     Docks docks;                                ///< where the palette, the scope and the properties are
@@ -219,6 +220,11 @@ struct SettingsGeom {
 };
 SettingsGeom settingsGeom(const UiState& s);
 SettingsGeom aboutGeom(const UiState& s);
+/// The page AI (settings_ai.cpp): where all is, what a row says (dim: it is no value), and the words below.
+void aiSettingsGeom(const UiState& s, SettingsGeom& g);
+std::string aiSettingValue(const UiState& s, const std::string& key, bool& dim);
+std::string aiSettingSays(const UiState& s, bool& bad);
+AiService chosenAi(const UiState& s);           ///< the one set up; without a name when there is none
 
 /// The card beside the text box being typed into (edit_card.cpp).
 struct EditCardGeom {

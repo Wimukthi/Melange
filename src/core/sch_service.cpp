@@ -29,24 +29,27 @@ std::vector<AiService> readServices(const std::string& file, std::vector<std::st
         AiService& s = all.back();
         const std::string key = spiceTrim(line.substr(0, eq)), value = spiceTrim(line.substr(eq + 1));
         if (key == "url") s.url = value;
-        else if (key == "speaks") s.speaks = value;
-        else if (key == "model") s.model = value;
-        else if (key == "effort") s.effort = value;
         else if (key == "keys") s.keys = value;
         else if (key == "about") s.about = value;
         else if (key == "key") s.keyNeeded = value == "needed";
-        else if (key == "address") s.address = value == "yes";
-        else if (key == "price") {
+        else if (key == "model") {
             std::istringstream p(value);
-            if (!(p >> s.priceIn >> s.priceOut) || s.priceIn < 0 || s.priceOut < 0) s.priceIn = s.priceOut = 0, warnings.push_back("AI services: the price of " + s.name + " is not two numbers");
+            std::string word;
+            AiModel m;
+            p >> m.name;
+            const bool named = !m.name.empty();
+            if (p >> word && word != "fallback") {   // two numbers, then perhaps the word
+                std::istringstream one(word);
+                if (!(one >> m.priceIn) || !(p >> m.priceOut) || m.priceIn < 0 || m.priceOut < 0) m.priceIn = m.priceOut = 0, warnings.push_back("AI services: the price of " + m.name + " is not two numbers");
+                p >> word;
+            }
+            m.fallback = word == "fallback";
+            if (named) s.models.push_back(m);
         } else warnings.push_back("AI services: " + s.name + " has an unknown line: " + line.substr(0, 60));
     }
     std::vector<AiService> good;
     for (const AiService& s : all) {
-        std::string wrong = serviceUrlError(s.url);
-        if (wrong.empty() && s.speaks != "claude" && s.speaks != "chat") wrong = "speaks must be claude or chat";
-        if (wrong.empty() && s.speaks == "claude" && s.model.empty()) wrong = "it needs a model";
-        if (!wrong.empty()) {
+        if (const std::string wrong = s.url.empty() ? "" : serviceUrlError(s.url); !wrong.empty()) {
             warnings.push_back("AI services: " + s.name + " cannot be used: " + wrong);
             continue;
         }
@@ -55,6 +58,31 @@ std::vector<AiService> readServices(const std::string& file, std::vector<std::st
         else good.push_back(s);
     }
     return good;
+}
+
+bool AiService::claude() const {
+    const std::string tail = "/messages";
+    return url.size() > tail.size() && url.compare(url.size() - tail.size(), tail.size(), tail) == 0;
+}
+
+AiService configuredService(const std::vector<AiService>& all, const std::string& name, const std::string& address, const std::string& model) {
+    const auto it = std::find_if(all.begin(), all.end(), [&](const AiService& s) { return !name.empty() && s.name == name; });
+    if (it == all.end()) return {};
+    AiService s = *it;
+    if (!address.empty()) s.url = address;
+    const auto known = std::find_if(s.models.begin(), s.models.end(), [&](const AiModel& m) { return m.name == model; });
+    if (known != s.models.end() && s.url == it->url) s.model = *known;   // elsewhere it may cost something else
+    else s.model.name = model;
+    return s;
+}
+
+std::string serviceMissing(const AiService& s, bool keyKept) {
+    if (s.name.empty()) return "No AI is set up";
+    if (s.url.empty()) return "Enter the address of the provider";
+    if (const std::string wrong = serviceUrlError(s.url); !wrong.empty()) return wrong;
+    if (s.keyNeeded && !keyKept) return "Enter your key for " + s.name;
+    if (s.model.name.empty() && !serviceLocal(s.url)) return "Choose the model that answers";
+    return {};
 }
 
 namespace {
@@ -101,26 +129,34 @@ std::string serviceUrlError(const std::string& url) {
     return {};
 }
 
-std::string serviceUrl(const std::string& typed) {
+std::string serviceUrl(const std::string& typed, bool claude) {
     std::string t = spiceTrim(typed);
     if (t.empty()) return t;
     if (t.find("://") == std::string::npos) t = (serviceLocal("http://" + t) ? "http://" : "https://") + t;
     while (!t.empty() && t.back() == '/') t.pop_back();
     std::string scheme, host, path;
     if (!parts(t, scheme, host, path)) return t;
-    if (path.empty()) return t + "/v1/chat/completions";
-    return path == "/v1" ? t + "/chat/completions" : t;
+    const std::string way = claude ? "/messages" : "/chat/completions";
+    if (path.empty()) return t + "/v1" + way;
+    const size_t last = path.rfind('/');   // a base address ends in its version: /v1, /api/v1, /v1beta/openai
+    const std::string end = path.substr(last + 1);
+    const bool base = end == "openai" || (end.size() >= 2 && end[0] == 'v' && std::isdigit(static_cast<unsigned char>(end[1])));
+    return base ? t + way : t;
 }
 
 std::string modelsUrl(const std::string& url) {
-    const std::string tail = "/chat/completions";
-    const std::string base = url.size() > tail.size() && url.compare(url.size() - tail.size(), tail.size(), tail) == 0 ? url.substr(0, url.size() - tail.size()) : url;
-    return base + "/models";
+    for (const std::string tail : { "/chat/completions", "/messages" })
+        if (url.size() > tail.size() && url.compare(url.size() - tail.size(), tail.size(), tail) == 0) return url.substr(0, url.size() - tail.size()) + "/models";
+    return url + "/models";
 }
 
-std::string firstModel(const std::string& body) {
+std::vector<std::string> modelNames(const std::string& body) {
     Json j;
-    return readJson(body, j) ? j["data"].at(0)["id"].text : std::string();
+    std::vector<std::string> out;
+    if (!readJson(body, j)) return out;
+    for (const Json& m : j["data"].items)
+        if (const std::string& id = m["id"].text; !id.empty() && id.size() < 200 && std::none_of(id.begin(), id.end(), [](char c) { return static_cast<unsigned char>(c) < 32; })) out.push_back(id);
+    return out;
 }
 
 std::string keyError(const std::string& key) {
@@ -138,19 +174,24 @@ bool Datasheet::hasText() const {
 std::string datasheetError(const AiService& s, const Datasheet& d) {
     if (!d.error.empty()) return d.error;
     if (!d.has()) return "Choose the datasheet first";
-    if (s.speaks == "claude" && d.bytes.size() > 23u << 20) return d.name + " is larger than 23 MB, the most that can be sent: look for a smaller one, or print the pages with the values to a new PDF";
-    if (s.speaks == "claude" && d.pages.size() > 600) return d.name + " has more than 600 pages, the most that can be read: print the pages with the values to a new PDF";
-    if (s.speaks != "claude" && !d.hasText()) return d.name + " has no text in it, only pictures of pages: this model cannot read it, Claude can";
+    if (s.claude() && d.bytes.size() > 23u << 20) return d.name + " is larger than 23 MB, the most that can be sent: look for a smaller one, or print the pages with the values to a new PDF";
+    if (s.claude() && d.pages.size() > 600) return d.name + " has more than 600 pages, the most that can be read: print the pages with the values to a new PDF";
+    if (!s.claude() && !d.hasText()) return d.name + " has no text in it, only pictures of pages, and gets sent as text: Claude can read it, or a PDF with text in it will do";
     return {};
 }
 
-std::pair<double, double> askCost(const AiService& s, const Datasheet& d, size_t questionLetters) {
+std::pair<double, double> askTokens(const AiService& s, const Datasheet& d, size_t questionLetters) {
     size_t letters = questionLetters;
     for (const std::string& p : d.pages) letters += p.size();
     const double n = static_cast<double>(std::max<size_t>(1, d.pages.size())), text = static_cast<double>(letters);
     // Claude also sees each page as a picture, of up to 1568 tokens.
-    const double low = text / 4 + (s.speaks == "claude" ? 1200 * n : 0), high = text / 2 + (s.speaks == "claude" ? 1900 * n : 0) + 1000;
-    return { (low * s.priceIn + 1500 * s.priceOut) / 1e6, (high * s.priceIn + 10000 * s.priceOut) / 1e6 };
+    const double low = text / 4 + (s.claude() ? 1200 * n : 0), high = text / 2 + (s.claude() ? 1900 * n : 0) + 1000;
+    return { low, high };
+}
+
+std::pair<double, double> askCost(const AiService& s, const Datasheet& d, size_t questionLetters) {
+    const auto [low, high] = askTokens(s, d, questionLetters);
+    return { (low * s.model.priceIn + 1500 * s.model.priceOut) / 1e6, (high * s.model.priceIn + 10000 * s.model.priceOut) / 1e6 };
 }
 
 std::string moneyText(double dollars) {

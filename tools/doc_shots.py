@@ -40,6 +40,7 @@ pictures = {   # name: the arguments of --screenshot
     'waveform-editor': shot('rc-charge', '1500x900', '--select', 'V1', '--source'),
     'context-menu': shot('ce-amp', '1500x900', '--select', 'R1', '--menu'),
     'settings-schemes': shot('ce-amp', '1500x900', '--settings', 'Schemes'),
+    'settings-ai': shot('ce-amp', '1500x900', '--settings', 'AI', '--set', 'aiProvider=Anthropic (Claude)', '--set', 'aiModel=claude-opus-5-6'),
     'settings-drawing': shot('ce-amp', '1500x900', '--settings', 'Drawing'),
     'about': shot('ce-amp', '1500x900', '--about'),
     'mcu': shot('microcontroller', '1500x900'),

@@ -57,14 +57,16 @@ const std::vector<SettingDef>& settingDefs() {
         { "newDiv", "Simulation", "Time base of a new circuit", "The time per division a new circuit's scope starts with", K::Number, {}, 1e-7, 1, 0, "s", &Settings::newDiv },
         { "scopeValues", "Simulation", "Numbers of every trace", "Under the scope: the minimum, maximum, peak to peak, mean and frequency of each trace", K::Toggle, {}, 0, 1, 1, "", &Settings::scopeValues },
         { "runsKept", "Simulation", "Results kept", "How many runs of analyses are kept", K::Number, {}, 1, 200, 1, "", &Settings::runsKept },
+        { "aiProvider", "AI", "Provider", "Whose AI Melange may ask", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::aiProvider },
+        { "aiAddress", "AI", "Address", "Where the service is", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::aiAddress },
+        { "aiModel", "AI", "Model", "The model that answers", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::aiModel },
         { "checkUpdates", "Updates", "Look for updates", "Asks GitHub now and then whether there is a newer version", K::Toggle, {}, 0, 1, 1, "", &Settings::checkUpdates },
         { "updateDays", "Updates", "Days between looks", "How many days pass before the next look", K::Number, {}, 1, 90, 1, "", &Settings::updateDays },
         { "repository", "Updates", "From", "The GitHub repository whose releases are the updates", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::repository },
         { "lastFile", "State", "", "", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::lastFile, true },
         { "paletteFolded", "State", "", "", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::paletteFolded, true },
         { "recentParts", "State", "", "", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::recentParts, true },
-        { "aiService", "State", "", "", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::aiService, true },
-        { "aiAddress", "State", "", "", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::aiAddress, true },
+        { "aiByHand", "State", "", "", K::Toggle, {}, 0, 1, 1, "", &Settings::aiByHand, nullptr, true },
         { "updateLast", "State", "", "", K::Number, {}, 0, 1e12, 1, "", &Settings::updateLast, nullptr, true },
         { "scheme", "Colours", "", "", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::scheme, true },
     };
@@ -184,7 +186,7 @@ void readSettings(const Ini& ini, Settings& s) {
 }
 
 const std::vector<std::string>& settingPages() {
-    static const std::vector<std::string> pages = { "Schemes", "Colours", "Drawing", "Editing", "Simulation", "Updates" };
+    static const std::vector<std::string> pages = { "Schemes", "Colours", "Drawing", "Editing", "Simulation", "AI", "Updates" };
     return pages;
 }
 

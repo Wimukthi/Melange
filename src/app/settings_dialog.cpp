@@ -86,6 +86,8 @@ SettingsGeom settingsGeom(const UiState& s) {
         g.buttons.push_back(dialogButton({ rx, by, c.x1, by + 28 }, "set", "savescheme", "Save as a scheme named"));
         by += 36;
         g.preview = { rx, by, c.x1, c.y1 };
+    } else if (name == "AI") {
+        aiSettingsGeom(s, g);
     } else {
         float ry = c.y0;
         for (const SettingDef& def : settingDefs()) {

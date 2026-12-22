@@ -6,10 +6,12 @@
 
 namespace ohm {
 
+AiService formAi(const UiState& s) { return s.prefs.aiByHand != 0 ? AiService{} : chosenAi(s); }
+
 void askGeom(const UiState& s, ComponentGeom& g, float x0, float x1, float y, float bottom) {
     const ComponentForm& f = s.component;
     const AiDesk& t = f.ai;
-    const AiService* who = t.service();
+    const AiService who = formAi(s);
     const bool low = bottom - y < 330;   // a small window: the words get less room
     const float gap = low ? 5.0f : 16.0f, bx = x0 + 22, bw = std::min(210.0f, (x1 - bx) * 0.5f), half = bx + (x1 - bx) * 0.56f;
     const auto words = [&](float from, float to, float top, float h) { g.steps.push_back({ from, top, to, top + h }); };
@@ -20,10 +22,10 @@ void askGeom(const UiState& s, ComponentGeom& g, float x0, float x1, float y, fl
     // Who, and which part.
     words(bx, half - 8, y, 18);
     words(half, x1, y, 18);
-    button({ bx, y + 20, half - 8, y + 48 }, "who", (who == nullptr ? std::string("Any AI chat") : who->name) + "   \xE2\x96\xBE", "A chat you copy the question into, or a service that Melange asks for you");
+    button({ bx, y + 20, half - 8, y + 48 }, "who", (who.name.empty() ? std::string("Any AI chat") : !who.model.name.empty() ? who.model.name : who.name) + "   \xE2\x96\xBE", "A chat you copy the question into, or the AI set up in Settings, which Melange asks for you");
     box({ half, y + 20, x1, y + 48 }, "part");
     y += 48 + gap;
-    if (who == nullptr) {
+    if (who.name.empty()) {
         words(bx, x1, y, 36);
         button({ bx, y + 40, bx + bw, y + 70 }, "question", "Copy the question", "Puts it on the clipboard. It asks for the figures Melange needs, in a form Melange can read", !f.asked && !f.answered);
         y += 70 + gap;
@@ -42,29 +44,18 @@ void askGeom(const UiState& s, ComponentGeom& g, float x0, float x1, float y, fl
     button({ bx, y + 20, bx + bw, y + 48 }, "pdf", t.sheet != nullptr ? "Another PDF\xE2\x80\xA6" : "Choose the PDF\xE2\x80\xA6", "The maker's datasheet, from its web page. Nothing is sent yet", t.sheet == nullptr, !busy);
     g.sheet = { bx + bw + 12, y + 20, x1, y + 48 };
     y += 48 + gap;
-    // Where the server is and the key for it.
-    float kx = bx;
-    if (who->address) {
-        words(bx, half - 8, y, 18);
-        box({ bx, y + 20, half - 8, y + 48 }, "aiurl");
-        kx = half;
-    }
-    words(kx, x1, y, 18);
-    const float forget = t.keyKept ? 72.0f : 0.0f;
-    box({ kx, y + 20, x1 - forget, y + 48 }, "aikey");
-    if (t.keyKept) button({ x1 - 66, y + 20, x1, y + 48 }, "aiforget", "Forget", "Windows forgets this key");
-    y += 48 + gap;
     // Ask, once more before it sends, stop.
-    const std::string name = who->name.substr(0, who->name.find(' ')) == "A" ? "it" : who->name;
+    const auto second = [&](const char* key, const char* label, const char* tip, bool on) { button({ bx + bw + 8, y, std::min(x1, bx + 2 * bw + 8), y + 30 }, key, label, tip, on); };
     if (busy) {
         button({ bx, y, bx + bw, y + 30 }, "aistop", "Stop", "Breaks off the question");
+    } else if (!serviceMissing(who, s.ai.keyKept).empty()) {
+        button({ bx, y, bx + bw, y + 30 }, "aisettings", "Set it up\xE2\x80\xA6", "Opens the page AI of the settings", true);
     } else if (t.confirm != 0) {
         button({ bx, y, bx + bw, y + 30 }, "aisend", "Yes, send it", "Sends it now, on your account", true);
-        button({ bx + bw + 8, y, std::min(x1, bx + 2 * bw + 8), y + 30 }, "aino", "Don't send", "Nothing is sent");
+        second("aino", "Don't send", "Nothing is sent", false);
     } else {
-        const bool ready = t.sheet != nullptr && (t.keyKept || !who->keyNeeded);
-        button({ bx, y, bx + bw, y + 30 }, "aiask", "Ask " + name, serviceLocal(t.url) ? "The model reads the datasheet and fills in the form" : "Shows first what is sent and about what it costs", ready && !wrong);
-        if (wrong) button({ bx + bw + 8, y, std::min(x1, bx + 2 * bw + 8), y + 30 }, "aicorrect", "Ask to correct it", "Sends the datasheet again with what is not right yet", true);
+        button({ bx, y, bx + bw, y + 30 }, "aiask", "Ask the AI", serviceLocal(who.url) ? "The model reads the datasheet and fills in the form" : "Shows first what is sent and about what it costs", t.sheet != nullptr && !wrong);
+        if (wrong) second("aicorrect", "Ask to correct it", "Sends the datasheet again with what is not right yet", true);
     }
     y += 30 + (low ? 4.0f : 14.0f);
     g.help = { x0, y, x1, bottom - 18 };

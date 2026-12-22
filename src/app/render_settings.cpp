@@ -9,6 +9,8 @@
 
 namespace ohm {
 
+void wrapped(ID2D1RenderTarget& rt, StyleCache& sc, const std::string& t, const Rc& r, uint32_t ink, float font, size_t most);   // render_component.h
+
 namespace {
 
 D2D1_RECT_F rectF(const Rc& r) { return D2D1::RectF(r.x0, r.y0, r.x1, r.y1); }
@@ -90,15 +92,21 @@ void drawSettingRow(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, con
         return;
     }
     std::wstring value;
+    bool dim = false;
     if (b.key == "hex") {
         value = L"#" + wide(colourText(colourNow(s.settings.colour)));
     } else if (b.key == "savescheme") {
         value.clear();
     } else {
-        value = wide(settingText(s.prefs, b.key));
+        value = wide(b.key.rfind("ai", 0) == 0 ? aiSettingValue(s, b.key, dim) : settingText(s.prefs, b.key));
     }
-    const bool choice = d != nullptr && d->kind == SettingDef::Kind::Choice;
+    const bool choice = b.key == "aiProvider" || (d != nullptr && d->kind == SettingDef::Kind::Choice);
     const bool editing = s.editPart == kSettingEdit && s.editKey == b.key;
+    if (dim && !editing) {   // no value: what to do there
+        drawValueBox(rt, sc, valueBox(b.r), L"", BoxLook::Text, hover);
+        label(rt, sc, value, valueBox(b.r), theme::kDim, 0);
+        return;
+    }
     drawValueBox(rt, sc, valueBox(b.r), value, editing ? BoxLook::Editing : choice ? BoxLook::Choice : BoxLook::Text, hover);
 }
 
@@ -167,6 +175,9 @@ void drawSettings(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
             drawSettingRow(rt, sc, s, b, hover);
         } else if (b.kind == "scheme") {
             drawScheme(rt, sc, b, hover);
+        } else if (b.kind == "model") {
+            if (b.on || hover) rt.FillRoundedRectangle(roundF(b.r, 3), sc.brush(rt, b.on ? theme::mix(theme::kPanel, theme::kAccent, 0.25) : theme::mix(theme::kPanel, theme::kText, 0.08)));
+            label(rt, sc, wide(b.label), b.r, theme::kText, 0);
         } else if (b.kind == "colour") {
             if (b.on || hover)
                 rt.FillRoundedRectangle(roundF(b.r, 3), sc.brush(rt, b.on ? theme::mix(theme::kPanel, theme::kAccent, 0.25) : theme::mix(theme::kPanel, theme::kText, 0.08)));
@@ -181,14 +192,19 @@ void drawSettings(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
         }
     }
     if (g.list.w() > 0) {
-        pickers(rt, sc, s, g);
+        if (g.square.w() > 0) pickers(rt, sc, s, g);
         if (g.total > g.capacity) {
             const float y0 = g.list.y0, h = g.list.h(), a = y0 + h * static_cast<float>(g.top) / static_cast<float>(g.total);
             rt.FillRoundedRectangle(roundF({ g.list.x1 - 5, a, g.list.x1 - 1, a + h * static_cast<float>(g.capacity) / static_cast<float>(g.total) }, 2),
                                     sc.brush(rt, theme::mix(theme::kLine, theme::kText, 0.3)));
         }
     }
-    if (g.text.w() > 0) drawText(rt, sc, wide(s.update.text), g.text.x0, g.text.y0, theme::kText, theme::kFont, g.text.w());
+    if (g.text.w() > 0) {
+        bool wrong = false;
+        const bool ai = settingPages()[static_cast<size_t>(s.settings.page)] == "AI";
+        const std::string text = ai ? aiSettingSays(s, wrong) : s.update.text;
+        wrapped(rt, sc, text, g.text, wrong ? theme::kError : theme::kText, theme::kFont, static_cast<size_t>(std::max(1.0f, g.text.h() / (theme::kFont + 5))));
+    }
     const bool bad = !s.message.empty() && s.messageIsError;
     drawText(rt, sc, bad ? wide(s.message) : tip, g.page.x0, g.box.y1 - 38, bad ? theme::kError : theme::kDim, theme::kFontSmall, g.page.w() - 110);
 }

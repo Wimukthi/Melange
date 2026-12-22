@@ -180,7 +180,7 @@ void FrameDesk::formEdit(App& a, const std::string& key) {
     }
     for (const Button& b : g.buttons) {
         if (b.kind != "box" || b.key != key) continue;
-        if (formValueEdit(a, b) || aiEdit(a, b)) return;
+        if (formValueEdit(a, b)) return;
         const size_t colon = key.find(':');
         const size_t k = colon == std::string::npos ? 0 : static_cast<size_t>(std::atoi(key.c_str() + colon + 1));
         const std::string now = key == "name" ? d.name : key == "note" ? d.note : key[0] == 'l' ? d.drawing.pins[k].label : d.drawing.pins[k].number;
@@ -200,7 +200,6 @@ void FrameDesk::formTyped(App& a, const std::string& key, const std::string& raw
         return;
     }
     const std::string text = trimmed(raw);
-    if (aiTyped(a, key, text)) return;
     const size_t colon = key.find(':');
     if (key == "name" || key == "part") {
         if (const std::string wrong = componentNameError(text); !wrong.empty()) return a.say(wrong, true);

@@ -187,6 +187,7 @@ bool FrameDesk::command(App& a, const std::string& c) {
         return true;
     }
     if (c == "componentof") return componentOfSelection(a), true;
+    if (c.rfind("aiset:", 0) == 0) return aiProvider(a, c.substr(6)), true;
     if (c.rfind("form:", 0) == 0) return formDo(a, c.substr(5)), true;
     UiState& ui = a.ui;
     if (c.rfind("tool:", 0) == 0 || c.rfind("vtool:", 0) == 0) {   // a tool from a More menu: as its button

@@ -10,4 +10,7 @@ namespace ohm {
 /// a service: "ask-claude", "ask-send" (before it sends), "ask-busy", "ask-failed", "ask-local".
 void showComponent(UiState& ui, const Editor& ed, const std::wstring& what);
 
+/// The providers for the settings' page AI; "AI models": with a list of models.
+void showProviders(UiState& ui, const std::wstring& page);
+
 }  // namespace ohm

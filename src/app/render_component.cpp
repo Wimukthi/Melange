@@ -112,8 +112,6 @@ void drawComponentForm(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) 
         if (b.key == "part") {
             value = f.d.name;
             if (value.empty()) guess = true, value = "the part number, such as OPA1656";
-        } else if (b.key == "aikey" || b.key == "aiurl") {
-            value = aiBoxText(f, b.key, guess);
         } else if (b.key == "name" || b.key == "note") {
             drawText(rt, sc, wide(b.label), r.x0, r.y0 + 7, theme::kText, theme::kFont, 80);
             r.x0 += 84;

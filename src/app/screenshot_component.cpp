@@ -12,18 +12,25 @@
 
 namespace ohm {
 
+void showProviders(UiState& ui, const std::wstring& page) {
+    std::vector<std::string> ignored;
+    ui.ai.looked = true;
+    ui.ai.providers = readServices(readModelText(std::filesystem::path(wide(besideProgram("lib"))) / L"AI services.txt"), ignored);
+    if (page != L"AI models") return;
+    for (int k = 1; k <= 30; ++k) ui.ai.models.push_back("some-model-" + std::to_string(k));
+    ui.ai.says = "It has 30 models. Click the one to use.";
+}
+
 namespace {
 
-void showService(ComponentForm& f, const std::wstring& what) {
+void showService(UiState& ui, const std::wstring& what) {
+    ComponentForm& f = ui.component;
     AiDesk& t = f.ai;
-    std::vector<std::string> ignored;
-    t.looked = true;
-    t.services = readServices(readModelText(std::filesystem::path(wide(besideProgram("lib"))) / L"AI services.txt"), ignored);
+    showProviders(ui, L"");
     if (what == L"ask") return;
-    for (size_t k = 0; k < t.services.size(); ++k)
-        if (serviceLocal(t.services[k].url) == (what == L"ask-local") && t.which < 0) t.which = static_cast<int>(k);
-    if (t.service() == nullptr) return;
-    t.url = t.service()->url;
+    const bool local = what == L"ask-local";
+    for (const AiService& s : ui.ai.providers)
+        if (serviceLocal(s.url) == local && ui.prefs.aiProvider.empty()) ui.prefs.aiProvider = s.name, ui.prefs.aiAddress = s.url, ui.prefs.aiModel = s.models.empty() ? "" : s.models[0].name;
     f.d.name = "NE5532";
     if (what == L"ask-claude") return;
     Datasheet d;   // as long as the real one
@@ -31,7 +38,7 @@ void showService(ComponentForm& f, const std::wstring& what) {
     d.bytes.assign(1031225, ' ');
     d.pages.assign(23, std::string(1690, ' '));
     t.sheet = std::make_shared<const Datasheet>(std::move(d));
-    t.keyKept = what != L"ask-local";
+    ui.ai.keyKept = !local;
     t.confirm = what == L"ask-send" ? 1 : 0;
     if (what == L"ask-busy") t.run = 1, t.seconds = 24;
     if (what == L"ask-failed") t.error = statusText(401, "", false, true);
@@ -53,7 +60,7 @@ void showComponent(UiState& ui, const Editor& ed, const std::wstring& what) {
     }
     f.open = true;
     f.ask = !in && what.rfind(L"ask", 0) == 0;
-    if (f.ask) showService(f, what);
+    if (f.ask) showService(ui, what);
     if (what != L"drawing") return;
     f.values = false;
     drawnSheets(f, ed.whole());

@@ -1,4 +1,5 @@
-// src/app/ai_desk.h - the component editor's page for an AI: who is asked, the datasheet, and a question under way.
+// src/app/ai_desk.h - the AI set up in the settings and how trying it goes; the component editor's page for an AI: the
+// datasheet, and a question under way.
 #pragma once
 #include <memory>
 #include <string>
@@ -7,19 +8,27 @@
 
 namespace ohm {
 
+/// Beside the settings aiProvider, aiAddress and aiModel (settings.h).
+struct AiSetup {
+    bool looked = false;                        ///< the file of providers was read
+    std::vector<AiService> providers;
+    bool keyKept = false;                       ///< Windows has a key for the one set up
+    int run = 0;                                ///< a test or a list of models under way, 0 for none
+    bool listing = false;                       ///< ... the list
+    std::string says;                           ///< what came of it
+    bool bad = false;
+    std::vector<std::string> models;            ///< its list
+    std::string find;                           ///< only those with this in the name are shown
+};
+
 struct AiDesk {
-    bool looked = false;                        ///< the services were read
-    std::vector<AiService> services;
-    int which = -1;                             ///< of services; -1: any chat, by copy and paste
-    std::string url;                            ///< the chosen one's
-    bool keyKept = false;                       ///< Windows has a key for it
     std::shared_ptr<const Datasheet> sheet;
     int confirm = 0;                            ///< asks before it sends: 1 the question, 2 a correction
     int run = 0;                                ///< the question under way, 0 for none
+    AiService asked;                            ///< ... who is asked
     double seconds = 0;                         ///< ... for how long
     size_t letters = 0;                         ///< ... written so far
     std::string error;                          ///< why there is no answer
-    const AiService* service() const { return which >= 0 && which < static_cast<int>(services.size()) ? &services[static_cast<size_t>(which)] : nullptr; }
 };
 
 /// What the host reports of a question (Host::askAi) as it goes on.

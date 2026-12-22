@@ -13,6 +13,7 @@ void App::openSettings(const std::string& page) {
     ui.menu.open = false;
     ui.settings.open = true;
     ui.settings.top = 0;
+    FrameDesk::aiReady(*this);
     const std::vector<std::string>& pages = settingPages();
     const auto it = std::find(pages.begin(), pages.end(), page);
     if (it != pages.end()) ui.settings.page = static_cast<int>(it - pages.begin());
@@ -86,6 +87,7 @@ void App::settingTyped(const std::string& key, const std::string& textIn) {
     std::string text = textIn, error;
     while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back()))) text.pop_back();
     while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front()))) text.erase(text.begin());
+    if (FrameDesk::aiTyped(*this, key, text)) return;
     if (key.rfind("page:", 0) == 0) {   // the right panel's page
         FrameDesk::typed(*this, key, text);
     } else if (key == "hex") {
@@ -129,7 +131,7 @@ void App::settingTyped(const std::string& key, const std::string& textIn) {
 void App::settingsPress(MouseButton b, float x, float y) {
     const SettingsGeom g = ui.aboutOpen ? aboutGeom(ui) : settingsGeom(ui);
     if (!g.box.has(x, y)) {
-        closeDialogs();
+        FrameDesk::settingsDone(*this);
         return;
     }
     for (const Button& bt : g.buttons) {
@@ -138,10 +140,12 @@ void App::settingsPress(MouseButton b, float x, float y) {
         if (ui.editPart >= 0) editCancelled();
         if (b != MouseButton::Left || !bt.enabled) return;
         if (bt.kind == "close") {
-            closeDialogs();
+            FrameDesk::settingsDone(*this);
         } else if (bt.kind == "page") {
             ui.settings.page = std::atoi(bt.key.c_str());
             ui.settings.top = 0;
+        } else if (FrameDesk::aiSetupPress(*this, bt)) {
+            return;
         } else if (bt.kind == "scheme") {
             ui.prefs.scheme = bt.key;
             ui.prefs.colours.clear();
