@@ -76,6 +76,12 @@ Updates are looked up in the background, over https only, and nothing about you 
 you press **Install**, and the installer only runs when its SHA-256 matches the one the release gives, checked again
 right before it starts. Windows asks for administrator rights then, unless it is set not to.
 
+## Keys of AI services
+
+A key you enter in the [New component window](components.md#with-an-ai-service-or-a-model-on-your-pc) is in none of Melange's files. Windows keeps it, for your
+account on this computer: you find it in Windows' **Credential Manager**, under *Windows Credentials*, as `Melange:` and the service's address.
+**Forget** in the window removes it.
+
 ## Where settings live
 
 Settings are kept in **`Melange.ini`**. For an installed Melange it is in `%LOCALAPPDATA%\Melange`, because programs

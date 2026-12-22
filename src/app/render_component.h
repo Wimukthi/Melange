@@ -10,6 +10,7 @@ void wrapped(ID2D1RenderTarget& rt, StyleCache& sc, const std::string& t, const 
 void drawModelText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const ComponentGeom& g);
 void drawValues(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const ComponentGeom& g);
 /// The steps with an AI chat, and what came of them.
+std::string aiBoxText(const ComponentForm& f, const std::string& key, bool& guess);   ///< of the page for an AI; guess: shown dim
 void drawAsk(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const ComponentGeom& g);
 /// The sheets it can be made from, and how to draw one.
 void drawDrawings(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const ComponentGeom& g);

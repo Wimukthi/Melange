@@ -63,6 +63,8 @@ const std::vector<SettingDef>& settingDefs() {
         { "lastFile", "State", "", "", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::lastFile, true },
         { "paletteFolded", "State", "", "", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::paletteFolded, true },
         { "recentParts", "State", "", "", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::recentParts, true },
+        { "aiService", "State", "", "", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::aiService, true },
+        { "aiAddress", "State", "", "", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::aiAddress, true },
         { "updateLast", "State", "", "", K::Number, {}, 0, 1e12, 1, "", &Settings::updateLast, nullptr, true },
         { "scheme", "Colours", "", "", K::Text, {}, 0, 0, 0, "", nullptr, &Settings::scheme, true },
     };

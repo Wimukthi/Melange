@@ -32,6 +32,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
 
     for (const std::wstring& a : args) {
         if (a == L"--look-for-updates" && args.size() >= 4) return ohm::lookForUpdatesNow(args[2], args[3]);
+        if (a == L"--ask-ai") return ohm::askAiNow(args);
         if (a == L"--screenshot") return ohm::runScreenshot(args);
         if (a == L"--window-shot") {
             ohm::Window w(instance, false);

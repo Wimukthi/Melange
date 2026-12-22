@@ -12,7 +12,8 @@ struct ComponentGeom {
     std::vector<Button> buttons;                ///< kind "box" a text box, "comp" a button; key: what (app_component.cpp)
     std::vector<std::pair<Rc, std::string>> headings;
     std::vector<std::pair<Rc, int>> values;     ///< the rows of the datasheet's values shown, each with its place in the kind
-    std::vector<Rc> steps;                      ///< of the page for an AI chat: where each one's words are
+    std::vector<Rc> steps;                      ///< of the page for an AI: where each one's words are
+    Rc sheet;                                   ///< ... and what is said of the chosen datasheet
     Rc help;                                    ///< what the value under the mouse means
     float unitX = 0, pageX = 0, modelX = 0;     ///< their columns
     int valueTop = 0, valueCapacity = 0;        ///< the first row shown, how many are
@@ -26,6 +27,11 @@ ComponentGeom componentGeom(const UiState& s);
 Rc roomToType(const ComponentGeom& g, const Rc& r);
 /// The left side while the component is made from a datasheet's values: from y on, down to `bottom`.
 void valuesGeom(const UiState& s, ComponentGeom& g, float x0, float x1, float y, float bottom);
+/// The page for an AI (component_ai.cpp).
+void askGeom(const UiState& s, ComponentGeom& g, float x0, float x1, float y, float bottom);
+Button dialogButton(const Rc& r, const char* kind, const std::string& key, const std::string& label, const std::string& tip = "", bool on = false, bool enabled = true);
+/// A list below the button of that key (app_kind.cpp): its entries, each with its command.
+void listBelow(UiState& ui, const std::string& key, const std::vector<std::pair<std::string, std::string>>& items, const std::string& now);
 /// The model anew from the values; its values measured, on the pool or at once (null).
 void makeFromValues(ComponentForm& f);
 void checkValues(ComponentForm& f, JobPool* pool);
@@ -36,7 +42,7 @@ std::string savedText(const ComponentForm& f);
 /// The drawings of a document; the one it was opened on for a selection (named "\n") stays first.  One of them used.
 void drawnSheets(ComponentForm& f, const Schematic& whole);
 void useSheet(ComponentForm& f, int i, const std::string& title);
-/// What an AI chat has to put right: lines of its answer, values that contradict or do not come out.
+/// What an AI has to put right: lines of its answer, values that contradict or do not come out.
 std::vector<std::string> askProblems(const ComponentForm& f);
 /// The pin of the symbol at a position, -1 for none.
 int componentPinAt(const UiState& s, const ComponentGeom& g, float x, float y);

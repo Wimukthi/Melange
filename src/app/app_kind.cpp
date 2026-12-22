@@ -19,13 +19,12 @@ void FrameDesk::formMade(App& a) {
 
 void FrameDesk::formTick(App& a) {
     ComponentForm& f = a.ui.component;
+    if (f.open && f.ask) aiReady(a);
     if (!f.open || f.checks.empty()) return;
     const size_t done = static_cast<size_t>(std::count_if(f.checks.begin(), f.checks.end(), [](const FormCheck& c) { return c.job.done(); }));
     if (done != f.seen) a.dirtyPicture_ = true;
     f.seen = done;
 }
-
-namespace {
 
 /// A list below the button of that key.
 void listBelow(UiState& ui, const std::string& key, const std::vector<std::pair<std::string, std::string>>& items, const std::string& now) {
@@ -42,8 +41,6 @@ void listBelow(UiState& ui, const std::string& key, const std::vector<std::pair<
     ui.menu.hot = -1;
     ui.menu.open = true;
 }
-
-}  // namespace
 
 bool FrameDesk::formKind(App& a, const std::string& key) {
     ComponentForm& f = a.ui.component;

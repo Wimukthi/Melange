@@ -13,7 +13,8 @@ for f in sorted((root / 'src').rglob('*')):
     if len(text.encode()) > 18000: print(f'{f.relative_to(root)}: {len(text.encode())} bytes, the limit is 18000: split it'); n += 1
     for i, line in enumerate(text.splitlines(), 1):
         code = re.sub(r'"(?:[^"\\]|\\.)*"', '""', line).split('//')[0]      # text in quotes is harmless
-        if f.name == 'window_update.cpp': code = re.sub(r'\b(ShellExecuteW|WinHttp\w*)\b|#include <winhttp\.h>', '', code)   # the updater: the network, and starting the installer
+        if f.name in ('window_update.cpp', 'window_ai.cpp', 'window_net.h'): code = re.sub(r'\bWinHttp\w*\b|#include <winhttp\.h>', '', code)   # the network: updates, and an AI service when asked
+        if f.name == 'window_update.cpp': code = code.replace('ShellExecuteW', '')   # starting the installer
         if bad.search(code) or re.search(r'#\s*(include\s*<(winsock2?|wininet|winhttp|urlmon|process)\.h>|pragma\s+comment)', code):
             print(f'{f.relative_to(root)}:{i}: not allowed here: {line.strip()[:120]}'); n += 1
 sys.exit(1 if n else 0)

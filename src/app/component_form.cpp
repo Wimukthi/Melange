@@ -7,9 +7,7 @@
 
 namespace ohm {
 
-namespace {
-
-Button made(const Rc& r, const char* kind, const std::string& key, const std::string& label, const std::string& tip = "", bool on = false, bool enabled = true) {
+Button dialogButton(const Rc& r, const char* kind, const std::string& key, const std::string& label, const std::string& tip, bool on, bool enabled) {
     Button b;
     b.act = Act::Dialog;
     b.r = r;
@@ -22,23 +20,25 @@ Button made(const Rc& r, const char* kind, const std::string& key, const std::st
     return b;
 }
 
+namespace {
+
 constexpr float kPinRow = 28;
 
 /// The left side for a SPICE text: where it comes from, the text, which part of it.
 void modelGeom(const UiState& s, ComponentGeom& g, float lx0, float lx1, float by, float bottom) {
     const ComponentDraft& d = s.component.d;
     const float bw = (lx1 - lx0 - 16) / 3;
-    g.buttons.push_back(made({ lx0, by, lx0 + bw, by + 30 }, "comp", "paste", "Paste it", "Takes the SPICE text you copied, from a web page or a file (Ctrl+V)", d.text.empty()));
-    g.buttons.push_back(made({ lx0 + bw + 8, by, lx0 + 2 * bw + 8, by + 30 }, "comp", "file", "Open a file\xE2\x80\xA6", "Reads a .lib, .mod, .sub, .cir or .txt file"));
-    g.buttons.push_back(made({ lx0 + 2 * bw + 16, by, lx1, by + 30 }, "comp", "example", "Show an example", "A small model to change into your own", false, true));
+    g.buttons.push_back(dialogButton({ lx0, by, lx0 + bw, by + 30 }, "comp", "paste", "Paste it", "Takes the SPICE text you copied, from a web page or a file (Ctrl+V)", d.text.empty()));
+    g.buttons.push_back(dialogButton({ lx0 + bw + 8, by, lx0 + 2 * bw + 8, by + 30 }, "comp", "file", "Open a file\xE2\x80\xA6", "Reads a .lib, .mod, .sub, .cir or .txt file"));
+    g.buttons.push_back(dialogButton({ lx0 + 2 * bw + 16, by, lx1, by + 30 }, "comp", "example", "Show an example", "A small model to change into your own", false, true));
     g.status = { lx0, bottom - 54, lx1, bottom };
     g.text = { lx0, by + 40, lx1, g.status.y0 - 8 };
     if (d.choices.size() > 1) {   // a file of several parts: which one
         g.text.y1 -= 36;
-        g.buttons.push_back(made({ lx0, g.text.y1 + 6, lx0 + 32, g.text.y1 + 34 }, "comp", "before", "\xE2\x97\x80", "The one before", false, d.chosen > 0));
-        g.buttons.push_back(made({ lx0 + 38, g.text.y1 + 6, lx1 - 38, g.text.y1 + 34 }, "comp", "which", d.choices[static_cast<size_t>(d.chosen)] + "   (" + std::to_string(d.chosen + 1) + " of " +
+        g.buttons.push_back(dialogButton({ lx0, g.text.y1 + 6, lx0 + 32, g.text.y1 + 34 }, "comp", "before", "\xE2\x97\x80", "The one before", false, d.chosen > 0));
+        g.buttons.push_back(dialogButton({ lx0 + 38, g.text.y1 + 6, lx1 - 38, g.text.y1 + 34 }, "comp", "which", d.choices[static_cast<size_t>(d.chosen)] + "   (" + std::to_string(d.chosen + 1) + " of " +
                                       std::to_string(d.choices.size()) + " in this text)", "The text holds several parts: a component is one of them. Click for the list", true));
-        g.buttons.push_back(made({ lx1 - 32, g.text.y1 + 6, lx1, g.text.y1 + 34 }, "comp", "after", "\xE2\x96\xB6", "The next one", false, d.chosen + 1 < static_cast<int>(d.choices.size())));
+        g.buttons.push_back(dialogButton({ lx1 - 32, g.text.y1 + 6, lx1, g.text.y1 + 34 }, "comp", "after", "\xE2\x96\xB6", "The next one", false, d.chosen + 1 < static_cast<int>(d.choices.size())));
     }
 }
 
@@ -52,33 +52,10 @@ void drawingGeom(const UiState& s, ComponentGeom& g, float x0, float x1, float y
     for (int i = from; i < std::min(n, from + fit); ++i, by += 34) {
         const FormSheet& q = f.sheets[static_cast<size_t>(i)];
         const bool ok = !q.text.empty();
-        g.buttons.push_back(made({ x0, by, x1, by + 30 }, "comp", "sheet:" + std::to_string(i), q.label + "   " + (q.pins == 0 ? "no ports yet" : std::to_string(q.pins) + (q.pins == 1 ? " pin" : " pins") + (ok ? "" : ", but it cannot be used yet")),
+        g.buttons.push_back(dialogButton({ x0, by, x1, by + 30 }, "comp", "sheet:" + std::to_string(i), q.label + "   " + (q.pins == 0 ? "no ports yet" : std::to_string(q.pins) + (q.pins == 1 ? " pin" : " pins") + (ok ? "" : ", but it cannot be used yet")),
                                  ok ? "Makes the component from this drawing; the drawing stays as it is" : q.error, i == f.picked, ok));
     }
     g.help = { x0, by + 10, x1, g.status.y0 - 4 };
-}
-
-/// The left side for an AI chat: three steps, then what came of it.
-void askGeom(const UiState& s, ComponentGeom& g, float x0, float x1, float y, float bottom) {
-    const ComponentForm& f = s.component;
-    const bool low = bottom - y < 330;   // a small window: the words get less room
-    const float gap = low ? 6.0f : 16.0f, bx = x0 + 22, bw = std::min(210.0f, (x1 - bx) * 0.5f);
-    const auto words = [&](float top, float h) { g.steps.push_back({ bx, top, x1, top + h }); };
-    words(y, 18);
-    g.buttons.push_back(made({ bx, y + 20, x1, y + 48 }, "box", "part", ""));
-    y += 48 + gap;
-    words(y, 36);
-    g.buttons.push_back(made({ bx, y + 42, bx + bw, y + 72 }, "comp", "question", "Copy the question", "Puts it on the clipboard. It asks for the figures Melange needs, in a form Melange can read", !f.asked && !f.answered));
-    y += 72 + gap;
-    words(y, 36);
-    g.buttons.push_back(made({ bx, y + 42, bx + bw, y + 72 }, "comp", "answer", "Paste the answer", "Reads the answer you copied from the chat (Ctrl+V)", f.asked));
-    y += 72 + gap;
-    g.status = { x0, bottom - 18, x1, bottom };
-    g.help = { x0, y, x1, bottom - 36 };
-    if (f.answered && !askProblems(f).empty()) {
-        g.help.y1 = bottom - 54;
-        g.buttons.push_back(made({ bx, bottom - 50, bx + bw, bottom - 20 }, "comp", "correct", "Copy a correction", "Asks the same chat to put these things right; then paste its new answer", !f.asked));
-    }
 }
 
 }  // namespace
@@ -98,19 +75,19 @@ ComponentGeom componentGeom(const UiState& s) {
     // The model: from values or from a text.
     const float by = y + 74, quarter = (lx1 - lx0 - 24) / 4;
     g.headings.push_back({ { lx0, y + 50, lx1, y + 68 }, "1   What it does: take it from" });
-    g.buttons.push_back(made({ lx0, by, lx0 + quarter, by + 30 }, "comp", "values", "Its datasheet", d.kind.empty() || f.values ? "Enter the figures of the datasheet; Melange writes the model" :
+    g.buttons.push_back(dialogButton({ lx0, by, lx0 + quarter, by + 30 }, "comp", "values", "Its datasheet", d.kind.empty() || f.values ? "Enter the figures of the datasheet; Melange writes the model" :
                              "Makes the model from the values again; what was changed in the text goes", f.values && !f.ask));
-    g.buttons.push_back(made({ lx0 + quarter + 8, by, lx0 + 2 * quarter + 8, by + 30 }, "comp", "ask", "An AI chat", "Any AI chat reads the datasheet for you; Melange writes the question and checks the answer", f.ask));
-    g.buttons.push_back(made({ lx0 + 2 * quarter + 16, by, lx0 + 3 * quarter + 16, by + 30 }, "comp", "drawing", "A drawing", "Draw what is inside it as a circuit; its ports become the pins", !f.values && f.drawing && !f.ask));
-    g.buttons.push_back(made({ lx0 + 3 * quarter + 24, by, lx1, by + 30 }, "comp", "spice", "A SPICE model", "Paste or open the maker's model, or see and change the text of this one", !f.values && !f.drawing && !f.ask));
+    g.buttons.push_back(dialogButton({ lx0 + quarter + 8, by, lx0 + 2 * quarter + 8, by + 30 }, "comp", "ask", "An AI", "An AI reads the datasheet for you: any chat, a service with your own key, or a model on this computer", f.ask));
+    g.buttons.push_back(dialogButton({ lx0 + 2 * quarter + 16, by, lx0 + 3 * quarter + 16, by + 30 }, "comp", "drawing", "A drawing", "Draw what is inside it as a circuit; its ports become the pins", !f.values && f.drawing && !f.ask));
+    g.buttons.push_back(dialogButton({ lx0 + 3 * quarter + 24, by, lx1, by + 30 }, "comp", "spice", "A SPICE model", "Paste or open the maker's model, or see and change the text of this one", !f.values && !f.drawing && !f.ask));
     if (f.ask) askGeom(s, g, lx0, lx1, by + 44, bottom);
     else if (f.values) valuesGeom(s, g, lx0, lx1, by + 40, bottom);
     else if (f.drawing) drawingGeom(s, g, lx0, lx1, by + 40, bottom);
     else modelGeom(s, g, lx0, lx1, by + 40, bottom);
     // The name.
     g.headings.push_back({ { rx0, y + 50, rx1, y + 68 }, "2   What it is called" });
-    g.buttons.push_back(made({ rx0, by, rx1, by + 30 }, "box", "name", "Name"));
-    g.buttons.push_back(made({ rx0, by + 34, rx1, by + 64 }, "box", "note", "What it is"));
+    g.buttons.push_back(dialogButton({ rx0, by, rx1, by + 30 }, "box", "name", "Name"));
+    g.buttons.push_back(dialogButton({ rx0, by + 34, rx1, by + 64 }, "box", "note", "What it is"));
     // The symbol and its pins.
     const float sy = by + 94;
     g.headings.push_back({ { rx0, sy, rx1, sy + 18 }, "3   Its symbol" });
@@ -120,9 +97,9 @@ ComponentGeom componentGeom(const UiState& s) {
         const bool amp = d.drawing.shape == ChipDrawing::Shape::Amp;
         const bool can = d.pins.size() == 3 || d.pins.size() == 5;
         const float cw = (rx1 - rx0 - 16) / 3;
-        g.buttons.push_back(made({ rx0, py, rx0 + cw, py + 28 }, "comp", "box", "A box", "A box with the pins' names in it", !amp));
-        g.buttons.push_back(made({ rx0 + cw + 8, py, rx0 + 2 * cw + 8, py + 28 }, "comp", "amp", "Op-amp", can ? "A triangle with + and -" : "Only for 3 pins (two inputs, output) or 5 (and two supplies)", amp, can));
-        g.buttons.push_back(made({ rx0 + 2 * cw + 16, py, rx1, py + 28 }, "comp", "arrange", "Arrange by name", "Puts the pins where their names say: supplies on top, ground below, outputs on the right"));
+        g.buttons.push_back(dialogButton({ rx0, py, rx0 + cw, py + 28 }, "comp", "box", "A box", "A box with the pins' names in it", !amp));
+        g.buttons.push_back(dialogButton({ rx0 + cw + 8, py, rx0 + 2 * cw + 8, py + 28 }, "comp", "amp", "Op-amp", can ? "A triangle with + and -" : "Only for 3 pins (two inputs, output) or 5 (and two supplies)", amp, can));
+        g.buttons.push_back(dialogButton({ rx0 + 2 * cw + 16, py, rx1, py + 28 }, "comp", "arrange", "Arrange by name", "Puts the pins where their names say: supplies on top, ground below, outputs on the right"));
         py += 36;
     }
     const float left = bottom - py;
@@ -142,17 +119,17 @@ ComponentGeom componentGeom(const UiState& s) {
             const float ry = ly + kPinRow * static_cast<float>(k - g.top), rw = rx1 - rx0 - 10;
             const std::string i = std::to_string(k);
             g.rows.push_back({ { rx0, ry, rx1 - 10, ry + kPinRow - 2 }, k });
-            g.buttons.push_back(made({ rx0 + rw * 0.25f, ry, rx0 + rw * 0.58f, ry + kPinRow - 3 }, "box", "label:" + i, ""));
-            g.buttons.push_back(made({ rx0 + rw * 0.60f, ry, rx0 + rw * 0.76f, ry + kPinRow - 3 }, "box", "number:" + i, ""));
-            g.buttons.push_back(made({ rx0 + rw * 0.78f, ry, rx0 + rw, ry + kPinRow - 3 }, "comp", "side:" + i, pinPlaceName(d.drawing, d.drawing.pins[static_cast<size_t>(k)]),
+            g.buttons.push_back(dialogButton({ rx0 + rw * 0.25f, ry, rx0 + rw * 0.58f, ry + kPinRow - 3 }, "box", "label:" + i, ""));
+            g.buttons.push_back(dialogButton({ rx0 + rw * 0.60f, ry, rx0 + rw * 0.76f, ry + kPinRow - 3 }, "box", "number:" + i, ""));
+            g.buttons.push_back(dialogButton({ rx0 + rw * 0.78f, ry, rx0 + rw, ry + kPinRow - 3 }, "comp", "side:" + i, pinPlaceName(d.drawing, d.drawing.pins[static_cast<size_t>(k)]),
                                      "Where the pin is; click for the next side, or drag the pin in the picture"));
         }
     }
     // Below.
     g.foot = { lx0, y + h - 44, rx1 - 340, y + h - 14 };
-    g.buttons.push_back(made({ rx1 - 330, y + h - 46, rx1 - 250, y + h - 14 }, "comp", "clear", "Clear", "Empties the form", false, !d.text.empty() || !d.kind.empty()));
-    g.buttons.push_back(made({ rx1 - 242, y + h - 46, rx1 - 162, y + h - 14 }, "comp", "close", "Close", "Closes the window; what you have so far stays for the next time"));
-    g.buttons.push_back(made({ rx1 - 154, y + h - 46, rx1, y + h - 14 }, "comp", "save", f.part.empty() ? "Save and place it" : "Save and use it",
+    g.buttons.push_back(dialogButton({ rx1 - 330, y + h - 46, rx1 - 250, y + h - 14 }, "comp", "clear", "Clear", "Empties the form", false, !d.text.empty() || !d.kind.empty()));
+    g.buttons.push_back(dialogButton({ rx1 - 242, y + h - 46, rx1 - 162, y + h - 14 }, "comp", "close", "Close", "Closes the window; what you have so far stays for the next time"));
+    g.buttons.push_back(dialogButton({ rx1 - 154, y + h - 46, rx1, y + h - 14 }, "comp", "save", f.part.empty() ? "Save and place it" : "Save and use it",
                              "Saves it as a file in Documents\\Melange\\Libraries", d.ready() && !d.name.empty(), d.ready() && !d.name.empty()));
     return g;
 }

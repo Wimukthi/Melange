@@ -18,7 +18,7 @@ void drawSymbolBox(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
     rt.FillRoundedRectangle(roundF(g.preview, 4), sc.brush(rt, theme::kCanvas));
     rt.DrawRoundedRectangle(roundF(g.preview, 4), sc.brush(rt, theme::kLine), 1.0f);
     if (f.d.type.empty()) {
-        wrapped(rt, sc, f.ask ? "Its symbol shows here as soon as you have pasted the answer." : f.values ? "Its symbol shows here as soon as you have chosen what it is." : f.drawing ? "Its symbol shows here as soon as you have chosen a drawing." : "Its symbol shows here as soon as there is a model.", { g.preview.x0 + 14, g.preview.y0 + 12, g.preview.x1 - 14, g.preview.y1 }, theme::kDim, theme::kFont, 2);
+        wrapped(rt, sc, f.ask ? "Its symbol shows here as soon as there is an answer." : f.values ? "Its symbol shows here as soon as you have chosen what it is." : f.drawing ? "Its symbol shows here as soon as you have chosen a drawing." : "Its symbol shows here as soon as there is a model.", { g.preview.x0 + 14, g.preview.y0 + 12, g.preview.x1 - 14, g.preview.y1 }, theme::kDim, theme::kFont, 2);
         return;
     }
     SymbolSpec d;
@@ -112,6 +112,8 @@ void drawComponentForm(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) 
         if (b.key == "part") {
             value = f.d.name;
             if (value.empty()) guess = true, value = "the part number, such as OPA1656";
+        } else if (b.key == "aikey" || b.key == "aiurl") {
+            value = aiBoxText(f, b.key, guess);
         } else if (b.key == "name" || b.key == "note") {
             drawText(rt, sc, wide(b.label), r.x0, r.y0 + 7, theme::kText, theme::kFont, 80);
             r.x0 += 84;

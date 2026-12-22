@@ -1,5 +1,6 @@
 // src/app/app_ask.cpp - the component editor filled in by an AI chat: the question goes to the clipboard, the answer
-// comes from it, and what is wrong with the result goes back as another question.  Melange itself sends nothing.
+// comes from it, and what is wrong with the result goes back as another question.  A service that Melange asks
+// itself is app_ai.cpp; both answers are taken here.
 #include "app_internal.h"
 #include "component_geom.h"
 #include "../core/answer.h"
@@ -26,7 +27,7 @@ std::vector<std::string> askProblems(const ComponentForm& f) {
 
 bool FrameDesk::formAsk(App& a, const std::string& key) {
     ComponentForm& f = a.ui.component;
-    if (key == "ask") return f.ask = true;
+    if (key == "ask") return aiReady(a), f.ask = true;
     if (key == "values" || key == "drawing" || key == "spice") return f.ask = false;   // the others show it
     if (key == "question" || key == "correct") {
         const std::string file = a.host_.modelText(Host::ModelFrom::Question, "");
@@ -44,10 +45,13 @@ bool FrameDesk::formAsk(App& a, const std::string& key) {
 
 void FrameDesk::formAnswer(App& a, const std::string& text) {
     ComponentForm& f = a.ui.component;
-    AiAnswer r = readAnswer(text);
+    const AiAnswer r = readAnswer(text);
     a.dirtyPicture_ = true;
     if (!r.error.empty()) return a.say(r.error, true);
     const std::string named = f.d.name;
+    f.answer = text;
+    f.ai.error.clear();
+    f.ai.confirm = 0;
     std::string told;
     if (r.kind.empty()) {
         formText(a, r.model, true);

@@ -101,6 +101,11 @@ public:
     std::string modelText(ModelFrom from, const std::string& name) override;   ///< window_component.cpp
     std::string saveComponent(const std::string& name, const std::string& text) override;
     bool copyText(const std::string& text) override;
+    Datasheet askDatasheet() override;          ///< window_pdf.cpp
+    bool keyKept(const std::string& host) override;   ///< window_ai.cpp
+    std::string keepKey(const std::string& host, const std::string& key) override;
+    int askAi(const AiAsk& q) override;
+    void stopAi() override;
     void showText(const Rc& r, const std::string& text) override;
     void finishText();
     bool tabText(int step);                     ///< Tab in a value of the component editor: on to the next box                 ///< the box of many lines lost the focus: its text goes to the App
@@ -197,6 +202,8 @@ private:
     void lookForUpdates(bool automatic);   ///< window_update.cpp
     void updatesAtStart();
     bool updateMessage(UINT msg, LPARAM lp);
+    bool aiMessage(UINT msg, LPARAM lp);
+    bool editSecret_ = false;          ///< the edit box holds a key: dots, and emptied when it closes
     Settings seenSettings_;            ///< as settingsChanged last saw them
     bool savedMain(RECT& r, bool& maximized) const;   ///< the main window's last place, when it is still on a monitor
     bool comIn_ = false;
@@ -206,6 +213,8 @@ private:
 
 /// The title bar dark or light, as the colours are.
 void darkTitle(HWND w);
+Datasheet readDatasheet(const std::wstring& path);
+int askAiNow(const std::vector<std::wstring>& args);
 int lookForUpdatesNow(const std::wstring& repository, const std::wstring& file);
 /// UTF-16 to UTF-8.
 std::string toUtf8(const std::wstring& s);

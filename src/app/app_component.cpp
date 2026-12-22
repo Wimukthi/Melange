@@ -180,7 +180,7 @@ void FrameDesk::formEdit(App& a, const std::string& key) {
     }
     for (const Button& b : g.buttons) {
         if (b.kind != "box" || b.key != key) continue;
-        if (formValueEdit(a, b)) return;
+        if (formValueEdit(a, b) || aiEdit(a, b)) return;
         const size_t colon = key.find(':');
         const size_t k = colon == std::string::npos ? 0 : static_cast<size_t>(std::atoi(key.c_str() + colon + 1));
         const std::string now = key == "name" ? d.name : key == "note" ? d.note : key[0] == 'l' ? d.drawing.pins[k].label : d.drawing.pins[k].number;
@@ -200,6 +200,7 @@ void FrameDesk::formTyped(App& a, const std::string& key, const std::string& raw
         return;
     }
     const std::string text = trimmed(raw);
+    if (aiTyped(a, key, text)) return;
     const size_t colon = key.find(':');
     if (key == "name" || key == "part") {
         if (const std::string wrong = componentNameError(text); !wrong.empty()) return a.say(wrong, true);
@@ -234,7 +235,7 @@ void FrameDesk::formDo(App& a, const std::string& key) {
             formText(a, text, true);
         }
     };
-    if (formAsk(a, key) || formKind(a, key) || formDrawing(a, key)) return;
+    if (formAsk(a, key) || formAi(a, key) || formKind(a, key) || formDrawing(a, key)) return;
     if (key == "paste") take(Host::ModelFrom::Clipboard, "There is no text to paste: copy the model first");
     else if (key == "file") take(Host::ModelFrom::File, nullptr);
     else if (key == "example") take(Host::ModelFrom::Example, "The example is missing: lib\\New component.txt beside Melange.exe");
@@ -301,7 +302,7 @@ void FrameDesk::formDo(App& a, const std::string& key) {
 
 void FrameDesk::formSave(App& a) {
     ComponentForm& f = a.ui.component;
-    if (f.values && f.d.kind.empty()) return a.say(f.ask ? "Paste the chat's answer first" : "Choose first what it is", true);
+    if (f.values && f.d.kind.empty()) return a.say(f.ask ? "There is no answer yet" : "Choose first what it is", true);
     if (f.drawing && f.d.text.empty()) return a.say("Choose first the drawing it is made from", true);
     if (!f.d.ready()) return a.say(f.d.error, true);
     if (const std::string wrong = componentNameError(f.d.name); !wrong.empty()) return a.say(wrong, true);

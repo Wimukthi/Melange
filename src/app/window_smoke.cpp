@@ -1,6 +1,7 @@
-// src/app/window_smoke.cpp - --smoke: the real window, hidden and never activated, 72 frames driven by a few
+// src/app/window_smoke.cpp - --smoke: the real window, hidden and never activated, 80 frames driven by a few
 // messages, the render target checked after each; a picture of the last state; any failure exits 1.
 #include "window.h"
+#include "app_internal.h"
 #include "component_geom.h"
 
 #include "render_internal.h"  // Renderer
@@ -89,8 +90,8 @@ int Window::smoke(const std::vector<std::wstring>& args) {
                                    static_cast<int>((l.canvas.y0 + l.canvas.y1) / 2 * dpi)};
     };
 
-    // 72 hidden frames; one scripted message each from frame 8 on, the target checked after each.
-    for (int frame = 0; frame < 72; ++frame) {
+    // 80 hidden frames; one scripted message each from frame 8 on, the target checked after each.
+    for (int frame = 0; frame < 80; ++frame) {
         if (timedOut()) return report(L"the 20 second limit ran out");
         bool scripted = false;
         switch (frame) {
@@ -195,6 +196,22 @@ int Window::smoke(const std::vector<std::wstring>& args) {
                 break;
             case 68:
                 if (textOpen_) return report(L"the table's box did not close");
+                app().ui.component = ComponentForm{};
+                app().ui.component.open = true;
+                FrameDesk::formDo(app(), "ask");
+                FrameDesk::formDo(app(), "who:0");
+                for (const Button& b : componentGeom(app().ui).buttons)
+                    if (b.key == "aikey") FrameDesk::formEdit(app(), b.key);
+                scripted = true;
+                break;
+            case 72:   // a key is typed as dots, and the box forgets it
+                if (edit_ == nullptr || app().ui.editKey != "comp:aikey" || SendMessageW(edit_, EM_GETPASSWORDCHAR, 0, 0) == 0) return report(L"the box for a key shows what is typed");
+                SendMessageW(edit_, EM_REPLACESEL, FALSE, reinterpret_cast<LPARAM>(L"not-a-key"));
+                PostMessageW(edit_, WM_KEYDOWN, VK_ESCAPE, static_cast<LPARAM>(1) << 16);
+                scripted = true;
+                break;
+            case 76:
+                if (app().ui.editPart >= 0 || GetWindowTextLengthW(edit_) != 0) return report(L"the box for a key kept what was typed");
                 app().ui.component = ComponentForm{};
                 break;
             default:

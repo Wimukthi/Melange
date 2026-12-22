@@ -30,6 +30,7 @@ pictures = {   # name: the arguments of --screenshot
     'component-kinds': shot('rc-charge', '1200x800', '--component', 'new', '--mouse', '225x212'),
     'component-values': shot('rc-charge', '1200x800', '--component', str(own / 'my-opamp.lib'), '--mouse', '200x230'),
     'component-ask': shot('rc-charge', '1200x800', '--component', 'ask'),
+    'component-service': shot('rc-charge', '1200x800', '--component', 'ask-send'),
     'component-guess': shot('rc-charge', '1200x800', '--component', str(own / 'my-ai-opamp.lib')),
     'component-logic': shot('rc-charge', '1200x800', '--component', str(own / 'my-decoder.lib'), '--mouse', '200x380'),
     'component-drawing': shot('r2r-dac', '1200x800', '--component', 'drawing'),

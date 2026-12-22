@@ -58,10 +58,11 @@ what makes the part, and **Its datasheet** makes the model from them again.
 ## With an AI chat
 
 You need a chat that can read a file, and the datasheet as a PDF. Melange itself sends nothing: only what you paste goes to the chat.
+Without copying and pasting it goes [with an AI service or a model on your PC](#with-an-ai-service-or-a-model-on-your-pc).
 
 ![The page for an AI chat: name the part, copy the question, paste the answer](images/component-ask.png)
 
-1. Open **New part…** and choose **An AI chat**.
+1. Open **New part…** and choose **An AI**. *Who reads the datasheet?* says **Any AI chat**.
 2. Type the **part number**.
 3. Press **Copy the question**. Paste it into the chat (Ctrl+V), attach the datasheet and send it.
 4. Copy the chat's whole answer, come back to Melange and press **Paste the answer** (Ctrl+V).
@@ -76,7 +77,7 @@ model against it.
 So look up the values that matter for your circuit on the page given. A value the AI could not find has a red **guess** in place of
 the page; put in a better one, and the mark goes.
 
-**When something is not right**, the page *An AI chat* says what: a value that cannot be read, two that contradict each other, one
+**When something is not right**, the page *An AI* says what: a value that cannot be read, two that contradict each other, one
 the model does not reach. Press **Copy a correction**, paste it into the same chat, and paste the new answer here.
 
 **When the part is none of the kinds**, the AI writes a SPICE model instead. Melange reads it and shows its symbol, but there are
@@ -84,6 +85,34 @@ no automatic checks for it: try the part in a small circuit first.
 
 The wording of the question is a file, `lib\AI question.txt` beside `Melange.exe`. The kinds in it are always those Melange has, your
 own included.
+
+## With an AI service, or a model on your PC
+
+Melange can ask by itself, and put the answer into the form. Choose under *Who reads the datasheet?*:
+
+| | Needs | Good to know |
+|---|---|---|
+| **Claude Opus 5.6**, **Claude Sonnet 5.6** | a key of your own from [platform.claude.com](https://platform.claude.com), and credit there | sees the PDF as it is, with tables and graphs. A subscription to the Claude chat app is another thing than this key |
+| **A model on this PC** | a program such as llama.cpp, LM Studio or Ollama with its server running | nothing leaves the computer, and it costs nothing. It gets the text of the PDF without the graphs, and small models make more mistakes |
+
+![Before anything is sent: which file, where it goes, and about what it costs](images/component-service.png)
+
+1. Type the **part number** and press **Choose the PDF…**.
+2. For a service, click the key box and paste **your key**, once. For your own model, enter **where the server is**; its program shows the address.
+3. Press **Ask**. For a service, Melange first shows what it would send, where to, and about what it costs. Nothing goes out before you press **Yes, send it**.
+4. The answer takes a minute or two, on your own PC perhaps longer. **Stop** breaks it off. You can close the window and go on working.
+5. **Look at the values**, as with a chat, then press **Save and place it**.
+
+When something is not right yet, **Ask to correct it** sends the datasheet again, with what is wrong. That costs about as much as the first time, and
+Melange asks again before it sends.
+
+**What is sent:** the PDF you chose and the question, nothing else about you or your circuit. The key goes only to the address it was
+entered for, over an encrypted connection, and [Windows keeps it](settings.md#keys-of-ai-services), not a file of Melange's.
+
+Anthropic keeps what is sent to Claude Opus 5.6 for 30 days. If a Claude model declines a question, Anthropic may let another Claude model answer it.
+
+**Other services** can be added in a text file: copy `lib\AI services.txt`, which explains its lines, to `Documents\Melange\AI services.txt` and change it there. Any
+service that speaks *chat completions* will do; it gets the text of the PDF.
 
 ## A logic chip
 

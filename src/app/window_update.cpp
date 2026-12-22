@@ -1,15 +1,15 @@
 // src/app/window_update.cpp - updates over the network: asks GitHub for the newest release on a thread of its own,
 // downloads its installer when the person says so, and runs it once its SHA-256 is the one the release gives.  Nothing
-// about the person or the machine is sent.  The only file that may use the network (tools/lint.py).
+// about the person or the machine is sent.  This and window_ai.cpp are the only files that may use the network (tools/lint.py).
 #include "window.h"
 
 #include "render_internal.h"  // wide()
 #include "update.h"
 #include "version.h"
+#include "window_net.h"
 
 #include <shellapi.h>
 #include <shlobj.h>
-#include <winhttp.h>
 
 #include <ctime>
 #include <filesystem>
@@ -29,16 +29,6 @@ struct Reply {
     Release release;
     std::string text;                        ///< for the Updates page
     std::filesystem::path file;              ///< the installer
-};
-
-struct Net {
-    HINTERNET h = nullptr;
-    explicit Net(HINTERNET handle) : h(handle) {}
-    ~Net() {
-        if (h != nullptr) WinHttpCloseHandle(h);
-    }
-    Net(const Net&) = delete;
-    Net& operator=(const Net&) = delete;
 };
 
 /// The HTTP status, 0 when there was no answer (no network).  Only https, also after a redirect.

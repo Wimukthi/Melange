@@ -4,6 +4,7 @@
 #include "app.h"
 #include "beside.h"
 #include "component_geom.h"
+#include "screenshot_component.h"
 #include "picture.h"
 #include "render_internal.h"
 #include "viewer.h"
@@ -139,7 +140,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             finder = true;
         } else if (a == L"--settings") {
             need(settings);
-        } else if (a == L"--component") {   // the component editor with the model of this file ("new": empty, "drawing": from its last sheet, "ask")
+        } else if (a == L"--component") {   // the component editor with the model of this file ("new": empty, "drawing": from its last sheet, "ask...")
             need(component);
         } else if (a == L"--about") {
             about = true;
@@ -302,27 +303,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             if (wide(settingPages()[k]) == settings) ui.settings.page = static_cast<int>(k);
         ui.settings.open = !settings.empty();
         if (settings == L"Colours") ui.settings.hue = toHsv(theme::kCanvas).h;
-        if (!component.empty()) {
-            std::ifstream in(std::filesystem::path(component), std::ios::binary);
-            std::ostringstream text;
-            if (in) text << in.rdbuf();
-            ui.component.d.text = tidySpiceText(text.str());
-            if (in) {
-                ui.component.values = false;
-                readComponent(ui.component.d);
-                recognizeValues(ui.component);
-                checkValues(ui.component, nullptr);
-            }
-            ui.component.open = true;
-            ui.component.ask = component == L"ask";
-            if (component == L"drawing") {
-                ui.component.values = false;
-                drawnSheets(ui.component, ed.whole());
-                for (int i = 0; i < static_cast<int>(ui.component.sheets.size()); ++i)
-                    if (!ui.component.sheets[static_cast<size_t>(i)].name.empty()) useSheet(ui.component, i, ed.whole().title);
-                ui.component.drawing = true;
-            }
-        }
+        if (!component.empty()) showComponent(ui, ed, component);
         if (finder) {
             ui.finder.open = true;
             for (const wchar_t c : find) ui.finder.text += static_cast<char>(c);

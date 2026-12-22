@@ -45,31 +45,6 @@ void drawModelText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
     rt.PopAxisAlignedClip();
 }
 
-void drawAsk(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const ComponentGeom& g) {
-    const ComponentForm& f = s.component;
-    static const char* kSteps[] = { "Which part is it?", "Paste the question into an AI chat, such as Claude, ChatGPT or Gemini, and attach the datasheet, best as a PDF.",
-                                    "Copy the whole answer in the chat, come back and paste it. Melange fills in the form and measures the model." };
-    for (size_t k = 0; k < g.steps.size() && k < 3; ++k) {
-        drawText(rt, sc, std::wstring(1, static_cast<wchar_t>(L'a' + k)), g.steps[k].x0 - 22, g.steps[k].y0, theme::kAccent, theme::kFont, 18, DWRITE_FONT_WEIGHT_SEMI_BOLD);
-        wrapped(rt, sc, kSteps[k], g.steps[k], theme::kText, theme::kFont, 2);
-    }
-    const size_t most = static_cast<size_t>(std::max(1.0f, g.help.h() / (theme::kFont + 5)));
-    if (!f.answered) {
-        wrapped(rt, sc, "Melange sends nothing anywhere: only what you paste yourself goes to the chat. An AI can misread a datasheet, so guesses are marked and every value shows its page: check those that matter.",
-                g.help, theme::kDim, theme::kFont, most);
-        return;
-    }
-    const std::vector<std::string> bad = askProblems(f);
-    if (bad.empty()) {
-        const bool all = std::all_of(f.checks.begin(), f.checks.end(), [](const FormCheck& c) { return c.job.done(); });
-        wrapped(rt, sc, (all ? "\xE2\x9C\x93  The answer is in the form. " : "Measuring the model\xE2\x80\xA6 ") + f.told, g.help, all ? theme::kAccent : theme::kDim, theme::kFont, most);
-        return;
-    }
-    std::string text = "Not right yet: " + bad[0];
-    for (size_t k = 1; k < bad.size(); ++k) text += (text.back() == '.' ? " Also: " : ". Also: ") + bad[k];
-    wrapped(rt, sc, text, g.help, theme::kError, theme::kFont, most);
-}
-
 void drawDrawings(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const ComponentGeom& g) {
     float y = g.help.y0;
     if (s.component.sheets.empty()) drawText(rt, sc, L"There is no drawing yet.", g.help.x0, y, theme::kText, theme::kFont, g.help.w()), y += 26;

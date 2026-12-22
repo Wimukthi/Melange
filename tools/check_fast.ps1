@@ -15,6 +15,8 @@ $jobs = foreach ($t in 'sparse', 'sim', 'analysis', 'sch', 'app', 'ui') {
 }
 $s = Start-Process -FilePath 'py' -ArgumentList '-3', '-I', 'tools\shots.py' -WorkingDirectory $root -PassThru -NoNewWindow -RedirectStandardOutput "$b\shots.out" -RedirectStandardError "$b\shots.err"
 $jobs = @($jobs) + [pscustomobject]@{ Name = 'shots'; P = $s; H = $s.Handle }
+$k = Start-Process -FilePath 'py' -ArgumentList '-3', '-I', 'tools\ask_check.py', "$b\Melange.exe", "$b\ask" -WorkingDirectory $root -PassThru -NoNewWindow -RedirectStandardOutput "$b\ask.out" -RedirectStandardError "$b\ask.err"
+$jobs = @($jobs) + [pscustomobject]@{ Name = 'ask'; P = $k; H = $k.Handle }
 $bad = 0
 foreach ($j in $jobs) {
     $j.P.WaitForExit()

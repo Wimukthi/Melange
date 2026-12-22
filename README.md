@@ -108,7 +108,7 @@ The [Getting started](docs/getting-started.md) guide walks through a first circu
 | [Analyses](docs/analyses.md) | OP, transient, AC, DC, noise, TF, sensitivity; the waveform viewer |
 | [Digital parts and the microcontroller](docs/digital.md) | Gates, flip-flops, clocks, PWM, MCU programs, logic chips |
 | [Parts and libraries](docs/parts.md) | Every part type, the library files, adding your own models |
-| [Making your own component](docs/components.md) | A part that is not in the library, from its datasheet or its maker's SPICE model |
+| [Making your own component](docs/components.md) | A part that is not in the library, from its datasheet, by hand or with an AI, or from its maker's SPICE model |
 | [Real parts](docs/real-parts.md) | Real mode: ESR, ESL, leakage, winding and source resistance, ratings and burnt parts, self-heating, noise, nonlinear parts, real builds on the scope, from a file |
 | [Import and export](docs/import-export.md) | KiCad, LTspice, SPICE; PDF, SVG, printing |
 | [Settings and colour schemes](docs/settings.md) | Every setting, schemes, Melange.ini |

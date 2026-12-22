@@ -114,7 +114,8 @@ These are checked by `tools\lint.py` or by review:
 - **No warnings** at /W4. Readable code, short functions, a comment where the reason is not obvious. No placeholders,
   no TODOs, no special cases that only satisfy a test.
 - The program never starts processes, deletes files or touches the registry. Only the updater
-  (`window_update.cpp`) may use the network.
+  (`window_update.cpp`) and the question to an AI service (`window_ai.cpp`) may use the network. `tools\ask_check.py`
+  checks the second against a stand-in on this computer; it is part of `check_fast.ps1`.
 - Source files are found by name: simulator `src/core/sim_*.cpp`, schematics `src/core/sch_*.cpp`, the program
   `src/app/*.cpp`. Tests are listed in `CMakeLists.txt`.
 - Headers whose first line says FIXED CONTRACT or FIXED DESIGN are interfaces that do not change.

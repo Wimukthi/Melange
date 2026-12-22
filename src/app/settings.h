@@ -31,6 +31,7 @@ struct Settings {
     std::string lastFile;
     std::string paletteFolded = "Advanced";   ///< the palette's folded groups, apart by ';'
     std::string recentParts;                    ///< the part types placed last, the latest first, apart by ';'
+    std::string aiService, aiAddress;           ///< who read the last datasheet ("" any chat), and where the model on this computer is
     double updateLast = 0;                      ///< seconds since 1970
     bool operator==(const Settings&) const = default;
 };
