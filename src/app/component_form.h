@@ -18,10 +18,21 @@ struct FormCheck {
     Job<KindResult> job;
 };
 
+/// A drawing of the document that a component could be made from.
+struct FormSheet {
+    std::string name;                           ///< "" the main drawing
+    std::string label;
+    int pins = 0;
+    std::string text, error;                    ///< the component, or why it cannot be one
+};
+
 struct ComponentForm {
     bool open = false;
     ComponentDraft d;                           ///< stays when the window closes, until it is saved or cleared
     bool values = true;                         ///< made from the datasheet's values (d.kind, d.given), not from a SPICE text
+    bool drawing = false;                       ///< (not values) made from one of `sheets`
+    std::vector<FormSheet> sheets;              ///< the document's, and first the parts it was opened on
+    int picked = -1;                            ///< the one chosen
     std::string hand;                           ///< the SPICE text that was there before the values, until one is entered
     int valueTop = 0;                           ///< the first value row shown
     std::vector<FormCheck> checks;              ///< of the values, in the kind's order

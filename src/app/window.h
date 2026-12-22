@@ -101,7 +101,8 @@ public:
     std::string modelText(ModelFrom from, const std::string& name) override;   ///< window_component.cpp
     std::string saveComponent(const std::string& name, const std::string& text) override;
     void showText(const Rc& r, const std::string& text) override;
-    void finishText();                 ///< the box of many lines lost the focus: its text goes to the App
+    void finishText();
+    bool tabText(int step);                     ///< Tab in a value of the component editor: on to the next box                 ///< the box of many lines lost the focus: its text goes to the App
     void endEdit() override { finishEdit(true, true); }
     void settingsChanged() override;
     void checkUpdates() override;

@@ -139,7 +139,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             finder = true;
         } else if (a == L"--settings") {
             need(settings);
-        } else if (a == L"--component") {   // the component editor with the model of this file ("new": empty)
+        } else if (a == L"--component") {   // the component editor with the model of this file ("new": empty, "drawing": from its last sheet)
             need(component);
         } else if (a == L"--about") {
             about = true;
@@ -314,6 +314,13 @@ int runScreenshot(const std::vector<std::wstring>& args) {
                 checkValues(ui.component, nullptr);
             }
             ui.component.open = true;
+            if (component == L"drawing") {
+                ui.component.values = false;
+                drawnSheets(ui.component, ed.whole());
+                for (int i = 0; i < static_cast<int>(ui.component.sheets.size()); ++i)
+                    if (!ui.component.sheets[static_cast<size_t>(i)].name.empty()) useSheet(ui.component, i, ed.whole().title);
+                ui.component.drawing = true;
+            }
         }
         if (finder) {
             ui.finder.open = true;

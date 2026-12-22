@@ -8,16 +8,26 @@
 
 namespace ohm {
 
+size_t spiceLogicWord(const std::vector<std::string>& tokens, std::string* type) {
+    static const std::pair<const char*, const char*> own[] = { { "logic", "Logic" }, { "gate", "Gate" }, { "inverter", "Inverter" }, { "dff", "DFF" }, { "jkff", "JKFF" }, { "clock", "Clock" }, { "pwm", "PWM" }, { "mcu", "MCU" } };
+    size_t k = tokens.size();
+    while (k > 1 && tokens[k - 1].find('=') != std::string::npos) --k;
+    for (const auto& [word, name] : own)
+        if (k > 2 && tokens[k - 1] == word) {
+            if (type != nullptr) *type = name;
+            return k - 1;
+        }
+    return tokens.size();
+}
+
 /// U name nodes... logic program=#k [high= delay= ...]: a logic block of a library chip (sim_spice_subckt.cpp gives it its
 /// program).
 void spiceLogicElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line) {
     const std::string id = tokens[0];
-    size_t k = 1;
-    while (k < tokens.size() && tokens[k] != "logic") ++k;
-    if (k >= tokens.size()) b.fail(line, id + ": a U line is a logic block of a subcircuit: U name nodes... logic outputs=N code=NAME");
     Component comp;
+    const size_t k = spiceLogicWord(tokens, &comp.type);
+    if (k >= tokens.size()) b.fail(line, id + ": a U line is a logic block of a subcircuit: U name nodes... logic outputs=N code=NAME");
     comp.id = id;
-    comp.type = "Logic";
     comp.nodes.assign(tokens.begin() + 1, tokens.begin() + static_cast<long long>(k));
     for (size_t j = k + 1; j < tokens.size(); ++j) {
         const size_t eq = tokens[j].find('=');
@@ -31,7 +41,7 @@ void spiceLogicElement(SpiceDeckBuilder& b, const std::vector<std::string>& toke
             comp.set(key, b.number(value, line, id));
         }
     }
-    if (comp.expr.empty()) b.fail(line, id + ": a logic block is only read inside a subcircuit, with its .code");
+    if (comp.expr.empty() && (comp.type == "Logic" || comp.type == "MCU")) b.fail(line, id + ": a logic block is only read inside a subcircuit, with its .code");
     b.addComponent(std::move(comp), line);
 }
 

@@ -104,6 +104,13 @@ std::string spiceResolve(const std::string& name, const std::string& dir);  ///<
 std::string spiceDirOf(const std::string& path);
 /// The lines between ".lib section" and ".endl"; throws when there is no such section.
 std::vector<SpiceLogical> spiceLibSection(const std::vector<SpiceLogical>& lines, const std::string& section, int line);
+/// A name as SPICE can say it: letters, digits, _ and '.', the others made _.
+std::string spiceName(const std::string& s);
+/// A program as .code lines: a ; begins a comment in SPICE, so each statement gets a line of its own.
+std::string spiceProgram(const std::string& text);
+/// The parts of a circuit as lines, with a .model for each semiconductor.  `own`: for Melange itself, the digital parts as
+/// they are; else those SPICE has no word for throw.  `parts` and `nodes` get the names it gave; nodes in it already keep theirs.
+std::string writeSpiceParts(const Circuit& c, const std::string& acSource, bool own, std::map<std::string, std::string>& parts, std::map<std::string, std::string>& nodes);
 std::string spiceFmt(double v);                                            ///< the shortest exact text
 std::string spiceTightEquals(const std::string& s);                        ///< "a = 1" -> "a=1"
 std::string spiceJoin(const std::vector<std::string>& t, size_t from = 0);
@@ -127,6 +134,9 @@ void spiceAddStep(SpiceDeckBuilder& b, const StepAxis& ax, int line);
 void spiceElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);
 void spiceCable(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);   ///< T and O
 void spiceLogicElement(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);
+/// Where a U line's nodes end: at the word logic, or at the name of one of Melange's own digital parts (gate inverter dff
+/// jkff clock pwm mcu), the last word that is not name=value; the line's end without one.  `type`: the part's type.
+size_t spiceLogicWord(const std::vector<std::string>& tokens, std::string* type = nullptr);
 
 /// One dot line; true when the deck ends there (.end).
 bool spiceDotLine(SpiceDeckBuilder& b, const std::vector<std::string>& tokens, int line);

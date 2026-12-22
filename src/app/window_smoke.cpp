@@ -1,4 +1,4 @@
-// src/app/window_smoke.cpp - --smoke: the real window, hidden and never activated, 60 frames driven by a few
+// src/app/window_smoke.cpp - --smoke: the real window, hidden and never activated, 72 frames driven by a few
 // messages, the render target checked after each; a picture of the last state; any failure exits 1.
 #include "window.h"
 #include "component_geom.h"
@@ -89,8 +89,8 @@ int Window::smoke(const std::vector<std::wstring>& args) {
                                    static_cast<int>((l.canvas.y0 + l.canvas.y1) / 2 * dpi)};
     };
 
-    // Sixty hidden frames; one scripted message each from frame 8 on, the target checked after each.
-    for (int frame = 0; frame < 60; ++frame) {
+    // 72 hidden frames; one scripted message each from frame 8 on, the target checked after each.
+    for (int frame = 0; frame < 72; ++frame) {
         if (timedOut()) return report(L"the 20 second limit ran out");
         bool scripted = false;
         switch (frame) {
@@ -138,7 +138,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
             }
             case 42: {
                 if (!app().ui.component.open) return report(L"New component did not open");
-                app().ui.component.values = false;
+                app().ui.component.values = app().ui.component.drawing = false;
                 app().ui.component.d.text = tidySpiceText(modelText(ModelFrom::Example, ""));
                 readComponent(app().ui.component.d);
                 if (!app().ui.component.d.ready()) return report(L"the example component cannot be read");
@@ -163,6 +163,39 @@ int Window::smoke(const std::vector<std::wstring>& args) {
                 break;
             case 54:
                 if (app().ui.component.open) return report(L"the component editor did not close");
+                PostMessageW(hwnd_, WM_COMMAND, kCmdNewComponent, 0);
+                scripted = true;
+                break;
+            case 56:  // a logic chip: its program in the large box, Tab on to the table
+                app().ui.component = ComponentForm{};
+                app().ui.component.open = true;
+                app().ui.component.d.kind = "Logic chip";
+                makeFromValues(app().ui.component);
+                if (!app().ui.component.d.ready()) return report(L"the kind Logic chip cannot be used");
+                for (const Button& b : componentGeom(app().ui).buttons)
+                    if (b.key == "value:code") {
+                        const LPARAM at = MAKELPARAM(static_cast<WORD>((b.r.x0 + 40) * dpiScale()), static_cast<WORD>((b.r.y0 + 20) * dpiScale()));
+                        PostMessageW(hwnd_, WM_LBUTTONDOWN, MK_LBUTTON, at);
+                        PostMessageW(hwnd_, WM_LBUTTONUP, 0, at);
+                    }
+                scripted = true;
+                break;
+            case 60:
+                if (text_ == nullptr || !textOpen_ || app().ui.editKey != "comp:value:code") return report(L"the program's box did not open");
+                SendMessageW(text_, EM_SETSEL, 0, -1);
+                SendMessageW(text_, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(L"n = A + B\r\nY = n == 1"));
+                PostMessageW(text_, WM_KEYDOWN, VK_TAB, static_cast<LPARAM>(15) << 16);
+                scripted = true;
+                break;
+            case 64:
+                if (app().ui.component.d.given["code"].text != "n = A + B\nY = n == 1" || !app().ui.component.d.ready()) return report(L"the program was not taken");
+                if (!textOpen_ || app().ui.editKey != "comp:value:table") return report(L"Tab did not go on to the table");
+                PostMessageW(text_, WM_KEYDOWN, VK_ESCAPE, static_cast<LPARAM>(1) << 16);
+                scripted = true;
+                break;
+            case 68:
+                if (textOpen_) return report(L"the table's box did not close");
+                app().ui.component = ComponentForm{};
                 break;
             default:
                 break;
@@ -183,7 +216,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
     RECT rc = {};
     GetClientRect(hwnd_, &rc);
     const uint32_t w = static_cast<uint32_t>(rc.right - rc.left), h = static_cast<uint32_t>(rc.bottom - rc.top);
-    const float dpi = dpiScale();
+    const float dpi = 96 * dpiScale();
     ComPtr<IWICImagingFactory> wic;
     if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic))))
         return report(L"WIC could not start");

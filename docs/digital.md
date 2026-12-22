@@ -105,6 +105,9 @@ their levels from their vdd and vss pins.
 
 ### Writing your own logic chip
 
+The easy way is the [New component window](components.md#a-logic-chip): enter the pins and what each output does, and Melange writes
+and tests the chip. This is what such a file looks like inside.
+
 A chip is a `.subckt` in a `.lib` file with a `U … logic` line and a `.code` block. This is the 74HC161 from
 `lib/Counters and registers.lib`:
 
@@ -138,6 +141,9 @@ tc = cet && n == 15
 - `.drawing left=9` puts the first nine pins down the left of the box and the rest down the right.
 - The comment line right before `.subckt` is the description the part search shows.
 - Up to 32 inputs and 32 outputs.
+- In place of `logic` the line may name one of Melange's own digital parts, `gate`, `inverter`, `dff`, `jkff`, `clock`, `pwm` or `mcu`
+  (with `code=`), its pins in the order of the table [above](#the-parts) and its values as `name=value`. A component made
+  [from a drawing](components.md#from-a-drawing) has such lines.
 
 Save the file in a [library folder](parts.md#your-own-libraries) and the chip appears in the part search.
 

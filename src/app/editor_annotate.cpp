@@ -157,6 +157,11 @@ int Editor::renumber() {
     return static_cast<int>(renamed.size());
 }
 
+void Editor::selectThese(std::vector<int> parts, std::vector<int> wires) {
+    p->selParts = std::move(parts);
+    p->selWires = std::move(wires);
+}
+
 void Editor::selectPart(int index) {
     clearSelection();
     if (index >= 0 && index < static_cast<int>(p->doc.parts.size())) p->selParts.push_back(index);

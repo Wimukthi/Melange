@@ -209,10 +209,8 @@ private:
             }
             case 's': case 'o': nodes(1, 5); model(5); break;
             case 't': nodes(1, 5); break;
-            case 'u': {   // a logic block: its nodes up to the word logic
-                size_t k = 1;
-                while (k < t.size() && t[k] != "logic") ++k;
-                nodes(1, k);
+            case 'u': {   // a logic block or digital part: its nodes up to that word
+                nodes(1, spiceLogicWord(t));
                 break;
             }
             case 'w': nodes(1, 3); if (t.size() > 3) t[3] = names.part(t[3]); model(4); break;

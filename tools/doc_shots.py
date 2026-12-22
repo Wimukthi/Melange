@@ -29,6 +29,8 @@ pictures = {   # name: the arguments of --screenshot
     'messages': shot('microcontroller', '1500x900', '--tab', 'messages'),
     'component-kinds': shot('rc-charge', '1200x800', '--component', 'new', '--mouse', '225x212'),
     'component-values': shot('rc-charge', '1200x800', '--component', str(own / 'my-opamp.lib'), '--mouse', '200x230'),
+    'component-logic': shot('rc-charge', '1200x800', '--component', str(own / 'my-decoder.lib'), '--mouse', '200x380'),
+    'component-drawing': shot('r2r-dac', '1200x800', '--component', 'drawing'),
     'component': shot('rc-charge', '1200x800', '--component', str(own / 'xreg.lib')),
     'component-lm3886': shot('rc-charge', '1200x800', '--component', str(root / 'lib' / 'LM3886.lib')),
     'find-part': shot('ce-amp', '1500x900', '--find', '2N'),

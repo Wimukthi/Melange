@@ -75,7 +75,7 @@ std::vector<MenuItem> sheetMenuItems(const Editor& ed, Vec at, bool canPlot) {
             if (p.type == Part::Type::Component && p.comp.type == "Switch") m.push_back(item("Toggle switch", "toggle"));
             const std::string main = mainField(ed, parts[0]);
             if (p.type == Part::Type::Component && (p.comp.type == "V" || p.comp.type == "I")) m.push_back(item("Edit waveform\xE2\x80\xA6", "source"));
-            if (isBlock(p)) m.push_back(item("Open the sheet", "opensheet", "Enter"));
+            if (isBlock(p)) m.push_back(item("Open the sheet", "opensheet", "Enter")), m.push_back(item("Make a component of it\xE2\x80\xA6", "componentof"));
             if (main == "sheet") m.push_back(item("Rename the sheet", "edit"));
             else if (main == "model") {
                 m.push_back(item("Choose a model\xE2\x80\xA6", "model"));
@@ -88,7 +88,7 @@ std::vector<MenuItem> sheetMenuItems(const Editor& ed, Vec at, bool canPlot) {
         for (const int i : parts) turns = turns || ed.doc().parts[static_cast<size_t>(i)].type != Part::Type::Note;
         m.push_back(item("Rotate", "rotate", "Ctrl+R", turns));
         m.push_back(item("Mirror", "mirror", "Ctrl+M", turns));
-        if (parts.size() > 1) m.push_back(item("Make a sheet of these", "makesheet"));
+        if (parts.size() > 1) m.push_back(item("Make a sheet of these", "makesheet")), m.push_back(item("Make a component of these\xE2\x80\xA6", "componentof"));
         m.push_back(separator());
         m.push_back(item("Copy", "copy", "Ctrl+C"));
         m.push_back(item("Duplicate", "duplicate", "Ctrl+D"));

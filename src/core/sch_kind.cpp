@@ -43,6 +43,7 @@ const KindChoice& choiceOf(const KindValue& q, const std::string& text) {
 std::map<std::string, double> parametersOf(const ComponentKind& k, const std::map<std::string, GivenValue>& given) {
     std::map<std::string, double> p;
     for (const KindValue& q : k.values) {
+        if (!q.text.empty()) continue;
         double v = 0;
         if (!q.choices.empty()) v = choiceOf(q, givenText(q, given)).number;
         else if (readKindValue(q, givenText(q, given), v).empty()) v *= unitFactor(q.unit);
@@ -54,7 +55,7 @@ std::map<std::string, double> parametersOf(const ComponentKind& k, const std::ma
 std::string withWords(const ComponentKind& k, std::string text, const std::map<std::string, GivenValue>& given) {
     for (const KindValue& q : k.values)
         if (!q.choices.empty()) replaceAll(text, "[" + q.key + "]", choiceOf(q, givenText(q, given)).word);
-    return text;
+    return withTexts(k, text, given);
 }
 
 /// {expressions} as the numbers they are, for a .model line, which has no parameters of its own.
@@ -89,13 +90,14 @@ std::string kindNote(const ComponentKind& k, const ComponentDraft& d) {
     std::string s = withWords(k, k.note, d.given);
     for (const KindValue& q : k.values) {
         double v = 0;
-        const std::string t = givenText(q, d.given);
-        replaceAll(s, "{" + q.key + "}", q.choices.empty() && readKindValue(q, t, v).empty() ? kindNumber(v) + (q.unit.empty() ? "" : " " + q.unit) : t);
+        const std::string t = q.text.empty() ? givenText(q, d.given) : kindTextOf(q, d.given);
+        replaceAll(s, "{" + q.key + "}", q.choices.empty() && q.text.empty() && readKindValue(q, t, v).empty() ? kindNumber(v) + (q.unit.empty() ? "" : " " + q.unit) : t);
     }
     return s;
 }
 
 std::string kindWrong(const ComponentKind& k, const std::map<std::string, GivenValue>& given) {
+    if (const std::string wrong = textsWrong(k, given); !wrong.empty()) return wrong;
     const std::map<std::string, double> p = parametersOf(k, given);
     for (const KindRule& r : k.rules) {
         const double a = p.at(r.more);
@@ -118,7 +120,7 @@ std::string kindText(const ComponentKind& k, const ComponentDraft& d) {
         const auto it = d.given.find(q.key);
         const bool given = it != d.given.end() && !it->second.text.empty();
         const std::string page = given ? it->second.page : "";
-        std::string left = "* " + q.key + " = " + givenText(q, d.given), mid = "  " + q.unit;
+        std::string left = "* " + q.key + " = " + oneLine(givenText(q, d.given)), mid = "  " + q.unit;
         const auto pad = [](std::string& s, size_t to) {   // letters, not bytes
             for (size_t n = static_cast<size_t>(std::count_if(s.begin(), s.end(), [](char c) { return (static_cast<unsigned char>(c) & 0xC0) != 0x80; })); n < to; ++n) s += ' ';
         };
@@ -131,7 +133,7 @@ std::string kindText(const ComponentKind& k, const ComponentDraft& d) {
     const std::string name = d.name.empty() ? "PART" : d.name;
     const std::map<std::string, double> values = parametersOf(k, d.given);
     // The model: a .subckt takes the values as its parameters; a .model line gets the numbers they make.
-    const std::string body = named(withWords(k, k.model, d.given), name);
+    const std::string body = withWords(k, named(k.model, name), d.given);
     std::istringstream in(body);
     std::vector<std::string> params;
     std::string card;
@@ -195,7 +197,8 @@ bool readKindText(const std::string& text, std::string& kind, std::map<std::stri
         g.text = spiceTrim(line.substr(eq + 3, line.find("  ", eq + 3) - eq - 3));
         if (how.rfind("page ", 0) == 0) g.page = spiceTrim(how.substr(5));
         double v = 0;
-        if (readKindValue(*q, g.text, v).empty()) given[q->key] = g;
+        if (!q->text.empty()) g.text = manyLines(g.text);
+        if (std::string s; q->text.empty() ? readKindValue(*q, g.text, v).empty() : readKindWords(*q, g.text, s).empty()) given[q->key] = g;
     }
     return k != nullptr;
 }
@@ -205,11 +208,12 @@ KindResult runKindCheck(const ComponentKind& k, const KindCheck& c, const std::s
     r.key = c.key;
     const KindValue& q = *k.value(c.key);
     const std::map<std::string, double> values = parametersOf(k, given);
+    if (c.take == "table" || c.take == "delay" || c.take == "drop") return runTableCheck(k, c, text, name, given, values, control);
     const double factor = unitFactor(q.unit);
     r.wanted = values.at(c.key) / factor;
     std::string deck = "t\n";
     for (const auto& [key, v] : values) deck += ".param " + key + "=" + spiceFmt(v) + "\n";
-    deck += text + "\n" + named(withWords(k, c.deck, given), name) + "\n.end\n";
+    deck += text + "\n" + withWords(k, named(c.deck, name), given) + "\n.end\n";
     try {
         const SpiceDeck d = readSpice(deck);
         bool found = false;

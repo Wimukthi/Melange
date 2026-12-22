@@ -14,7 +14,7 @@ void checkPart(const std::string& kind, const std::string& name, const Given& g)
     const ComponentKind* k = findKind(kind);
     CHECK_MSG(k != nullptr, "no kind " + kind); if (k == nullptr) return;
     ComponentDraft d; d.kind = kind; d.name = name; d.given = g;
-    for (const auto& [key, v] : g) { double x = 0; CHECK_MSG(k->value(key) != nullptr, key); if (k->value(key)) EQ(readKindValue(*k->value(key), v.text, x), ""); }
+    for (const auto& [key, v] : g) { double x = 0; CHECK_MSG(k->value(key) != nullptr, key); std::string s; if (k->value(key)) EQ(k->value(key)->text.empty() ? readKindValue(*k->value(key), v.text, x) : readKindWords(*k->value(key), v.text, s), ""); }
     d.text = kindText(*k, d);
     readComponent(d);
     CHECK_MSG(d.ready() && d.warnings.empty(), kind + " " + name + ": " + d.error + (d.warnings.empty() ? "" : d.warnings[0]) + "\n" + d.text);
@@ -22,7 +22,7 @@ void checkPart(const std::string& kind, const std::string& name, const Given& g)
     const std::string file = writeComponent(d);   // as it is saved
     for (const KindCheck& c : k->checks) {
         const KindResult r = runKindCheck(*k, c, file, name, g);
-        CHECK_MSG(r.ok, kind + " " + name + " " + c.key + ": " + kindNumber(r.value) + ", datasheet " + kindNumber(r.wanted) + " " + r.error);
+        CHECK_MSG(r.ok, kind + " " + name + " " + c.key + ": " + kindNumber(r.value) + ", datasheet " + kindNumber(r.wanted) + " " + r.error + r.detail);
     }
     Given back; std::string which;
     CHECK(readKindText(file, which, back) && which == kind && back.size() == g.size());
@@ -31,13 +31,14 @@ void checkPart(const std::string& kind, const std::string& name, const Given& g)
 }  // namespace
 
 TEST(kinds_read) {
-    CHECK_MSG(componentKinds().size() >= 10, std::to_string(componentKinds().size()));
+    CHECK_MSG(componentKinds().size() >= 11, std::to_string(componentKinds().size()));
     for (const ComponentKind& k : componentKinds()) {
         CHECK_MSG(!k.about.empty() && !k.note.empty() && !k.missing.empty(), k.name);
         for (const KindValue& q : k.values) CHECK_MSG(!q.look.empty(), k.name + " " + q.key);
-        for (const KindCheck& c : k.checks) CHECK_MSG(!c.how.empty() && !c.deck.empty(), k.name + " " + c.key);
+        for (const KindCheck& c : k.checks) CHECK_MSG(!c.how.empty() && (!c.deck.empty() || c.take == "table" || c.take == "delay" || c.take == "drop"), k.name + " " + c.key);
         EQ(kindWrong(k, {}), "");
         checkPart(k.name, "TYPICAL1", {});
+        for (const KindExample& x : k.examples) { Given g; for (const auto& [key, t] : x.values) g[key].text = t; EQ(kindWrong(k, g), ""); checkPart(k.name, "EXAMPLE1", g); }
     }
 }
 TEST(kinds_opamps) {
@@ -68,6 +69,23 @@ TEST(kinds_transistors) {
     checkPart("MOSFET", "2N7002", given({ { "vth", "2.1" }, { "rds", "1200" }, { "id", "0.5" }, { "vds", "60" }, { "vsd", "0.9" }, { "ciss", "50" }, { "coss", "11" }, { "crss", "4" } }));
     checkPart("MOSFET", "IRF9540N", given({ { "chan", "P-channel" }, { "vth", "3" }, { "rds", "117" }, { "id", "11" }, { "vsd", "1.2" }, { "ciss", "1300" }, { "coss", "400" }, { "crss", "240" } }));
     checkPart("Optocoupler", "PC817C", given({ { "ctr", "300" }, { "if", "5" }, { "vsat", "0.1" }, { "tr", "4" } }));
+}
+TEST(kinds_logic_chip) {
+    const ComponentKind* k = findKind("Logic chip"); if (k == nullptr) { CHECK(false); return; }
+    // a 74HC138 from its function table, TTL levels, a slow old one, a chip at 1.8 V
+    checkPart("Logic chip", "MY138", given({ { "in", "A B C G1 G2A G2B" }, { "out", "Y0 Y1 Y2 Y3 Y4 Y5 Y6 Y7" }, { "code", "n = A + 2*B + 4*C\ne = G1 && !G2A && !G2B\nY0 = !(e && n == 0)\nY1 = !(e && n == 1)\nY2 = !(e && n == 2)\nY3 = !(e && n == 3)\nY4 = !(e && n == 4)\nY5 = !(e && n == 5)\nY6 = !(e && n == 6)\nY7 = !(e && n == 7)" },
+        { "table", "X X X 0 X X = 1 1 1 1 1 1 1 1\n0 0 0 1 0 0 = 0 1 1 1 1 1 1 1\n1 0 1 1 0 0 = 1 1 1 1 1 0 1 1\n1 1 1 1 1 X = 1 1 1 1 1 1 1 1" }, { "tpd", "15" } }));
+    checkPart("Logic chip", "SLOW1", given({ { "level", "TTL (1.4 V at 5 V)" }, { "tpd", "250" }, { "drop", "0.4" }, { "io", "0.5" }, { "iq", "4000" } }));
+    checkPart("Logic chip", "LOW18", given({ { "level", "Schmitt trigger" }, { "tpd", "1.1" }, { "vs", "1.8" }, { "drop", "0.45" } }));
+    const auto table = [&](const Given& g) { ComponentDraft d; d.kind = k->name; d.name = "T1"; d.given = g; return runKindCheck(*k, *k->check("table"), kindText(*k, d), "T1", g); };
+    EQ(table({}).detail, "0 0 = 1\n0 1 = 1\n1 0 = 1\n1 1 = 0");   // its own table
+    const KindResult bad = table(given({ { "table", "0 0 = 1\n1 1 = 1" } })); CHECK_MSG(!bad.ok && bad.value == 1 && bad.wanted == 2 && bad.detail.find("row 2, 1 1 = 1: Y is 0") == 0, bad.detail);
+    CHECK(!table(given({ { "code", "if (rise(A)) Y = B" } })).error.empty());
+    const auto wrong = [&](std::initializer_list<std::pair<const char*, const char*>> v) { return kindWrong(*k, given(v)); };
+    CHECK(wrong({ { "in", "A A" } }).find("two pins") != std::string::npos && wrong({ { "in", "A V" } }).find("V1") != std::string::npos && wrong({ { "out", "Z" } }).find("does not say") != std::string::npos);
+    CHECK_MSG(wrong({ { "code", "Y = (A" } }).find("program") != std::string::npos, wrong({ { "code", "Y = (A" } })); CHECK_MSG(wrong({ { "table", "0 0 0 0" } }).find("signs") != std::string::npos, wrong({ { "table", "0 0 0 0" } }));
+    std::string s; EQ(readKindWords(*k->value("table"), "L H | h\n\n00=1 \nx \xE2\x86\x91 : 0", s), ""); EQ(s, "0 1 = 1\n0 0 = 1\nX ^ = 0"); CHECK(!readKindWords(*k->value("table"), "0 0 = Q", s).empty());
+    EQ(readKindWords(*k->value("in"), " CLK, D ;CLR ", s), ""); EQ(s, "CLK D CLR"); CHECK(!readKindWords(*k->value("in"), "/OE", s).empty());
 }
 TEST(kinds_values_that_contradict) {
     const ComponentKind* k = findKind("Op-amp"); if (k == nullptr) { CHECK(false); return; }

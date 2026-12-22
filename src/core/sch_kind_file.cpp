@@ -115,7 +115,7 @@ ComponentKind readKind(const std::string& text, std::string& error) {
     ComponentKind k;
     error.clear();
     std::istringstream in(text);
-    enum { None, Kind, Value, Model, Check } where = None;
+    enum { None, Kind, Value, Model, Check, Example } where = None;
     bool head = true;
     int n = 0;
     const auto wrong = [&](const std::string& what) {
@@ -126,13 +126,18 @@ ComponentKind readKind(const std::string& text, std::string& error) {
         if (!raw.empty() && raw.back() == '\r') raw.pop_back();
         if (n == 1 && raw.rfind("\xEF\xBB\xBF", 0) == 0) raw.erase(0, 3);
         const std::string line = spiceTrim(raw);
-        if (!line.empty() && line.front() == '[' && line.back() == ']') {
+        const auto section = [&] {   // in a model and a circuit, [in] on a line of its own is a text put there
+            static const char* own[] = { "[Kind]", "[Value ", "[Model]", "[Check ", "[Example " };
+            return (where != Model && where != Check) || std::any_of(std::begin(own), std::end(own), [&](const char* s) { return line.rfind(s, 0) == 0; });
+        };
+        if (!line.empty() && line.front() == '[' && line.back() == ']' && section()) {
             const std::string inside = line.substr(1, line.size() - 2);
             const size_t sp = inside.find(' ');
             const std::string what = inside.substr(0, sp), key = sp == std::string::npos ? "" : spiceTrim(inside.substr(sp));
             head = true;
             if (what == "Kind") where = Kind;
             else if (what == "Model") where = Model;
+            else if (what == "Example" && !key.empty()) where = Example, k.examples.push_back({ key, {} });
             else if (what == "Value" && !key.empty()) {
                 where = Value;
                 if (k.value(key) != nullptr) wrong("two values " + key);
@@ -186,7 +191,9 @@ ComponentKind readKind(const std::string& text, std::string& error) {
             KindValue& q = k.values.back();
             if (key == "ask") q.ask = val;
             else if (key == "unit") q.unit = val;
-            else if (key == "typical") q.typical = val;
+            else if (key == "typical") q.typical = manyLines(val);
+            else if (key == "text") q.text = val;
+            else if (key == "lines") q.lines = std::clamp(std::atoi(val.c_str()), 1, 12);
             else if (key == "look") q.look = val;
             else if (key == "range") {
                 const size_t dots = val.find("..");
@@ -205,6 +212,9 @@ ComponentKind readKind(const std::string& text, std::string& error) {
             } else {
                 wrong("[Value] has no " + key);
             }
+        } else if (where == Example) {
+            if (k.value(key) == nullptr) wrong("the example has a value nobody asks for: " + key);
+            k.examples.back().values[key] = manyLines(val);
         } else if (where == Check) {
             KindCheck& c = k.checks.back();
             if (key == "how") c.how = val;
@@ -223,10 +233,20 @@ ComponentKind readKind(const std::string& text, std::string& error) {
     n = 0;
     if (!error.empty()) return k;
     for (const KindValue& q : k.values) {
+        if (!error.empty()) return k;
         double v = 0;
+        std::string words;
         if (q.ask.empty()) error = "[Value " + q.key + "] has no ask=";
+        else if (!q.text.empty() && q.text != "names" && q.text != "program" && q.text != "table") error = "[Value " + q.key + "] text= is names, program or table";
+        else if (!q.text.empty()) error = q.typical.empty() ? "" : readKindWords(q, q.typical, words);
         else if (const std::string bad = readKindValue(q, q.typical, v); !bad.empty()) error = "[Value " + q.key + "] typical=" + q.typical + ": " + bad;
     }
+    for (const KindExample& x : k.examples)
+        for (const auto& [key, t] : x.values) {
+            double v = 0;
+            std::string words;
+            if (const std::string bad = k.value(key)->text.empty() ? readKindValue(*k.value(key), t, v) : readKindWords(*k.value(key), t, words); !bad.empty()) error = "[Example " + x.name + "] " + bad;
+        }
     for (const KindRule& r : k.rules)
         if (k.value(r.more) == nullptr || r.less.empty() || std::any_of(r.less.begin(), r.less.end(), [&](const std::string& l) { return k.value(l) == nullptr; })) error = "must= names a value it does not have: " + r.says;
     if (k.name.empty() || k.values.empty() || k.model.find("NAME") == std::string::npos) error = "a kind needs a name, values and a model of a part called NAME";

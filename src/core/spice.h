@@ -62,4 +62,9 @@ CircuitAt spiceStepper(const std::string& text, const std::string& dir, const Sp
 /// (a .dc of anything but a source's value, or not linear).
 std::string writeSpice(const Circuit& c, const std::vector<Analysis>& analyses, const std::string& title);
 
+/// The circuit as a .subckt of that name, for Melange itself: its digital parts stay what they are, as U lines ("U1 q qn d
+/// clk set reset vdd vss dff delay=20n").  `pins`: the circuit's node and what the pin is called, in order; `more`:
+/// lines after the first.  The definitions of the chips it uses come before it.
+std::string writeSpiceSubckt(const Circuit& c, const std::string& name, const std::vector<std::pair<std::string, std::string>>& pins, const std::string& more);
+
 }  // namespace ohm

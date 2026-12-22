@@ -14,12 +14,15 @@ struct ComponentGeom {
     std::vector<std::pair<Rc, int>> values;     ///< the rows of the datasheet's values shown, each with its place in the kind
     Rc help;                                    ///< what the value under the mouse means
     float unitX = 0, pageX = 0, modelX = 0;     ///< their columns
-    int valueTop = 0, valueCapacity = 0;
+    int valueTop = 0, valueCapacity = 0;        ///< the first row shown, how many are
+    int valueLast = 0;                          ///< the highest valueTop that is of use
     std::vector<std::pair<Rc, int>> rows;       ///< the pin rows shown, each with its pin
     double scale = 10, cx = 0, cy = 0;          ///< the symbol's
     int top = 0, capacity = 0;                  ///< of the pin rows
 };
 ComponentGeom componentGeom(const UiState& s);
+/// The box of many lines while it is typed in: larger, over the rows below it.
+Rc roomToType(const ComponentGeom& g, const Rc& r);
 /// The left side while the component is made from a datasheet's values: from y on, down to `bottom`.
 void valuesGeom(const UiState& s, ComponentGeom& g, float x0, float x1, float y, float bottom);
 /// The model anew from the values; its values measured, on the pool or at once (null).
@@ -29,6 +32,9 @@ void checkValues(ComponentForm& f, JobPool* pool);
 void recognizeValues(ComponentForm& f);
 /// The library file of what the form holds.
 std::string savedText(const ComponentForm& f);
+/// The drawings of a document; the one it was opened on for a selection (named "\n") stays first.  One of them used.
+void drawnSheets(ComponentForm& f, const Schematic& whole);
+void useSheet(ComponentForm& f, int i, const std::string& title);
 /// The pin of the symbol at a position, -1 for none.
 int componentPinAt(const UiState& s, const ComponentGeom& g, float x, float y);
 /// The side and the place on it that a position means for the pin being dragged.

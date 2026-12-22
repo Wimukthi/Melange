@@ -2,14 +2,16 @@
 
 [Documentation](README.md) › Making your own component
 
-Is the part you need not in the library? There are two ways to make it, and the result is a part like any other: found by
+Is the part you need not in the library? There are three ways to make it, and the result is a part like any other: found by
 the part search, placed with a click, simulated live.
 
-- **From its datasheet**: say what it is, an op-amp, a transistor, a regulator, and copy a few figures from the datasheet.
+- **From its datasheet**: say what it is, an op-amp, a transistor, a logic chip, and copy a few figures from the datasheet.
   Melange writes the model and measures whether it does what the datasheet says.
+- **From a drawing**: draw what is inside it, or select parts you have drawn already, and make them one part.
 - **From a SPICE model**: a short text that says how the part behaves. Most makers offer it for free on the part's web page.
 
 Is there a SPICE model from the maker? It is usually the more exact way. Is there none, or does it not work? Use the datasheet.
+A circuit of your own that you use again and again is best made from its drawing.
 
 ## From its datasheet
 
@@ -43,13 +45,79 @@ needs its own *Output stops below V+ by*.
 | Zener diode, LED | temperature; the light of the LED |
 | Transistor | storage time, low gain at very small currents, breakdown |
 | MOSFET | avalanche energy, gate charge as a value of its own, leakage |
+| Logic chip | outputs that can be switched off (three-state), setup and hold times, a delay that differs between outputs or with the supply |
 | Optocoupler | a ratio that changes with the LED current, the base pin |
 
 None of them gets warm, and the window shows the list of the kind you chose. When such a thing matters in your circuit,
 look for the maker's SPICE model.
 
-**From a SPICE model** at the top shows the text Melange wrote. You can change it there; the values are then no longer
-what makes the part, and **From its datasheet** makes the model from them again.
+**A SPICE model** at the top shows the text Melange wrote. You can change it there; the values are then no longer
+what makes the part, and **Its datasheet** makes the model from them again.
+
+## A logic chip
+
+Choose **Logic chip** for anything digital: a gate, a decoder, a flip-flop, a counter, a shift register. Four lines say
+what it does, and **Start from an example** fills them in for you to change: eight chips, from an inverter to a counter.
+
+![A decoder made as a logic chip: pins, a line for each output, the function table and the figures](images/component-logic.png)
+
+| Line | What to enter |
+|---|---|
+| Inputs, Outputs | the names of the pins, with spaces between: `CLK D CLR`. Leave the supply pins out; the chip gets VCC and GND by itself |
+| What it does | a line for each output, as below |
+| Function table | rows of the table in the datasheet, to test the chip with |
+
+**What it does** reads like the sentences of a datasheet. The box grows while you type in it; Esc or a click beside it ends that.
+
+| You want | You write |
+|---|---|
+| and, or, not | `Y = A && B`, `Y = A \|\| B`, `Y = !A` |
+| exclusive or | `Y = A != B` |
+| take D over when the clock rises | `if (rise(CLK)) Q = D` |
+| ... when it falls | `if (fall(CLK)) Q = D` |
+| a clear input that is active when low | `if (!CLR) Q = 0`, after the line with the clock |
+| count to 10 and start again | `if (rise(CLK)) n = mod(n + 1, 10)` |
+| the bits of that number | `Q0 = bit(n, 0)`, `Q1 = bit(n, 1)` |
+
+A name that is not a pin, such as `n`, keeps a number from one change to the next. It starts at 0.
+
+**Function table**: one row a line, the inputs in their order, `=`, then what the outputs must be.
+
+| Sign | Means |
+|---|---|
+| `0` `1`, or `L` `H` | low and high |
+| `X` | an input: either, both are tried. An output: not looked at |
+| `^` `v` | the input rises or falls in this row, after the others are set |
+
+The rows are run one after another, so a counter's table is simply what it shows after each clock. Next to the box stands how
+many rows come out right, `5 of 5`, and below which one does not. For a chip without a clock and with up to 4 inputs you can leave the
+table empty: the box then shows the chip's own table for you to compare.
+
+The rest are figures of the datasheet. The delay counts from the input that changes to the slowest output halfway.
+
+## From a drawing
+
+![A sheet with five ports becomes a part with five pins](images/component-drawing.png)
+
+**From parts you have drawn already:** select them, right-click and choose **Make a component of these…**. Every wire that leads
+out of the selection becomes a pin. A right-click on a sheet's block has **Make a component of it…**.
+
+**From the start:**
+
+1. Draw what is inside the part, on a sheet of its own (**Edit › New sheet**) or in the main drawing.
+2. Put a **port** (key **Z**) on every wire that is to be a pin, named as the datasheet names it. A port that points left becomes a
+   pin on the left, and so on.
+3. Open **New part…**, choose **A drawing**, then the drawing.
+4. **Name it** and press **Save and place it**.
+
+A ground pin needs a port too. A ground symbol inside the part ties that point to the circuit's ground, wherever the part is used.
+
+The drawing stays as it is, and the part no longer depends on it: change the drawing, and make the part again under the same name.
+Every kind of part may be in it, digital ones as well. A part with gates, flip-flops, clocks or microcontrollers inside can
+only be used in Melange; one without them is ordinary SPICE text.
+
+What is the difference to a [sheet](drawing.md#sheets-hierarchy)? A sheet belongs to one drawing and you can look into it while it runs. A
+component is in the part search of every drawing.
 
 ## From a SPICE model
 
@@ -57,7 +125,7 @@ what makes the part, and **From its datasheet** makes the model from them again.
 
 1. Open the window: **New part…** in the palette under *Analog ICs*, or **Edit › New component…**. When the part search
    (Ctrl+F) does not find what you typed, its last row, **New component…**, opens it with that name filled in.
-2. **Give it the model.** Choose **From a SPICE model**, copy the text from the maker's page and press **Paste it** (Ctrl+V), or press
+2. **Give it the model.** Choose **A SPICE model**, copy the text from the maker's page and press **Paste it** (Ctrl+V), or press
    **Open a file…**. Below the text Melange says at once whether it can simulate it, or what is wrong.
    No model at hand? **Show an example** puts in a small one with an explanation of every line, to change into your own.
 3. **Check the name and the symbol.** Melange places the pins by their names: supplies on top, ground below, outputs on
@@ -139,7 +207,7 @@ The circuit is the example [LM3886 power amplifier with mute](examples.md#lm3886
 
 ## The file
 
-It is ordinary SPICE text that other simulators read as well. One line is Melange's own, a comment to the others, and
+It is ordinary SPICE text that other simulators read as well, unless there are digital parts in it. One line is Melange's own, a comment to the others, and
 says how the part is drawn, its pins in the order of the `.subckt` line:
 
 ```spice
@@ -163,7 +231,7 @@ Melange again. A file there with the same `name=` as one of Melange's replaces i
 [Kind]
 name=Thermistor
 about=An NTC resistor at a fixed temperature.
-order=70
+order=80
 note=NTC, {r25}
 missing=everything but its resistance
 
@@ -192,8 +260,11 @@ X1 a 0 NAME
 | Section | What is in it |
 |---|---|
 | `[Kind]` | `name`, `about` (the tip of its button), `order` (its place in the list), `note` (the description it gives the part), `missing` (what the model leaves out), and `must=a > b; Sentence` (or `a > b + c`) for values that have to be in that order |
-| `[Value key]` | one line of the form: `ask`, `unit`, `typical`, `range`, `look` (where to find it). `choices=NPN:1, PNP:-1` makes a list instead of a box |
+| `[Value key]` | one line of the form: `ask`, `unit`, `typical`, `range`, `look` (where to find it). `choices=NPN:1, PNP:-1` makes a list instead of a box; `text=names`, `text=program` or `text=table` a box for words, `lines` high |
 | `[Model]` | the SPICE text of a part called `NAME`. Every value is a parameter, in V, A, s, Hz, F and Ω whatever its unit in the form: `{r25}` is 10000 here. `[key]` in square brackets is the word of a choice |
+| `[Example name]` | what **Start from an example** fills in: `key=value` for each, ` \ ` between the lines of a text |
 | `[Check key]` | how that value is measured: a circuit with the part in it, an analysis and `.meas … result`. `within=5% 0.1` allows 5 % or 0.1 of its unit, whichever is more |
+
+`kinds\Logic chip.txt` shows how a kind with pins of the person's own choice is made.
 
 A mistake in such a file is written in the **Messages** tab, with its line, and the kind is left out.

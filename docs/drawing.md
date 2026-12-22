@@ -99,6 +99,8 @@ A **sheet** is a circuit drawn once and used as a block in another drawing, like
 - **Double-click** a block or press **Enter** to go in; **Backspace** or the buttons above the drawing go back out.
 - Names inside a sheet are its own: part R1 inside block X1 is `X1.R1` in the results. Ground is the same everywhere.
 - One sheet can be used by several blocks.
+- To use it in other drawings too, right-click its block and choose **Make a component of it…**: see
+  [From a drawing](components.md#from-a-drawing).
 
 Live values, probes and current dots work inside sheets too.
 

@@ -4,6 +4,7 @@
 
 #include "app_internal.h"
 #include "beside.h"
+#include "app_internal.h"
 #include "own_component.h"
 #include "render_internal.h"  // wide()
 
@@ -48,7 +49,8 @@ LRESULT CALLBACK manyLinesProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR,
         SendMessageW(h, EM_SETSEL, 0, -1);
         return 0;
     }
-    if (msg == WM_CHAR && (wp == 27 || wp == 1)) return 0;   // no beep
+    if (msg == WM_KEYDOWN && wp == VK_TAB && self->tabText((GetKeyState(VK_SHIFT) & 0x8000) != 0 ? -1 : 1)) return 0;
+    if (msg == WM_CHAR && (wp == 27 || wp == 1 || wp == 9)) return 0;   // no beep
     if (msg == WM_GETDLGCODE) return DLGC_WANTALLKEYS;
     if (msg == WM_KILLFOCUS) self->finishText();
     return DefSubclassProc(h, msg, wp, lp);
@@ -105,6 +107,14 @@ void Window::showText(const Rc& r, const std::string& text) {
     SetWindowPos(text_, HWND_TOP, static_cast<int>((r.x0 + 8) * s), static_cast<int>((r.y0 + 6) * s), static_cast<int>((r.w() - 11) * s), static_cast<int>((r.h() - 12) * s), SWP_SHOWWINDOW);
     SetFocus(text_);
     SendMessageW(text_, EM_SETSEL, 0, 0);
+}
+
+bool Window::tabText(int step) {
+    if (app_.ui.editKey.rfind("comp:value:", 0) != 0) return false;
+    const std::string key = app_.ui.editKey;
+    finishText();
+    FrameDesk::formTab(app_, key, step);
+    return true;
 }
 
 void Window::finishText() {

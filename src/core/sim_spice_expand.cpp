@@ -148,9 +148,10 @@ std::string braces(const std::string& text, const Scope& scope, int line) {
 
 std::string logicBlock(SpiceDeckBuilder& b, const std::map<std::string, std::string>& codes, const std::string& low, int number) {
     std::vector<std::string> u = spiceTokens(spiceTightEquals(low));
-    size_t k = 1;
-    while (k < u.size() && u[k] != "logic") ++k;
+    std::string type;
+    const size_t k = spiceLogicWord(u, &type);
     if (k >= u.size()) SpiceDeckBuilder::fail(number, u[0] + ": a U line is a logic block: U name nodes... logic outputs=N code=NAME");
+    if (type != "Logic" && type != "MCU") return spiceJoin(u);
     size_t outs = 0;
     std::string code;
     std::vector<std::string> kept(u.begin(), u.begin() + static_cast<long long>(k) + 1);
@@ -161,6 +162,10 @@ std::string logicBlock(SpiceDeckBuilder& b, const std::map<std::string, std::str
     }
     const auto it = codes.find(code);
     if (it == codes.end()) SpiceDeckBuilder::fail(number, u[0] + ": there is no .code " + code + " in its subcircuit");
+    if (type == "MCU") {
+        b.programs.push_back(it->second);
+        return spiceJoin(kept) + " program=#" + std::to_string(b.programs.size() - 1);
+    }
     if (outs < 1 || outs > k - 1) SpiceDeckBuilder::fail(number, u[0] + ": outputs= must be between 1 and its number of nodes");
     std::string text = "outputs";
     for (size_t j = 1; j < k; ++j) text += (j == outs + 1 ? "\ninputs " : " ") + u[j];

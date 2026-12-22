@@ -39,6 +39,12 @@ std::string componentNameError(const std::string& name);
 /// Text as other programs and web pages give it, in the characters SPICE knows: no \r, a micro sign as u, a plain minus.
 std::string tidySpiceText(const std::string& text);
 
+/// The text of a component whose inside is a drawing: a sheet of s, or its main drawing (""); its ports are the pins, on the
+/// side their tags point to.  "" and a sentence when it cannot be one.
+std::string drawnComponent(const Schematic& s, const std::string& sheet, const std::string& name, std::string& error);
+/// How many pins it would have (a bus counts once).
+int drawnPorts(const Schematic& s, const std::string& sheet);
+
 /// Where each pin goes, by its name: supplies on top, ground below, outputs on the right, the others on the left.
 ChipDrawing guessDrawing(const std::vector<std::string>& pins);
 /// The drawing as an op-amp's triangle ("" when it can be): three pins (in-, in+, out) or five (and the supplies).

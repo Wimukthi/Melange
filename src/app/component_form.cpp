@@ -42,6 +42,22 @@ void modelGeom(const UiState& s, ComponentGeom& g, float lx0, float lx1, float b
     }
 }
 
+/// The left side for a drawing: which one.
+void drawingGeom(const UiState& s, ComponentGeom& g, float x0, float x1, float y, float bottom) {
+    const ComponentForm& f = s.component;
+    g.status = { x0, bottom - 54, x1, bottom };
+    const int n = static_cast<int>(f.sheets.size()), fit = std::max(2, static_cast<int>((g.status.y0 - 150 - y) / 34));
+    const int from = std::clamp(f.textTop, 0, std::max(0, n - fit));
+    float by = y;
+    for (int i = from; i < std::min(n, from + fit); ++i, by += 34) {
+        const FormSheet& q = f.sheets[static_cast<size_t>(i)];
+        const bool ok = !q.text.empty();
+        g.buttons.push_back(made({ x0, by, x1, by + 30 }, "comp", "sheet:" + std::to_string(i), q.label + "   " + (q.pins == 0 ? "no ports yet" : std::to_string(q.pins) + (q.pins == 1 ? " pin" : " pins") + (ok ? "" : ", but it cannot be used yet")),
+                                 ok ? "Makes the component from this drawing; the drawing stays as it is" : q.error, i == f.picked, ok));
+    }
+    g.help = { x0, by + 10, x1, g.status.y0 - 4 };
+}
+
 }  // namespace
 
 std::string pinPlaceName(const ChipDrawing& d, const PinSpot& p) {
@@ -57,12 +73,14 @@ ComponentGeom componentGeom(const UiState& s) {
     g.box = { x, y, x + w, y + h };
     const float lx0 = x + 18, lx1 = x + w * (f.values ? 0.57f : 0.47f), rx0 = lx1 + 22, rx1 = x + w - 18, bottom = y + h - 58;
     // The model: from values or from a text.
-    const float by = y + 74, half = (lx1 - lx0 - 8) / 2;
-    g.headings.push_back({ { lx0, y + 50, lx1, y + 68 }, "1   What it does" });
-    g.buttons.push_back(made({ lx0, by, lx0 + half, by + 30 }, "comp", "values", "From its datasheet", d.kind.empty() || f.values ? "Enter the figures of the datasheet; Melange writes the model" :
+    const float by = y + 74, third = (lx1 - lx0 - 16) / 3;
+    g.headings.push_back({ { lx0, y + 50, lx1, y + 68 }, "1   What it does: take it from" });
+    g.buttons.push_back(made({ lx0, by, lx0 + third, by + 30 }, "comp", "values", "Its datasheet", d.kind.empty() || f.values ? "Enter the figures of the datasheet; Melange writes the model" :
                              "Makes the model from the values again; what was changed in the text goes", f.values));
-    g.buttons.push_back(made({ lx0 + half + 8, by, lx1, by + 30 }, "comp", "spice", "From a SPICE model", "Paste or open the maker's model, or see and change the text of this one", !f.values));
+    g.buttons.push_back(made({ lx0 + third + 8, by, lx0 + 2 * third + 8, by + 30 }, "comp", "drawing", "A drawing", "Draw what is inside it as a circuit; its ports become the pins", !f.values && f.drawing));
+    g.buttons.push_back(made({ lx0 + 2 * third + 16, by, lx1, by + 30 }, "comp", "spice", "A SPICE model", "Paste or open the maker's model, or see and change the text of this one", !f.values && !f.drawing));
     if (f.values) valuesGeom(s, g, lx0, lx1, by + 40, bottom);
+    else if (f.drawing) drawingGeom(s, g, lx0, lx1, by + 40, bottom);
     else modelGeom(s, g, lx0, lx1, by + 40, bottom);
     // The name.
     g.headings.push_back({ { rx0, y + 50, rx1, y + 68 }, "2   What it is called" });
