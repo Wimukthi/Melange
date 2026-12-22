@@ -120,7 +120,7 @@ void drawPinTexts(ID2D1RenderTarget& rt, StyleCache& sc, const ChipDrawing& d, f
     for (const PinSpot& p : d.pins) {
         const Pt at = chipPin(d, p);
         const bool level = p.side == 'L' || p.side == 'R';
-        const double ex = level ? (at.x < 0 ? -z.w : z.w) : at.x, ey = level ? at.y : (at.y < 0 ? -z.h : z.h);   // where its lead meets the box
+        const double ex = level ? (at.x < 0 ? -z.w : z.w) : at.x, ey = level ? at.y : d.shape == ChipDrawing::Shape::Amp ? 0.5 * at.y : (at.y < 0 ? -z.h : z.h);   // where its lead meets the box, or the triangle's slope
         const Vec edge = turned(ex, ey), out = turned(at.x, at.y);
         const double ux = out.x - edge.x, uy = out.y - edge.y;   // outwards, one step
         const float x = cx + static_cast<float>(edge.x * scale), y = cy + static_cast<float>(edge.y * scale), gap = 0.3f * static_cast<float>(scale);
@@ -134,7 +134,7 @@ void drawPinTexts(ID2D1RenderTarget& rt, StyleCache& sc, const ChipDrawing& d, f
         if (p.number.empty() || tiny < 5) continue;
         textSize(sc, wide(p.number), tiny, DWRITE_FONT_WEIGHT_NORMAL, w, h);
         const float mx = cx + static_cast<float>((edge.x + out.x) / 2 * scale), my = cy + static_cast<float>((edge.y + out.y) / 2 * scale);
-        if (std::abs(uy) > 0.5) drawText(rt, sc, wide(p.number), mx + 3, my - h / 2, theme::kDim, tiny, w + 2);
+        if (std::abs(uy) > 0.5) drawText(rt, sc, wide(p.number), mx + 3 + 0.2f * static_cast<float>(scale), my - h / 2, theme::kDim, tiny, w + 2);
         else drawText(rt, sc, wide(p.number), mx - w / 2, my - h - 0.5f, theme::kDim, tiny, w + 2);
     }
 }

@@ -9,7 +9,7 @@ How to choose:
 How to fill it in:
 - Take the values from the electrical characteristics: the column "typical", at 25 degrees C. Use the main supply voltage of the datasheet, and the same conditions for values that belong together.
 - Give each value in the unit the list asks for, and after a semicolon the page of the datasheet it is on: gbw = 53 ; page 5
-- A value read from a graph counts too: ; page 9
+- A value read from a graph, or worked out from other values of the datasheet, counts too: ; page 9
 - A value that is not in the datasheet and that you estimate gets the word guess in place of the page: ; guess
 - If you cannot say anything about a value, write: not given. Never make up a page number.
 - name is the part number without the package code, with letters, digits, _ + and - only. note says in under 100 characters what it is.
