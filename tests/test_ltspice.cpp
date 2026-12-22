@@ -112,6 +112,15 @@ TEST(netlist_parameters_and_switch) {
     THROWS(importNetlist(std::string(MELANGE_SOURCE) + "/tests/kicad/test.kicad_sch", Library()));
 }
 
+TEST(netlist_parts_named_like_labels) {   // a coil LBL1: the drawing's own labels give way
+    const std::filesystem::path f = std::filesystem::temp_directory_path() / "melange-labels.cir";
+    std::ofstream(f) << "names\nV1 in 0 10\nLBL1 in a 1m\nLBL2 a b 1m\nR1 b out 1k\nR2 out 0 1k\nVSUP1 c 0 5\nR3 c out 1meg\n.op\n.end\n";
+    const KicadImport k = importNetlist(f.string(), standardLibrary());
+    std::filesystem::remove(f);
+    CHECK_MSG(k.notes.empty(), notesOf(k));
+    NEAR(volts(buildNetlist(k.schematic), "out"), 5, 0.01);
+}
+
 TEST(netlist_steps) {   // a .step that is one part's value, a source's or the temperature's becomes the analyses' step
     const auto import = [](const std::string& value, const std::string& lines) {
         const std::filesystem::path f = std::filesystem::temp_directory_path() / "melange-step.cir";

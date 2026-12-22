@@ -128,6 +128,7 @@ public:
             const bool below = y.value.find("GND") != std::string::npos || y.value == "0" || y.value.rfind('-', 0) == 0 || y.value.find("VSS") != std::string::npos || y.value.find("VEE") != std::string::npos;
             mark(net, maps_[static_cast<size_t>(y.scope)](y.pins[0].at), (y.down + 1 + (below ? 0 : 2)) & 3, ground);
         }
+        ownIds(s);
         return s;
     }
 
@@ -296,6 +297,7 @@ KicadImport drawDesign(Design d, const Parts& p, const std::string& title, const
     for (const Text& t : d.texts) text(t.scope, t.at, t.text);
     for (const auto& [t, at] : p.leftAt) text(at.first, at.second, t);
 
+    ownIds(s);
     timeBase(s, p);
     s.title = title;
     r.parts = static_cast<int>(p.placed.size());

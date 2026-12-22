@@ -102,6 +102,15 @@ void supplies(Schematic& s, const Design& d, const Parts& p, const std::vector<s
     if (!made.empty()) notes.push_back("A source was added for each supply without one: " + made);
 }
 
+void ownIds(Schematic& s) {
+    std::set<std::string> taken;
+    for (const Part& q : s.parts)
+        if (q.type == Part::Type::Component) taken.insert(q.comp.id);
+    for (Part& q : s.parts)
+        if (q.type != Part::Type::Component)
+            while (!taken.insert(q.comp.id).second) q.comp.id += "_";
+}
+
 /// The probes a person would set: on the nets called in and out.
 void probes(Schematic& s, bool always) {
     std::set<int> done;

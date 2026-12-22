@@ -110,6 +110,7 @@ int outward(Pt offset, const std::string& type);
 /// Turns and places a part so that its pins are as near as can be to where KiCad has them.
 void fit(Part& q, const std::vector<Pt>& want, const std::vector<char>& known, Pt fallback);
 void supplies(Schematic& s, const Design& d, const Parts& p, const std::vector<std::string>& names, std::vector<std::string>& notes);
+void ownIds(Schematic& s);   ///< labels, grounds, probes and notes give way to a part of the same name (a coil LBL1, a pot P1)
 void probes(Schematic& s, bool always);   ///< always: without such names, at the first source of a signal and where the output may be
 
 /// "+5V" 5, "3V3" 3.3, "-12V" -12; false for a name that says no voltage.
