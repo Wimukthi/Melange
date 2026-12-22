@@ -109,6 +109,8 @@ files, so you can read, fix and extend them.
 | `Op-amps.lib` | about 90 op-amps and comparators |
 | `LM3886.lib` | the LM3886 audio power amplifier with mute, a worked [example of a component](components.md#a-complete-example-the-lm3886) |
 | `Regulators.lib` | about 45 linear regulators and references |
+| `Switching converters.lib` | building blocks for buck, boost and isolated supplies, and chips and modules made of them: LM2596, LM2576, XL4015, MT3608, TPS54331, URB4805 ... |
+| `PWM controllers.lib` | MC34063, UC3842 to UC3845, TL494, LM5116 |
 | `Optocouplers and switches.lib` | optocouplers, thyristors, triacs, relays, analog switches and drivers |
 | `Passive and electromechanical.lib` | transformers, bridges, batteries, crystals, sensors, lamps, loudspeakers, motors |
 | `Vacuum tubes.lib` | triodes, pentodes and rectifier tubes |
@@ -119,6 +121,28 @@ files, so you can read, fix and extend them.
 The op-amps are Melange's own macromodels built from datasheet figures (open-loop gain, gain-bandwidth, slew rate,
 output swing to each rail, supply current); the other devices are SPICE models or behavioural models from typical
 datasheet values. A test reads and runs every one, and checks one of each kind against its datasheet.
+
+### Switching supplies
+
+The switching parts are behavioural: they switch at the chip's frequency, with its reference, soft start, current limit
+and lockout, so ripple, start-up, load steps and a short circuit can be seen.
+
+| Block | Is |
+|---|---|
+| `BUCK`, `BUCK-SYNC` | a step-down chip with its switch inside, with an outside diode or a second switch of its own |
+| `BUCK-COMP` | the same with its compensation and soft-start pins |
+| `BOOST`, `BOOST-SYNC` | a step-up chip |
+| `DCDC`, `DCDC-DUAL` | an isolated module with one or two outputs, averaged: it does not switch, so it is quick |
+| `DCDC-3PIN` | a module in place of a 78xx |
+
+For a chip that is not in the list, place the block and set its values from the datasheet: `vref` (feedback or fixed
+output voltage), `f` (frequency), `ilim` (current limit), `ron` and `vsat` (the switch). The top of
+`lib\Switching converters.lib` explains every value, and a chip of your own is one line, like the ones there.
+
+What they do not do: heat, thermal shutdown, light-load modes that skip pulses, and the compensation inside a chip, which
+datasheets do not give. A load step is therefore typical, not exact, and input current is within some percent.
+Every run starts from rest, so an operating point (DC) shows the chip off. A coil and diode without any loss ring for a
+long time when the current ends, which also makes the simulation slow; a few kilohms across the coil stop it.
 
 ### Using a library part
 

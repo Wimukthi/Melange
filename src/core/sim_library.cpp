@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
+#include <set>
 #include <sstream>
 #include "sim_spice.h"
 #include "sim_system.h"
@@ -33,6 +34,14 @@ std::string modelType(const std::vector<std::string>& t) {
     const std::string w = t[2];
     const size_t paren = w.find('(');
     return paren == std::string::npos ? w : w.substr(0, paren);
+}
+
+/// The definition an X line names: the last word before its parameters.
+std::string subcktOf(const std::vector<std::string>& t) {
+    size_t k = 1;
+    while (k < t.size() && t[k] != "params:" && t[k].find('=') == std::string::npos) ++k;
+    if (k < t.size() && t[k][0] == '=') --k;   // "a = 1"
+    return k > 1 ? t[k - 1] : std::string();
 }
 
 /// What each model and definition is: the comment line right before it ("* NPN transistor, 40 V"; "* ---" is a heading).
@@ -122,7 +131,7 @@ void applyModel(Component& c, const LibraryModel& m) {
     c.model = m.name;
 }
 
-Library readLibrary(const std::string& text, const std::string& dir) {
+Library readLibrary(const std::string& text, const std::string& dir, const Library* others) {
     Library lib;
     lib.notes = readNotes(text);
     std::vector<SpiceLogical> lines;
@@ -189,8 +198,23 @@ Library readLibrary(const std::string& text, const std::string& dir) {
             blocks.push_back(std::move(block));
         }
     }
-    for (const std::vector<SpiceLogical>& block : blocks) {
+    std::map<std::string, size_t> blockOf;   // lower-case name -> its place in blocks
+    for (size_t i = 0; i < blocks.size(); ++i)
+        if (const std::vector<std::string> t = spiceTokens(spiceLower(blocks[i][0].text)); t.size() > 1) blockOf.emplace(t[1], i);
+    for (std::vector<SpiceLogical> block : blocks) {
         std::string body;
+        std::set<std::string> inside;   // the definitions of this library that it uses come along inside it, for the same reason
+        for (const SpiceLogical& l : block)
+            if (const std::vector<std::string> t = spiceTokens(spiceLower(l.text)); t.size() > 1 && t[0] == ".subckt") inside.insert(t[1]);
+        for (size_t i = 0; i < block.size(); ++i) {
+            const std::vector<std::string> t = spiceTokens(spiceLower(block[i].text));
+            const std::string used = t.empty() || t[0][0] != 'x' ? std::string() : subcktOf(t);
+            if (used.empty() || !inside.insert(used).second) continue;
+            std::vector<SpiceLogical> other;
+            if (const auto it = blockOf.find(used); it != blockOf.end()) other = blocks[it->second];
+            else if (const Subcircuit* s = others != nullptr ? others->subckt(used) : nullptr) other = spiceLogicalLines(s->text, nullptr);
+            block.insert(block.end() - 1, other.begin(), other.end());
+        }
         for (const SpiceLogical& l : block) body += l.text + "\n";
         std::string models;   // the top-level models it names come along, so that it stands alone
         for (const SpiceLogical& l : block)
@@ -255,7 +279,7 @@ Library readLibraryFolders(const std::vector<std::string>& folders) {
             try {
                 if (lowerOf(f.extension().string()) == ".ini") one.realKinds = readRealKinds(spiceReadFile(path, 0), one.warnings);
                 else if (lowerOf(f.extension().string()) == ".txt") one.importNames = importLines(spiceReadFile(path, 0));
-                else one = readLibrary(spiceReadFile(path, 0), folder);
+                else one = readLibrary(spiceReadFile(path, 0), folder, &all);
             } catch (const CircuitError& e) {
                 one.warnings.push_back(e.what());
             }

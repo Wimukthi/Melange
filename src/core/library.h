@@ -32,8 +32,9 @@ struct Library {
 };
 
 /// Reads a library: every .model of a type a part has and every .subckt that the simulator can run.  `dir` is the folder
-/// of its .include and .lib lines.  Never throws: what cannot be read is a warning.
-Library readLibrary(const std::string& text, const std::string& dir = std::string());
+/// of its .include and .lib lines.  A definition that uses another one of the library, or of `others`, gets a copy of it
+/// inside, so that it stands alone in a drawing.  Never throws: what cannot be read is a warning.
+Library readLibrary(const std::string& text, const std::string& dir = std::string(), const Library* others = nullptr);
 
 /// Every .lib .mod and .sub file (and .ini file of real parts) in these folders (not their subfolders), in name order; a folder that does not exist
 /// is skipped.  Each warning names its file.

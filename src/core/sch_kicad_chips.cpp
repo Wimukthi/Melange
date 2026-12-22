@@ -1,6 +1,6 @@
 // src/core/sch_kicad_chips.cpp - the parts a KiCad symbol may be beyond the plain ones: chips with several channels in one
 // symbol, fixed regulators, and the nearest library part by its ratings.
-// The names and numbers it goes by are in lib/Import known.txt.  See sch_kicad_parts.h.
+// The names and numbers it goes by are in lib/Import names.txt.  See sch_kicad_parts.h.
 #include "sch_kicad_parts.h"
 
 #include <algorithm>

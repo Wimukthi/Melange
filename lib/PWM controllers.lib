@@ -1,0 +1,244 @@
+* Melange part library: PWM controllers: chips that drive a switch outside, or have one that the circuit controls.
+* A line of this kind before a .model or .subckt is its description in Find part.
+* Behaviour from the typical figures of their datasheets: oscillator by its outside parts, reference, error amplifier with its
+* bandwidth and output current, comparators, current limit, under-voltage lockout, dead time, output stage.  Not in them: heat,
+* noise, tolerances.  Each starts from rest in every run, so an operating point (DC) shows it switched off.
+*
+* Buck, boost or inverting converter control with its switch inside, 1.5 A, 3 to 40 V in, up to 100 kHz (TI SLLS636N)
+.subckt MC34063 swc swe tc com fb vin ipk dc
+*.drawing shape=box place=R0,R1,B1,B0,R3,L0,L1,L2 labels=SWC,SWE,TC,GND,FB,VIN,IPK,DC numbers=1,2,3,4,5,6,7,8
+Bon on 0 V={min(max(v(vin,com)-2.5,0)*2,1)}
+* The oscillator: 35 uA up, 220 uA down; more than 0.3 V at the current sense resistor ends the rise early
+Bosc com tc I={v(on,0)*(v(up,0)>0.5 ? 35u+20m*max(v(vin,ipk)-0.3,0) : -220u*min(max(v(tc,com)*10,0),1))}
+Rtc tc com 100meg
+Ctc tc com 5p
+Btop top 0 V={v(tc,com)-1.65+0.5}
+Bbot bot 0 V={0.75-v(tc,com)+0.5}
+Blow low 0 V={(1.25-v(fb,com))*20+0.5}
+Rfb fb com 50meg
+U1 up q top bot low on logic outputs=2 code=main threshold=0.5 hyst=0.002 high=1 delay=100n edge=20n rout=10
+.code main
+if (top) u = 0
+if (bot) u = 1
+if (!u || !on) s = 0
+if (u && low && on) s = 1
+up = u
+q = s
+.endcode
+* The switch: a Darlington (1 V at 1 A) when dc is joined to swc, 0.45 V when dc has more voltage
+Bsw swc swe I={v(q,0)**2*max(v(swc,swe)-0.3-0.55*(1-min(max(v(dc,swc)*2,0),1)),0)/0.15+v(swc,swe)*10n}
+Bdc dc swe I={v(q,0)**2*max(v(dc,swe)-0.8,0)/10+v(dc,swe)*10n}
+Bq vin com I={2.5m*v(on,0)}
+Ripk vin ipk 1meg
+.ends MC34063
+* The current-mode controller inside the UC3842 to UC3845
+.subckt UC384X comp fb isense rtct com out vcc vref params: von=16 voff=10 half=0
+Bhi hi 0 V={v(vcc,com)-von+0.5}
+Bok ok 0 V={v(vcc,com)-voff+0.5}
+Bhalf half 0 V={half}
+* The oscillator: RT charges CT from VREF to 2.8 V, 8 mA discharge it to 1.1 V
+Bosc rtct com I={v(on,0)*(1-v(up,0))*8m*min(max(v(rtct,com)*5,0),1)}
+Btop top 0 V={v(rtct,com)-2.8+0.5}
+Bbot bot 0 V={1.1-v(rtct,com)+0.5}
+Rrtct rtct com 100meg
+* The error amplifier: 2.5 V, 90 dB, 1 MHz, sources 0.8 mA and sinks 6 mA
+Bea com n1 I={v(on,0)*200u*tanh((2.5-v(fb,com))*3.14)}
+Rea n1 com 50meg
+Cea n1 com 100p
+Bcl n1 com I={5m*(max(v(n1,com)-6.2,0)+min(v(n1,com)-0.7,0)*v(on,0))+(1-v(on,0))*v(n1,com)/1k}
+Bco comp com I={v(on,0)*max(min((v(comp,com)-v(n1,com))/50,6m),-0.8m)+(1-v(on,0))*v(comp,com)/1k}
+Rfb fb com 10meg
+Ris isense com 1meg
+Btrip trip 0 V={v(isense,com)-min(max((v(comp,com)-1.4)/3,0),1)+0.5}
+U1 up top bot logic outputs=1 code=clock threshold=0.5 hyst=0.002 high=1 delay=5n edge=5n rout=10
+.code clock
+if (top) u = 0
+if (bot) u = 1
+up = u
+.endcode
+U2 q on up trip hi ok half logic outputs=2 code=main threshold=0.5 hyst=0.002 high=1 delay=100n edge=40n rout=10
+.code main
+if (hi) o = 1
+if (!ok) o = 0
+if (rise(up)) h = !h
+if (rise(up) && (h || !half)) s = 1
+if (trip || !up || !o) s = 0
+q = s
+on = o
+.endcode
+* The reference, and the output stage: 1 A, 1.5 V below VCC
+Brf rf com V={5*v(on,0)-0.5*max(-i(Vrf)-20m,0)*1k}
+Vrf rf rg 0
+Rrf rg vref 0.5
+Rrp vref com 100k
+Bhs vcc out I={v(q,0)*tanh(max(v(vcc,out)-1.4,0)/6)}
+Bls out com I={(1-v(q,0))*tanh(v(out,com)/6)}
+Bq vcc com I={min(max(v(vcc,com),0),1)*(v(on,0)*11m+(1-v(on,0))*0.5m)+max(i(Vrf),0)}
+.ends UC384X
+* PWM controller, current mode, for flyback, forward and boost converters, starts at 16 V, up to 100 % duty (TI SLUS223)
+.subckt UC3842 comp fb isense rtct com out vcc vref
+*.drawing shape=box place=L3,L2,R2,L1,B0,R0,T0,L0 labels=COMP,FB,ISENSE,RT/CT,GND,OUT,VCC,VREF numbers=1,2,3,4,5,6,7,8
+Xu comp fb isense rtct com out vcc vref UC384X params: von=16 voff=10 half=0
+.ends UC3842
+* PWM controller, current mode, for flyback, forward and boost converters, starts at 8.4 V, up to 100 % duty (TI SLUS223)
+.subckt UC3843 comp fb isense rtct com out vcc vref
+*.drawing shape=box place=L3,L2,R2,L1,B0,R0,T0,L0 labels=COMP,FB,ISENSE,RT/CT,GND,OUT,VCC,VREF numbers=1,2,3,4,5,6,7,8
+Xu comp fb isense rtct com out vcc vref UC384X params: von=8.4 voff=7.6 half=0
+.ends UC3843
+* PWM controller, current mode, for flyback, forward and boost converters, starts at 16 V, up to 50 % duty (TI SLUS223)
+.subckt UC3844 comp fb isense rtct com out vcc vref
+*.drawing shape=box place=L3,L2,R2,L1,B0,R0,T0,L0 labels=COMP,FB,ISENSE,RT/CT,GND,OUT,VCC,VREF numbers=1,2,3,4,5,6,7,8
+Xu comp fb isense rtct com out vcc vref UC384X params: von=16 voff=10 half=1
+.ends UC3844
+* PWM controller, current mode, for flyback, forward and boost converters, starts at 8.4 V, up to 50 % duty (TI SLUS223)
+.subckt UC3845 comp fb isense rtct com out vcc vref
+*.drawing shape=box place=L3,L2,R2,L1,B0,R0,T0,L0 labels=COMP,FB,ISENSE,RT/CT,GND,OUT,VCC,VREF numbers=1,2,3,4,5,6,7,8
+Xu comp fb isense rtct com out vcc vref UC384X params: von=8.4 voff=7.6 half=1
+.ends UC3845
+* PWM controller, voltage mode, two outputs for one switch or push-pull, two error amplifiers, 7 to 40 V in (TI SLVS074)
+.subckt TL494 in1p in1n fb dtc ct rt com c1 e1 e2 c2 vcc oc vref in2n in2p
+*.drawing shape=box place=L0,L1,L4,L5,L6,L7,B0,R1,R2,R5,R4,T0,R7,R0,L3,L2 labels=1IN+,1IN-,FB,DTC,CT,RT,GND,C1,E1,E2,C2,VCC,OC,REF,2IN-,2IN+ numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16
+Bon on 0 V={min(max(v(vcc,com)-6,0)*2,1)}
+Brf rf com V={5*v(on,0)-0.5*max(-i(Vrf)-10m,0)*1k}
+Vrf rf rg 0
+Rrf rg vref 0.5
+Rrp vref com 100k
+* The oscillator: the current of the resistor at rt charges ct to 3 V, f = 1.1 / (RT CT)
+Brt rx com V={3.3*v(on,0)}
+Vrt rx rt 0
+Bct com ct I={v(up,0)*max(i(Vrt),0)-(1-v(up,0))*30m*min(max(v(ct,com)*20,0),1)}
+Rct ct com 100meg
+Cct ct com 5p
+Btop top 0 V={v(ct,com)-3+0.5}
+Bbot bot 0 V={0.05-v(ct,com)+0.5}
+* The error amplifiers: 80 dB, 800 kHz; either can pull the feedback pin up, 0.7 mA pull it down
+Bg1 com n1 I={100u*tanh(v(in1p,in1n)*5.03)}
+R1 n1 com 20meg
+C1 n1 com 100p
+Bl1 n1 com I={5m*(max(v(n1,com)-4.5,0)+min(v(n1,com)+0.1,0))}
+Bg2 com n2 I={100u*tanh(v(in2p,in2n)*5.03)}
+R2 n2 com 20meg
+C2 n2 com 100p
+Bl2 n2 com I={5m*(max(v(n2,com)-4.5,0)+min(v(n2,com)+0.1,0))}
+Bfb com fb I={v(on,0)*min(max((max(v(n1,com),v(n2,com))-v(fb,com))/50,0),10m)-0.7m*min(max(v(fb,com)*10,0),1)}
+Rfb fb com 10meg
+Ri1 in1p com 50meg
+Ri2 in1n com 50meg
+Ri3 in2p com 50meg
+Ri4 in2n com 50meg
+Rdt dtc com 10meg
+* On while ct is above both the feedback pin less 0.7 V and the dead-time pin plus 0.12 V
+Bp1 pwm 0 V={v(ct,com)-v(fb,com)+0.7+0.5}
+Bp2 dead 0 V={v(ct,com)-v(dtc,com)-0.12+0.5}
+Boc pp 0 V={v(oc,com)-2.4+0.5}
+Roc oc com 1meg
+U1 up top bot logic outputs=1 code=clock threshold=0.5 hyst=0.002 high=1 delay=5n edge=5n rout=10
+.code clock
+if (top) u = 0
+if (bot) u = 1
+up = u
+.endcode
+U2 q1 q2 up pwm dead pp on logic outputs=2 code=main threshold=0.5 hyst=0.002 high=1 delay=200n edge=100n rout=10
+.code main
+if (rise(up)) h = !h
+s = up && pwm && dead && on
+q1 = s && (!pp || h)
+q2 = s && (!pp || !h)
+.endcode
+Bo1 c1 e1 I={v(q1,0)*0.5*tanh(max(v(c1,e1)-0.7,0)/1)+v(c1,e1)*10n}
+Bo2 c2 e2 I={v(q2,0)*0.5*tanh(max(v(c2,e2)-0.7,0)/1)+v(c2,e2)*10n}
+Re1 e1 com 100meg
+Re2 e2 com 100meg
+Bq vcc com I={v(on,0)*2.2m+max(i(Vrf),0)+max(i(Vrt),0)}
+.ends TL494
+* PWM controller, synchronous buck with two N-MOSFETs, emulated current mode, 6 to 100 V in, 50 kHz to 1 MHz (TI SNVS499I)
+.subckt LM5116 vin uvlo rt en ramp agnd ss fb comp vout demb cs csg pgnd lo vcc vccx hb ho sw
+*.drawing shape=box place=L0,L1,L2,L3,L4,B0,L5,R9,R8,R10,L6,R6,R7,B1,R5,R0,L7,R1,R2,R3 labels=VIN,UVLO,RT,EN,RAMP,AGND,SS,FB,COMP,VOUT,DEMB,CS,CSG,PGND,LO,VCC,VCCX,HB,HO,SW numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
+Rg pgnd agnd 0.01
+Vgo go 0 PULSE(0 1 0 1u 1u 1meg 2meg)
+* The gate supply: 7.4 V from VIN, or the voltage at VCCX when that is above 4.5 V
+Bvc vr agnd V={min(7.4,max(v(vin,agnd)-0.1,0))}
+Bvi vin vcc I={min(max(v(vr,agnd)-v(vcc,agnd),0)/4,26m)*(v(vccx,agnd)>4.5 ? 0 : 1)}
+Bvx vccx vcc I={v(vccx,agnd)>4.5 ? max(v(vccx,vcc),0)/4 : 0}
+Rvc vcc agnd 1meg
+Rvx vccx agnd 500k
+Bq vin agnd I={5m*min(max(v(vin,agnd),0),1)*v(on,0)}
+* On when EN, UVLO and VCC allow it; UVLO gives 5 uA of hysteresis
+Beh ehi 0 V={0.5+min(max((v(en,agnd)-2)*10,-1),1)}
+Buh uvi 0 V={0.5+min(max((v(uvlo,agnd)-1.215)*10,-1),1)}
+Bvh vhi 0 V={0.5+min(max(v(vcc,agnd)-4.5,-1),1)}
+Bvl vlo 0 V={0.5+min(max(v(vcc,agnd)-4.3,-1),1)}
+U6 on ehi uvi vhi vlo go logic outputs=1 code=start threshold=0.5 hyst=0.002 high=1 delay=1u edge=1u rout=10
+.code start
+if (vhi) u = 1
+if (!vlo) u = 0
+on = u && ehi && uvi && go
+.endcode
+Buv agnd uvlo I={v(on,0)*5u*min(max(5-v(uvlo,agnd),0),1)}
+Ruv uvlo agnd 50meg
+Ren en agnd 10meg
+* The oscillator: T = 284 pF x RT + 450 ns, of which the switch is off for the 450 ns
+Vrt rtx agnd 1.215
+Vrs rtx rt 0
+Bos agnd osc I={v(up,0)*max(i(Vrs),1u)-(1-v(up,0))*1.4m*min(max(v(osc,agnd)*10,0),1)}
+Cos osc agnd 345p
+Ros osc agnd 100meg
+Btop top 0 V={v(osc,agnd)-0.99+0.5}
+* Soft start, and the error amplifier: 1.215 V, 80 dB, 3 MHz, 3 mA
+Bss agnd ss I={v(on,0)>0.5 ? 10u*min(max((3.3-v(ss,agnd))*10,0),1) : -v(ss,agnd)/500}
+Rss ss agnd 100meg
+Bea agnd ex I={1m*tanh(max(min(v(ss,agnd)-0.16,1.215),0)-v(fb,agnd))*v(on,0)}
+Rea ex agnd 10meg
+Cea ex agnd 53p
+Bcl ex agnd I={1m*(max(v(ex,agnd)-3.2,0)+min(v(ex,agnd),0))+(1-v(on,0))*v(ex,agnd)/10k}
+Bco comp agnd I={3m*tanh(v(comp,ex)/0.1)}
+Rfb fb agnd 100meg
+* The current: 10 x the valley of the low switch, held, and a ramp of 5 uA/V (VIN - VOUT) + 25 uA into the capacitor at RAMP
+Bsh agnd hd I={(1-v(up,0))*(10*v(csg,cs)-v(hd,agnd))/1k}
+Csh hd agnd 50p
+Rsh hd agnd 1g
+Brp agnd ramp I={v(q,0)>0.5 ? 5u*max(v(vin,vout),0)+25u : -v(ramp,agnd)/50}
+Rrp ramp agnd 100meg
+Rvo vout agnd 1meg
+Rdm demb agnd 100k
+Rcs cs csg 100k
+Rcg csg agnd 100k
+Btrip trip 0 V={v(ramp,agnd)+max(v(hd,agnd),0)+0.5-min(v(comp,agnd),1.6)+0.5}
+* Diode emulation: the low switch stays off once its current ends, while DEMB is low
+Bzc zc 0 V={(v(sw,pgnd)+6m-v(demb,agnd))*20+0.5}
+* The clock: one block ends the rise, and starts the next one 450 ns later
+U1 up top low logic outputs=1 code=clock threshold=0.5 hyst=0.002 high=1 delay=5n edge=5n rout=10
+Blow low 0 V={0.005-v(osc,agnd)+0.5}
+U2 q up trip on logic outputs=1 code=main threshold=0.5 hyst=0.002 high=1 delay=20n edge=5n rout=10
+U3 qh ql q on logic outputs=2 code=drive threshold=0.5 hyst=0.002 high=1 delay=10n edge=10n rout=10
+U4 qd ld q ql logic outputs=2 code=late threshold=0.5 hyst=0.002 high=1 delay=70n edge=5n rout=10
+.code clock
+if (top) u = 0
+if (low) u = 1
+up = u
+.endcode
+.code main
+if (rise(up)) s = 1
+if (trip || !up || !on) s = 0
+q = s
+.endcode
+.code late
+qd = q
+ld = ql
+.endcode
+.code drive
+qh = q && on
+ql = !q && on
+.endcode
+Bh hx sw V={v(qh,0)*v(qd,0)*max(v(hb,sw),0)}
+Rh hx ho 2
+Bl lx pgnd V={v(ql,0)*(1-v(qd,0))*(1-v(z,0))*max(v(vcc,pgnd),0)}
+Rl lx lo 2
+Rhb hb sw 1meg
+U5 z zc q ld logic outputs=1 code=zero threshold=0.5 hyst=0.002 high=1 delay=20n edge=5n rout=10
+.code zero
+if (zc && ld && !q) s = 1
+if (q) s = 0
+z = s
+.endcode
+.ends LM5116

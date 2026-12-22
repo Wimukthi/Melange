@@ -57,6 +57,7 @@ Parts partsOf(const Design& d, const std::string& dir, const Library& lib) {
     say("Taken from the library: ", m.alike);
     say("Nearest in the library by their ratings, check them: ", m.near);
     say("Regulators and references by their output voltage: ", m.outputs);
+    say("Switching converters by their description, check them: ", m.converters);
     say("Relays by their coil voltage, check the coil's resistance: ", m.relays);
     say("Pins taken in the order of their numbers, check them: ", m.byOrder);
     say("Not in the models, these pins do nothing: ", ignored);

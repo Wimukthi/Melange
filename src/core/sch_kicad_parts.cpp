@@ -276,7 +276,13 @@ bool Mapper::libraryPart(const Symbol& s, const Subcircuit& def) {
     std::vector<Placed::Use> uses;
     size_t own = 0;
     for (size_t k = 0; k < found.size(); ++k) {
-        if (found[k] == nullptr) return false;
+        if (found[k] == nullptr) {
+            const std::vector<std::string>* open = known.order("pins", "open");
+            if (open == nullptr || std::find(open->begin(), open->end(), def.pins[k]) == open->end()) return false;
+            uses.push_back({});
+            own += 1;
+            continue;
+        }
         own += here[k] != 0;
         uses.push_back(use(found[k]));
         uses.back().drawn = here[k] != 0;

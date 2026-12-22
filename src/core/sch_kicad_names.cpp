@@ -144,6 +144,14 @@ Rating Names::rating(const std::string& part) const {
     return {};
 }
 
+double Names::valueOf(const char* word, const std::string& part) const {
+    for (const Line& l : lines_)
+        if (l.word == word)
+            for (const std::string& p : l.right)
+                if (like(p, part)) return std::atof(l.left[0].c_str());
+    return 0;
+}
+
 double Names::output(const std::string& part) const {
     for (const Rule& r : outputs_) {
         const std::vector<std::string> b = brackets(r.start, part);

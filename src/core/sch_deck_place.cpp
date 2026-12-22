@@ -52,6 +52,7 @@ private:
         double y = 0;
         int rot = 0;
         std::vector<Pt> pins;           ///< from its middle
+        Part part;
         int halfW = 3, halfH = 4;
     };
 
@@ -119,6 +120,7 @@ private:
         const double middle = count > 0 ? (lo + hi) / 2.0 : 0;
         Part q;
         q.comp = pl.comp;
+        kicad::dress(q, p_.subckts);
         std::vector<int> ways{ 0, 6, 1, 3, 2, 4, 5, 7 };
         const std::string& t = pl.comp.type;
         if (two) ways = count == 2 && lo != hi ? std::vector<int>{ 0, 2 } : std::vector<int>{ 1, 3 };
@@ -139,6 +141,7 @@ private:
             best = score;
             b.rot = way;
             b.pins = pins;
+            b.part = q;
         }
         int w = 1, h = 1;
         for (const Pt& p : b.pins) w = std::max(w, std::abs(p.x)), h = std::max(h, std::abs(p.y));
@@ -237,7 +240,7 @@ private:
     }
 
     Pt pinAt(const Use& u) const { const Standing& b = boxes_[u.part]; return { b.at.x + b.pins[u.pin].x, b.at.y + b.pins[u.pin].y }; }
-    int way(const Use& u) const { return kicad::outward(boxes_[u.part].pins[u.pin], p_.placed[u.part].comp.type); }
+    int way(const Use& u) const { return kicad::outward(boxes_[u.part].part, u.pin, boxes_[u.part].pins[u.pin]); }
     void label(size_t n, Pt at, int rot) { d_.tags.push_back({ 0, kicad::Tag::Kind::Local, "", { at.x * kUnit, at.y * kUnit }, rot, static_cast<int>(n) }); }
 
     void wires() {

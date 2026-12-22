@@ -87,6 +87,11 @@ TEST(kicad_parts_by_rules) {   // tests/kicad/parts.kicad_sch: symbols of anybod
        "U10 ldo 1 3 2\n"
        "U11 ldo 3 1 2\n"
        "U12 ldo-neg 1 2 3\n"
+       "U13 buck 1 3 2 4 open\n"
+       "U15 dcdc 2 1 3 4\n"
+       "U16 dcdc-dual 2 1 6 5 4\n"
+       "U17 boost 5 2 1 3 4\n"
+       "U19 lm2596-5 1 3 2 4 5\n"
        "U14A tlv9002 3 2 8 4 1\n"
        "U14B tlv9002 5 6 8 4 7\n"
        "Q1A BC847B 6 2 1\n"
@@ -105,7 +110,7 @@ TEST(kicad_parts_by_rules) {   // tests/kicad/parts.kicad_sch: symbols of anybod
     std::string left, notes;
     for (const std::string& t : p.left) left += t + "; ";
     for (const std::string& t : p.notes) notes += t + "\n";
-    EQ(left, "K4 (X); U13 (TPS5430); U6 (74HC138); ");   // latching, a switching converter, and a decoder whose A B C E are no transistor
+    EQ(left, "K4 (X); U18 (ZZ1234); U6 (74HC138); ");   // latching, a converter whose reference nothing says, and a decoder whose A B C E are no transistor
     for (const char* says : { "BR1 GBU1510 as GBJ2510", "K1 12 V, K2 24 V, K3 5 V", "U10 HT7533A-1 3.3 V", "U12 L7908 -8 V", "U7 CAP+ CAP-" })
         CHECK_MSG(notes.find(says) != std::string::npos, std::string(says) + " is not in: " + notes);
     const auto value = [&](const char* id, const char* name) {
@@ -117,6 +122,24 @@ TEST(kicad_parts_by_rules) {   // tests/kicad/parts.kicad_sch: symbols of anybod
     NEAR(value("K2", "r"), 1600, 1e-9);
     NEAR(value("U10", "vo"), 3.3, 1e-12);
     NEAR(value("U11", "vo"), 1.25, 1e-12);   // adjustable: against its ADJ pin
+    NEAR(value("U13", "vref"), 5, 1e-12);
+    NEAR(value("U15", "io"), 1, 1e-12);
+    NEAR(value("U15", "vmin"), 17.1, 1e-9);
+    NEAR(value("U16", "vo"), 15, 1e-12);
+    NEAR(value("U16", "io"), 2 / 30.0, 1e-9);
+    NEAR(value("U17", "f"), 600e3, 1e-3);
+}
+
+TEST(kicad_drawn_chips) {   // a part with a drawing of its own: every pin joined to its net, whichever side it is on
+    kicad::Design d = kicad::read(std::string(MELANGE_SOURCE) + "/tests/kicad/parts.kicad_sch");
+    for (kicad::Net& n : d.nets)
+        if (!n.names.empty() && n.names[0] == "U19.3") n.ground = true;
+    const kicad::Parts p = kicad::partsOf(d, ".", standardLibrary());
+    const KicadImport r = drawDesign(std::move(d), p, "t", "KiCad");
+    for (const std::string& n : r.notes) CHECK_MSG(n.find("may be wrong") == std::string::npos, n);
+    const Circuit c = buildNetlist(r.schematic).circuit;
+    for (const Component& q : c.components)
+        if (q.id == "U19") EQ(q.nodes[0] + " " + q.nodes[1] + " " + q.nodes[2] + " " + q.nodes[3] + " " + q.nodes[4], "U19_1 0 U19_2 U19_4 U19_5");
 }
 
 TEST(kicad_import_names) {   // "Import names.txt": what stands first wins, and a user's folder stands first

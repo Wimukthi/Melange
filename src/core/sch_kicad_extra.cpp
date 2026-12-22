@@ -9,9 +9,22 @@
 
 namespace ohm::kicad {
 
-/// The way a pin points, away from its part: as Part::rot of a label.
-int outward(Pt o, const std::string& type) {
-    const bool across = type == "X" ? std::abs(o.x) >= 3 : std::abs(o.x) >= std::abs(o.y);
+void dress(Part& q, const std::vector<Subcircuit>& subckts) {
+    for (const Subcircuit& def : subckts)
+        if (q.comp.type == "X" && def.name == q.comp.subckt) {
+            q.drawing = drawingOf(def);
+            if (!isAmp(q.comp)) q.left = drawnLeft(def);
+        }
+}
+
+int outward(const Part& q, size_t k, Pt o) {
+    if (k < q.drawing.pins.size()) {
+        const char side = q.drawing.pins[k].side;
+        int way = side == 'R' ? 0 : side == 'B' ? 1 : side == 'L' ? 2 : 3;
+        if ((q.rot & 4) != 0 && way % 2 == 0) way = 2 - way;
+        return (way + q.rot) & 3;
+    }
+    const bool across = q.comp.type == "X" ? std::abs(o.x) >= 3 : std::abs(o.x) >= std::abs(o.y);
     return across ? (o.x > 0 ? 0 : 2) : (o.y > 0 ? 1 : 3);
 }
 
@@ -42,7 +55,7 @@ void fit(Part& q, const std::vector<Pt>& want, const std::vector<char>& known, P
                     if (!known[k]) continue;
                     const int dx = want[k].x - pins[k].x - x, dy = want[k].y - pins[k].y - y;
                     cost += 2 * (std::abs(dx) + std::abs(dy)) + (dx != 0 && dy != 0 ? 8 : 0);
-                    const int way = outward(pins[k], q.comp.type);   // a wire that would run back over the part
+                    const int way = outward(t, k, pins[k]);   // a wire that would run back over the part
                     const int along = way == 0 ? dx : way == 2 ? -dx : way == 1 ? dy : -dy;
                     if (along < 0) cost += 12;
                 }

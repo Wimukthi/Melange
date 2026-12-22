@@ -275,3 +275,11 @@ File: `examples/02-Advanced/19-control-loop.ohm`
 A 60 W audio amplifier in the LM3886's typical application: gain 21, set by RF and RG, into 4 ohm from ±28 V. P1 is the loudspeaker, P2 the input. Open S1 to mute it: the chip plays only while more than 0.5 mA flows out of pin 8. Raise V1 to 1.3 V to see it clip, lower on the negative side first, or RL to 8 ohm. The model comes from the datasheet's figures: right-click X1, Edit as my own component, to see how it was made.
 
 File: `examples/02-Advanced/20-lm3886.ohm`
+
+### Step-down supply with an LM2596
+
+![Step-down supply with an LM2596](images/examples/21-lm2596.png)
+
+A 12 V to 5 V supply with the LM2596-5, as in its datasheet: a coil, a diode and two capacitors. Watch it start: the output P1 rises with the chip's soft start, then holds 5 V while the load I1 jumps between 0.5 A and 2 A. P2 is the switch node, 150 kHz. Click L1 to see its current as a triangle. Double-click L1 or C2 to try other values, or V1 to change the input from 7 V to 40 V.
+
+File: `examples/02-Advanced/21-lm2596.ohm`

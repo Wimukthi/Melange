@@ -22,6 +22,7 @@ public:
     /// How well a symbol's pin name fits Melange's: 0 the same, 1 the best other name ...; -1 not at all.
     int rank(const std::string& part, const std::string& pin, const std::string& theirs) const;
     Rating rating(const std::string& part) const;
+    double valueOf(const char* word, const std::string& part) const;                            ///< "reference": the feedback volts of an adjustable converter; "frequency": its Hz; 0
     double output(const std::string& part) const;                                               ///< a regulator's volts by its number; 0
 
 private:

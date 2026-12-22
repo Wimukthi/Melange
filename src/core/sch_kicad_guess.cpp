@@ -191,7 +191,7 @@ bool Mapper::plainPart(const Symbol& s) {
     if (pins.size() == 1 && (prefix == "TP" || has(LIB, "TESTPOINT"))) return true;
     if (semiconductor(s, "")) return true;
     if (opAmp(s) || logic(s)) return true;
-    return chip(s) || regulator(s) || manyInOne(s);
+    return chip(s) || converter(s) || regulator(s) || manyInOne(s);
 }
 
 }  // namespace ohm::kicad

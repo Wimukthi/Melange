@@ -4,6 +4,7 @@
 // x1.x2.n.  Names that parts give other parts (F H K, v() and i() of B and POLY) follow.
 #include "sim_spice.h"
 
+#include <algorithm>
 #include <functional>
 #include "sim_spice_expand.h"
 
@@ -88,8 +89,9 @@ private:
         return v;
     }
 
-    /// .subckt name pins [params:] a=1 ...  up to its .ends; nested definitions are global.  Returns the .ends index.
-    size_t define(const std::vector<SpiceLogical>& lines, size_t at) {
+    /// .subckt name pins [params:] a=1 ...  up to its .ends.  A definition inside another belongs to that one: it is kept as
+    /// "outer/inner", so that two parts may each bring their own of the same name.  Returns the .ends index.
+    size_t define(const std::vector<SpiceLogical>& lines, size_t at, const std::string& outer = std::string()) {
         const std::vector<std::string> t = spiceTokens(spiceTightEquals(spiceLower(lines[at].text)));
         if (t.size() < 2) SpiceDeckBuilder::fail(lines[at].number, ".subckt needs a name");
         Def d;
@@ -103,7 +105,7 @@ private:
         for (; i < lines.size(); ++i) {
             const std::vector<std::string> u = spiceTokens(spiceLower(lines[i].text));
             if (u.empty()) continue;
-            if (u[0] == ".subckt") i = define(lines, i);
+            if (u[0] == ".subckt") i = define(lines, i, outer + t[1] + "/");
             else if (u[0] == ".ends") break;
             else if (u[0] == ".code") {   // the lines as they are, up to .endcode
                 std::string& code = d.codes[u.size() > 1 ? u[1] : std::string()];
@@ -113,9 +115,21 @@ private:
             else d.body.push_back(lines[i]);
         }
         if (i >= lines.size()) SpiceDeckBuilder::fail(lines[at].number, ".subckt " + t[1] + " has no .ends");
-        if (defs_.count(t[1]) != 0) SpiceDeckBuilder::fail(lines[at].number, ".subckt " + t[1] + " is defined twice");
-        defs_[t[1]] = std::move(d);
+        if (defs_.count(outer + t[1]) != 0) SpiceDeckBuilder::fail(lines[at].number, ".subckt " + t[1] + " is defined twice");
+        defs_[outer + t[1]] = std::move(d);
         return i;
+    }
+
+    /// The definition of that name as seen from inside `from` ("a/b/"): its own, then those around it, then the deck's, and
+    /// at last one inside any other definition, for decks written for programs where all are global.
+    std::map<std::string, Def>::const_iterator find(std::string from, const std::string& name) const {
+        for (;;) {
+            if (const auto it = defs_.find(from + name); it != defs_.end()) return it;
+            if (from.empty()) break;
+            const size_t slash = from.rfind('/', from.size() - 2);
+            from.resize(slash == std::string::npos ? 0 : slash + 1);
+        }
+        return std::find_if(defs_.begin(), defs_.end(), [&](const auto& d) { return d.first.size() > name.size() && d.first.ends_with("/" + name); });
     }
 
     /// name=value tokens from `from` on into `into`, each evaluated in `in` (which may be `into`).
@@ -235,13 +249,14 @@ private:
         while (k < t.size() && t[k] != "params:" && t[k].find('=') == std::string::npos) ++k;
         if (k < 3) SpiceDeckBuilder::fail(number, t[0] + " needs its nodes and a subcircuit name");
         const std::string sub = t[k - 1];
-        const auto it = defs_.find(sub);
+        const auto it = find(names.inside, sub);
         if (it == defs_.end()) SpiceDeckBuilder::fail(number, t[0] + " names no subcircuit " + sub);
         const Def& d = it->second;
         if (d.pins.size() != k - 2)
             SpiceDeckBuilder::fail(number, t[0] + ": " + sub + " has " + std::to_string(d.pins.size()) + " pins, the line gives " + std::to_string(k - 2));
         Names inner;
         inner.path = names.path.empty() ? t[0] : names.path + "." + t[0];
+        inner.inside = it->first + "/";
         for (const auto& [name, path] : names.models)   // the models of the definition around it
             if (topModels_.count(name) == 0) inner.models[name] = path;
         for (size_t p = 0; p < d.pins.size(); ++p) inner.pins[d.pins[p]] = names.node(t[1 + p]);

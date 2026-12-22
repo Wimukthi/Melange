@@ -19,6 +19,9 @@ KiCad 6 and later.
 - **Your own symbols work too.** Melange goes by what a symbol says, not by whose it is: several gates or op-amps in
   one box (`1A 1B 1Y 2A ...`), relays, bridge rectifiers, four-terminal shunts, resistor networks, RGB LEDs, and
   regulators by their output voltage (`HT7533` is 3.3 V).
+- **Switching supplies**: a buck or boost chip, or a DC/DC module, that the library does not have becomes a general one
+  with the volts, amps and frequency from its description. The message lists what was read, and what was assumed. An
+  adjustable chip is left out when nothing says its feedback voltage; a `reference` line in the file below adds it.
 - **No exact model?** Diodes, transistors and bridges get the library part with the nearest ratings. The message names
   it, so you can check that it is close enough.
 - **Checked against KiCad**: after drawing, every net is compared with KiCad's. A net that came out wrong is drawn

@@ -32,7 +32,7 @@ public:
     const Names known;
     Parts out;
     std::map<std::string, std::string> lefts;   ///< reference -> value of what was not taken
-    std::vector<std::string> generic, alike, near, ideal, pots, relays, outputs, byOrder;   ///< for the notes
+    std::vector<std::string> generic, alike, near, ideal, pots, relays, outputs, byOrder, converters;   ///< for the notes
     std::string ignoredPins(const std::string& ref) const;   ///< "U5 CAP+ CAP-": what the model of a part leaves out; ""
 
 private:
@@ -59,6 +59,9 @@ private:
     bool regulator(const Symbol& s);
     bool manyDiodes(const Symbol& s);
     const LibraryModel* nearest(const Symbol& s, const std::vector<std::string>& types);
+    // sch_kicad_convert.cpp
+    bool converter(const Symbol& s);
+    bool module(const Symbol& s);
     // sch_kicad_power.cpp
     bool bridge(const Symbol& s);
     bool relay(const Symbol& s);

@@ -64,6 +64,7 @@ public:
         for (const Placed& pl : p_.placed) {
             Part q;
             q.comp = pl.comp;
+            dress(q, p_.subckts);
             std::vector<Pt> want(pl.pins.size());
             std::vector<char> known(pl.pins.size(), 0);
             const Maps& m = maps_[static_cast<size_t>(pl.scope)];
@@ -104,7 +105,7 @@ public:
             for (size_t k = 0; k < pins.size(); ++k) {
                 const Placed::Use& u = pl.pins[k];
                 if (u.net < 0) continue;
-                const int way = outward({ pins[k].x - q.pos.x, pins[k].y - q.pos.y }, q.comp.type);
+                const int way = outward(q, k, { pins[k].x - q.pos.x, pins[k].y - q.pos.y });
                 const Net& net = d_.nets[static_cast<size_t>(u.net)];
                 if (tagged.count(u.net) != 0 || !u.drawn) {
                     if (uses[static_cast<size_t>(u.net)] > 1 || net.ground || (!net.names.empty())) mark(u.net, pins[k], way, net.ground);

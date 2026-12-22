@@ -106,8 +106,10 @@ struct Parts {
 /// The symbols that Melange has a part for (sch_kicad_parts.cpp).  `dir`: the folder of the design's library files.
 Parts partsOf(const Design& d, const std::string& dir, const Library& lib);
 
-/// The way a pin at that offset points, away from its part: as Part::rot of a label.
-int outward(Pt offset, const std::string& type);
+/// Gives a library part its own drawing, so that its pins stand where they will be.
+void dress(Part& q, const std::vector<Subcircuit>& subckts);
+/// The way pin `k` of a part points, away from it, its offset being `o`: as Part::rot of a label.
+int outward(const Part& q, size_t k, Pt o);
 /// Turns and places a part so that its pins are as near as can be to where KiCad has them.
 void fit(Part& q, const std::vector<Pt>& want, const std::vector<char>& known, Pt fallback);
 void supplies(Schematic& s, const Design& d, const Parts& p, const std::vector<std::string>& names, std::vector<std::string>& notes);

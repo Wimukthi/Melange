@@ -16,6 +16,7 @@ inline bool identChar(char c) { return std::isalnum(static_cast<unsigned char>(c
 /// How the names of one subcircuit instance are renamed; the identity at the top level.
 struct Names {
     std::string path;                          ///< "x1", "x1.x2"; "" at the top level
+    std::string inside;                        ///< which definition it is: "buck/", "buck/switcher/"; "" at the top level
     std::map<std::string, std::string> pins;   ///< the definition's pins -> the caller's nodes
     std::map<std::string, std::string> models; ///< the definition's own models -> their instance names
     std::string node(const std::string& n) const {

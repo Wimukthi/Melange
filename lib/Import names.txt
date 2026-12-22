@@ -6,14 +6,14 @@
 * A pin with a bar over its name (active low) is written with an n after it: ~{Q} is qn.
 pin vin = vi in input vin+ in+ + v+ vcc vdd vs vbat
 pin vout = vo out output out+ vout+ vref outf voutf q o
-pin com = gnd vss v- vee gnda agnd vs- -vs vneg gndf adj/gnd gnd/adj 0v
+pin com = gnd vss v- vee gnda agnd vs- -vs vneg gndf adj/gnd gnd/adj 0v pgnd sgnd rtn
 pin adj = adjust adj/gnd fb
 pin vcc = vdd v+ vs+ +vs vs vcc+ vdd1 vccio
 pin vee = v- vs- -vs gnd vss vcc-
 pin vdd = vcc v+ vs+ vs
 pin vss = gnd v- vee
-pin inp = + in+ ip vin+ non-inv
-pin inn = - in- in vin- inv
+pin inp = + in+ ip vin+ non-inv +vin +in vi+
+pin inn = - in- in vin- inv -vin -in vi-
 pin out = o vo output y q outa ho z x
 pin in = vi vin input a
 pin a = in1 ina i0 a1 a0
@@ -44,6 +44,29 @@ pin no = noc
 pin ULN2003.c = c o out oc y
 pin ULN2003.b = b i in a
 pin ULN2003.e = e gnd vss
+pin DCDC.inp = +vin vin+ in+ +in vin in vi vi+ +vi vcc
+pin DCDC.inn = -vin vin- in- -in vi- -vi gnd com 0v vss
+pin outp = +vout vout+ out+ +out +vo vo+ vout vo out +v
+pin outn = -vout vout- out- -out -vo vo- com 0v gnd
+pin voutcom = com common 0v cm gnd
+pin sw = lx vsw ph phase lx1 out output l
+pin fb = vfb feedback sense vsense vsns fb/vout fb/vo fbvout fbvo
+pin en = enn enable shdnn shdn onoff onoffn on/off run ena enuv enuvlo ce s/s
+pin uvlo = uv enuvlo
+pin rt = rt/sync rtsync
+pin agnd = gnd sgnd
+pin rtct = rt/ct rc rctc
+pin isense = cs sense isen
+pin oc = outctrl outputctrl otc
+pin vref = ref
+pin swc = sc
+pin swe = se
+pin MC34063.tc = ct cap
+pin MC34063.fb = cii cinv- comp vfb
+pin MC34063.dc = drc
+
+* open pins = pins of our parts that may stay open when a symbol does not have them
+open pins = en ss comp vc vccx
 
 * part OURS = names of parts that behave the same
 part ULN2003 = ULN200#* ULN280#* ULQ200#* MC1413* NCV1413* SN7546#*
@@ -62,6 +85,20 @@ part 1N4148 = LL4148* 1N4149* IN4148* 1N4448* CD4148* TS4148* MCL4148* LL4448* A
 part BAS16 = BAV99* BAV70* BAW56* BAV199* BAV756* BAL99* BAR99* BAS31*
 part BAV21 = BAV19* BAV20* BAS19* BAS20* BAS21*
 part BAT54 = BAT43* BAT42* BAT160*
+part LM2596-3.3 = LM2596*-3.3* LM2596*-3V3*
+part LM2596-5 = LM2596*-5*
+part LM2596-12 = LM2596*-12*
+part LM2596-ADJ = LM2596*ADJ*
+part LM2576-3.3 = LM2576*-3.3* GL2576-3.3*
+part LM2576-5 = LM2576*-5* GL2576-5*
+part LM2576-12 = LM2576*-12* GL2576-12*
+part LM2576-ADJ = LM2576*ADJ* GL2576-A*
+part MC34063 = MC3?063* NCV33063* KA34063*
+part UC3842 = UC?842* KA3842*
+part UC3843 = UC?843* KA3843*
+part UC3844 = UC?844* KA3844*
+part UC3845 = UC?845* KA3845*
+part TL494 = TL594* KA7500* AZ7500*
 part TC4427 = TC4424* MIC4427* MIC4424* EL7202* UCC27524*
 
 * describe OURS PINS = words that the description of a part must have, and !words that it must not, with that many pins
@@ -120,6 +157,28 @@ rating bridge 1 L (?:GBU|GBJ|GBL|KBJ|KBU|KBL|KBP|GBP)(\d{1,2})([A-M])
 rating bridge =0.5 100 MB(\d+)
 rating bridge =1 100 (?:ABS|DF|MDB|TB)(\d+)
 rating bridge =1.5 100 W(\d\d)
+
+* reference VOLTS = adjustable switching converters with that voltage at their feedback pin, which descriptions do not say
+reference 0.5 = TPS6220?D* TPS61090* TPS6120* TPS6122*
+reference 0.6 = MT3608* TLV6256* TPS62A0* TPS6282* LMR51430* LMR105* LTC3406* L7980* PAM230* SIC43*
+reference 0.765 = LMR16006* LM284* LV2862*
+reference 0.8 = TPS5433* TPS5434* TPS5436* TPS5424* TPS5426* TPS6217* TPS560200* TPS6213* TPS6214* TPS6215* TPS6216* TPS62933* AP6320* AP6230* MCP16301* MCP16331* MP1584* LTC1878* ADP230* AOZ1280* XL4005*
+reference 0.97 = LT8610*
+reference 1.223 = LM5166*
+reference 1.238 = TPS61085*
+reference 1.255 = LM2735* LMR6242*
+reference 1.285 = LM2267*
+reference 2.5 = LM5007* LM5008* LM5009* LM5010*
+reference 1.0 = LMR336* LMR36* TPS61099*
+reference 1.21 = LM267* MCP1640*
+reference 1.221 = TPS5410* TPS5420* TPS5430* TPS5450* MAX5035*
+reference 1.23 = LM257* LM259* LM2731* LM2733* LM27313* TPS61040* TPS61041* XL1509*
+reference 1.25 = XL4015* XL4016* XL6009* XL6019* XL7015*
+
+* frequency HZ = switching converters with that frequency, when their description does not say it
+frequency 52000 = LM257*
+frequency 150000 = LM259* XL1509* XL4005*
+frequency 260000 = LM267*
 
 * output FACTOR START = the output voltage in a regulator's part number, in brackets, for drawings that do not say it
 output 1 [A-Z]{0,3}7[89][A-Z]{0,2}(\d\d)(?!\d)
