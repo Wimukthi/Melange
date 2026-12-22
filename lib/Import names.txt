@@ -1,0 +1,129 @@
+* What the parts of other programs' drawings are in Melange: File > Open looks here when a name differs.
+* You can add lines: put a file of this name in your own library folder, and its lines come first.
+* In a name, * is anything, ? one character and # one digit. Capitals do not matter.
+
+* pin OURS = names other symbols use for that pin, the best first. PART.PIN is for one part only.
+* A pin with a bar over its name (active low) is written with an n after it: ~{Q} is qn.
+pin vin = vi in input vin+ in+ + v+ vcc vdd vs vbat
+pin vout = vo out output out+ vout+ vref outf voutf q o
+pin com = gnd vss v- vee gnda agnd vs- -vs vneg gndf adj/gnd gnd/adj 0v
+pin adj = adjust adj/gnd fb
+pin vcc = vdd v+ vs+ +vs vs vcc+ vdd1 vccio
+pin vee = v- vs- -vs gnd vss vcc-
+pin vdd = vcc v+ vs+ vs
+pin vss = gnd v- vee
+pin inp = + in+ ip vin+ non-inv
+pin inn = - in- in vin- inv
+pin out = o vo output y q outa ho z x
+pin in = vi vin input a
+pin a = in1 ina i0 a1 a0
+pin b = in2 inb i1 b1 b0
+pin d = data
+pin clk = c cp ck clock cpn
+pin set = s sn sd sdn pr pre pren prn prset setn presetn ps psn
+pin rst = r rn rd rdn cl clr clrn cln cd cdn mr mrn reset resetn rstn
+pin qn = nq q- /q qb qbar q'
+pin trig = tr trigger trign
+pin reset = r rst rstn resetn rn
+pin ctrl = cv con cont ctl control
+pin thr = thres threshold th
+pin dis = disch discharge dch
+pin anode = a an a+ anode1 ak
+pin cathode = k c ca cat a-
+pin emitter = e
+pin collector = c
+pin gate = g
+pin plus = + pos v+ dc+ vo+
+pin minus = - neg v- dc- vo-
+pin ref = r adj
+pin mt1 = a1 t1
+pin mt2 = a2 t2
+pin ctl = c ctrl en
+pin common = com c comm
+pin no = noc
+pin ULN2003.c = c o out oc y
+pin ULN2003.b = b i in a
+pin ULN2003.e = e gnd vss
+
+* part OURS = names of parts that behave the same
+part ULN2003 = ULN200#* ULN280#* ULQ200#* MC1413* NCV1413* SN7546#*
+part LTV817 = LTV-81#* LTV8#7* LTV-82#* LTV-84#* EL817* EL814* FODM817* FOD817* HCPL-817* TLP785* ILD74* ILQ74*
+part PC817 = PC8#7* TLP184* TLP185* TLP29#* PS2501* VO617* VO618* VOS61#* SFH61#* CPC1017* ACPL-217*
+part 6N137 = HCPL-2601* HCPL-2611* HCPL-0601* HCPL-0611* HCPL-0600* HCPL-261* VO2601* VO2611*
+part 4N25 = 4N26* 4N27* 4N28* MCT2* H11A#*
+part 4N35 = 4N36* 4N37* TIL11#* CNY17*
+part ICL7660 = LMC7660* MAX1044* LTC1044* LTC7660* TC7660* TC1044* MAX660* LT1054* SI7660* TL7660*
+part TL431 = TL43#* KA431* LM431* AZ431* CJ431* TS431* AP431* HA17431* NCP431*
+part NE555 = LM555* MC1455* ICM7555* NE556* SE555* NA555* SA555* LM556* TS555* ICM7556* TLC556* LMC556*
+part TLV431 = CJ432* TLVH43#* LMV431* SC431* TL432L*
+part BTA16 = BTB16* BT139* BTA12* BTB12* BT137*
+part 1N4007 = M7 S1M* GF1M* RL207* NRVA4007*
+part 1N4148 = LL4148* 1N4149* IN4148* 1N4448* CD4148* TS4148* MCL4148* LL4448* ACDSV6-4448* CDSV6-4148* CMKD4448* MMBD4448* MMBD4148* MMBD914*
+part BAS16 = BAV99* BAV70* BAW56* BAV199* BAV756* BAL99* BAR99* BAS31*
+part BAV21 = BAV19* BAV20* BAS19* BAS20* BAS21*
+part BAT54 = BAT43* BAT42* BAT160*
+part TC4427 = TC4424* MIC4427* MIC4424* EL7202* UCC27524*
+
+* describe OURS PINS = words that the description of a part must have, and !words that it must not, with that many pins
+describe LTV817 4 = OPTO VCE !DARLINGTON !TRIAC
+describe 4N25 6 = OPTO VCE !DARLINGTON !TRIAC
+describe BTA16 3 = TRIAC
+describe BT151 3 = THYRISTOR !TRIAC
+
+* order PARTS = the pin numbers of a symbol without pin names, in the order of Melange's pins
+order LTV817 PC817 = 1 2 3 4
+order 4N25 4N35 4N32 MOC8101 = 1 2 4 5
+order TLP184* TLP185* = 1 3 4 6
+
+* diodes PARTS = anode>cathode by pin number, for symbols without pin names
+diodes BAT54A* BAS40-06* BAS70-06* = 3>1 3>2
+diodes BAT54C* BAS40-05* BAS70-05* = 1>3 2>3
+diodes BAT54S* BAS40-04* BAS70-04* BAV99* = 1>3 3>2
+diodes BAV70* = 1>3 2>3
+diodes BAW56* = 3>1 3>2
+
+* relay PARTS = the two coil pins, then for each contact its common, closed and open pin (- where there is none)
+* Relays with pins A1 A2 11 12 14 21 ... or with names (COIL, COM, NC, NO) need no line here.
+relay SRD* SANYOU_SRD* G5LE* JQC-3FF* JQC3FF* SLA-* T73* HF3FF* = 2 5  1 4 3
+relay DIP??-1A* = 2 6  14 - 8
+relay DIP??-2A* = 2 6  1 - 7  14 - 8
+relay DIP??-1C* = 2 6  8 1 14
+relay SIL??-1A* MS??-1A* = 3 5  1 - 7
+relay SIL??-1B* MS??-1B* = 3 5  1 7 -
+relay SIL??-1C* = 3 5  7 2 1
+relay G5Q-1 G5Q-14* = 1 5  2 4 3
+relay JW2* = 1 8  3 2 4  6 7 5
+relay *HJR-4102* *HJR4102* = 5 8  12 7 6
+relay Y14?-1C* = 3 4  5 2 1
+relay HF3-0# = 1 11  6 20 14
+relay G5Q-1A* = 1 5  2 - 3
+relay EC2-* EE2-* = 1 12  4 3 5  9 10 8
+relay G6K-2* IM0#* = 1 8  3 2 4  6 7 5
+relay AZ850-* FRT5* G6H-2* = 1 10  3 2 4  8 9 7
+relay G5V-1* = 2 9  5 1 10
+relay G5V-2* = 1 16  4 6 8  13 11 9
+relay G6E-* G6E = 1 6  7 10 12
+relay *FTR-F1C* = 5 4  7 6 8  2 3 1
+relay *FTR-F1A* = 5 4  7 - 8  2 - 1
+
+* rating KIND AMPS VOLTS START = how a part number says its ratings, where the drawing does not. The start is a regular
+* expression with the digits of the current and of the voltage in brackets. AMPS and VOLTS multiply them; =1.5 is a fixed
+* current; L reads the letters A 50 V, B 100, D 200, G 400, J 600, K 800, M 1000.
+rating schottky 0.1 1 MBR(05)(\d\d)
+rating schottky 1 1 MBR[A-Z]{0,3}(\d{1,2}?)(\d\d|1\d0|200)(?!\d)
+rating schottky 1 10 (?:SS|SK|SL|DSK|SX)(\d)(\d{1,2})(?!\d)
+rating schottky 1 1 (?:SR|SB|STPS|B)(\d)(\d{2,3})(?!\d)
+rating fast 1 L (?:US|ES|RS|UF|HS|EGF|MURS|SF|FR|HER|ER)(\d)([A-M])
+rating rectifier 1 L (?:S|M|GS|SM|GF|RL)(\d)([A-M])(?![A-Z0-9])
+rating bridge 1 100 (?:GBU|GBJ|GBPC|GBL|KBPC|KBJ|KBU|KBL|KBP|RS|BR|DF|PB)(\d{1,2})(\d\d)(?!\d)
+rating bridge 1 L (?:GBU|GBJ|GBL|KBJ|KBU|KBL|KBP|GBP)(\d{1,2})([A-M])
+rating bridge =0.5 100 MB(\d+)
+rating bridge =1 100 (?:ABS|DF|MDB|TB)(\d+)
+rating bridge =1.5 100 W(\d\d)
+
+* output FACTOR START = the output voltage in a regulator's part number, in brackets, for drawings that do not say it
+output 1 [A-Z]{0,3}7[89][A-Z]{0,2}(\d\d)(?!\d)
+output 0.1 (?:HT7[1235]|HT7[0-9]|XC6206P|ME6211C|ME6209A|MCP170[0-3][A-Z]{0,2}-|RT9193-|RT9013-|TLV70[02]|TPS73[01567]|TPS76[39]|TPS79[1-6]|XC6220B|SPX3819[A-Z]\d?-|S-1167B|NCP1117[A-Z]{0,2}|AP2204[A-Z]-)(\d\d)(?!\d)
+output 0.1 TLV767(\d\d)(?!\d)
+output 0.01 (?:REF35)(\d\d\d)
+output 0.1 (?:REF30|REF31|REF32|REF33|REF50)(\d\d)(?!\d)

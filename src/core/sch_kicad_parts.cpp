@@ -1,5 +1,5 @@
 // src/core/sch_kicad_parts.cpp - which Melange part a KiCad symbol is: its Sim fields when it has them, else its
-// reference, library name, value and pin names.  See sch_kicad.h.
+// reference, library name, value and pin known.  See sch_kicad.h.
 #include "sch_kicad_parts.h"
 
 #include <algorithm>
@@ -74,20 +74,6 @@ bool lessNumber(const Pin* a, const Pin* b) {
     return x != y ? x < y : a->number < b->number;
 }
 
-/// Pin names that mean the same, for parts of the library.
-bool same(const std::string& ours, const std::string& theirs) {
-    static const std::vector<std::vector<const char*>> groups = {
-        { "com", "gnd", "vss", "v-", "vee", "gnda", "vs-", "-vs" }, { "vcc", "vdd", "v+", "vs+", "+vs", "vs" }, { "vee", "v-", "vs-", "-vs", "gnd", "vss" },
-        { "vss", "gnd", "v-", "vee" }, { "vdd", "vcc", "v+" }, { "vin", "vi", "in", "input" }, { "vout", "vo", "out", "output", "q" }, { "out", "vo", "output", "q" },
-        { "in", "vi", "vin", "input" }, { "adj", "adjust" }, { "trig", "tr", "trigger" }, { "reset", "r", "rst" }, { "ctrl", "cv", "con", "cont", "ctl" },
-        { "thr", "thres", "threshold" }, { "dis", "disch", "discharge", "dch" }, { "anode", "a" }, { "cathode", "k" }, { "emitter", "e" }, { "collector", "c" },
-        { "gate", "g" }, { "plus", "+" }, { "minus", "-" }, { "inp", "+", "in+" }, { "inn", "-", "in-" }, { "ref", "r" }, { "mt1", "a1" }, { "mt2", "a2" } };
-    if (ours == theirs) return true;
-    for (const auto& g : groups)
-        if (ours == g[0] && std::find(g.begin(), g.end(), theirs) != g.end()) return true;
-    return false;
-}
-
 }  // namespace
 
 // ---------------------------------------------------------------------------------------------- Mapper
@@ -122,7 +108,7 @@ bool Mapper::add(const Symbol& s, Component c, const std::vector<const Pin*>& pi
 
 bool Mapper::addUses(const Symbol& s, Component c, std::vector<Placed::Use> uses, const std::string& idEnd) {
     std::string id;
-    for (char ch : s.ref + idEnd)
+    for (char ch : s.ref + end_ + idEnd)
         if (std::isalnum(static_cast<unsigned char>(ch)) || ch == '_') id += ch;
     if (id.empty()) id = "X";
     std::string unique = id;
@@ -133,6 +119,11 @@ bool Mapper::addUses(const Symbol& s, Component c, std::vector<Placed::Use> uses
         out.notes.push_back(wrong + " (its default value is used)");
         c.params.clear();
     }
+    for (const Placed::Use& u : uses)
+        for (const Symbol& o : d.symbols)
+            if (o.ref == s.ref && !o.power)
+                for (const Pin& q : o.pins)
+                    if (q.net == u.net && q.at == u.at) taken_.insert({ s.ref, q.number });
     Placed p;
     p.comp = std::move(c);
     if (p.comp.type != "X") p.comp.nodes = findType(p.comp.type)->pins;
@@ -178,6 +169,11 @@ const LibraryModel* Mapper::model(const std::string& name, const std::vector<std
         const bool starts = k.size() >= 4 && n.rfind(k, 0) == 0, longer = n.size() >= 5 && k.rfind(n, 0) == 0;
         if ((starts || longer) && (best == nullptr || (starts && m.name.size() > best->name.size()))) best = &m;
     }
+    if (best == nullptr)
+        if (const std::string* same = known.sameAs(name)) {
+            const LibraryModel* m = lib.model(*same);
+            if (m != nullptr && std::find(types.begin(), types.end(), m->type) != types.end()) return m;
+        }
     return best;
 }
 
@@ -202,6 +198,23 @@ const Subcircuit* Mapper::subckt(const std::string& name) {
             if (n.compare(digit, k.size() - d0, k, d0, std::string::npos) == 0) return &s;
         }
     }
+    if (best == nullptr)
+        if (const std::string* same = known.sameAs(name)) return lib.subckt(*same);
+    const auto number = [&](size_t from) {   // the digits there, after the letters of the family
+        while (from < n.size() && std::isalpha(static_cast<unsigned char>(n[from]))) ++from;
+        std::string r;
+        while (from < n.size() && std::isdigit(static_cast<unsigned char>(n[from]))) r += n[from++];
+        return r;
+    };
+    const size_t family = n.find("74");
+    if (best == nullptr && family != std::string::npos && family <= 4 && number(family + 2).size() >= 2) {   // SN74LS74AN: 74HC74
+        best = lib.subckt("74HC" + number(family + 2));
+        if (best == nullptr) best = lib.subckt("CD" + number(family + 2));                                // 74HC4051
+    }
+    if (best == nullptr && number(0).size() >= 4) {   // HEF4013, MC14013, 4013
+        const std::string four = number(0);
+        best = lib.subckt("CD" + (four.size() == 5 && four[0] == '1' ? four.substr(1) : four));
+    }
     return best;
 }
 
@@ -211,37 +224,67 @@ Component Mapper::instance(const Subcircuit& def) {
     c.subckt = def.name;
     c.nodes = def.pins;
     if (drawnAsAmp(def)) c.model = "opamp";
-    bool known = false;
-    for (const Subcircuit& s : out.subckts) known = known || s.name == def.name;
-    if (!known) out.subckts.push_back(def);
+    bool listed = false;
+    for (const Subcircuit& s : out.subckts) listed = listed || s.name == def.name;
+    if (!listed) out.subckts.push_back(def);
     return c;
 }
 
 /// A library subcircuit whose every pin has a pin of that name on some unit of the symbol.
 bool Mapper::libraryPart(const Symbol& s, const Subcircuit& def) {
+    std::vector<const Pin*> sorted = byNumber(s);
+    std::erase_if(sorted, [](const Pin* p) { return p->kind == "no_connect"; });
+    if (!sorted.empty() && std::all_of(sorted.begin(), sorted.end(), [](const Pin* p) { return called(*p).empty(); })) {   // a symbol whose pins have no names
+        const std::vector<std::string>* line = known.order(def.name, "order");
+        for (const std::string& n : { s.value, s.lib.substr(s.lib.find(':') + 1) })
+            if (const std::vector<std::string>* own = known.order(n, "order")) line = own;
+        std::vector<const Pin*> pins;
+        if (line != nullptr)
+            for (const std::string& n : *line)
+                for (const Pin* p : sorted)
+                    if (p->number == n) pins.push_back(p);
+        int units = 0;
+        for (const Symbol& u : d.symbols) units += u.ref == s.ref && !u.power && u.pins.size() * 2 > def.pins.size();
+        const std::string end = units > 1 ? std::string(1, static_cast<char>('A' + s.unit - 1)) : std::string();
+        if (pins.size() == def.pins.size()) return add(s, instance(def), pins, end);
+        if (sorted.size() != def.pins.size()) return false;
+        byOrder.push_back(s.ref + " " + s.value);
+        return add(s, instance(def), sorted, end);
+    }
+    std::vector<const Pin*> found(def.pins.size(), nullptr);
+    std::vector<char> here(def.pins.size(), 0);
+    std::set<std::string> used;
+    const auto look = [&](bool same) {
+        for (size_t k = 0; k < def.pins.size(); ++k) {
+            if (found[k] != nullptr) continue;
+            int best = -1;
+            const auto in = [&](const Symbol& u, bool own) {
+                for (const Pin& p : u.pins) {
+                    const int r = used.count(p.number) != 0 ? -1 : fits(p, def.pins[k], def.name);
+                    if (r >= 0 && (!same || r == 0) && (best < 0 || r < best)) best = r, found[k] = &p, here[k] = own;
+                }
+            };
+            in(s, true);
+            if (best < 0)
+                for (const Symbol& u : d.symbols)
+                    if (u.ref == s.ref && !u.power) in(u, false);
+            if (found[k] != nullptr) used.insert(found[k]->number);
+        }
+    };
+    look(true);
+    look(false);
     std::vector<Placed::Use> uses;
-    const std::vector<const Pin*> sorted = byNumber(s);
-    if (sorted.size() == def.pins.size() && std::all_of(sorted.begin(), sorted.end(), [](const Pin* p) { return plain(p->name).empty(); }))
-        return add(s, instance(def), sorted);   // a symbol whose pins have no names
     size_t own = 0;
-    for (const std::string& pin : def.pins) {
-        const Pin* found = nullptr;
-        bool here = false;
-        const auto look = [&](const Symbol& u) {
-            for (const Pin& p : u.pins)
-                if (found == nullptr && same(pin, plain(p.name))) found = &p, here = &u == &s;
-        };
-        look(s);
-        for (const Symbol& u : d.symbols)
-            if (u.ref == s.ref && !u.power) look(u);
-        if (found == nullptr) return false;
-        own += here;
-        Placed::Use one = use(found);
-        one.drawn = here;
-        uses.push_back(one);
+    for (size_t k = 0; k < found.size(); ++k) {
+        if (found[k] == nullptr) return false;
+        own += here[k] != 0;
+        uses.push_back(use(found[k]));
+        uses.back().drawn = here[k] != 0;
     }
     if (own * 2 < def.pins.size()) return false;   // its supply unit
-    return addUses(s, instance(def), std::move(uses));
+    int units = 0;
+    for (const Symbol& u : d.symbols) units += u.ref == s.ref && !u.power && u.pins.size() * 2 > def.pins.size();
+    return addUses(s, instance(def), std::move(uses), units > 1 && end_.empty() ? std::string(1, static_cast<char>('A' + s.unit - 1)) : std::string());
 }
 
 bool Mapper::diode(const Symbol& s, const Pin* a, const Pin* k, const std::string& idEnd) {
@@ -277,14 +320,23 @@ bool Mapper::semiconductor(const Symbol& s, const std::string& kind, const std::
     } else {
         return false;
     }
+    if (kind != "D")   // B, C and E are inputs of many a chip
+        for (const Pin& p : s.pins)
+            for (std::string n : called(p)) {
+                while (!n.empty() && std::isdigit(static_cast<unsigned char>(n.back()))) n.pop_back();
+                static const std::set<std::string> fine{ "", "b", "c", "e", "g", "d", "s", "sub", "tab", "case", "nc", "pad", "ep", "ks", "ss", "sk", "ds", "bulk", "body" };
+                if (fine.count(n) == 0) return false;
+            }
     const std::string libName = has(s.lib, ":") ? s.lib.substr(s.lib.find(':') + 1) : s.lib;
     const LibraryModel* m = model(s.value, types);
     if (m == nullptr) m = model(libName, types);
+    const bool byRating = m == nullptr && subckt(s.value) == nullptr && (m = nearest(s, types)) != nullptr;
     Component c;
     c.type = m ? m->type : types[0];
     if (m) {
         applyModel(c, *m);
-        if (upper(m->name) != upper(s.value)) alike.push_back(s.ref + " " + s.value + " as " + m->name);
+        if (byRating) near.push_back(s.ref + " " + s.value + " as " + m->name);
+        else if (upper(m->name) != upper(s.value)) alike.push_back(s.ref + " " + s.value + " as " + m->name);
     } else {
         if (const Subcircuit* def = subckt(s.value)) {   // a Darlington
             if (libraryPart(s, *def)) return true;
@@ -299,48 +351,6 @@ bool Mapper::semiconductor(const Symbol& s, const std::string& kind, const std::
         generic.push_back(s.ref + " " + s.value);
     }
     return add(s, c, pins, idEnd);
-}
-
-Parts partsOf(const Design& d, const std::string& dir, const Library& lib) {
-    Mapper m(d, dir, lib);
-    std::set<std::string> done, out;
-    size_t excluded = 0, all = 0;
-    for (const Symbol& s : d.symbols)
-        if (!s.power && !s.ref.empty() && s.ref[0] != '#') ++all, excluded += s.excluded;
-    const bool every = excluded * 2 > all;   // a drawing that was never meant for a simulator
-    if (every) m.out.notes.push_back("KiCad excludes most of this drawing from its simulation; everything is taken over all the same");
-    for (const Symbol& s : d.symbols) {
-        if (s.power || s.ref.empty() || s.ref[0] == '#') continue;
-        if (s.skip || (s.excluded && !every)) {
-            out.insert(s.ref);
-            continue;
-        }
-        if (s.pins.empty()) continue;
-        const size_t before = m.out.placed.size();
-        const bool sim = !s.prop("Sim.Device").empty() || !s.prop("Sim.Name").empty() || !s.prop("Sim.Params").empty() || !s.prop("Spice_Primitive").empty();
-        const bool took = (sim && m.simPart(s)) || m.plainPart(s);
-        if (took) done.insert(s.ref);
-        if (!took || m.out.placed.size() == before) {
-            if (took) continue;
-            m.lefts[s.ref] = s.value;
-            m.out.leftAt.push_back({ s.ref + " " + s.value, { s.scope, s.at } });
-        }
-    }
-    for (const auto& [ref, value] : m.lefts)
-        if (done.count(ref) == 0) m.out.left.push_back(ref + (value.empty() || value == ref ? "" : " (" + value + ")"));
-    const auto say = [&](const std::string& head, const std::vector<std::string>& all) {
-        std::string text;
-        for (size_t k = 0; k < all.size(); ++k)
-            if (k < 30) text += (k ? ", " : "") + all[k];
-        if (all.size() > 30) text += " and " + std::to_string(all.size() - 30) + " more";
-        if (!text.empty()) m.out.notes.push_back(head + text);
-    };
-    say("Not fitted, or not simulated, in KiCad: ", std::vector<std::string>(out.begin(), out.end()));
-    say("Taken from the library: ", m.alike);
-    say("No model is known for these; a generic part stands for each: ", m.generic);
-    say("An ideal op-amp stands for these: ", m.ideal);
-    say("Potentiometers, each two resistors at half its way: ", m.pots);
-    return std::move(m.out);
 }
 
 }  // namespace ohm::kicad

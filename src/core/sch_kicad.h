@@ -99,6 +99,7 @@ struct Parts {
     std::vector<Placed> placed;
     std::vector<Subcircuit> subckts;
     std::vector<std::string> left;      ///< "U3 (STM32F103)"
+    int plugs = 0;                      ///< connectors, left out too
     std::vector<std::string> notes;
     std::vector<std::pair<std::string, std::pair<int, At>>> leftAt;   ///< the text and place of what was left out
 };

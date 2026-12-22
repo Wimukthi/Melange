@@ -10,10 +10,13 @@ namespace ohm::kicad {
 bool Mapper::opAmp(const Symbol& s) {
     const Pin *in = nullptr, *inv = nullptr, *o = nullptr;
     for (const Pin& p : s.pins) {
-        if (p.name == "+" || plain(p.name) == "in+") in = &p;
-        else if (p.name == "-" || plain(p.name) == "in-") inv = &p;
-        else if (p.kind == "output" || p.kind == "open_collector" || plain(p.name) == "out") o = o ? o : &p;
+        if (!in && fits(p, "inp", "") >= 0) in = &p;
+        else if (!inv && fits(p, "inn", "") >= 0 && plain(p.name) != "in") inv = &p;
+        else if (p.kind == "output" || p.kind == "open_collector" || fits(p, "out", "") >= 0) o = o ? o : &p;
     }
+    if (!o && in && inv && s.pins.size() == 3)   // the one that is left
+        for (const Pin& p : s.pins)
+            if (&p != in && &p != inv) o = &p;
     if (!in || !inv || !o) return false;
     const Pin *high = nullptr, *low = nullptr;   // the supply, on this unit or another of the part
     int units = 0;
@@ -21,9 +24,8 @@ bool Mapper::opAmp(const Symbol& s) {
         if (u.ref != s.ref || u.power) continue;
         if (u.pins.size() >= 3) ++units;
         for (const Pin& p : u.pins) {
-            const std::string n = plain(p.name);
-            if (n == "v+" || n == "vcc" || n == "vdd" || n == "vs+" || n == "vcc+" || n == "+vs") high = &p;
-            if (n == "v-" || n == "vee" || n == "vss" || n == "vs-" || n == "vcc-" || n == "-vs" || n == "gnd") low = &p;
+            if (fits(p, "vcc", "") >= 0) high = &p;
+            if (fits(p, "vee", "") >= 0) low = &p;
         }
     }
     const std::string end = units > 1 ? std::string(1, static_cast<char>('A' + s.unit - 1)) : std::string();
@@ -77,23 +79,29 @@ bool Mapper::logic(const Symbol& s) {
         if (n != e.number) continue;
         std::vector<const Pin*> pins;
         for (const Pin* p : byNumber(s))
-            if (p->kind == "output" || p->kind == "open_collector" || p->kind == "tri_state") pins.insert(pins.begin(), p);
-            else if (p->kind == "input") pins.push_back(p);
-        if (pins.size() != findType(e.type)->pins.size()) return !s.pins.empty() && s.pins[0].kind == "power_in";   // its supply unit
+            if (p->kind == "output" || p->kind == "open_collector" || p->kind == "tri_state" || (p->kind != "input" && fits(*p, "out", "") >= 0)) pins.insert(pins.begin(), p);
+            else if (p->kind == "input" || (p->kind != "power_in" && fits(*p, "vcc", "") < 0 && fits(*p, "vee", "") < 0 && !called(*p).empty())) pins.push_back(p);
+        if (pins.size() != (std::string(e.type) == "Gate" ? 3u : 2u)) return false;   // its supply unit, or all of them in one box
         Component c;
         c.type = e.type;
         c.set("kind", e.kind).set("hyst", e.hyst);
         int units = 0;
-        double volts = 0;
+        const Pin *high = nullptr, *low = nullptr;   // its supply, on this unit or one of its own
         for (const Symbol& u : d.symbols) {
-            if (u.ref != s.ref) continue;
+            if (u.ref != s.ref || u.power) continue;
             ++units;
-            for (const Pin& p : u.pins)
-                if (p.kind == "power_in")
-                    for (const std::string& name : d.nets[static_cast<size_t>(p.net)].names)
-                        if (railVoltage(name, volts) && volts > 0) c.set("high", volts);
+            for (const Pin& p : u.pins) {
+                if (p.kind != "output" && fits(p, "vcc", "") >= 0) high = &p;
+                if (p.kind != "output" && fits(p, "vee", "") >= 0) low = &p;
+            }
         }
-        return add(s, c, pins, units > 1 ? std::string(1, static_cast<char>('A' + s.unit - 1)) : std::string());
+        std::vector<Placed::Use> uses;
+        for (const Pin* p : pins) uses.push_back(use(p));
+        for (const Pin* p : { high, low }) {
+            uses.push_back(use(high && low ? p : nullptr));   // without both of them its levels are the usual 0 and 5 V
+            uses.back().drawn = p != nullptr && high && low && p >= s.pins.data() && p < s.pins.data() + s.pins.size();
+        }
+        return addUses(s, c, std::move(uses), units > 1 && end_.empty() ? std::string(1, static_cast<char>('A' + s.unit - 1)) : std::string());
     }
     return false;
 }
@@ -143,13 +151,27 @@ bool Mapper::plainPart(const Symbol& s) {
         pots.push_back(s.ref);
         return add(s, c, { one, mid }, "a") && add(s, c, { mid, end }, "b");
     }
-    if (pins.size() == 4 && (prefix == "D" || prefix == "BR" || prefix == "DB") && named(s, { "+" }) && named(s, { "-" })) {
-        const Subcircuit* def = subckt(s.value);
-        if (def == nullptr) def = subckt("W04M");
-        std::vector<const Pin*> ac;
-        for (const Pin* p : pins)
-            if (p->name != "+" && p->name != "-") ac.push_back(p);
-        if (def && def->pins.size() == 4 && ac.size() == 2 && named(s, { "+" }) && named(s, { "-" })) return add(s, instance(*def), { ac[0], ac[1], named(s, { "+" }), named(s, { "-" }) });
+    if (prefix[0] == 'K' || prefix == "RL" || prefix == "RLY" || prefix == "REL" || prefix == "RY" || has(LIB, "RELAY")) return relay(s);
+    if (pins.size() >= 4 && (prefix[0] == 'R' || LIB.rfind("R_", 0) == 0) && (shunt(s) || network(s, "R"))) return true;
+    if (pins.size() >= 4 && (prefix[0] == 'C' || LIB.rfind("C_", 0) == 0) && network(s, "C")) return true;
+    if (pins.size() >= 4 && bridge(s)) return true;
+    if (pins.size() >= 4 && (prefix[0] == 'D' || prefix.rfind("LED", 0) == 0) && manyDiodes(s)) return true;
+    const std::vector<std::string>* two_ = known.order(s.value, "diodes");
+    if (two_ == nullptr) two_ = known.order(part, "diodes");
+    if (two_ != nullptr && std::all_of(pins.begin(), pins.end(), [](const Pin* p) { return called(*p).empty(); })) {   // by their numbers alone
+        const auto number = [&](const std::string& n) -> const Pin* {
+            for (const Pin* p : pins)
+                if (p->number == n) return p;
+            return nullptr;
+        };
+        std::string end = "a";
+        bool any = false;
+        for (const std::string& w : *two_) {
+            const Pin *a = number(w.substr(0, w.find('>'))), *k = number(w.substr(w.find('>') + 1));
+            if (a && k) any = diode(s, a, k, end) || any;
+            ++end[0];
+        }
+        if (any) return true;
     }
     if (pins.size() == 4 && has(LIB, "TRANSFORMER_1P_1S"))
         if (const Subcircuit* def = subckt("TRAFO-230-12")) {
@@ -169,9 +191,7 @@ bool Mapper::plainPart(const Symbol& s) {
     if (pins.size() == 1 && (prefix == "TP" || has(LIB, "TESTPOINT"))) return true;
     if (semiconductor(s, "")) return true;
     if (opAmp(s) || logic(s)) return true;
-    const Subcircuit* def = subckt(s.value);
-    if (def == nullptr) def = subckt(part);
-    return def != nullptr && libraryPart(s, *def);
+    return chip(s) || regulator(s) || manyInOne(s);
 }
 
 }  // namespace ohm::kicad

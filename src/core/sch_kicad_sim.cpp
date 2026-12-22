@@ -223,9 +223,9 @@ bool Mapper::simPart(const Symbol& s) {
         if (m->name == "part") c.model.clear();
     } else if (!name.empty() || !model.empty()) {
         out.notes.push_back(s.ref + ": its model" + (name.empty() ? std::string() : " " + name) + " could not be taken over; a generic " + findType(device)->title + " stands for it");
-    } else if (const LibraryModel* known = this->model(s.value, device == "NMOS" ? std::vector<std::string>{ "NMOS", "NVDMOS" } : device == "PMOS" ? std::vector<std::string>{ "PMOS", "PVDMOS" } : std::vector<std::string>{ device })) {
-        c.type = known->type;
-        applyModel(c, *known);
+    } else if (const LibraryModel* found = this->model(s.value, device == "NMOS" ? std::vector<std::string>{ "NMOS", "NVDMOS" } : device == "PMOS" ? std::vector<std::string>{ "PMOS", "PVDMOS" } : std::vector<std::string>{ device })) {
+        c.type = found->type;
+        applyModel(c, *found);
     }
     return add(s, c, pins);
 }

@@ -438,3 +438,44 @@ Rlo q lo 6
 Rq vcc com 100k
 Rqb vb vs 150k
 .ends IR2110
+* Relay, 1 changeover contact, any coil: v its voltage, r its resistance
+.subckt RELAY coil1 coil2 common no nc params: v=12 r=400
+Lc coil1 a {r*0.9m}
+Rc a b {r}
+Vs b coil2 0
+Bx x 0 V={0.5+0.5*tanh(30*(abs(i(Vs))*r/v-0.6+0.4*(v(y)-0.5)))}
+Rx x y 1k
+Cx y 0 4u
+Ba common no I={v(common,no)*(1n+20*pow(max(min(v(y),1),0),10))}
+Bb common nc I={v(common,nc)*(1n+20*pow(max(min(1-v(y),1),0),10))}
+.ends RELAY
+* Relay, 2 changeover contacts, any coil: v its voltage, r its resistance
+.subckt RELAY-2P coil1 coil2 common1 no1 nc1 common2 no2 nc2 params: v=12 r=400
+Lc coil1 a {r*0.9m}
+Rc a b {r}
+Vs b coil2 0
+Bx x 0 V={0.5+0.5*tanh(30*(abs(i(Vs))*r/v-0.6+0.4*(v(y)-0.5)))}
+Rx x y 1k
+Cx y 0 4u
+Ba1 common1 no1 I={v(common1,no1)*(1n+20*pow(max(min(v(y),1),0),10))}
+Bb1 common1 nc1 I={v(common1,nc1)*(1n+20*pow(max(min(1-v(y),1),0),10))}
+Ba2 common2 no2 I={v(common2,no2)*(1n+20*pow(max(min(v(y),1),0),10))}
+Bb2 common2 nc2 I={v(common2,nc2)*(1n+20*pow(max(min(1-v(y),1),0),10))}
+.ends RELAY-2P
+* Relay, 4 changeover contacts, any coil: v its voltage, r its resistance
+.subckt RELAY-4P coil1 coil2 common1 no1 nc1 common2 no2 nc2 common3 no3 nc3 common4 no4 nc4 params: v=12 r=400
+Lc coil1 a {r*0.9m}
+Rc a b {r}
+Vs b coil2 0
+Bx x 0 V={0.5+0.5*tanh(30*(abs(i(Vs))*r/v-0.6+0.4*(v(y)-0.5)))}
+Rx x y 1k
+Cx y 0 4u
+Ba1 common1 no1 I={v(common1,no1)*(1n+20*pow(max(min(v(y),1),0),10))}
+Bb1 common1 nc1 I={v(common1,nc1)*(1n+20*pow(max(min(1-v(y),1),0),10))}
+Ba2 common2 no2 I={v(common2,no2)*(1n+20*pow(max(min(v(y),1),0),10))}
+Bb2 common2 nc2 I={v(common2,nc2)*(1n+20*pow(max(min(1-v(y),1),0),10))}
+Ba3 common3 no3 I={v(common3,no3)*(1n+20*pow(max(min(v(y),1),0),10))}
+Bb3 common3 nc3 I={v(common3,nc3)*(1n+20*pow(max(min(1-v(y),1),0),10))}
+Ba4 common4 no4 I={v(common4,no4)*(1n+20*pow(max(min(v(y),1),0),10))}
+Bb4 common4 nc4 I={v(common4,nc4)*(1n+20*pow(max(min(1-v(y),1),0),10))}
+.ends RELAY-4P

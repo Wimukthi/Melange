@@ -158,6 +158,54 @@ TEST(parts_tubes) {   // the operating points of the data sheets
 }
 TEST(parts_others) {
     { Rig g; g.v("V1", "i", 5); g.r("R1", "i", "a", 380); g.v("V2", "vc", 5); g.r("R2", "vc", "c", 200); g.x("PC817", { "a", "0", "0", "c" }); const double vc = g.dc("c"); NEAR((5 - vc) / 200, 0.015, 0.002); }
+    for (const auto& [volts, on] : { std::pair{ 24.0, true }, { 20.0, true }, { 6.0, false } }) {   // the relay of any coil: 24 V, 1600 ohm
+        for (const int poles : { 1, 2, 4 }) {
+            Rig g;
+            g.v("V1", "i", volts);
+            g.v("V2", "s", 10);
+            std::vector<std::string> n{ "i", "0" };
+            for (int k = 1; k <= poles; ++k) {
+                const std::string at = std::to_string(k);
+                n.insert(n.end(), { "s", "n" + at, "c" + at });
+                g.r("RN" + at, ("n" + at).c_str(), "0", 100);
+                g.r("RC" + at, ("c" + at).c_str(), "0", 100);
+            }
+            g.x(poles == 1 ? "RELAY" : "RELAY-" + std::to_string(poles) + "P", n);
+            g.c.components.back().set("v", 24).set("r", 1600);
+            const Solution s = solveDC(g.c);
+            NEAR(s.currents.at("V1"), -volts / 1600, 1e-5);
+            for (int k = 1; k <= poles; ++k) {
+                NEAR(s.voltages.at("n" + std::to_string(k)), on ? 10 : 0, 0.1);
+                NEAR(s.voltages.at("c" + std::to_string(k)), on ? 0 : 10, 0.1);
+            }
+        }
+    }
+    {   // regulators of any voltage: regulating, in dropout, at the current limit; and a negative one
+        Rig g;
+        g.v("V1", "i", 9);
+        g.r("RL", "o", "0", 100);
+        g.x("LDO", { "i", "0", "o" });
+        g.c.components.back().set("vo", 5).set("imax", 0.5);
+        NEAR(g.dc("o"), 5, 0.02);
+        g.set("V1", 4);
+        NEAR(g.dc("o"), 3.7, 0.02);
+        g.set("V1", 9);
+        g.c.components[1].set("value", 1);
+        NEAR(g.dc("o"), 0.8, 0.05);
+        Rig n;
+        n.v("V1", "i", -15);
+        n.r("RL", "o", "0", 100);
+        n.x("LDO-NEG", { "0", "i", "o" });
+        n.c.components.back().set("vo", 12);
+        NEAR(n.dc("o"), -12, 0.02);
+        Rig a;   // an adjustable one: 1.25 V from the output to ADJ
+        a.v("V1", "i", 12);
+        a.r("R1", "o", "a", 240);
+        a.r("R2", "a", "0", 720);
+        a.x("LDO", { "i", "a", "o" });
+        a.c.components.back().set("vo", 1.25).set("iq", 5e-5);
+        NEAR(a.dc("o"), 5.036, 0.02);
+    }
     { Rig g; g.v("V1", "i", 12); g.v("V2", "s", 10); g.r("R1", "n", "0", 100); g.x("RELAY-12V", { "i", "0", "s", "n", "c" }); g.r("R2", "c", "0", 100); NEAR(g.dc("n"), 10, 0.1); g.set("V1", 1); NEAR(g.dc("n"), 0, 0.1); NEAR(g.dc("c"), 10, 0.1); }
     { Rig g; g.v("V1", "s", 5); g.v("V2", "i", 1); g.r("R1", "o", "0", 1e5); g.r("R2", "s", "o", 1e4); g.v("V3", "r", 2); g.x("LM393", { "i", "r", "s", "0", "o" }); CHECK(g.dc("o") < 0.3); g.set("V2", 2.1); CHECK(g.dc("o") > 4); }
     { Rig g; g.v("V1", "s", 5); g.v("V2", "i", 1); g.r("R1", "a", "b", 1e3); g.v("V3", "m", -5); g.x("INA128", { "i", "0", "a", "b", "s", "m", "0", "o" }); g.set("V2", 0.05); NEAR(g.dc("o"), 0.05 * 51, 0.02); }

@@ -1,6 +1,7 @@
 // Tests of the KiCad import (sch_kicad.h): tests/kicad/test.kicad_sch and the sheet in it.
 #include <cmath>
 #include "../src/core/sch_kicad.h"
+#include "../src/core/sch_kicad_names.h"
 #include "check.h"
 using namespace ohm;
 
@@ -45,6 +46,100 @@ TEST(kicad_errors_and_names) {
     CHECK(kicad::railVoltage("-12V", v) && v == -12);
     CHECK(kicad::railVoltage("+5VA", v) && v == 5);
     CHECK(!kicad::railVoltage("VCC", v) && !kicad::railVoltage("VIN", v) && !kicad::railVoltage("5", v));
+}
+
+TEST(kicad_parts_by_rules) {   // tests/kicad/parts.kicad_sch: symbols of anybody's making; each part with its model and the numbers of its pins
+    const kicad::Design d = kicad::read(std::string(MELANGE_SOURCE) + "/tests/kicad/parts.kicad_sch");
+    const kicad::Parts p = kicad::partsOf(d, ".", standardLibrary());
+    std::string got;
+    for (const kicad::Placed& q : p.placed) {
+        got += q.comp.id + " " + (q.comp.type == "X" ? q.comp.subckt : q.comp.model.empty() ? q.comp.type : q.comp.model);
+        for (const kicad::Placed::Use& u : q.pins) {
+            const std::string net = u.net < 0 || d.nets[static_cast<size_t>(u.net)].names.empty() ? "open" : d.nets[static_cast<size_t>(u.net)].names[0];
+            got += " " + (q.comp.id == "C1" ? net : net.substr(net.find('.') + 1));
+        }
+        got += "\n";
+    }
+    EQ(got,
+       "BR1 gbj2510 2 3 1 4\n"
+       "BR2 db107 1 2 3 4\n"
+       "K1 relay 2 5 1 3 4\n"
+       "K2 relay-2p A1 A2 11 14 12 21 24 22\n"
+       "K3 relay 2 5 1 3 4\n"
+       "R1 R 1 4\n"
+       "R1s1 R 1 2\n"
+       "R1s2 R 4 3\n"
+       "RN1_1 R 1 4\n"
+       "RN1_2 R 2 3\n"
+       "U1 lm339 5 4 3 12 1\n"
+       "U2A 74hc74 2 3 4 1 5 6 14 7\n"
+       "U2B 74hc74 12 11 10 13 9 8 14 7\n"
+       "U3A Gate 3 1 2 14 7\n"
+       "U3B Gate 6 4 5 14 7\n"
+       "U4A Gate 3 1 2 14 7\n"
+       "U4B Gate 6 4 5 14 7\n"
+       "U5A uln2003 16 1 8\n"
+       "U5B uln2003 15 2 8\n"
+       "U7 icl7660 8 3 5\n"
+       "C1 C U7.2 U7.4\n"
+       "U8 ltv817 1 2 3 4\n"
+       "U9 ltv817 1 2 3 4\n"
+       "U10 ldo 1 3 2\n"
+       "U11 ldo 3 1 2\n"
+       "U12 ldo-neg 1 2 3\n"
+       "U14A tlv9002 3 2 8 4 1\n"
+       "U14B tlv9002 5 6 8 4 7\n"
+       "Q1A BC847B 6 2 1\n"
+       "Q1B BC847B 3 5 4\n"
+       "Q2 IRF520 2 1 3\n"
+       "D1 SS34 2 1\n"
+       "D2 MUR120 2 1\n"
+       "D3 LED-RED 2 1\n"
+       "D4b LED-BLUE 1 4\n"
+       "D4g LED-GREEN 1 3\n"
+       "D4r LED-RED 1 2\n"
+       "D5a BAS16 1 3\n"
+       "D5b BAS16 3 2\n"
+       "D6a BAT54 1 3\n"
+       "D6b BAT54 2 3\n");
+    std::string left, notes;
+    for (const std::string& t : p.left) left += t + "; ";
+    for (const std::string& t : p.notes) notes += t + "\n";
+    EQ(left, "K4 (X); U13 (TPS5430); U6 (74HC138); ");   // latching, a switching converter, and a decoder whose A B C E are no transistor
+    for (const char* says : { "BR1 GBU1510 as GBJ2510", "K1 12 V, K2 24 V, K3 5 V", "U10 HT7533A-1 3.3 V", "U12 L7908 -8 V", "U7 CAP+ CAP-" })
+        CHECK_MSG(notes.find(says) != std::string::npos, std::string(says) + " is not in: " + notes);
+    const auto value = [&](const char* id, const char* name) {
+        for (const kicad::Placed& q : p.placed)
+            if (q.comp.id == id) return q.comp.params.at(name);
+        throw CircuitError("no part " + std::string(id));
+    };
+    NEAR(value("R1", "value"), 0.025, 1e-12);
+    NEAR(value("K2", "r"), 1600, 1e-9);
+    NEAR(value("U10", "vo"), 3.3, 1e-12);
+    NEAR(value("U11", "vo"), 1.25, 1e-12);   // adjustable: against its ADJ pin
+}
+
+TEST(kicad_import_names) {   // "Import names.txt": what stands first wins, and a user's folder stands first
+    const kicad::Names n({ "pin out = y o", "pin U9.out = z", "part TL072 = AB#2* C?D", "order X* = 3 1 2", "describe LTV817 4 = OPTO !TRIAC",
+                           "rating schottky 1 10 SS(\\d)(\\d+)", "rating fast 1 L US(\\d)([A-M])", "rating bridge =0.5 100 MB(\\d)", "output 0.1 HT7\\d(\\d\\d)", "rating bad 1 1 ((" });
+    CHECK(n.rank("U1", "out", "out") == 0 && n.rank("U1", "out", "o") == 2 && n.rank("U1", "out", "z") == -1 && n.rank("U9", "out", "z") == 1);
+    CHECK(n.sameAs("ab12-x") && *n.sameAs("ab12-x") == "TL072" && n.sameAs("CxD") && !n.sameAs("ABC2") && !n.sameAs("C-xD"));
+    CHECK(n.order("X7", "order") && n.order("X7", "order")->size() == 3 && !n.order("X7", "relay"));
+    CHECK(n.described("OPTO, VCE 70V", 4) && !n.described("OPTO, VCE 70V", 6) && !n.described("OPTO TRIAC", 4));
+    NEAR(n.rating("SS210").amps, 2, 1e-12);
+    NEAR(n.rating("SS210").volts, 100, 1e-12);
+    NEAR(n.rating("US1D").volts, 200, 1e-12);
+    NEAR(n.rating("MB6S").amps, 0.5, 1e-12);
+    NEAR(n.output("HT7533A"), 3.3, 1e-12);
+    const kicad::Rating r = kicad::ratingIn("60V 500mA Schottky diode, SOD-123");
+    CHECK(r.kind == "schottky" && std::fabs(r.volts - 60) < 1e-9 && std::fabs(r.amps - 0.5) < 1e-9);
+    const kicad::Names two({ "part LM358 = MYAMP*", "relay MYRELAY* = 2 5  1 4 3", "part TL072 = MYAMP*" });   // as in docs/import-export.md
+    CHECK(*two.sameAs("MYAMP2") == "LM358" && two.order("MYRELAY-5V", "relay")->size() == 5);
+    Library a, b;
+    a.importNames = { "part A = X" };
+    b.importNames = { "part B = X" };
+    a.add(b);
+    CHECK(*kicad::Names(a.importNames).sameAs("X") == "B");
 }
 
 TEST(library_vendor_models) {   // parentheses apart from the type, commas, and parameters that Melange has not: read, and said

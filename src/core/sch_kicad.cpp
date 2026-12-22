@@ -301,7 +301,7 @@ KicadImport drawDesign(Design d, const Parts& p, const std::string& title, const
     timeBase(s, p);
     s.title = title;
     r.parts = static_cast<int>(p.placed.size());
-    r.left = static_cast<int>(p.left.size());
+    r.left = static_cast<int>(p.left.size()) + p.plugs;
     if (!p.left.empty()) r.notes.push_back("Left out, Melange has no part for them: " + listed(p.left, 30));
     if (p.placed.empty()) throw CircuitError("there is nothing in it that Melange can simulate" + (p.left.empty() ? std::string() : " (" + listed(p.left, 10) + ")"));
     if (s.parts.size() > 4000 || s.wires.size() > 8000) throw CircuitError("it is too large for Melange");

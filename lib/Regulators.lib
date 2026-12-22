@@ -324,3 +324,17 @@ Vs y x 0
 Ro y vout 1
 Bi vin com I={max(i(Vs),0)+0.1m}
 .ends ICL7660
+* Voltage regulator, any positive output: vo its voltage, drop its dropout voltage, imax its current
+.subckt LDO vin com vout params: vo=3.3 drop=0.3 imax=1 iq=0.1m
+Bo x com V={max(min(vo,v(vin,com)-drop),0)-20*max(i(Vs)-1.2*imax,0)}
+Vs x y 0
+Ro y vout 0.02
+Bi vin com I={max(i(Vs),0)+iq*min(max(v(vin,com),0),1)}
+.ends LDO
+* Voltage regulator, any negative output: vo its voltage without the sign, drop, imax its current
+.subckt LDO-NEG com vin vout params: vo=3.3 drop=0.3 imax=1 iq=0.1m
+Bo com x V={max(min(vo,v(com,vin)-drop),0)-20*max(i(Vs)-1.2*imax,0)}
+Vs y x 0
+Ro vout y 0.02
+Bi com vin I={max(i(Vs),0)+iq*min(max(v(com,vin),0),1)}
+.ends LDO-NEG

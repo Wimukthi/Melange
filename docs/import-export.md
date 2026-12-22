@@ -16,12 +16,29 @@ KiCad 6 and later.
   sheet pins), not the look of the picture.
 - Each **symbol becomes a part** by its simulation fields (`Sim.*` or the older `Spice_*`), or else by its reference,
   library name, value and pin names, with models from Melange's library.
+- **Your own symbols work too.** Melange goes by what a symbol says, not by whose it is: several gates or op-amps in
+  one box (`1A 1B 1Y 2A ...`), relays, bridge rectifiers, four-terminal shunts, resistor networks, RGB LEDs, and
+  regulators by their output voltage (`HT7533` is 3.3 V).
+- **No exact model?** Diodes, transistors and bridges get the library part with the nearest ratings. The message names
+  it, so you can check that it is close enough.
 - **Checked against KiCad**: after drawing, every net is compared with KiCad's. A net that came out wrong is drawn
   with labels at its pins instead of wires, and any net that still cannot be matched is named in a message.
 - A supply net with a voltage in its name and no source (`+5V`, `VCC_12V`) gets a source.
 - Whatever was left out, guessed or replaced is listed in the **Messages** tab.
 
 Not read: KiCad 5's older `.sch` format. Buses are joined by their labels only.
+
+**Teach it a name.** Which names mean the same part or pin is in a text file, `lib\Import names.txt`. To add your own,
+put a file of the same name in your library folder (`Documents\Melange\Libraries`); its lines come first:
+
+```
+* MYAMP1, MYAMP2 ... are the same as an LM358
+part LM358 = MYAMP*
+* a pin called "result" is an output
+pin out = result
+* the coil pins, then the common, the closed and the open contact
+relay MYRELAY* = 2 5  1 4 3
+```
 
 ## LTspice drawings (`.asc`)
 

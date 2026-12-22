@@ -100,6 +100,7 @@ void Library::add(const Library& other) {
         else subckts.push_back(s);
     }
     for (const auto& [name, text] : other.notes) notes[name] = text;
+    importNames.insert(importNames.begin(), other.importNames.begin(), other.importNames.end());
     for (const RealKind& k : other.realKinds) {
         auto it = std::find_if(realKinds.begin(), realKinds.end(), [&](const RealKind& o) { return o.type == k.type && o.name == k.name; });
         if (it != realKinds.end()) *it = k;
@@ -219,6 +220,22 @@ Library readLibrary(const std::string& text, const std::string& dir) {
     return lib;
 }
 
+namespace {
+std::vector<std::string> importLines(const std::string& text) {
+    std::vector<std::string> out;
+    std::string line;
+    for (const char c : text + "\n") {
+        if (c != '\n') {
+            if (c != '\r') line += c;
+            continue;
+        }
+        if (!line.empty() && line[0] != '*') out.push_back(line);
+        line.clear();
+    }
+    return out;
+}
+}  // namespace
+
 Library readLibraryFolders(const std::vector<std::string>& folders) {
     Library all;
     for (const std::string& folder : folders) {
@@ -228,7 +245,7 @@ Library readLibraryFolders(const std::vector<std::string>& folders) {
         std::vector<std::filesystem::path> files;
         for (const auto& e : std::filesystem::directory_iterator(dir, ec)) {
             const std::string ext = lowerOf(e.path().extension().string());
-            if (e.is_regular_file(ec) && (ext == ".lib" || ext == ".mod" || ext == ".sub" || ext == ".ini")) files.push_back(e.path());
+            if (e.is_regular_file(ec) && (ext == ".lib" || ext == ".mod" || ext == ".sub" || ext == ".ini" || lowerOf(e.path().filename().string()) == "import names.txt")) files.push_back(e.path());
         }
         std::sort(files.begin(), files.end());
         for (const std::filesystem::path& f : files) {
@@ -237,6 +254,7 @@ Library readLibraryFolders(const std::vector<std::string>& folders) {
             Library one;
             try {
                 if (lowerOf(f.extension().string()) == ".ini") one.realKinds = readRealKinds(spiceReadFile(path, 0), one.warnings);
+                else if (lowerOf(f.extension().string()) == ".txt") one.importNames = importLines(spiceReadFile(path, 0));
                 else one = readLibrary(spiceReadFile(path, 0), folder);
             } catch (const CircuitError& e) {
                 one.warnings.push_back(e.what());
