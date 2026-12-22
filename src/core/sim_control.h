@@ -12,7 +12,7 @@
 //     starts again.
 //   - A step is no longer than the shortest delay of a transmission line (unless that is below 1/1000 of the largest
 //     step, or the live Simulator could not keep up), and ends where a corner arrives at the other end.
-//   - A step that does not converge is taken again 8 times shorter.  Below the smallest step (kMinStep of the largest)
+//   - A step that does not converge is taken again 8 times shorter.  Below the smallest step (1e-9 of the largest, but not below 0.1 ps)
 //     a step is accepted whatever its error, and the history starts again: an ideal switch (an op-amp that snaps to a
 //     rail) has no finite step that meets the tolerance.
 #pragma once

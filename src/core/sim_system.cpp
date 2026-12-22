@@ -138,6 +138,9 @@ bool System::newton(const Pass& p, std::vector<double>& x, int maxIterations, bo
     // the direction Newton gives.  After kHalvings the search has ended and the steps are whole again until the next
     // turn.  A run that turned back once gets more iterations.
     constexpr int kWait = 12, kHalvings = 24;
+    // In a step of picoseconds a capacitor's C / h times its rounded voltage is noise that no iteration removes: the
+    // currents may then differ by up to 100 times more (1e-7 A, what the step control allows as an error anyway).
+    const double branchTol = p.mode == Pass::Mode::Transient && p.h > 0 ? kBranchTol * (1.0 + std::min(99.0, 1e-11 / p.h)) : kBranchTol;
     double reach = 0;           // the length allowed, in the units of scale_
     int halvings = kHalvings;   // of the present search; kHalvings: there is none
     bool turned = false;
@@ -161,7 +164,7 @@ bool System::newton(const Pass& p, std::vector<double>& x, int maxIterations, bo
         bool converged = !limited;
         for (int k = 0; k < dim_ && converged && !linear; ++k) {
             const double tol =
-                (k < nodes_ ? kNodeTol : kBranchTol) + 1e-6 * std::fabs(x[static_cast<size_t>(k)]);
+                (k < nodes_ ? kNodeTol : branchTol) + 1e-6 * std::fabs(x[static_cast<size_t>(k)]);
             // Written as !(<=) so that a NaN never passes for converged.
             if (!(std::fabs(rhs_[static_cast<size_t>(k)] - x[static_cast<size_t>(k)]) <= tol)) converged = false;
         }

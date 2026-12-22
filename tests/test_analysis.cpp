@@ -4,6 +4,7 @@
 #include <complex>
 #include <numbers>
 #include <thread>
+#include "../src/core/spice.h"
 #include "../src/core/analysis.h"
 #include "check.h"
 using namespace ohm;
@@ -176,4 +177,18 @@ TEST(an_threads_share_nothing) {
     Analysis a; a.type = Analysis::Type::Tran; a.tstop = 5e-3; a.tstep = 1e-6; const Dataset alone = run(c, a); Dataset d[4];
     std::vector<std::thread> t; for (auto& x : d) t.emplace_back([&] { x = run(c, a); }); for (auto& x : t) x.join();
     for (auto& x : d) CHECK(x.find("V(o)") && x.find("V(o)")->re == alone.find("V(o)")->re);
+}
+
+// An ideal edge straight into a capacitor, as the gate drivers of a switching converter make: the current of the source is
+// then C / h times rounding in the shortest steps, which once made the step control give up or crawl for ever.
+TEST(tran_ideal_edges_into_capacitors) {
+    for (const char* c : { "10n", "100n", "1u" })
+        for (const char* r : { "1m", "10" }) {
+            const SpiceDeck d = readSpice(std::string("edges\nVCK ck 0 PULSE(0 1 0 5n 5n 440n 6.556u)\nRQ ck q 1k\nCQ q 0 10p\nVB hb 0 40\nCB hb 0 2200u\n"
+                "BG gx sw V={v(q)>0.5 ? 12 : 0}\nCX gx sw ") + c + "\nRS sw 0 " + r + "\nCS sw hb " + c + "\n.tran 1u 200u 0 100n\n.meas tran vavg avg v(gx) from=0 to=200u\n");
+            const Dataset g = run(d.circuit, d.analyses[0]);
+            CHECK(g.x.size() == 201);
+            const std::vector<MeasureResult> m = measureAll(d.measures, g);
+            CHECK_MSG(m.size() == 1 && m[0].error.empty() && std::abs(m[0].value - 0.84) < 0.01, std::string(c) + " " + r + ": " + std::to_string(m[0].value));
+        }
 }

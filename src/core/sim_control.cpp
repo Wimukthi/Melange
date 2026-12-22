@@ -13,6 +13,11 @@ constexpr double kLteRel = 1e-4;                   ///< the truncation error all
 constexpr double kLteVolts = 1e-5, kLteAmps = 1e-7;  ///< and absolute for a node voltage and a branch current
 constexpr double kRestart = 1e-2;                  ///< the first step after the start or a breakpoint, of the largest step
 constexpr double kMinStep = 1e-9;                  ///< the smallest step, of the largest step
+/// ... but not below 0.1 ps, unless the largest step is that short itself (1e-6 of it then).  In a step of 1e-16 s the
+/// current of a capacitor is C / h times a rounded voltage: rounding alone is more than Newton's tolerance.
+constexpr double kShortest = 1e-13, kShortestOf = 1e-6;
+constexpr int kCrawl = 40;                         ///< that many steps on end within 10 of the smallest: see advance()
+double smallestStep(double hmax) { return std::max(hmax * kMinStep, std::min(kShortest, hmax * kShortestOf)); }
 
 /// The first of the corners `at` (times within one repetition) after t (strictly), the repetitions starting at
 /// `start` every `period` (0: only once).
@@ -76,7 +81,7 @@ void StepControl::History::push(const std::vector<double>& now, double time) {
 }
 
 StepControl::StepControl(const Stepper& st, double hmax)
-    : delays_(st.delays), gear_(st.gear), nodes_(static_cast<size_t>(st.sys.nodeCount())), whole_(hmax), hmax_(hmax), hmin_(hmax * kMinStep), h_(hmax * kRestart), lastH_(h_) {
+    : delays_(st.delays), gear_(st.gear), nodes_(static_cast<size_t>(st.sys.nodeCount())), whole_(hmax), hmax_(hmax), hmin_(smallestStep(hmax)), h_(hmax * kRestart), lastH_(h_) {
     for (const auto& dev : st.sys.devices)
         if (dev->comp.type == "V" || dev->comp.type == "I") {
             const Wave w = dev->comp.wave();
@@ -105,7 +110,7 @@ void StepControl::setStepCap(int steps) {
     double delay = whole_;
     for (const Device* d : delays_) delay = std::min(delay, d->longestStep());
     hmax_ = delay * (steps > 0 ? 0.5 * steps : 1000.0) >= whole_ ? delay : whole_;   // a line too short to be seen is no reason to crawl
-    hmin_ = hmax_ * kMinStep;
+    hmin_ = smallestStep(hmax_);
     h_ = lastH_ = hmax_ * kRestart;
 }
 
@@ -159,7 +164,7 @@ double StepControl::errorRatio(const std::vector<double>& x, double t, int order
 }
 
 void StepControl::advance(Stepper& st, double target) {
-    int taken = 0, failed = 0, cuts = 0;
+    int taken = 0, failed = 0, cuts = 0, crawled = 0;
     for (Device* d : delays_) d->forget(st.time);
     double cut = Digital::kNever;   // where a step has to end because of a gate that it makes change
     while (st.time < target - 1e-9 * hmin_) {
@@ -202,7 +207,9 @@ void StepControl::advance(Stepper& st, double target) {
         if (!ok) {
             st.restore();
             st.beNext = be;
-            if (step <= hmin_ || forced || ++failed >= 4) {
+            // The fallback below jumps over whatever happens within its substeps (a pulse of a switching converter), so
+            // an analysis comes to it only when no step is short enough; the live Simulator has no time for that.
+            if (step <= hmin_ || forced || (++failed >= 4 && cap_ > 0)) {
                 // The old fallback: the whole way to the output point or the corner in backward Euler substeps that may
                 // flip the circuit to a far state (sim_settle.h), then an error.  A flip needs a step of some length:
                 // two transistors of an astable change over within one step, never within a sliver.
@@ -214,7 +221,15 @@ void StepControl::advance(Stepper& st, double target) {
                 for (int count : { 8, 64 })
                     if (!done) { st.restore(); done = st.runSubsteps(span, count, false); }
                 st.search = false;
-                if (!done) { st.restore(); throw CircuitError("The simulation step did not converge; try a smaller time step"); }
+                if (!done) {
+                    st.restore();
+                    if (step <= hmin_ || forced) throw CircuitError("The simulation step did not converge; try a smaller time step");
+                    // There are shorter steps than those: a switching edge needs them when the output points are far apart.
+                    st.beNext = be;
+                    failed = 0;
+                    h_ = std::max(step / 8, hmin_);
+                    continue;
+                }
                 st.time = end;
                 lastH_ = span / 8;
                 failed = 0;
@@ -241,7 +256,12 @@ void StepControl::advance(Stepper& st, double target) {
         cuts = 0;
         st.time = tEnd;   // exactly the output point or the corner, no sum of small numbers
         lastH_ = step;
-        if (ratio > 1.0 || landsOnBreak || landsOnLogic) {   // an accepted jump, or a corner: the history starts again
+        // After an ideal edge into a capacitor its current is rounding and ringing whose error never comes down, however
+        // short the step.  When step after step stays that short, the jump is over: go on as after any other.
+        crawled = step <= 10 * hmin_ ? crawled + 1 : 0;
+        const bool crawls = crawled >= kCrawl;
+        if (crawls) crawled = 0;
+        if (ratio > 1.0 || crawls || landsOnBreak || landsOnLogic) {   // an accepted jump, or a corner: the history starts again
             hist_.restart(st.x, st.time);
             st.beNext = true;
             h_ = hmax_ * kRestart;
