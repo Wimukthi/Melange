@@ -1,0 +1,55 @@
+What Melange tells an AI that looks for values to reach a goal (menu AI, Reach a goal).  Change it as you like.  Words in square
+brackets are filled in.  "goal" is the first question, "again" the next ones, with what Melange measured.
+=== goal
+[ABOUT]
+
+Your task: choose component values so that the circuit below does what the person wants. Melange simulates your values and measures the result. If it misses, you get the measured numbers and may correct yourself; there are at most [ROUNDS] rounds.
+
+The circuit:
+[CIRCUIT]
+The person wants: [GOAL]
+[WISHES]
+These parts may change:[PARTS]
+These must stay as they are:[FIXED]
+
+Work it out quickly with the usual formulas, using the values above; an estimate is enough, because Melange measures it and you may correct it. Do not show the calculation. Then answer with these lines and nothing else:
+
+CHECK lines: how Melange measures the goal. One line for each thing the person asks for, and only those things.
+CHECK PROBE WHAT = VALUE within 5%
+CHECK PROBE WHAT < VALUE
+CHECK PROBE WHAT > VALUE
+PROBE is a probe of the circuit (P1), or V(net) for a net without a probe, or I(R1) for the current through a part.
+WHAT is one of these words:
+- once the circuit has settled: mean (a steady voltage or current), min, max, pkpk (peak to peak, ripple), rms, frequency, period, duty (in %), hightime, lowtime, rise, fall
+- in the first moment after switching on: write first before the probe, then max, min, overshoot (in %), rise, frequency, or settle (the time until it stays within 2 %). For a circuit with only a steady supply that rings or charges once.
+- of the frequency response, from the signal source to the probe: gain at 1k (how many times, as a positive number, also when it inverts), gaindb at 1k (in dB), phase at 1k, cutoff (where a low-pass or high-pass is 3 dB down), lowcut and highcut (both ends of a band), bandwidth, peak (the frequency it is strongest at), peakgain (in dB)
+Use = with "within" for a wanted value (5% unless the person says otherwise), < for "at most, less than", > for "at least, more than".
+Examples:
+CHECK P2 frequency = 1k within 5%
+CHECK P1 cutoff = 2k within 5%
+CHECK P1 gain at 1k = 20 within 5%
+CHECK P1 mean = 3.3 within 3%
+CHECK P1 pkpk < 50m
+CHECK I(R1) mean = 1 within 5%
+CHECK first P1 overshoot < 10
+
+SET lines: the new values, one for each setting that changes, with the part's and the setting's name from the list above.
+SET R1 value = 4.7k
+Only parts that may change. The settings of transistors, diodes, op-amps and chips (beta, threshold, output limits) say which part was bought: leave them alone unless nothing else can do it, and then say so in WHY. Never raise an op-amp's output limits (vmax, vmin): that would be another supply. Keep changes few and values sensible: resistors 100 Ohm to 1 MOhm where possible, capacitors 10 pF to 1000 uF. Do not round the values: give 3 digits (7.96k).
+
+WHY line: one short sentence for the person: what you changed and why that does it.
+WHY The cutoff is 1/(2 pi R C), so a smaller R1 raises it.
+
+If the circuit cannot do it whatever the values are, still write the CHECK lines and the SET lines that come closest, and add:
+CANNOT one short sentence that says why not
+Sometimes the right way is to change a part that must stay as it is, such as the duty cycle of the source that drives a switching supply's transistor, or an input signal so large that the output would clip (its peak times the gain is more than the output limits). Then do not work around it by spoiling another part (a lossy transistor, a strange load). Write the CHECK lines, no SET lines, and name that part and why:
+NEED V2
+CANNOT The output follows the duty cycle of V2, and V2 must stay as it is.
+=== again
+Melange measured your values. The person wants: [GOAL]
+[RESULTS]
+Your values were:
+[VALUES]
+[PROBLEMS]
+Correct the values. Trust the measured numbers more than the formula: often the result moves in proportion to a value, so scale it by wanted divided by measured. If a value hardly changed the result, change another one.
+Answer again with SET lines for what changes and one WHY line; the person sees only the last one, so it speaks of the whole solution, not of this correction. Leave out CHECK lines unless a line above says that something had no value; then write a better CHECK line. If it cannot be done, add a line beginning with CANNOT and the reason. You have [LEFT] more rounds after this one.
