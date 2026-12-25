@@ -93,18 +93,18 @@ TEST(ai_write_a_program) {
     Lab p; const std::string before = saveSchematic(p.a.ed.whole()); p.openFor("U1"); CHECK(p.w().kind == Kind::Program && p.w().part == "U1" && has(p.page(), "For U1"));
     const std::string q = p.wish("blink out1 twice a second while in1 is high"); CHECK_MSG(has(q, "in1: on the net with") && has(q, "in3: connected to nothing") && has(q, "Runs per second: 10k") && has(q, "What it has now: out1 = in1"), q);
     p.answer(fenced("# blinks\nif (in1) n = 1\nif (!in1) n = 0   // off\n\nout1 = n && mod(time, 0.1) < 0.05;", "WATCH 0.5 s\nIt blinks."));
-    const std::string page = replaced(p.page(), "\n", " "); CHECK_MSG(has(page, "In its first 500 ms") || has(page, "In its first 500ms"), page); CHECK_MSG(has(page, "U1 out1, P4: 0V to 4.762V") && has(page, "10Hz") && has(page, "Before: ") && has(page, "As before: P1, P2, P3.") && has(page, "# blinks") && has(page, "It blinks."), page);
+    const std::string page = replaced(p.page(), "\n", " "); CHECK_MSG(has(page, "In its first 500 ms") || has(page, "In its first 500ms"), page); CHECK_MSG(has(page, "U1 out1, P4: 0 V to 4.762 V") && has(page, "10 Hz") && has(page, "Before: ") && has(page, "As before: P1, P2, P3.") && has(page, "# blinks") && has(page, "It blinks."), page);
     EQ(saveSchematic(p.a.ed.whole()), before); CHECK(p.press("ai:write|use")); EQ(p.part("U1")->comp.expr, "if (in1) n = 1; if (!in1) n = 0; out1 = n && mod(time, 0.1) < 0.05"); CHECK(p.a.ed.doc().parts.size() == loadSchematic(before).parts.size() && p.a.eng.error().empty());
     p.a.command(Act::Undo); EQ(saveSchematic(p.a.ed.whole()), before);
 }
 TEST(ai_write_an_expression) {
     Lab p; p.openFor("B1"); CHECK(p.w().kind == Kind::Expression); const std::string q = p.wish("the positive half of P1, doubled"); CHECK_MSG(has(q, "V(sig): ") && has(q, "probe P1") && has(q, "I(V4)") && !has(q, "I(R3)"), q);
-    p.answer(fenced("max(2*V(p1), 0)", "WATCH 40 ms\nHalf waves.")); CHECK_MSG(has(p.page(), "B1 at its + pin: 0V to 6V") || has(p.page(), "to 6V"), p.page()); CHECK(p.press("ai:write|use")); EQ(p.part("B1")->comp.expr, "max(2*V(sig), 0)"); p.ticks(20); CHECK(p.a.eng.error().empty());
+    p.answer(fenced("max(2*V(p1), 0)", "WATCH 40 ms\nHalf waves.")); CHECK_MSG(has(p.page(), "B1 at its + pin: 0 V to 6 V") || has(p.page(), "to 6 V"), p.page()); CHECK(p.press("ai:write|use")); EQ(p.part("B1")->comp.expr, "max(2*V(sig), 0)"); p.ticks(20); CHECK(p.a.eng.error().empty());
     // What stops the simulation goes back too.
     p.press("ai:write|go"); p.send(); const size_t n = p.h.asked.size(); p.answer(fenced("sqrt(0-1-time)/0")); CHECK_MSG(p.h.asked.size() == n + 1 && has(p.h.asked.back().rest, "stops the simulation") && !p.w().ready, p.page());
 }
 TEST(ai_write_a_waveform) {
-    Lab p; p.openFor("V5"); CHECK(p.w().kind == Kind::Waveform); p.wish("ramp to 5 V in 2 ms, hold, then drop"); p.answer(fenced("0 0 2m 5\n5m 5 5.005m 0")); CHECK_MSG(has(p.page(), "V5 at its + pin, P3: 0V to 5V"), p.page());
+    Lab p; p.openFor("V5"); CHECK(p.w().kind == Kind::Waveform); p.wish("ramp to 5 V in 2 ms, hold, then drop"); p.answer(fenced("0 0 2m 5\n5m 5 5.005m 0")); CHECK_MSG(has(p.page(), "V5 at its + pin, P3: 0 V to 5 V"), p.page());
     CHECK(p.press("ai:write|use")); const Component c = p.part("V5")->comp; CHECK(c.expr == "0 0 2m 5 5m 5 5.005m 0" && c.get("wave") == 5 && c.get("repeat") == 0); p.ticks(10); CHECK(p.a.eng.error().empty() && has(saveSchematic(p.a.ed.whole()), "0\\s0\\s2m\\s5"));
     p.press("ai:write|go"); p.send(); p.answer(fenced("0 0 1m 5 2m 0", "REPEAT\nUp and down.")); p.press("ai:write|use"); CHECK(p.part("V5")->comp.get("repeat") == 1); p.a.command(Act::Undo); CHECK(p.part("V5")->comp.get("repeat") == 0);
 }
@@ -119,7 +119,7 @@ TEST(ai_write_choices_and_other_documents) {
 TEST(ai_write_inside_a_sheet) {   // names and the undo step of a part in a block
     Lab p; Schematic s = p.a.ed.whole(); Sheet sh; sh.name = "inner"; Part b = *p.part("B1"), r = *p.part("R4"), g1 = *p.part("G8"), g2 = *p.part("G9"), l = *p.part("L5"); l.pos = { 20, 12 }; l.comp.expr = "own"; b.comp.expr = "1"; sh.parts = { b, r, g1, g2, l }; sh.wires = { { { 14, 12 }, { 20, 12 } } };
     Part x; x.comp.type = "X"; x.comp.model = "sheet"; x.comp.subckt = "inner"; x.comp.id = "X1"; x.pos = { 60, 0 }; s.sheets.push_back(sh); s.parts.push_back(x); aiAdopt(p.a, s, ""); p.ticks(5); CHECK_MSG(p.a.eng.error().empty(), p.a.eng.error());
-    CHECK(p.a.ed.show({ "X1" })); p.openFor("B1"); EQ(p.w().part, "X1.B1"); const std::string q = p.wish("x"); CHECK_MSG(has(q, "V(own): "), q); p.answer(fenced("3*time", "WATCH 1 s")); CHECK_MSG(has(p.page(), "X1.B1 at its + pin: 0V to 3V") || has(p.page(), "to 3V"), p.page());
+    CHECK(p.a.ed.show({ "X1" })); p.openFor("B1"); EQ(p.w().part, "X1.B1"); const std::string q = p.wish("x"); CHECK_MSG(has(q, "V(own): "), q); p.answer(fenced("3*time", "WATCH 1 s")); CHECK_MSG(has(p.page(), "X1.B1 at its + pin: 0 V to 3 V") || has(p.page(), "to 3 V"), p.page());
     CHECK(p.press("ai:write|use")); Schematic now = p.a.ed.whole(); EQ(aiWritePart(now, "X1.B1")->comp.expr, "3*time"); EQ(aiWritePart(now, "B1")->comp.expr, "V(sig)"); CHECK(p.a.ed.prefix() == "X1.");
 }
 TEST(ai_write_from_a_right_click) {

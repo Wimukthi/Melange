@@ -83,8 +83,9 @@ Which version you have is in **Help › About Melange**:
 
 ## AI
 
-Melange can ask an AI for you, now to [fill in a new component from its datasheet](components.md#with-an-ai-service-or-a-model-on-your-pc). It is
-yours to choose, and nothing needs one: without it everything else works the same.
+Melange can ask an AI for you: about your circuit, to fix or draw one, to find values ([Working with an AI](ai.md)), or to
+[fill in a new component from its datasheet](components.md#with-an-ai-service-or-a-model-on-your-pc). It is yours to choose, and nothing
+needs one: without it everything else works the same.
 
 ![The AI page: provider, address, model and key](images/settings-ai.png)
 
@@ -104,7 +105,7 @@ yours to choose, and nothing needs one: without it everything else works the sam
 under *Windows Credentials*, as `Melange:` and the service's address. It is sent only to the address it was entered for, over an encrypted connection.
 **Forget the key** removes it. Each provider keeps its own, so you can change between them.
 
-**What it costs** is between you and the provider. Before a datasheet is sent, Melange shows an estimate: in dollars for the models whose price it
+**What it costs** is between you and the provider. Before anything is sent, Melange shows an estimate: in dollars for the models whose price it
 knows, else in tokens.
 
 Anthropic keeps what is sent to Claude Opus 5.6 for 30 days. If one of the two Claude models in the list declines a question, Anthropic may let another Claude model answer it.

@@ -138,3 +138,5 @@ What was built after Phase 5, with the version that first had it.
 9. *(done 2026-12-22, 0.11.0)* **KiCad import by general rules**, with the names in a file anyone can extend.
 10. *(done 2026-12-23, 0.12.0)* **Switching supplies:** buck, boost and isolated building blocks, common chips and PWM controllers,
     and KiCad import of converters by their description.
+11. *(done 2026-12-25)* **The AI menu:** ask about the circuit, fix a problem, reach a goal, draw a circuit from words, and write
+    formulas, programs, expressions and waveforms; every proposal is tried by the simulator before it is taken.

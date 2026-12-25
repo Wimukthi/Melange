@@ -13,6 +13,8 @@ A native Windows circuit simulator: draw a circuit, press Run, and watch it work
 5. **[Analyses](analyses.md)**: operating point, transient, AC, DC sweep, noise, transfer function, sensitivity,
    and the waveform viewer.
 6. **[Digital parts and the microcontroller](digital.md)**: gates, flip-flops, clocks, PWM, MCU programs, logic chips.
+7. **[Working with an AI](ai.md)**: ask about a circuit, [fix a problem](ai/fix.md), [reach a goal](ai/goal.md),
+   [draw from words](ai/draw.md), [write formulas and programs](ai/write.md).
 
 ## Reference
 

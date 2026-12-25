@@ -1,0 +1,18 @@
+Melange 2
+title Inverting amplifier
+description The op-amp inverts and doubles the input.
+dt 2e-06
+div 0.001
+part V1 V 0 2 1 amplitude=1 freq=1000 offset=0 wave=1
+part R1 R 6 0 0 value=10000
+part U1 OpAmp 16 0 0
+ground GND1 13 4 0
+ground GND2 0 6 0
+probe P1 23 0 0
+wire 0 0 4 0
+wire 8 0 13 0
+wire 13 0 13 -1
+wire 13 1 13 4
+wire 0 4 0 6
+wire 19 0 23 0
+end

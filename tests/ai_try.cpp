@@ -99,7 +99,7 @@ int wmain(int argc, wchar_t** argv) {
             const size_t eq = what.find('=');
             FrameDesk::run(a, "page:edit|" + what.substr(0, eq), 0, 0);
             if (!h.editing) return std::printf("no box %s on the page\n", what.c_str()), 1;
-            a.editDone(what.substr(eq + 1), false);
+            a.editDone(what.substr(eq + 1), true);
         } else if (step == "run") for (double t = 0; t < std::atof(what.c_str()); t += 0.03) a.tick(0.03);
         else if (step == "size") { int w = 0, y = 0; if (sscanf_s(what.c_str(), "%dx%d", &w, &y) == 2) a.resize(static_cast<float>(w), static_cast<float>(y)); }
         else if (step == "page") for (const PageItem& it : pageOf(a.ui, a.ed, a.eng, { 0, 0, 300, 20000 }, true).items) std::printf("%s%s%s\n", it.cmd.empty() ? "" : ("[" + it.cmd + "] ").c_str(), it.text.c_str(), it.note.empty() ? "" : (" (" + it.note + ")").c_str());

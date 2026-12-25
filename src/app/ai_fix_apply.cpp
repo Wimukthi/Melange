@@ -135,7 +135,7 @@ Part Repair::made(FixLine& l, const Desk& d) {
         if (!set && type != "D") throw Refuse{ "\"" + l.value + "\" is not a value" + (error.empty() ? "" : ": " + error) };
         if (!set) l.value.clear();   // a diode Melange does not have: a plain one
         for (const Field& q : e.fields(k))
-            if (set && q.key == key && type != "D") l.value = spaced(q.text + q.unit);
+            if (set && q.key == key && type != "D") l.value = spaced(q.text + (q.unit == "Ohm" ? "\xCE\xA9" : q.unit));
     }
     Part p = e.doc().parts[static_cast<size_t>(k)];
     const bool taken = l.name.empty() || std::any_of(d.parts->begin(), d.parts->end(), [&](const Part& q) { return lower(q.comp.id) == lower(l.name); });

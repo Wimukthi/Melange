@@ -46,10 +46,10 @@ bool measured(const App& a, const std::string& text, std::vector<std::string>& o
         wrong = !ch.problem.empty() ? ch.problem : "it gives no number at any moment of the screen, as the root or logarithm of something negative and a division by 0 do";
         return false;
     }
-    const auto say = [&](double v) { return formatValue(v) + ch.unit; };
+    const auto say = [&](double v) { return spaced(formatValue(v, ch.unit)); };
     const bool steady = c.m.max - c.m.min <= 1e-6 * std::max(std::abs(c.m.max), std::abs(c.m.min));
     out.push_back("On what the scope shows now:");
-    out.push_back(steady ? "steady at " + say(c.m.mean) : "lowest " + say(c.m.min) + ", highest " + say(c.m.max) + ", mean " + say(c.m.mean) + (c.m.hasFreq ? ", " + formatValue(c.m.freq) + "Hz" : ""));
+    out.push_back(steady ? "steady at " + say(c.m.mean) : "lowest " + say(c.m.min) + ", highest " + say(c.m.max) + ", mean " + say(c.m.mean) + (c.m.hasFreq ? ", " + spaced(formatValue(c.m.freq, "Hz")) : ""));
     return true;
 }
 
@@ -111,7 +111,7 @@ void answer(App& a, const std::string& text) {
     const double seconds = aiWriteWatch(w, a.eng.secondsPerDiv() * 10);
     aiWriteTrial(was, w.kind, w.part, w.text, seconds, w.spots);
     aiWriteTrial(now, w.kind, w.part, w.text, seconds, w.spots);
-    w.numbers = { "In its first " + formatValue(seconds) + "s, on a copy of the circuit:" };
+    w.numbers = { "In its first " + spaced(formatValue(seconds, "s")) + ", on a copy of the circuit:" };
     if (w.kind == Kind::Program)
         for (const std::string& pin : place.open)
             if (w.text.find(pin) != std::string::npos) w.numbers.push_back(pin + " is connected to nothing, so it reads 0.");
@@ -139,7 +139,7 @@ void tried(App& a) {
         w.numbers = { "It reads well, but it could not be tried: the circuit does not run, also without it. " + wrong };
         return;
     }
-    if (now.seconds < 0.98 * w.watch) w.numbers.push_back("It got no further than " + formatValue(now.seconds) + "s in the time a trial has.");
+    if (now.seconds < 0.98 * w.watch) w.numbers.push_back("It got no further than " + spaced(formatValue(now.seconds, "s")) + " in the time a trial has.");
     std::vector<std::string> own, others;
     std::string same;   // the probes that read as before, in one line
     std::vector<AiReading> readings = now.readings;   // the trial's own first

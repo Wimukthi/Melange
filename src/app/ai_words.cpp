@@ -70,7 +70,7 @@ void listParts(Editor& e, const Schematic& whole, const Netlist& net, std::ostri
     (void)e.show(here);
 }
 
-std::string volts(double v, const char* unit) { return formatValue(v) + unit; }
+std::string volts(double v, const char* unit) { return spaced(formatValue(v, unit)); }
 
 }  // namespace
 
@@ -237,7 +237,8 @@ std::string aiReadingText(const AiReading& r) {
     const char* unit = r.of.empty() ? "V" : "A";
     std::string t = r.probe + (r.of.empty() ? "" : " (current of " + r.of + ")") + ": ";
     if (r.m.max - r.m.min <= 1e-6 * std::max(std::abs(r.m.max), std::abs(r.m.min))) return t + "steady at " + volts(r.m.mean, unit);
-    t += volts(r.m.min, unit) + " to " + volts(r.m.max, unit) + ", mean " + volts(r.m.mean, unit);
+    const double mean = std::abs(r.m.mean) < 1e-6 * (r.m.max - r.m.min) ? 0 : r.m.mean;   // what rounding leaves is nothing
+    t += volts(r.m.min, unit) + " to " + volts(r.m.max, unit) + ", mean " + volts(mean, unit);
     return r.m.hasFreq ? t + ", " + volts(r.m.freq, "Hz") : t;
 }
 

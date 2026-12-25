@@ -1,0 +1,4 @@
+CHECK P1 frequency = 1 within 5%
+SET C1 value = 15.5u
+SET C2 value = 15.5u
+WHY Larger capacitors take longer to charge, so it blinks slower.

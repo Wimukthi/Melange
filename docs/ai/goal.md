@@ -1,12 +1,14 @@
 # Reach a goal
 
-[Documentation](../README.md) › Reach a goal
+[Documentation](../README.md) › [Working with an AI](../ai.md) › Reach a goal
 
 *Cut off at 2 kHz. Blink once a second. 3.3 V at the output with 1 A.* You say what the circuit should do, an AI proposes
 values, and Melange measures whether they do it. If they miss, the AI gets the measured numbers and tries again. What counts
 is always Melange's measurement, not what the AI says.
 
 You need an AI that is set up (**Settings › AI**) and a circuit that runs.
+
+![The goal, the measured result and the values](../images/ai-goal.png)
 
 ## Finding values
 

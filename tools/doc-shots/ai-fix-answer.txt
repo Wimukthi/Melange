@@ -1,0 +1,3 @@
+U1 has no feedback resistor from its output back to its in- input. So nothing sets its gain, and the smallest input drives the output to one end or the other.
+1. Add a 20 kOhm resistor between U1's output and its in- input. With R1 of 10 kOhm that gives twice the input.
+ADD R 20k between U1.out and U1.in-

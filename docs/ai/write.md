@@ -1,10 +1,12 @@
 # Write it for me
 
-[Documentation](../README.md) › Write it for me
+[Documentation](../README.md) › [Working with an AI](../ai.md) › Write it for me
 
 Some things in Melange are typed in a small language: a formula on the scope, the program of a microcontroller, the expression
 of a source B, the corners of a waveform. You can say in your own words what you want instead. The AI you have
 [set up](../settings.md#ai) writes the text, Melange tries it out, and you decide whether to use it.
+
+![A program for the microcontroller, and what it does on a copy of the circuit](../images/ai-write.png)
 
 ## How to
 

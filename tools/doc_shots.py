@@ -73,6 +73,14 @@ pictures = {   # name: the arguments of --screenshot
     'analyses-list': shot('rc-charge', '1400x1000', '--tab', 'results'),
     'scope-xy': shot('xy.ohm', '1600x1000'),
 }
+# The menu AI's pages, with an answer from a file: ai_try draws them, and nothing is asked.
+def ai(circuit, key, *steps): return [str(own / circuit) if circuit.endswith('.ohm') else circuit, 'size:1500x950', *steps[:-1], 'answer:' + str(own / f'ai-{key}-answer.txt'), steps[-1]]
+talks = {
+    'ai-ask': ai('ce-amp', 'ask', 'open:ask', 'type:ai:ask|question=What does R3 do?', 'press:ai:send'),
+    'ai-fix': ai('ai-fix-amp.ohm', 'fix', 'open:fix', 'type:ai:fix|say=It should give twice the input, but the output jumps between -15 V and 15 V', 'press:ai:fix|ask', 'press:ai:send'),
+    'ai-goal': ai('astable', 'goal', 'open:goal', 'type:ai:goal|goal=blink once a second', 'press:ai:goal|find', 'press:ai:send'),
+    'ai-write': ai('ai-write-lab.ohm', 'write', 'select:U1', 'open:write', 'type:ai:write|wish=a pulse of 100 ms at out2 each time the button at in1 is pressed', 'press:ai:write|go', 'press:ai:send'),
+}
 for scheme in ('Paper', 'Nord', 'Amber CRT', 'Solarized Light', 'Synthwave', 'Blueprint'):
     pictures['scheme-' + scheme.replace(' ', '-').lower()] = shot('astable', '1200x720', '--scheme', scheme)
 for f in sorted((root / 'examples').glob('*/*.ohm')):
@@ -86,15 +94,15 @@ windows = {   # name: the arguments of --window-shot, and what is added to the p
     'docking': (['--example', 'rc-charge', '--dock-hover', 'palette', '1570', '510'], '-moving'),
 }
 
-def run(args):
-    r = subprocess.run([str(exe), *args], capture_output=True, text=True, timeout=120)
+def run(args, program=exe):
+    r = subprocess.run([str(program), *args], capture_output=True, text=True, timeout=120)
     return '' if r.returncode == 0 else f'exit {r.returncode} {(r.stdout + r.stderr).strip()}'
 
 def size(p):
     b = p.read_bytes()[:24]
     return struct.unpack('>II', b[16:24]) if b[:4] == b'\x89PNG' else None
 
-wanted = sys.argv[1:] or [*pictures, 'circuit-ce-amp', *windows]
+wanted = sys.argv[1:] or [*pictures, *talks, 'circuit-ce-amp', *windows]
 bad = 0
 def report(name, wrong):
     global bad
@@ -103,6 +111,7 @@ def report(name, wrong):
 
 with concurrent.futures.ThreadPoolExecutor(max(2, (os.cpu_count() or 4) // 3)) as pool:
     jobs = {n: pool.submit(run, ['--screenshot', str(images / (n + '.png')), *pictures[n]]) for n in wanted if n in pictures}
+    jobs.update({n: pool.submit(run, [*talks[n], 'png:' + str(images / (n + '.png'))], build / 'ai_try.exe') for n in wanted if n in talks})
     if 'circuit-ce-amp' in wanted: jobs['circuit-ce-amp'] = pool.submit(run, ['--screenshot', str(images / 'circuit-ce-amp.svg'), '--file', example('ce-amp')])
     for n, j in jobs.items(): report(n, j.result())
 
@@ -125,6 +134,6 @@ if any(n in windows for n in wanted):
     finally:
         if kept.exists(): shutil.copy2(kept, ini)
 for n in wanted:
-    if n not in pictures and n not in windows and n != 'circuit-ce-amp': report(n, 'no such picture')
+    if n not in pictures and n not in talks and n not in windows and n != 'circuit-ce-amp': report(n, 'no such picture')
 print(len(wanted), 'pictures,', bad, 'problems')
 sys.exit(1 if bad else 0)

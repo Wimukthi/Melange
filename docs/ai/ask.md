@@ -1,6 +1,6 @@
 # Ask about this circuit
 
-[Documentation](../README.md) › Ask about this circuit
+[Documentation](../README.md) › [Working with an AI](../ai.md) › Ask about this circuit
 
 A talk with an AI about the circuit on the sheet: how it works, what a part is for, why the output looks as it does,
 what to change. The AI gets the circuit itself, with every part, its connections and values, and what the probes read
@@ -8,6 +8,8 @@ right now, so there is no need to describe anything.
 
 You need an AI that is set up: a service on the internet with your own key, or a model that runs on your computer. See
 **[Settings](../settings.md)**, page **AI**.
+
+![The answer in the right panel, with the parts it names and a value to try](../images/ai-ask.png)
 
 ## Asking
 

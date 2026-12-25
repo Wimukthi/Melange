@@ -1,11 +1,13 @@
 # Fix a problem with an AI
 
-[Documentation](../README.md) › Fix a problem
+[Documentation](../README.md) › [Working with an AI](../ai.md) › Fix a problem
 
 Something is wrong with your circuit and you do not see what. An AI looks for the cause and proposes a repair. Melange
 does the repair on a copy, runs both, and shows you what came of it. Your drawing changes only when you say so.
 
 You need an AI that is set up (Settings › AI).
+
+![The cause, the repair, and what the output reads before and after](../images/ai-fix.png)
 
 ## Asking
 

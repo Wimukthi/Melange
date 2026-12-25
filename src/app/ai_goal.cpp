@@ -33,8 +33,7 @@ void table(PageRows& p, const AiGoalState& g, const GoalTry& t) {
         p.y -= 3;
         p.add(PageItem::Kind::Text, was, { p.x0, p.y + 4, second, p.y + 20 });
         if (!t.changes.empty()) p.add(PageItem::Kind::Said, goalNumber(c, r.value), { second, p.y + 4, third, p.y + 20 });
-        PageItem& mark = p.add(PageItem::Kind::Chip, r.reached ? "reached" : "missed", { third, p.y, p.x1, p.y + 23 });
-        mark.on = r.reached;
+        PageItem& mark = p.add(r.reached ? PageItem::Kind::Said : PageItem::Kind::Text, r.reached ? "\xE2\x9C\x93 reached" : "\xE2\x9C\x97 missed", { third, p.y + 4, p.x1, p.y + 20 });
         mark.tip = r.reached ? "Melange measured it: within what was asked" : "Melange measured it: not within what was asked";
         p.y += 28;
         if (!r.error.empty()) p.text("No value: " + r.error + ".");
