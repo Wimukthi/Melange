@@ -22,7 +22,7 @@ What is sent is your wish and a list of the parts that Melange has. The drawing 
 ## What Melange does with the answer
 
 The AI answers with a netlist: the circuit as a list of parts. Melange checks every line, draws the circuit and runs it
-in the background until its values settle. The AI has also said what it expects at the probes, and Melange compares.
+in the background until its values settle, for a few seconds at most. The AI has also said what it expects at the probes, and Melange compares.
 
 If the circuit cannot be read, does not run, or does something else than expected, the reasons go back to the AI by
 themselves. That makes **at most three questions** for one wish, and each costs about the same at a paid service. The
@@ -35,7 +35,8 @@ The page shows a small picture, what the circuit does, how many parts it has, an
 
 - **Measured by Melange**: the voltages and currents at the probes. These come from the simulation, not from the AI.
 - What is not as the AI expected, if anything. The circuit can still be opened.
-- A line that says so when the values were still changing at the end of the measurement.
+- A line that says so when the values are only approximate: the circuit had not settled when Melange stopped measuring,
+  or it changes very fast for its time base.
 - **Guessed, or left out**: what the AI assumed, and which models Melange took from its library.
 
 "It runs, and does what was expected" means that the values are close to those the AI named. It does not prove that the
@@ -58,6 +59,6 @@ the circuit in normal running at once; the notes say so. To watch it start up, s
 - Ask for something smaller, or name the parts: "an amplifier with one BC547".
 - Give the numbers that matter: supply, frequency, load.
 - A circuit has at most 90 parts, and only parts that Melange knows. The AI is told to take the closest one and say so.
-- Large circuits come out correct but not always pretty. Move the parts as you like; the wires follow.
+- Large circuits come out correct but not always pretty. Move the parts as you like; their wires come along.
 
 What the AI is told is in the file `AI draw.txt` in Melange's `lib` folder. You can change it.

@@ -30,7 +30,7 @@ Box around(const Schematic& s) {
     const auto add = [&](double x0, double y0, double x1, double y1) { b = { std::min(b.x0, x0), std::min(b.y0, y0), std::max(b.x1, x1), std::max(b.y1, y1) }; };
     for (const Part& p : s.parts) {
         Box q = partBox(p);
-        if (p.type == Part::Type::Probe) q.x1 += 3, q.y0 -= 1.5;   // its name
+        if (p.type == Part::Type::Probe) q.x1 += 3, q.y0 -= 2.5;   // its name
         add(q.x0, q.y0, q.x1, q.y1);
     }
     for (const Wire& w : s.wires) add(std::min(w.a.x, w.b.x), std::min(w.a.y, w.b.y), std::max(w.a.x, w.b.x), std::max(w.a.y, w.b.y));

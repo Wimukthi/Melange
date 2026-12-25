@@ -143,3 +143,10 @@ TEST(ai_draw_the_words_are_there) {
     p.open("draw"); for (const char* b : { "wish" }) { EditHelp h; std::string now; CHECK(drawFeature().box(p.a, b, h, now) && h.examples.size() == 5); }
     for (const PageItem& i : p.items()) CHECK_MSG(i.note.empty() || (i.note.size() <= 40 && i.text.size() <= 40), i.text + "|" + i.note);
 }
+TEST(ai_draw_a_chip_wired_wrongly_goes_back) {   // the regulator's pins from memory instead of from the list
+    Person p; (void)wish(p, "a regulator");
+    p.answer(listing("V1 vcc 0 12\nX1 vcc out adj LM317\nR1 out adj 240\nR2 adj 0 1.48k\nC2 out 0 10u\nC3 adj 0 10u\nV2 ctrl 0 PULSE(0 5 0 1u 1u 250m 500m)\nR6 out sw 100\nM1 sw ctrl 0 0 AO3400", "TITLE: Wrong\nPROBE: out steady 9\nDIV: 200m\n"));
+    CHECK_MSG(p.h.asked.size() == 2 && has(p.h.asked[1].rest, "adj=out vout=adj") && has(p.h.asked[1].rest, "expected was a steady 9V"), p.page());
+    p.answer(listing("V1 vcc 0 12\nX1 vcc adj out LM317\nR1 out adj 240\nR2 adj 0 1.48k\nC2 out 0 10u\nC3 adj 0 10u\nV2 ctrl 0 PULSE(0 5 0 1u 1u 250m 500m)\nR6 out sw 100\nM1 sw ctrl 0 0 AO3400", "TITLE: Right\nPROBE: out steady 9\nDIV: 200m\n"));
+    CHECK_MSG(p.h.asked.size() == 2 && has(p.page(), "does what was expected"), p.page());
+}

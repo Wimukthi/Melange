@@ -51,6 +51,10 @@ void checkChip(const std::vector<std::string>& t, size_t nodes, const Library& l
         std::string pins;
         for (const std::string& p : def->pins) pins += " " + p;
         d.wrong.push_back(head + subcktTitle(*def) + " has " + std::to_string(def->pins.size()) + " pins, in this order:" + pins + "; the line has " + std::to_string(nodes) + " nodes");
+    } else if (d.pins.size() < 12) {
+        std::string wired = t[0] + " " + subcktTitle(*def) + ":";
+        for (size_t k = 0; k < nodes; ++k) wired += " " + def->pins[k] + "=" + t[k + 1];
+        d.pins.push_back(plain(wired, 400));
     }
 }
 

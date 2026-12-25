@@ -150,15 +150,17 @@ AiTrial tryDrawing(DrawTried& d, const std::atomic<bool>* cancel) {
             d.charged = true;
         }
     }
-    for (int k = 0; k < 2; ++k) {
+    bool same = false;
+    for (int k = 0; k < 3 && !same; ++k) {
         Schematic fine = s;
         fine.dt = s.dt / 5;
         Ran r = go(fine, 1.5, cancel);
-        if (!r.t.error.empty() || r.t.seconds < 0.4 * best.t.seconds || alike(best.t, r.t)) break;   // no better, too slow, or the same
+        same = r.t.error.empty() && alike(best.t, r.t);
+        if (k == 2 || same || !r.t.error.empty() || r.t.seconds < 0.4 * best.t.seconds) break;   // the same, no better, or too slow
         s = std::move(fine);
         best = std::move(r);
     }
-    d.settled = best.settled > 0;
+    d.sure = same && best.settled > 0;
     return best.t;
 }
 

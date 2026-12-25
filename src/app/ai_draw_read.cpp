@@ -237,7 +237,7 @@ void judgeDrawing(AiDrawing& d, const AiTrial& t) {
             if (ripple ? r.m.max > p->hi + want || r.m.min < p->lo - want : span < 0.3 * want || span > 3.3 * want || off > std::max(0.7 * want, 0.25 * std::max(std::abs(p->hi), std::abs(p->lo))))
                 d.wrong.push_back(says + "; expected were " + unitText(p->lo, *p) + " to " + unitText(p->hi, *p));
         } else if (p->way == 2 && p->ranged) {
-            if (std::abs(r.m.mean - p->lo) > 0.12 * std::abs(p->lo) + (p->current ? 1e-6 : 0.1) || span > 0.25 * std::abs(p->lo) + (p->current ? 1e-6 : 0.1))
+            if (std::abs(r.m.mean - p->lo) > 0.08 * std::abs(p->lo) + (p->current ? 1e-6 : 0.1) || span > 0.12 * std::abs(p->lo) + (p->current ? 1e-6 : 0.1))
                 d.wrong.push_back(says + "; expected was a steady " + unitText(p->lo, *p));
         }
     }

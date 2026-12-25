@@ -37,9 +37,9 @@ void resultRows(PageRows& p, const AiDrawState& d, const Editor& e) {
         return;
     }
     if (!r.about.empty()) p.said(r.about);
-    p.text(std::to_string(r.parts) + (r.parts == 1 ? " part. " : " parts. ") + (!r.runs ? "It does not run yet." : r.wrong.empty() ? r.settled ? "It runs, and does what was expected." : "It runs." : "It runs, but look at this:"));
+    p.text(std::to_string(r.parts) + (r.parts == 1 ? " part. " : " parts. ") + (!r.runs ? "It does not run yet." : r.wrong.empty() ? r.sure ? "It runs, and does what was expected." : "It runs." : "It runs, but look at this:"));
     list(p, r.wrong, 4);
-    if (!r.settled) p.text("It had not settled when Melange stopped measuring: the values below may still change.");
+    if (!r.sure) p.text("The values below are approximate: it had not settled yet, or it is very fast for this time base.");
     if (!r.readings.empty()) {
         p.heading("Measured by Melange");
         list(p, r.readings, 6);

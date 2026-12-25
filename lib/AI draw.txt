@@ -54,13 +54,14 @@ The netlist:
 - Values: f p n u m k MEG G. In SPICE m and M are both milli: a megaohm is 1MEG. No commas in numbers, no blank between number and suffix.
 - Ground is the node 0. Use it for the common minus of everything.
 - Name every node that has a meaning with a short word of letters, digits and _: in, out, vcc, base1, led, gate. The names stand in the drawing. Name each supply once: vcc, or vplus and vminus.
-- Every node connects at least two parts, and every node has a path for direct current to ground: a capacitor alone does not count. The output needs a load, such as 10k.
+- A chip's unused outputs stay open: give each its own node name, nc1, nc2 and so on. Never connect an output to 0 or to a supply. Unused inputs go to 0 or to the supply.
+- Every other node connects at least two parts, and every node has a path for direct current to ground: a capacitor alone does not count. The output needs a load, such as 10k.
 - Order the lines as the signal goes: supplies first, then the source of the signal, then stage by stage to the load. Name parts R1, R2 ... C1, C2 ... in that order.
 - Use only model names from the list below; they need no .model line. If the wish names a part that is not there, take the most similar one and say so in a NOTE line. Never write .subckt, .include, .lib, .control, .func, .ic or .tran lines.
 - Every LED needs a series resistor. A coil that is switched needs a diode across it.
 - At most 40 parts.
 
-Before you answer, check each transistor's and each chip's pins against the lists, and work out the voltage at each node without a signal: a transistor that amplifies has about half the supply at its collector.
+The pin orders in the lists are Melange's own. They often differ from the datasheet and from what you remember, also for common regulators. Before you answer, look up every chip in the list again and compare its line pin by pin, and work out the voltage at each node without a signal: a transistor that amplifies has about half the supply at its collector.
 
 If this cannot be a circuit that runs, for example because the wish is no circuit at all, answer with one line only: SORRY: and the reason in one sentence.
 
@@ -81,4 +82,4 @@ Change what is needed for that, work out the affected values and what you expect
 Melange has read your netlist and run it. This is not right yet:
 
 [PROBLEMS]
-Find out why. Go through the netlist part by part: are the pins in the right order, is a node misspelled, does the direct current have a path, does an oscillator have its start, is the bias right? If it had not settled, find what is too slow or unstable. If the circuit is right and only your expected value or DIV was wrong, correct that. Then answer with the complete form again: TITLE, ABOUT, the PROBE lines, DIV and the whole netlist in one code block, nothing else.
+Find out why. Go through the netlist part by part: is every chip pin on the right node (see the lines "as wired", if there are any), is a node misspelled, does the direct current have a path, does an oscillator have its start, is the bias right? If it had not settled, find what is too slow or unstable. If the circuit is right and only your expected value or DIV was wrong, correct that. Then answer with the complete form again: TITLE, ABOUT, the PROBE lines, DIV and the whole netlist in one code block, nothing else.

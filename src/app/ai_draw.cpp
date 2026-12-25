@@ -64,7 +64,8 @@ void finish(App& a) {
     if (good || !now.sorry.empty() || d.round >= kDrawRounds) return;
     std::string problems;
     for (const std::string& w : now.wrong) problems += "- " + w + "\n";
-    if (!now.settled) problems += "(measured) It had not settled: the values were still changing when Melange stopped measuring\n";
+    if (!now.sure) problems += "(measured) The values are approximate: it had not settled, or it changes too fast for this DIV\n";
+    for (const std::string& c : now.pins) problems += "(as wired, pin=node) " + c + "\n";
     for (const std::string& r : now.readings) problems += "(measured) " + r + "\n";
     d.tries.push_back(now.wrong.empty() ? "It did not run." : now.wrong.front());
     const std::string words = aiWords(a, "draw", "correction", { { "PROBLEMS", problems } });
@@ -95,8 +96,8 @@ void tick(App& a) {
     if (d.trial.ok()) t = d.trial.result();
     else t.error = d.trial.error();
     d.now.sheet = std::move(d.tried->sheet);
-    d.now.settled = d.tried->settled || !t.error.empty();
-    if (d.tried->charged) d.now.notes.push_back("Its capacitors start charged, so that it is settled at once");
+    d.now.sure = d.tried->sure || !t.error.empty();
+    if (d.tried->charged && d.now.sure) d.now.notes.push_back("Its capacitors start charged, so that it is settled at once");
     d.tried = nullptr;
     judgeDrawing(d.now, t);
     finish(a);

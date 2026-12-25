@@ -33,13 +33,14 @@ struct AiDrawing {
     std::vector<std::string> readings;          ///< what Melange measured
     bool drawn = false;                         ///< the netlist was read, sheet has it
     bool runs = false;
-    bool settled = true;                        ///< what was measured no longer changed
+    bool sure = true;                           ///< the measured values no longer changed, nor with a smaller step
+    std::vector<std::string> pins;              ///< each chip's pins with their nodes, for the AI when it is wrong
 };
 /// What the trial makes of the drawing: its step, and the charge that its capacitors start with.
 struct DrawTried {
     Schematic sheet;
     bool charged = false;
-    bool settled = false;                       ///< two looks were alike
+    bool sure = false;                          ///< it settled, and a smaller step measured the same
 };
 struct DrawPreview;                             ///< ai_draw_apply.cpp
 
