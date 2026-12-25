@@ -36,6 +36,7 @@ by a test for enough contrast between text and background.
 | Wire thickness | 1 to 6 px | |
 | Trace thickness | 0.5 to 5 px | |
 | Glowing traces | a soft glow around the scope's traces, as on a real screen | |
+| Scope afterglow | off, or how long [earlier screens](live-simulation.md#afterglow) stay: 0.3, 1, 3 or 10 s | off |
 | Wires show their voltage | colour by voltage while running | on |
 | Moving current dots | dots move with the current while running | on |
 | Speed of the dots | 0.1 to 5; 1 is the usual speed | 1 |
@@ -75,6 +76,10 @@ by a test for enough contrast between text and background.
 Updates are looked up in the background, over https only, and nothing about you is sent. Nothing is downloaded until
 you press **Install**, and the installer only runs when its SHA-256 matches the one the release gives, checked again
 right before it starts. Windows asks for administrator rights then, unless it is set not to.
+
+Which version you have is in **Help › About Melange**:
+
+![The About box](images/about.png)
 
 ## AI
 

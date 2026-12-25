@@ -158,8 +158,8 @@ theme.
 | Menu | Has |
 |---|---|
 | **File** | New, Open, Save, Save as, Export SPICE netlist, Export circuit or plot as a picture, Print circuit or plot, Exit |
-| **Edit** | Undo, Redo, Copy, Paste, Duplicate, Select all, Rotate, Delete, Find a part, New sheet, Make a sheet of the selection, Renumber parts, Settings |
-| **View** | Fit, the live scope, the Bode plot (AC sweep), the analyses, Pause, the layouts, each panel in its own window, Reset the panels |
+| **Edit** | Undo, Redo, Copy, Paste, Duplicate, Select all, Rotate, Delete, Find a part, New component, New sheet, Make a sheet of the selection, Renumber parts, Settings |
+| **View** | Fit, the live scope, the Bode plot (AC sweep), the analyses, Pause, [the layouts](#layouts-and-two-monitors), each panel in its own window, Reset the panels |
 | **Simulate** | the same analyses as **+ Analysis**, run the shown one again (F5), Cancel, Real parts |
 | **Examples** | the example circuits by group, and your own in Documents\Melange\Examples |
 | **Help** | Keys (a list of the shortcuts), About Melange |

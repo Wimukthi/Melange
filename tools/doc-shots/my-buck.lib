@@ -1,0 +1,4 @@
+* My step-down converter, 3.3 V, 2 A, 400 kHz
+.subckt MYBUCK vin gnd sw fb en
+X1 vin gnd sw fb en BUCK params: vref=3.3 f=400k ilim=3.5 ron=0.12
+.ends MYBUCK

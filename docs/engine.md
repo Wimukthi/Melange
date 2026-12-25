@@ -30,8 +30,8 @@ and every corner of a source, and where such a corner arrives at the other end o
 starts to zigzag gets backward-Euler steps until it settles. Gear-2 (variable-step BDF2) is an option.
 
 **Live mode.** The live simulator advances by the circuit's fixed output step per call, but through the same
-error-controlled internal steps (at most 64 per output step, so the display keeps up). It runs on the window's thread in
-slices of at most 8 ms per frame. Analyses run on a pool of worker threads, so the window never waits.
+error-controlled internal steps (at most 64 per output step, so the display keeps up). It runs on a
+thread of its own, the scope's real builds on others, and analyses on a pool of worker threads, so the window never waits.
 
 ## Models
 

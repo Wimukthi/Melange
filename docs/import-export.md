@@ -41,7 +41,18 @@ part LM358 = MYAMP*
 pin out = result
 * the coil pins, then the common, the closed and the open contact
 relay MYRELAY* = 2 5  1 4 3
+* adjustable switching chips with 0.8 V at their feedback pin
+reference 0.8 = MYBUCK*
+* ... and their switching frequency, where the description does not say it
+frequency 500000 = MYBUCK*
 ```
+
+In a name `*` is anything, `?` one character and `#` one digit; capitals do not matter. The file that comes with Melange
+explains the other kinds of lines, such as `rating` (how a part number says its amps and volts), `output` (how it says a
+regulator's voltage) and `open pins` (pins that a symbol may lack).
+
+The feedback voltages in it are typical ones, written down without checking every datasheet. Compare the one the
+message names with yours: the output voltage follows from it.
 
 ## LTspice drawings (`.asc`)
 

@@ -35,6 +35,7 @@ pictures = {   # name: the arguments of --screenshot
     'component-logic': shot('rc-charge', '1200x800', '--component', str(own / 'my-decoder.lib'), '--mouse', '200x380'),
     'component-drawing': shot('r2r-dac', '1200x800', '--component', 'drawing'),
     'component': shot('rc-charge', '1200x800', '--component', str(own / 'xreg.lib')),
+    'component-buck': shot('rc-charge', '1200x800', '--component', str(own / 'my-buck.lib')),
     'component-lm3886': shot('rc-charge', '1200x800', '--component', str(root / 'lib' / 'LM3886.lib')),
     'find-part': shot('ce-amp', '1500x900', '--find', '2N'),
     'waveform-editor': shot('rc-charge', '1500x900', '--select', 'V1', '--source'),

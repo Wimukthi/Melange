@@ -39,7 +39,8 @@ vector picture, or the plot when `--tab` or `--simulate` is given.
 | `--topic NAME` | the settings the right panel shows: `ch:P1`, `time`, `trig`, `cursors`, `math` (a new one), `math:M1`, `meas`, `refs`, `screen` or `trace:V(P1)` |
 | `--source` | open the waveform editor of the selected source |
 | `--find TEXT` | open the part search with this text |
-| `--settings PAGE` | open the settings at a page: Schemes, Colours, Drawing, Editing, Simulation, Updates |
+| `--settings PAGE` | open the settings at a page: Schemes, Colours, Drawing, Editing, Simulation, AI, Updates |
+| `--component FILE` | open the component window with the model in this file; `new` for an empty one, `drawing` to make it from the circuit's last sheet, `ask` for the page of an AI chat |
 | `--about` | open the About box |
 | `--scheme NAME` | use a colour scheme, such as `Nord` |
 | `--set KEY=VALUE` | set any setting, such as `paletteSize=Compact` (repeatable) |
@@ -69,5 +70,6 @@ Melange.exe --screenshot circuit.pdf --file mycircuit.ohm
 | `--smoke out.png` | opens the real window without showing it, exercises it and writes what it drew |
 | `--window-shot out.png` | shows the window without taking the focus and writes what it draws; also `out-menu.png` with the Edit menu open |
 | `--window-shot out.png --undock` | undocks both panels first and also writes `out-scope.png` and `out-props.png` |
+| `--window-shot out.png --layout NAME` | arranges the panels as that layout of the View menu first, such as `"Two monitors"` |
 
 These neither read nor write the saved window layout.

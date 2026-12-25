@@ -141,6 +141,10 @@ tc = cet && n == 15
 - `.drawing left=9` puts the first nine pins down the left of the box and the rest down the right.
 - The comment line right before `.subckt` is the description the part search shows.
 - Up to 32 inputs and 32 outputs.
+- Without a `supply` line, inputs and outputs are measured against the circuit's ground, not against a pin of the chip.
+  A chip whose own ground may sit at another voltage, such as an inverting converter, first brings its signals to ground
+  with a B source:
+  `Bx x 0 V={V(in,gnd)}`.
 - In place of `logic` the line may name one of Melange's own digital parts, `gate`, `inverter`, `dff`, `jkff`, `clock`, `pwm` or `mcu`
   (with `code=`), its pins in the order of the table [above](#the-parts) and its values as `name=value`. A component made
   [from a drawing](components.md#from-a-drawing) has such lines.

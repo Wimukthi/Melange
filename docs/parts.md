@@ -2,8 +2,8 @@
 
 [Documentation](README.md) › Parts and libraries
 
-Melange has a set of built-in **part types** (a resistor, an NPN transistor, an op-amp …) and a **library** of about
-700 real parts (the 1N4148, the 2N3904, the TL072 …) that are models and subcircuits for those types, kept in plain
+Melange has a set of built-in **part types** (a resistor, an NPN transistor, an op-amp …) and a **library** of more than
+750 real parts (the 1N4148, the 2N3904, the TL072, the LM2596 …) that are models and subcircuits for those types, kept in plain
 text files.
 
 ## Part types
@@ -137,7 +137,24 @@ and lockout, so ripple, start-up, load steps and a short circuit can be seen.
 
 For a chip that is not in the list, place the block and set its values from the datasheet: `vref` (feedback or fixed
 output voltage), `f` (frequency), `ilim` (current limit), `ron` and `vsat` (the switch). The top of
-`lib\Switching converters.lib` explains every value, and a chip of your own is one line, like the ones there.
+`lib\Switching converters.lib` explains every value.
+
+To keep such a chip, open the [New component window](components.md#from-a-spice-model), choose **A SPICE model** and type
+it in. One line does it, with the block's name and the figures from the datasheet:
+
+```spice
+* My step-down converter, 3.3 V, 2 A, 400 kHz
+.subckt MYBUCK vin gnd sw fb en
+X1 vin gnd sw fb en BUCK params: vref=3.3 f=400k ilim=3.5 ron=0.12
+.ends MYBUCK
+```
+
+![The chip in the component window: its name, its symbol and its pins](images/component-buck.png)
+
+The pins of a block are in the order of its `.subckt` line in that file. A chip of your own can use any other part of
+Melange's library in the same way.
+
+See it work in the example [Step-down supply with an LM2596](examples.md#step-down-supply-with-an-lm2596).
 
 What they do not do: heat, thermal shutdown, light-load modes that skip pulses, and the compensation inside a chip, which
 datasheets do not give. A load step is therefore typical, not exact, and input current is within some percent.

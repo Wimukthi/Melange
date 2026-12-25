@@ -198,7 +198,8 @@ search the web for the part number and "spice model". The text has one of these 
 | `.MODEL NAME NPN(…)` | a diode or transistor | a diode or transistor of that name, drawn as usual |
 
 A file with several parts is fine: choose the one you want with the arrows below the text. What that part needs from the
-rest of the file is copied with it.
+rest of the file is copied with it. What is not in the text is looked for in Melange's own library, so a model can be a
+line or two around a part that is there: see [Switching supplies](parts.md#switching-supplies). *Good to know* then names it.
 
 ## The symbol and the pins
 

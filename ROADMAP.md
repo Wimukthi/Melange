@@ -102,7 +102,7 @@ a message panel with click-to-locate.  In order, each step tested and committed 
 13. *(done 2026-12-11)* **Settings, colour schemes, About:** a settings dialog, seventeen schemes as files with every colour changeable, all kept in
     Melange.ini beside the program.
 14. *(done 2026-12-11)* **Updates and installer:** looks for GitHub releases, downloads, checks and installs; an Inno Setup installer.
-15. *(done 2026-12-11)* **Part library in files:** some 700 common parts in `lib/`, none compiled in; the examples likewise.
+15. *(done 2026-12-11)* **Part library in files:** some 700 common parts (more than 750 by 0.12.0) in `lib/`, none compiled in; the examples likewise.
 
 ## Phase 5: Mixed-signal and other programs
 1. *(done 2026-12-11)* **Digital engine:** gates (AND NAND OR NOR XOR XNOR), inverter/buffer with hysteresis, D and JK
@@ -117,4 +117,24 @@ a message panel with click-to-locate.  In order, each step tested and committed 
 6. *(done 2026-12-11)* **Power MOSFETs:** SPICE's VDMOS model, checked against ngspice; the library's MOSFETs are such models.
 7. *(done 2026-12-11)* **Convergence of real boards:** regulators and unpowered parts start from 0 V; a bisecting Newton as the last resort.
 8. *(done 2026-12-11)* **LTspice drawings and SPICE netlists**: Open reads `.asc` with the symbols, models and subcircuits it uses, and lays
-   out and wires a `.cir` by itself. Not readable: chips whose models are encrypted; T lines, Laplace sources.
+   out and wires a `.cir` by itself. Not readable: chips whose models are encrypted. (T lines and Laplace sources came on 2026-12-21.)
+
+## Since then
+What was built after Phase 5, with the version that first had it.
+
+1. *(done 2026-12-20, 0.9.0)* **A bench-style scope:** channels, trigger, 20 screens of memory, current probes, 24 measurements,
+   cursors, math, FFT, XY, afterglow and reference traces.
+2. *(done 2026-12-20, 0.9.0)* **Real mode:** parts with their losses, ratings and burning out, self-heating, noise, nonlinear parts,
+   and eight real builds beside the circuit.
+3. *(done 2026-12-20, 0.9.0)* **Speed:** faster expressions and matrix solving, the live run on its own thread, real builds on others.
+4. *(done 2026-12-21, 0.9.0)* **Docking panels:** any panel on any side or in a window of its own, tabs side by side.
+5. *(done 2026-12-21, 0.10.0)* **Sweeps and Monte Carlo in the window:** any analysis over values, temperatures or real builds,
+   with bands, statistics, histograms and worst case.
+6. *(done 2026-12-21, 0.11.0)* **Transmission lines and Laplace transfer functions**, also from SPICE and LTspice files.
+7. *(done 2026-12-22, 0.11.0)* **One frame for scope and analyses:** the same controls for both, settings of whatever is clicked in the
+   right panel, one table of values, layouts for one and two monitors.
+8. *(done 2026-12-22, 0.11.0)* **Component editor:** a part from its datasheet's figures, a SPICE model, a drawing, a logic chip's
+   function table, or an AI that reads the datasheet.
+9. *(done 2026-12-22, 0.11.0)* **KiCad import by general rules**, with the names in a file anyone can extend.
+10. *(done 2026-12-23, 0.12.0)* **Switching supplies:** buck, boost and isolated building blocks, common chips and PWM controllers,
+    and KiCad import of converters by their description.
