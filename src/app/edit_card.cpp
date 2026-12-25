@@ -37,10 +37,13 @@ EditCardGeom editCardGeom(const UiState& s) {
     const size_t chars = static_cast<size_t>(std::max(20.0f, (w - 24) / 6.0f));
     g.hint = wrapLines(h.hint, chars);
     g.error = wrapLines(h.error, chars);
+    g.live = wrapLines(h.live, chars - 3);
     // Heights first, from the top of the card.
     float y = 32;
     const float inputY = y;
     if (h.own) y += 42;
+    const float liveY = y;
+    y += 16 * static_cast<float>(g.live.size()) + (g.live.empty() ? 0 : 12);
     const float errorY = y;
     y += 16 * static_cast<float>(g.error.size()) + (g.error.empty() ? 0 : 6);
     const float hintY = y;
@@ -81,6 +84,7 @@ EditCardGeom editCardGeom(const UiState& s) {
     y0 = std::clamp(y0, area.y0 + 4, std::max(area.y0 + 4, area.y1 - height - 4));
     g.card = { x0, y0, x0 + w, y0 + height };
     g.input = h.own ? Rc{ x0 + 12, y0 + inputY, x0 + w - 12, y0 + inputY + 32 } : valueBox(h.anchor);
+    g.liveY = y0 + liveY;
     g.errorY = y0 + errorY;
     g.hintY = y0 + hintY;
     g.exampleY = y0 + exampleY;

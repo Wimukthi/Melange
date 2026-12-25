@@ -163,6 +163,7 @@ bool App::tick(double wall) {
         stressTick(*this);
         FrameDesk::formTick(*this);
         FrameDesk::aiTick(*this);
+        FrameDesk::assistTick(*this, wall);
         if (eng.running() && eng.error().empty()) {
             ui.animation += wall;
             redraw = true;

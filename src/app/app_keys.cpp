@@ -46,6 +46,7 @@ bool App::key(int k, Mods m, bool repeat) {
         return false;
     }
     if (dialogOpen()) return dialogKey(k, m);
+    if (!ui.menu.open && FrameDesk::assistKey(*this, k, m)) return true;
     // Letters do nothing while a drag is in progress; Escape cancels the drag.
     if (drag_ != DragKind::None && drag_ != DragKind::Maybe) {
         if (k == kEscape) {

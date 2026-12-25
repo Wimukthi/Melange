@@ -55,6 +55,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
         return;
     }
     if (ui.menu.open && menuDown(b, x, y)) return;
+    if (FrameDesk::assistDown(*this, b, x, y)) return;
     // While the edit box is open, a click elsewhere closes it and goes on as a click.
     if (ui.editPart >= 0) {
         bool inside = false;
@@ -126,7 +127,9 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
     // The left button.
     switch (ui.mode) {
         case Mode::Wire: {
+            const bool again = ui.wireStarted && snapPt(g) == ui.wireStart;   // that ends a run: what could come there?
             wireTo(g);
+            if (again) FrameDesk::assistPulled(*this, ed.whole(), ui.wireStart);
             break;
         }
         case Mode::Place: {
@@ -185,6 +188,7 @@ void App::mouseMove(float x, float y, Mods m) {
         if (drag_ == DragKind::None) return;
     }
     if (drag_ == DragKind::None) {
+        FrameDesk::assistMove(*this, x, y);
         dirtyPicture_ = true;  // the hover changes
         return;
     }
@@ -285,7 +289,12 @@ void App::mouseUp(MouseButton b, float x, float y, Mods m) {
         // Drawing a wire by dragging: the release is the second click.
         if (canvas && ui.mode == Mode::Wire && ui.wireStarted && l.canvas.has(x, y) &&
             snapPt(ui.toGrid(x, y)) != ui.wireStart && travelled(downX_, downY_, x, y))
+        {
+            const Pt from = ui.wireStart;
+            Schematic before = ed.whole();
             wireTo(ui.toGrid(x, y));
+            FrameDesk::assistPulled(*this, std::move(before), from);
+        }
         if (!m.space && b == MouseButton::Left && !boxAdd_ && ui.mode == Mode::Select && l.canvas.has(downX_, downY_)) {
             const Vec g = ui.toGrid(downX_, downY_);
             const Hit h = ed.hit(g);
@@ -355,71 +364,6 @@ void App::doubleClick(float x, float y, Mods m) {
         if (editPartAt(x, y)) return;   // a source's waveform editor, a transistor's models
     }
     mouseDown(MouseButton::Left, x, y, m);
-}
-
-void App::wheel(float x, float y, double notches, Mods m) {
-    SecondGuard second(*this, x, y);
-    ui.mouseX = x;
-    ui.mouseY = y;
-    if (dialogOpen()) {
-        dialogWheel(x, y, notches);
-        return;
-    }
-    if (ui.menu.open) {   // the wheel closes the menu and does nothing else
-        ui.menu.open = false;
-        dirtyPicture_ = true;
-        return;
-    }
-    const UiLayout l = layoutUi(ui, ed, eng);
-    if (l.canvas.has(x, y)) {
-        // Zoom at the cursor: the grid point under it stays where it is.  1.15 per notch.
-        const Vec g = ui.toGrid(x, y);
-        const double z = std::clamp(ui.zoom * std::pow(ui.prefs.wheelZoom, notches), 4.0, 80.0);
-        if (z != ui.zoom) {
-            ui.originX = static_cast<float>(x - g.x * z);
-            ui.originY = static_cast<float>(y - g.y * z);
-            ui.zoom = z;
-            dirtyPicture_ = true;
-        }
-        return;
-    }
-    if (drag_ != DragKind::None) return;  // nothing changes while a button is down
-    if (l.palette.has(x, y)) {   // the palette scrolls, about a row a notch
-        ui.paletteScroll = std::clamp(ui.paletteScroll - static_cast<float>(notches) * 44, 0.0f, std::max(0.0f, l.paletteTotal - l.paletteList.h()));
-        dirtyPicture_ = true;
-        return;
-    }
-    if (ui.tab == Tab::Results && viewWheel(x, y, notches, m)) return;
-    if (ui.tab == Tab::Messages && l.scope.has(x, y)) {   // the rows scroll, three a notch
-        const int n = static_cast<int>(messageList(ui).size());
-        ui.logScroll = std::clamp(ui.logScroll - static_cast<int>(std::lround(notches * 3)), 0, std::max(n - 1, 0));
-        dirtyPicture_ = true;
-        return;
-    }
-    wheelRest_ += notches;
-    const int steps = static_cast<int>(std::lround(wheelRest_));
-    wheelRest_ -= steps;
-    if (scopeWheel(x, y, steps) || memoryWheel(x, y, steps)) return;
-    for (const Button& bt : l.buttons)
-        if (bt.act == Act::Field && bt.r.has(x, y)) {
-            // Over a property row the wheel steps the field.
-            const PanelTarget t = panelTarget(ui, ed);
-            if (steps != 0 && t.part >= 0) {
-                ed.stepField(t.part, bt.key, steps);
-                sync();
-            } else if (steps != 0 && t.analysis >= 0) {
-                ed.stepAnalysisField(t.analysis, bt.key, steps);
-            }
-            dirtyPicture_ = true;
-            return;
-        }
-    if (l.scope.has(x, y) && ui.tab != Tab::Results) {
-        // Over the scope the wheel changes the time base, one 1-2-5 step per notch.
-        if (steps != 0) {
-            eng.setSecondsPerDiv(stepTimeBase(eng.secondsPerDiv(), -steps));
-            dirtyPicture_ = true;
-        }
-    }
 }
 
 void App::mouseLeave() {

@@ -14,6 +14,7 @@ void App::openEdit(int part, const std::string& key, const Rc& at, const std::st
     ui.editKey = key;
     ui.edit = std::move(help);
     ui.edit.anchor = at;
+    if (part >= 0) FrameDesk::assistTyping(*this, text);
     ui.edit.input = editCardGeom(ui).input;
     host_.showEdit(ui.edit.input, text);
     dirtyPicture_ = true;

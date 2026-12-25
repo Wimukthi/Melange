@@ -43,7 +43,7 @@ public:
     void mouseLeave();
     void captureLost();                         ///< a drag in progress is cancelled
     /// A key went down.  Letters 'A'..'Z', digits, and the names below.  True when it was used.
-    enum : int { kEscape = 27, kEnter = 13, kSpace = 32, kDelete = 127, kLeft = 256, kRight, kUp, kDown, kPlus, kMinus, kF5, kMenu, kBackspace };   ///< kMenu: menu key, Shift+F10
+    enum : int { kEscape = 27, kEnter = 13, kSpace = 32, kDelete = 127, kLeft = 256, kRight, kUp, kDown, kPlus, kMinus, kF5, kMenu, kBackspace, kTab, kDot };   ///< kMenu: also Shift+F10
     bool key(int k, Mods m, bool repeat);
     void character(unsigned c);                 ///< typed text (a UTF-16 unit): goes to the part search; '/' opens it
     void keyUp(int k);                          ///< Space pauses on release, unless it dragged

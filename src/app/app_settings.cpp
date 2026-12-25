@@ -165,6 +165,8 @@ void App::settingsPress(MouseButton b, float x, float y) {
             else ui.prefs.colours.erase(ui.settings.colour);
             settingsApplied(true);
             chooseColour(ui.settings.colour);
+        } else if (bt.key == "tips") {
+            (void)FrameDesk::assistCommand(*this, "hint:all");
         } else if (bt.key == "check") {
             host_.checkUpdates();
         } else if (bt.key == "install") {

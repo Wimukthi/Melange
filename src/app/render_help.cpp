@@ -82,6 +82,12 @@ void drawEditCard(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     const float x = g.card.x0 + 12, w = g.card.w() - 24;
     drawText(rt, sc, wide(h.title), x, g.card.y0 + 9, theme::kText, 13, w, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     if (h.own) drawValueBox(rt, sc, g.input, L"", BoxLook::Editing, false);
+    if (!g.live.empty()) {   // what this value would do here
+        const uint32_t ink = h.liveWrong ? theme::kWarning : theme::mix(theme::kText, theme::kAccent, 0.6);
+        const float lh = 16 * static_cast<float>(g.live.size());
+        rt.FillRoundedRectangle(rounded({ x - 4, g.liveY - 2, x + w + 4, g.liveY + lh + 4 }, 4), sc.brush(rt, theme::mix(theme::kPanel, h.liveWrong ? theme::kWarning : theme::kAccent, 0.16)));
+        for (size_t k = 0; k < g.live.size(); ++k) drawText(rt, sc, wide(g.live[k]), x + 4, g.liveY + 16 * static_cast<float>(k), ink, 12, w - 8);
+    }
     for (size_t k = 0; k < g.error.size(); ++k) drawText(rt, sc, wide(g.error[k]), x, g.errorY + 16 * static_cast<float>(k), theme::kError, 12, w);
     for (size_t k = 0; k < g.hint.size(); ++k)
         drawText(rt, sc, wide(g.hint[k]), x, g.hintY + 16 * static_cast<float>(k), theme::mix(theme::kDim, theme::kText, 0.5), 12, w);

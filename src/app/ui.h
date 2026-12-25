@@ -5,6 +5,7 @@
 #include <vector>
 #include "component_form.h"
 #include "ai_states.h"
+#include "assist.h"
 #include "editor.h"
 #include "engine.h"
 #include "engine_measure.h"
@@ -96,6 +97,7 @@ struct UiState {
     SettingsDialog settings;
     AiSetup ai;
     AiRoom room;                                ///< the menu AI
+    AssistState assist;                         ///< the drawing assistant
     bool aboutOpen = false;
     UpdateState update;
     Docks docks;                                ///< where the palette, the scope and the properties are
@@ -231,8 +233,8 @@ AiService chosenAi(const UiState& s);           ///< the one set up; without a n
 /// The card beside the text box being typed into (edit_card.cpp).
 struct EditCardGeom {
     Rc card, input, ok, cancel;
-    float errorY = 0, hintY = 0, exampleY = 0, chipY = 0;
-    std::vector<std::string> error, hint;       ///< lines
+    float liveY = 0, errorY = 0, hintY = 0, exampleY = 0, chipY = 0;
+    std::vector<std::string> live, error, hint; ///< lines
     std::vector<Rc> rows, chips;                ///< the examples, the names
 };
 EditCardGeom editCardGeom(const UiState& s);

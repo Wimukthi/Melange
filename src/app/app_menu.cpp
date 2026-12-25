@@ -126,6 +126,13 @@ void App::sheetMenu(float x, float y) {
         const PartStress* st = eng.stressOf(ed.doc().parts[static_cast<size_t>(ed.selectedParts()[0])].comp.id);
         if (st != nullptr && st->burnt && !ui.menu.items.empty()) ui.menu.items.insert(ui.menu.items.begin(), item("Replace the burnt part", "replace"));
     }
+    if (ed.selectedParts().size() == 1 && ui.assist.book != nullptr) {   // the drawing assistant
+        const std::string& id = ed.doc().parts[static_cast<size_t>(ed.selectedParts()[0])].comp.id;
+        std::vector<MenuItem> more;
+        if (ui.assist.markOf(id) != nullptr) more.push_back(item("Show what is wrong", "hint:mark|" + id, "Ctrl+."));
+        if (ui.assist.aboutOf(id) != nullptr) more.push_back(item("What does it do here?", "hint:about|" + id));
+        ui.menu.items.insert(ui.menu.items.begin(), more.begin(), more.end());
+    }
     ui.menu.open = !ui.menu.items.empty();
 }
 

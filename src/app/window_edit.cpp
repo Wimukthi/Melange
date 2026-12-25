@@ -2,6 +2,7 @@
 // it are drawn with the rest of the picture (render_help.cpp).
 #include "window.h"
 
+#include "app_internal.h"
 #include "render_internal.h"
 #include "theme.h"
 
@@ -33,7 +34,14 @@ LRESULT CALLBACK editSubclassProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_P
             self->finishEdit(true);  // losing the focus commits, exactly once
         }
     }
-    return DefSubclassProc(h, msg, wp, lp);
+    const LRESULT result = DefSubclassProc(h, msg, wp, lp);
+    if (self != nullptr && !self->editHandled_ && !self->editSecret_ && (msg == WM_CHAR || msg == WM_KEYDOWN || msg == WM_PASTE || msg == WM_CUT || msg == WM_UNDO || msg == EM_REPLACESEL)) {
+        std::wstring buf(static_cast<size_t>(GetWindowTextLengthW(h)) + 1, L'\0');   // what it would do, while it is typed
+        const int n = GetWindowTextW(h, buf.data(), static_cast<int>(buf.size()));
+        buf.resize(static_cast<size_t>(n > 0 ? n : 0));
+        FrameDesk::assistTyping(self->app_, toUtf8(buf));
+    }
+    return result;
 }
 
 void Window::finishEdit(bool commit, bool stay, int tab) {

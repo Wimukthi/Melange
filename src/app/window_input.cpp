@@ -44,6 +44,8 @@ int appKeyOf(int vk) {
         case VK_SUBTRACT: return App::kMinus;
         case VK_F5: return App::kF5;
         case VK_APPS: return App::kMenu;
+        case VK_TAB: return App::kTab;
+        case VK_OEM_PERIOD: return App::kDot;
     }
     return -1;
 }

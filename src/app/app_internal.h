@@ -121,6 +121,19 @@ struct FrameDesk {
     static void aiFileMissing(App& a, const std::string& name);
     static void aiCopy(App& a, const std::string& text);       ///< onto the clipboard
     static void aiShowPart(App& a, const std::string& id);     ///< "X1.R1": selected, in view, its sheet shown
+    /// assist*.cpp, assist.h: the drawing assistant.  A press or a key: true when it was for its card; a wire that was
+    /// let go; "hint:..." commands; the text typed so far into a value's box.
+    static void assistTick(App& a, double wall);
+    static void assistFresh(App& a);
+    static void assistWait(App& a);
+    static bool assistDown(App& a, MouseButton b, float x, float y);
+    static bool assistNextAt(App& a, AssistEnd end);
+    static bool assistKey(App& a, int k, Mods m);
+    static void assistKeep(App& a);                           ///< writes the settings
+    static void assistMove(App& a, float x, float y);
+    static void assistPulled(App& a, Schematic before, Pt from);
+    static bool assistCommand(App& a, const std::string& cmd);
+    static void assistTyping(App& a, const std::string& text);
     static bool formDrawing(App& a, const std::string& key);   ///< app_drawn.cpp: a component from a drawing
     static void componentOfSelection(App& a);
     static void formValue(App& a, const std::string& key, const std::string& text);

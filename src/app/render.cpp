@@ -184,6 +184,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     drawCanvas(rt, sc, s, l, e, g);
     drawStart(rt, sc, l.canvas, e);
     drawToolHint(rt, sc, s, l.canvas);
+    drawAssist(rt, sc, s, e);
     rt.PopAxisAlignedClip();
 
     if (scopeHere) drawTabPanel(rt, sc, s, l, e, g, runs);

@@ -97,6 +97,7 @@ SettingsGeom settingsGeom(const UiState& s) {
             g.buttons.push_back(b);
             ry += 38;
         }
+        if (name == "Editing") g.buttons.push_back(dialogButton({ c.x0, ry + 6, c.x0 + 190, ry + 38 }, "act", "tips", "Show every tip again", false, !s.prefs.tipsOff.empty()));
         if (name == "Updates") {
             ry += 10;
             g.text = { c.x0, ry + 44, c.x1, c.y1 };

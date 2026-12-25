@@ -21,6 +21,7 @@ struct Settings {
     double exportColours = 0;                   ///< of exported and printed pictures: 0 for paper, 1 as on the screen
     // Editing
     double wheelZoom = 1.15, placeOnce = 0, startWith = 0, backup = 0;   ///< startWith: 0 the example, 1 the last circuit, 2 an empty sheet
+    double helpLevel = 0;                       ///< the drawing assistant: HelpLevel (assist.h)
     std::string libraries;                      ///< folders of .lib files, with ; between them
     // Simulation
     double runOnOpen = 1, newStep = 1e-6, newDiv = 1e-3, runsKept = 30;
@@ -33,6 +34,7 @@ struct Settings {
     std::string lastFile;
     std::string paletteFolded = "Advanced";   ///< the palette's folded groups, apart by ';'
     std::string recentParts;                    ///< the part types placed last, the latest first, apart by ';'
+    std::string tipsTaken, tipsOff;             ///< the assistant's rules: how often each was accepted ("divider=2"), and those never to show
     double aiByHand = 0;                        ///< the last datasheet went to a chat by copy and paste, though an AI is set up
     double updateLast = 0;                      ///< seconds since 1970
     bool operator==(const Settings&) const = default;

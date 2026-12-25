@@ -24,7 +24,7 @@ public:
     /// The component editor's: a model's text from the clipboard, from a file the person picks, the example, or their own
     /// component of that name ("" for none); saving one and reading the library again ("" done, else why not); an edit
     /// box of many lines, whose text comes to editDone when it loses the focus.  hideEdit hides it too.
-    enum class ModelFrom { Clipboard, File, Example, Own, Question, Services, Words };   ///< Words: lib/AI NAME.txt; Question: the wording of the one for an AI; Services: those that can be asked (core/service.h)
+    enum class ModelFrom { Clipboard, File, Example, Own, Question, Services, Words, Hints };   ///< Hints: lib/Hints.txt, with "own" the person's; Words: lib/AI NAME.txt; Question: the wording of the one for an AI; Services: those that can be asked (core/service.h)
     virtual std::string modelText(ModelFrom, const std::string&) { return {}; }
     virtual bool copyText(const std::string&) { return false; }         ///< onto the clipboard
     /// A PDF the person chooses, read (nothing in it: none chosen).  Is a key kept for a service's host; keeping one ("":

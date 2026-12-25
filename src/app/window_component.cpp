@@ -11,7 +11,9 @@
 #include <shlobj.h>
 #include <shobjidl.h>
 
+#include <algorithm>
 #include <filesystem>
+#include <vector>
 
 namespace ohm {
 
@@ -25,6 +27,18 @@ fs::path ownFolder() {
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &docs))) p = fs::path(docs) / L"Melange" / L"Libraries";
     CoTaskMemFree(docs);
     return p;
+}
+
+/// The person's rules for the drawing assistant: every .txt there, in name order.
+std::string ownHints(const fs::path& folder) {
+    std::vector<fs::path> files;
+    std::error_code none;
+    for (const fs::directory_entry& f : fs::directory_iterator(folder, none))
+        if (f.path().extension() == L".txt") files.push_back(f.path());
+    std::sort(files.begin(), files.end());
+    std::string all;
+    for (const fs::path& f : files) all += readModelText(f) + "\n";
+    return all;
 }
 
 std::string clipboardText(HWND hwnd) {
@@ -66,6 +80,7 @@ std::string Window::modelText(ModelFrom from, const std::string& name) {
     if (from == ModelFrom::Example) return readModelText(fromUtf8(besideProgram("lib")) / L"New component.txt");
     if (from == ModelFrom::Question) return readModelText(fromUtf8(besideProgram("lib")) / L"AI question.txt");
     if (from == ModelFrom::Words) return readModelText(fromUtf8(besideProgram("lib")) / wide("AI " + name + ".txt"));
+    if (from == ModelFrom::Hints) return name == "own" ? ownHints(ownFolder().parent_path() / L"Hints") : readModelText(fromUtf8(besideProgram("lib")) / L"Hints.txt");
     if (from == ModelFrom::Services) return readModelText(fromUtf8(besideProgram("lib")) / L"AI services.txt") + "\n" + readModelText(ownFolder().parent_path() / L"AI services.txt");
     Microsoft::WRL::ComPtr<IFileOpenDialog> dlg;
     if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return {};

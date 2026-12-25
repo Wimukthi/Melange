@@ -6,6 +6,10 @@
 //   press:CMD       presses the button with CMD       select:R1               selects a part (before open)
 //   answer:FILE     the next questions get this file  live:MELANGE.INI        ... go to the AI set up there
 //   ask:TEXT        asks just this, for no feature
+//   mouse:X,Y       moves to a place on the sheet     click:X,Y              ... and presses there
+//   rest:ID         rests on a part                   bulb:ID                clicks a mark's light bulb
+//   pull:X,Y,X,Y    draws a wire from there to there  key:N                  a key (App::kTab ... or a letter's code)
+//   box:TEXT        types into the box that is open   card                   prints the drawing assistant's card
 //   run:SECONDS     of the frames a person waits      size:WxH                the window
 //   page            prints the page                   sent                    prints the last question
 //   save:FILE       the circuit as a file             png:FILE                a picture of the window
@@ -62,6 +66,34 @@ void settle(App& a, Tool& h) {   // the answers, what they start, and what that 
         if (h.news.empty() && k > 2) break;
     }
 }
+
+bool pointer(App& a, const std::string& step, const std::string& what) {
+    double p[4] = {};
+    const int n = sscanf_s(what.c_str(), "%lf,%lf,%lf,%lf", &p[0], &p[1], &p[2], &p[3]);
+    float x = a.ui.sx(p[0]), y = a.ui.sy(p[1]);
+    if (step == "rest" || step == "bulb") {
+        const Part* part = nullptr;
+        for (const Part& q : a.ed.doc().parts) if (q.comp.id == what) part = &q;
+        if (part == nullptr) return false;
+        const Rc r = assistBulb(a.ui, *part);
+        x = step == "bulb" ? (r.x0 + r.x1) / 2 : a.ui.sx(part->pos.x), y = step == "bulb" ? (r.y0 + r.y1) / 2 : a.ui.sy(part->pos.y);
+    } else if (n != (step == "pull" ? 4 : 2)) {
+        return false;
+    }
+    if (step == "pull") a.key('W', {}, false);
+    a.mouseMove(x, y, {});
+    if (step == "rest") for (int k = 0; k < 40; ++k) a.tick(0.03);
+    if (step == "mouse" || step == "rest") return true;
+    a.mouseDown(MouseButton::Left, x, y, {});
+    if (step == "pull") {
+        const float x1 = a.ui.sx(p[2]), y1 = a.ui.sy(p[3]);
+        a.mouseMove((x + x1) / 2, (y + y1) / 2, {});
+        a.mouseMove(x1, y1, {});
+        x = x1, y = y1;
+    }
+    a.mouseUp(MouseButton::Left, x, y, {});
+    return true;
+}
 }  // namespace
 
 int wmain(int argc, wchar_t** argv) {
@@ -94,6 +126,16 @@ int wmain(int argc, wchar_t** argv) {
         else if (step == "select") { for (size_t n = 0; n < a.ed.doc().parts.size(); ++n) if (a.ed.doc().parts[n].comp.id == what) a.ed.selectPart(static_cast<int>(n)); }
         else if (step == "open") FrameDesk::run(a, "ai:open|" + what, 0, 0);
         else if (step == "press") FrameDesk::run(a, what, 0, 0);
+        else if (step == "mouse" || step == "click" || step == "pull" || step == "rest" || step == "bulb") {
+            if (!pointer(a, step, what)) return std::printf("no place %s\n", what.c_str()), 1;
+        } else if (step == "key") (void)a.key(std::atoi(what.c_str()), {}, false);
+        else if (step == "box") FrameDesk::assistTyping(a, what);
+        else if (step == "card") {
+            const AssistGeom g = a.ui.assist.card.open() ? assistGeom(a.ui, a.ed) : assistHover(a.ui, a.ed);
+            std::printf("== %s\n", g.title.c_str());
+            for (const AssistGeom::Line& l : g.lines) std::printf("%s\n", l.text.c_str());
+            for (const auto& [r, w] : g.rows) std::printf("[%s] %s (%s)\n", w.cmd.c_str(), w.label.c_str(), w.note.c_str());
+        }
         else if (step == "ask") (void)aiStart(a, "ask", { what });
         else if (step == "type") {
             const size_t eq = what.find('=');

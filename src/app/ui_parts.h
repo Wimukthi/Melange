@@ -265,6 +265,8 @@ struct Finder {
 struct EditHelp {
     struct Example { std::string text, meaning; };
     std::string title, hint, error;
+    std::string live;                           ///< what the value typed so far would do in this circuit (assist.h)
+    bool liveWrong = false;                     ///< ... and that would be a mistake
     std::vector<Example> examples;              ///< a click puts one into the box
     std::vector<std::string> names;             ///< Math: the signals; a click inserts one
     bool own = false;                           ///< the box is in the card (wide, with OK and Cancel), not in a row

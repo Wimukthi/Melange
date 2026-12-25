@@ -12,6 +12,7 @@
 #include <tuple>
 #include <vector>
 
+#include "symbols.h"
 #include "editor.h"
 #include "engine.h"
 #include "theme.h"
@@ -243,6 +244,10 @@ void drawValueBox(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r, const std:
 /// how to start, on an empty sheet (render_help.cpp).
 void drawEditCard(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 void drawTip(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, Surface surface);
+/// The symbol of a part of the document where it is (render_assist.cpp); the caller gives it its ink.
+SymbolSpec partSymbol(const UiState& s, const Part& q);
+/// The drawing assistant: marks, light bulbs, ghosts and its card.
+void drawAssist(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Editor& e);
 void drawToolHint(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Rc& canvas);
 void drawStart(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& canvas, const Editor& e);
 

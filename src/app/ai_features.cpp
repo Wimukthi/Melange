@@ -188,6 +188,7 @@ void FrameDesk::aiTick(App& a) {
 }
 
 void FrameDesk::aiFresh(App& a) {   // another document
+    assistFresh(a);
     AiWork& w = a.ui.room.work;
     w.confirm = false;
     if (w.run != 0 && w.feature != "draw") {   // its answer would be about the circuit that is gone
@@ -201,6 +202,7 @@ void FrameDesk::aiFresh(App& a) {   // another document
 }
 
 void FrameDesk::aiWait(App& a) {
+    assistWait(a);
     for (const AiFeature& f : aiFeatures())
         if (f.wait != nullptr) f.wait(a);
 }

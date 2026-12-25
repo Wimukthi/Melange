@@ -1,0 +1,7 @@
+Melange 2
+title First steps
+dt 1e-05
+div 0.002
+part V1 V 0 0 1 offset=9 wave=0
+ground GND1 0 2 0
+end

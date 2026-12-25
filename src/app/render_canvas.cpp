@@ -107,27 +107,11 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
             }
             continue;
         }
-        SymbolSpec d;
-        d.cx = s.sx(q.pos.x);
-        d.cy = s.sy(q.pos.y);
-        d.scale = s.zoom;
-        d.rot = q.rot;
-        d.width = width;
-        if (q.type == Part::Type::Ground) {
-            d.ground = true;
-            d.ink = sc.brush(rt, selected ? theme::kAccent : theme::kPart);
-        } else if (q.type == Part::Type::Probe) {
-            d.probe = true;
+        SymbolSpec d = partSymbol(s, q);
+        if (q.type == Part::Type::Probe) {
             labelColor[i] = theme::traceColor(static_cast<int>(std::find(probes.begin(), probes.end(), prefix + q.comp.id) - probes.begin()));
             d.ink = sc.brush(rt, labelColor[i]);
         } else {
-            d.type = q.comp.type;
-            if (q.comp.type == "V" || q.comp.type == "I") d.wave = static_cast<Wave::Type>(static_cast<int>(q.comp.get("wave")));   // the type alone: PWL text that does not read must not stop the drawing
-            if (q.comp.type == "Switch") d.closed = q.comp.get("closed") != 0;
-            if (q.comp.type == "Gate" || q.comp.type == "Inverter") d.variant = static_cast<int>(q.comp.get("kind"));
-            if (q.comp.type == "DFF" || q.comp.type == "JKFF") d.variant = static_cast<int>(q.comp.get("trigger"));
-            if (q.comp.type == "B") d.current = q.comp.get("output") != 0;
-            if (q.comp.type == "X") d.pins = static_cast<int>(q.comp.nodes.size()), d.left = q.left, d.variant = isAmp(q.comp) ? 1 : 0, d.chip = q.drawing.has() ? &q.drawing : nullptr;
             d.ink = sc.brush(rt, selected ? theme::kAccent : theme::kPart);
         }
         const PartStress* st = sch.real && q.type == Part::Type::Component ? g.stressOf(q.comp.id) : nullptr;   // ratings and heat

@@ -1,0 +1,10 @@
+Melange 2
+title First LED
+dt 1e-05
+div 0.002
+part V1 V 0 0 1 offset=9 wave=0
+ground GND1 0 2 0
+wire 0 -2 10 -2
+part D1 D 10 0 1 is=7.01e-18 n=2 rs=3 model=LED-RED
+ground GND2 10 2 0
+end
