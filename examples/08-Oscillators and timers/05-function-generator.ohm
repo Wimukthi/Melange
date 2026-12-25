@@ -1,0 +1,37 @@
+Melange 2
+title Function generator: square and triangle
+description Two op-amps chase each other. U1 is a switch that knows only +10 V and -10 V (P1); U2 turns that into a ramp (P2). When the ramp reaches 5 V, U1 flips and the ramp turns round. The frequency is R2 / (4 x R1 x R3 x C1) = 1.06 kHz. Turn R3 to change the pitch, R1 the height of the triangle.
+dt 4.9999999999999996e-06
+div 5e-04
+part U1 OpAmp 12 0 0 gain=1e+05 vmax=10 vmin=-10
+part R1 R 4 6 0 value=10000
+part R2 R 12 6 0 value=20000
+part R3 R 22 0 0 value=10000
+part U2 OpAmp 32 1 0 gain=1e+05 vmax=14 vmin=-14
+part C1 C 32 -5 0 ic=1 value=4.7000000000000004e-08
+ground GND1 7 -1 0
+ground GND2 29 4 0
+probe P1 17 -3 0
+probe P2 40 1 0
+wire 9 -1 7 -1
+wire 6 6 10 6
+wire 8 6 8 1
+wire 8 1 9 1
+wire 14 6 17 6
+wire 17 6 17 0
+wire 17 0 15 0
+wire 17 0 20 0
+wire 24 0 29 0
+wire 27 0 27 -5
+wire 27 -5 30 -5
+wire 34 -5 37 -5
+wire 37 -5 37 1
+wire 37 1 35 1
+wire 37 1 37 11
+wire 37 11 0 11
+wire 0 11 0 6
+wire 0 6 2 6
+wire 29 2 29 4
+wire 17 -3 17 0
+wire 37 1 40 1
+end

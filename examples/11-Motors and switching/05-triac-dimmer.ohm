@@ -1,0 +1,34 @@
+Melange 2
+title Lamp dimmer with a triac
+description The dimmer in the wall. In every half-wave C1 charges through R1; at about 32 V the diac X3 breaks through and fires the triac X1, which then conducts to the end of the half-wave. The later it fires, the less of the wave P1 reaches the lamp (P2). Change R1 from 150k to 47k for bright, 270k for dim. Mains voltage is deadly: study it here, not on the bench.
+dt 4.9999999999999996e-06
+div 0.005
+subckt .subckt DB3 a b\nVs a c 0\nBx x 0 V={min(0.5+0.5*tanh(4*(abs(v(c,b))-32))+(0.5+0.5*tanh(10*(v(y)-0.2)))*(0.5+0.5*tanh(3*(abs(i(Vs))/1m-1))),1)}\nRx x y 100\nCx y 0 1n\nBd c b I={(0.5+0.5*tanh(10*(min(max(v(y),0),1)-0.5)))*(v(c,b)-tanh(v(c,b)))/10+v(c,b)*0.3u}\n.ends DB3\n
+subckt .subckt BT136 mt2 gate mt1\n.drawing shape=box place=T0,L0,B0 labels=MT2,G,MT1\nVg gate gs 0\nRg gs gi 20\nD1 gi mt1 dg\nD2 mt1 gi dg\nBi 0 x V={sqrt(i(Vg)*i(Vg)+1e-14)-1e-7}\nRx 0 x 1k\nBa mt1 ga I={-v(x)}\nBb mt2 gb I={-v(x)}\nQ1 ga m a1 qp\nQ2 m ga mt1 qn\nR1 ga mt1 60\nR3 mt2 a1 0.04\nQ3 gb w a2 qp\nQ4 w gb mt2 qn\nR2 gb mt2 60\nR4 mt1 a2 0.04\n.model qp pnp IS=1e-13 BF=2 BR=0.01 CJE=20p CJC=10p TF=200n TR=1u\n.model qn NPN IS=1e-13 BF=60 BR=0.01 CJE=50p CJC=10p TF=200n TR=1u\n.model dg D IS=1e-12 N=1.4\n.ends BT136\n
+subckt .subckt LAMP-230V-60W a b\nB1 a b I={v(a,b)/(881.7*(0.1+0.9*min(max(v(t),0),2)))}\nBt 0 t I={v(a,b)*v(a,b)/(881.7*(0.1+0.9*min(max(v(t),0),2)))}\nRt t 0 0.01667\nCt t 0 6\n.ends LAMP-230V-60W\n
+part V1 V 0 2 1 amplitude=325 freq=50 offset=0 phase=0 wave=1
+part R1 R 10 -4 1 value=150000
+part C1 C 10 4 1 ic=0 value=1.0000000000000001e-07
+part X3 X 16 0 0 subckt=DB3
+part X1 X 24 0 0 subckt=BT136
+part X2 X 24 11 1 subckt=LAMP-230V-60W
+ground GND1 0 15 0
+probe P1 3 -10 0
+probe P2 28 5 0
+wire 0 0 0 -8
+wire 0 -8 10 -8
+wire 10 -8 24 -8
+wire 24 -8 24 -3
+wire 10 -8 10 -6
+wire 10 -2 10 2
+wire 10 0 13 0
+wire 19 0 21 0
+wire 10 6 10 7
+wire 10 7 24 7
+wire 24 3 24 8
+wire 24 14 24 15
+wire 24 15 0 15
+wire 0 15 0 4
+wire 3 -10 3 -8
+wire 24 5 28 5
+end

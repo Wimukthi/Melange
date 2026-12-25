@@ -1,0 +1,36 @@
+Melange 2
+title Three phases from three flip-flops
+description A ring of three flip-flops whose last output returns upside down (a Johnson counter). A clock of 6 kHz (P1) goes in, and three square waves of 1 kHz come out, each a third of a turn after another: the pattern that drives a three-phase motor. Watch the state walk through the ring: P2, P3, P4 follow one another by one clock. Change the frequency of K1 to change the speed of the motor.
+dt 1e-06
+div 0.00019999999999999998
+part K1 Clock 0 7 0 duty=0.5 freq=6000 high=5 td=0
+part F1 DFF 12 0 0 delay=1e-08 first=0 high=5 hyst=0.1 trigger=0
+part F2 DFF 24 0 0 delay=1e-08 first=0 high=5 hyst=0.1 trigger=0
+part F3 DFF 36 0 0 delay=1e-08 first=0 high=5 hyst=0.1 trigger=0
+part R1 R 45 3 1 value=10000
+ground GND1 45 6 0
+probe P1 4 5 0
+probe P2 17 -3 0
+probe P3 29 -3 0
+probe P4 45 -1 0
+wire 45 5 45 6
+wire 45 -1 45 1
+wire 2 7 32 7
+wire 32 7 32 1
+wire 32 1 33 1
+wire 8 7 8 1
+wire 8 1 9 1
+wire 20 7 20 1
+wire 20 1 21 1
+wire 15 -1 21 -1
+wire 27 -1 33 -1
+wire 39 1 42 1
+wire 42 1 42 -6
+wire 42 -6 6 -6
+wire 6 -6 6 -1
+wire 6 -1 9 -1
+wire 4 5 4 7
+wire 17 -3 17 -1
+wire 29 -3 29 -1
+wire 39 -1 45 -1
+end

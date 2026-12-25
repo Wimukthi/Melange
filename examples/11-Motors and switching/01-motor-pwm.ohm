@@ -1,0 +1,35 @@
+Melange 2
+title Motor with PWM speed control
+description M1 connects the motor to 12 V five thousand times a second and disconnects it again. The winding does not let its current stop, so D1 must carry it while M1 is off; without D1 the drain would shoot up to hundreds of volts. The current P2 hardly ripples, and the speed follows the duty. P1 is the drain of M1. Change the duty of V2 from 0.6 to 0.3, or load of X1 to 0.03 to put a hand on the shaft.
+dt 5.000000000000001e-07
+div 9.999999999999999e-05
+subckt .subckt MOTOR-DC-12V plus minus params: load=0 start=0\nR1 plus a 2.5\nL1 a b 2m\nVs b c 0\nBe c minus V={50m*v(speed)}\nBt 0 speed I={50m*i(Vs)-load*tanh(v(speed))}\nCj speed 0 20u ic={start}\nRf speed 0 20k\n.ends MOTOR-DC-12V\n
+part V1 V 0 0 1 offset=12 wave=0
+part R3 R 18 -9 1 value=0.1
+part X1 X 18 -2 1 load=0.01 start=123 subckt=MOTOR-DC-12V
+part D1 D 25 -4 3 bv=40 cjo=1.1e-10 eg=0.69 ibv=0.001 is=3.17e-05 m=0.35 n=1.373 rs=0.051 tnom=27 vj=0.35 xti=2 model=1N5819
+part M1 NVDMOS 17 7 0 a=0.35 bv=60.5 cgdmax=1.388e-09 cgdmin=2.55e-10 cgs=1.5500000000000002e-09 cjo=1e-09 ibv=0.00025 is=4.7e-12 kp=22.28 lambda=0.005 m=0.5 rb=0.004255 rd=0.00792 rg=2 rs=0.00088 tcvth=-0.004 tnom=27 trd1=0.005 trs1=0.003 tt=6.000000000000001e-08 vj=0.8 vth=1.6 model=IRLZ44N
+part V2 V 6 10 1 amplitude=2.5 duty=0.6 freq=5000 offset=2.5 wave=2
+part R1 R 11 7 0 value=47
+ground GND1 0 3 0
+ground GND2 6 13 0
+ground GND3 18 10 0
+probe P1 28 3 0
+probe P2 13 -7 0 of=R3
+wire 0 -2 0 -13
+wire 0 -13 18 -13
+wire 18 -13 18 -11
+wire 18 -7 18 -5
+wire 18 -13 25 -13
+wire 25 -13 25 -6
+wire 25 -2 25 3
+wire 25 3 18 3
+wire 18 1 18 5
+wire 6 8 6 7
+wire 6 7 9 7
+wire 13 7 15 7
+wire 0 2 0 3
+wire 6 12 6 13
+wire 18 9 18 10
+wire 25 3 28 3
+end

@@ -1,0 +1,58 @@
+Melange 2
+title Frost alarm
+description X1 is a thermistor: 10k at 25 degrees, and larger the colder it gets. When its voltage P1 rises above the reference P2, the comparator U1 lets go of its output and the LED lights up. R5 gives a little hysteresis, so the lamp does not flicker around the limit. At 25 degrees it is off. Change tc of X1 to 0 or less: frost.
+dt 9.999999999999999e-06
+div 0.005
+subckt .subckt NTC-10K a b params: tc=25 r25=10k beta=3950\nR1 a b {r25*exp(beta*(1/(tc+273.15)-1/298.15))}\n.ends NTC-10K\n
+subckt .subckt LM393 inp inn vcc vee out\nRin inp inn 100meg\nBd d 0 V={0.5+0.5*tanh(5k*v(inn,inp))}\nRd d q 1k\nCd q 0 1.82e-09\nBo out vee I={20m*v(q)*tanh(v(out,vee)/0.1)}\nBiq vcc vee I={0.4m*tanh(v(vcc,vee))}\n.ends LM393\n
+part V1 V 0 2 1 offset=5 wave=0
+part R1 R 8 -5 1 value=10000
+part X1 X 8 5 1 tc=25 subckt=NTC-10K
+part R2 R 15 -7 1 value=10000
+part R3 R 15 1 1 value=27000
+part U1 X 25 -1 0 subckt=LM393 model=opamp
+part R4 R 34 -5 1 value=470
+part R6 R 13 7 0 value=10000
+part R5 R 25 7 0 value=470000
+part D1 D 34 3 1 bv=6 cjo=3e-11 ibv=9.999999999999999e-06 is=3.175e-19 m=0.4 n=3 rs=10 tnom=27 tt=5.0000000000000004e-08 vj=0.7 model=LED-BLUE
+ground GND1 0 5 0
+ground GND2 8 9 0
+ground GND3 15 4 0
+ground GND4 34 6 0
+ground GND5 25 2 0
+probe P1 6 -2 0
+probe P2 17 -5 0
+probe P3 37 -1 0
+wire 0 0 0 -11
+wire 0 -11 8 -11
+wire 8 -11 15 -11
+wire 15 -11 34 -11
+wire 34 -11 34 -7
+wire 8 -11 8 -7
+wire 15 -11 15 -9
+wire 8 -3 8 2
+wire 8 0 10 0
+wire 10 0 10 7
+wire 10 7 11 7
+wire 15 -5 15 -1
+wire 15 -3 20 -3
+wire 20 -3 20 -2
+wire 20 -2 22 -2
+wire 15 7 19 7
+wire 19 7 23 7
+wire 19 7 19 0
+wire 19 0 22 0
+wire 27 7 30 7
+wire 30 7 30 -1
+wire 28 -1 34 -1
+wire 34 -3 34 1
+wire 0 4 0 5
+wire 8 8 8 9
+wire 15 3 15 4
+wire 34 5 34 6
+wire 25 -11 25 -3
+wire 25 1 25 2
+wire 6 -2 8 -2
+wire 17 -5 17 -3
+wire 34 -1 37 -1
+end

@@ -2,6 +2,7 @@
 * A line of this kind before a .model or .subckt is its description in Find part.
 * Potentiometer: r is its resistance, pos the wiper, 0 to 1
 .subckt POT a wiper b params: r=10k pos=0.5
+*.drawing shape=box place=T0,R0,B0 labels=A,W,B
 R1 a wiper {r*(1-pos)+0.1}
 R2 wiper b {r*pos+0.1}
 .ends POT
@@ -280,6 +281,7 @@ R1 a b {1000*(1+3.9083m*tc-0.5775u*tc*tc)}
 .ends PT1000
 * Temperature sensor, 10 mV per degree; tc is its temperature, C
 .subckt LM35 vs out com params: tc=25
+*.drawing shape=box place=T0,R0,B0 labels=V+,OUT,GND
 B1 x com V={min(tc*10m,max(v(vs,com)-1.5,0))}
 R1 x out 1
 I1 vs com 60u
@@ -296,6 +298,7 @@ I1 cathode anode {light}
 .ends BPW34
 * Phototransistor, BPX43; light is the collector current it lets through
 .subckt BPX43 collector emitter params: light=1m
+*.drawing shape=box place=T0,B0 labels=C,E
 B1 collector emitter I={light*tanh(v(collector,emitter)/0.2)}
 R1 collector emitter 1g
 .ends BPX43
@@ -407,14 +410,14 @@ Bt 0 speed I={2.5m*i(Vs)-load*tanh(v(speed))}
 Cj speed 0 0.5u
 Rf speed 0 400k
 .ends MOTOR-DC-3V
-* DC motor, 12 V 2000 rpm; load is its torque, Nm
-.subckt MOTOR-DC-12V plus minus params: load=0
+* DC motor, 12 V 2000 rpm; load is its torque, Nm; start its speed at first, rad/s
+.subckt MOTOR-DC-12V plus minus params: load=0 start=0
 R1 plus a 2.5
 L1 a b 2m
 Vs b c 0
 Be c minus V={50m*v(speed)}
 Bt 0 speed I={50m*i(Vs)-load*tanh(v(speed))}
-Cj speed 0 20u
+Cj speed 0 20u ic={start}
 Rf speed 0 20k
 .ends MOTOR-DC-12V
 * Electret microphone; level is its signal current, A

@@ -70,7 +70,7 @@ void CapacitorDevice::startTransient(double* prev, double* x, bool fromOperating
                           : comp.get("ic");
     prev[q_] = charge(v0);
     prev[q_ + 1] = 0.0;
-    if (!fromOperatingPoint) {
+    if (!fromOperatingPoint && v0 != 0) {   // one without an ic leaves the guess of the others alone
         if (pins[0] >= 0) x[pins[0]] = v0;
         if (pins[1] >= 0) x[pins[1]] = 0.0;
     }

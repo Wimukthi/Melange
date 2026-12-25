@@ -1,0 +1,42 @@
+Melange 2
+title Linear regulator from parts
+description What is inside every regulator chip. U1 compares a part of the output with the steady 5.1 V of the zener D1 and drives Q1 until they agree: 5.1 V x (1 + R3 / R4) = 10.2 V (P2). The input swings from 14 V to 18 V (P1) and the output hardly notices. Q1 turns the difference into heat. Change R3 to 5k for 7.6 V.
+dt 9.999999999999999e-06
+div 0.005
+part V1 V 0 0 1 amplitude=2 freq=100 offset=16 phase=0 wave=1
+part R1 R 8 0 1 value=2200
+part D1 D 8 7 3 bv=5.1 cjo=1.5e-10 ibv=0.005 is=2.5e-09 m=0.33 n=1.5 rs=7 tnom=27 vj=0.75 model=BZX55C5V1
+part U1 OpAmp 18 3 0 gain=1e+05 vmax=18 vmin=0
+part Q1 NPN 25 -6 3 beta=80 betaR=4 cjc=7e-11 cje=2e-10 ikf=2.5 is=1.818e-14 ise=7.271e-14 itf=2.5 mjc=0.4 mje=0.33 ne=1.5 nr=1 rb=1.1 rc=0.048 re=0.02 tf=5.305e-08 tnom=27 tr=5.000000000000001e-07 vaf=100 var=20 vjc=0.6 vje=0.75 vtf=5 xtf=5 model=TIP31C
+part R2 R 21 -2 1 value=100
+part R3 R 30 0 1 value=10000
+part R4 R 30 9 1 value=10000
+part R5 R 36 0 1 value=100
+ground GND1 0 3 0
+ground GND2 8 10 0
+ground GND3 30 12 0
+ground GND4 36 3 0
+probe P1 4 -9 0
+probe P2 39 -7 0
+wire 0 -2 0 -7
+wire 0 -7 8 -7
+wire 8 -7 23 -7
+wire 8 -7 8 -2
+wire 8 2 8 5
+wire 8 4 15 4
+wire 27 -7 36 -7
+wire 36 -7 36 -2
+wire 30 -7 30 -2
+wire 30 2 30 7
+wire 30 5 13 5
+wire 13 5 13 2
+wire 13 2 15 2
+wire 21 3 21 0
+wire 21 -4 25 -4
+wire 0 2 0 3
+wire 8 9 8 10
+wire 30 11 30 12
+wire 36 2 36 3
+wire 4 -9 4 -7
+wire 36 -7 39 -7
+end

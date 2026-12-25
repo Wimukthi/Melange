@@ -380,6 +380,7 @@
 * --- Darlington pairs: collector, base, emitter
 * NPN Darlington transistor, 60 V 5 A
 .subckt TIP120 c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 R1 b m 8k
@@ -391,6 +392,7 @@ D1 e c dd
 .ends TIP120
 * NPN Darlington transistor, 100 V 5 A
 .subckt TIP122 c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 R1 b m 8k
@@ -402,6 +404,7 @@ D1 e c dd
 .ends TIP122
 * PNP Darlington transistor, 60 V 5 A
 .subckt TIP125 c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 R1 b m 8k
@@ -413,6 +416,7 @@ D1 c e dd
 .ends TIP125
 * PNP Darlington transistor, 100 V 5 A
 .subckt TIP127 c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 R1 b m 8k
@@ -424,6 +428,7 @@ D1 c e dd
 .ends TIP127
 * NPN Darlington transistor, 100 V 10 A
 .subckt TIP142 c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 R1 b m 8k
@@ -435,6 +440,7 @@ D1 e c dd
 .ends TIP142
 * PNP Darlington transistor, 100 V 10 A
 .subckt TIP147 c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 R1 b m 8k
@@ -446,6 +452,7 @@ D1 c e dd
 .ends TIP147
 * NPN Darlington transistor, 100 V 8 A
 .subckt BDX53C c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 R1 b m 10k
@@ -457,6 +464,7 @@ D1 e c dd
 .ends BDX53C
 * PNP Darlington transistor, 100 V 8 A
 .subckt BDX54C c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 R1 b m 10k
@@ -468,6 +476,7 @@ D1 c e dd
 .ends BDX54C
 * NPN Darlington transistor, 60 V 4 A
 .subckt BD677 c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 R1 b m 6k
@@ -479,6 +488,7 @@ D1 e c dd
 .ends BD677
 * PNP Darlington transistor, 60 V 4 A
 .subckt BD678 c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 R1 b m 6k
@@ -490,6 +500,7 @@ D1 c e dd
 .ends BD678
 * NPN Darlington transistor, 120 V 30 A
 .subckt MJ11016 c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 R1 b m 8k
@@ -501,6 +512,7 @@ D1 e c dd
 .ends MJ11016
 * PNP Darlington transistor, 120 V 30 A
 .subckt MJ11015 c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 R1 b m 8k
@@ -512,6 +524,7 @@ D1 c e dd
 .ends MJ11015
 * NPN Darlington transistor, 30 V 0.5 A
 .subckt MPSA13 c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 .model qa NPN(IS=2e-15 BF=250 IKF=0.125 VAF=80 RB=10 RC=1 CJE=16p CJC=5.5p TF=2n TR=200n)
@@ -519,6 +532,7 @@ Q2 c m e qb
 .ends MPSA13
 * NPN Darlington transistor, 30 V 0.5 A
 .subckt MPSA14 c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 .model qa NPN(IS=2e-15 BF=250 IKF=0.125 VAF=80 RB=10 RC=1 CJE=16p CJC=5.5p TF=2n TR=200n)
@@ -526,6 +540,7 @@ Q2 c m e qb
 .ends MPSA14
 * PNP Darlington transistor, 30 V 0.5 A
 .subckt MPSA64 c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 .model qa PNP(IS=2e-15 BF=250 IKF=0.125 VAF=80 RB=10 RC=1 CJE=16p CJC=5.5p TF=2n TR=200n)
@@ -533,6 +548,7 @@ Q2 c m e qb
 .ends MPSA64
 * NPN Darlington transistor, 30 V 1 A
 .subckt BC517 c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 .model qa NPN(IS=4e-15 BF=250 IKF=0.25 VAF=80 RB=10 RC=0.5 CJE=22p CJC=8p TF=2n TR=200n)
@@ -540,6 +556,7 @@ Q2 c m e qb
 .ends BC517
 * PNP Darlington transistor, 30 V 1 A
 .subckt BC516 c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 Q1 c b m qa
 Q2 c m e qb
 .model qa PNP(IS=4e-15 BF=250 IKF=0.25 VAF=80 RB=10 RC=0.5 CJE=22p CJC=8p TF=2n TR=200n)
@@ -547,6 +564,7 @@ Q2 c m e qb
 .ends BC516
 * NPN Darlington transistor, 50 V 0.5 A, one channel; the base has its 2.7k
 .subckt ULN2003 c b e
+*.drawing shape=box place=T0,L0,B0 labels=C,B,E
 RI b bi 2.7k
 Q1 c bi m qa
 Q2 c m e qb

@@ -279,36 +279,40 @@ let: c = f < 20 ? 10u : f < 2k ? 100n : 1n
 let: rb = e24((1.44 / (f * c) - 1k) / 2)
 let: real = 1.44 / ((1k + 2 * rb) * c)
 about: {c|F}, 1 kΩ and {rb|Ohm}: the output switches at about {real|Hz}
-draw: X 0 0 6 NE555
-draw: WIRE -3 -3 -3 -7
-draw: WIRE 3 -3 3 -7
-draw: WIRE -3 -7 7 -7
-draw: R 7 -5 1 1k
-draw: WIRE 7 -3 7 -1
-draw: WIRE 3 -1 7 -1
-draw: R 7 1 1 {rb|=}
-draw: C 7 5 1 {c|=}
-draw: GROUND 7 7
-draw: WIRE 3 1 5 1
-draw: WIRE 5 1 5 3
-draw: WIRE 5 3 7 3
-draw: C 3 5 1 10n
-draw: GROUND 3 7
-draw: WIRE -3 1 -4 1
-draw: WIRE -4 1 -4 10
-draw: WIRE -4 10 5 10
-draw: WIRE 5 10 5 3
-draw: GROUND -3 3
-draw: WIRE -3 -1 -7 -1
-draw: R -7 1 1 680
-draw: D -7 5 1 LED-RED
-draw: GROUND -7 7
+draw: X 0 0 0 NE555
+draw: WIRE -9 -10 1 -10
+draw: WIRE 1 -10 1 -5
+draw: WIRE -1 -5 1 -5
+draw: R -9 -8 1 1k
+draw: WIRE -9 -6 -9 -4
+draw: WIRE -9 -4 -9 -3
+draw: WIRE -9 -4 -7 -4
+draw: WIRE -7 -4 -7 -2
+draw: WIRE -7 -2 -4 -2
+draw: R -9 -1 1 {rb|=}
+draw: WIRE -9 1 -9 2
+draw: WIRE -9 2 -9 4
+draw: C -9 6 1 {c|=}
+draw: GROUND -9 8
+draw: WIRE -9 2 -6 2
+draw: WIRE -6 2 -4 2
+draw: WIRE -6 2 -6 0
+draw: WIRE -6 0 -4 0
+draw: GROUND -1 5
+draw: WIRE 4 2 6 2
+draw: C 6 4 1 10n
+draw: GROUND 6 6
+draw: WIRE 4 -2 11 -2
+draw: R 11 0 1 680
+draw: WIRE 11 2 11 3
+draw: D 11 5 1 LED-RED
+draw: GROUND 11 7
 time: 3 / f
-demo: V 12 -5 1 9
-demo: WIRE 7 -7 12 -7
-demo: GROUND 12 -3
-demo: WIRE -7 -1 -10 -1
-demo: PROBE -10 -1
+demo: V -15 -8 1 9
+demo: WIRE -15 -10 -9 -10
+demo: GROUND -15 -6
+demo: WIRE 11 -2 14 -2
+demo: PROBE 14 -2
 
 [555-timer]
 title: 555 timer {t|s}
@@ -318,36 +322,41 @@ let: c = t > 0.05 ? 10u : t > 0.5m ? 100n : 1n
 let: r = e24(t / (1.1 * c))
 let: real = 1.1 * r * c
 about: Press the button: the LED is on for {real|s} (1.1 × {r|Ohm} × {c|F})
-draw: X 0 0 6 NE555
-draw: WIRE -3 -3 -3 -7
-draw: WIRE 3 -3 3 -7
-draw: WIRE -11 -7 7 -7
-draw: R 7 -5 1 {r|=}
-draw: WIRE 7 -3 7 1
-draw: WIRE 3 -1 7 -1
-draw: WIRE 3 1 7 1
-draw: C 7 3 1 {c|=}
-draw: GROUND 7 5
-draw: C 3 5 1 10n
-draw: GROUND 3 7
-draw: GROUND -3 3
-draw: WIRE -3 -1 -7 -1
-draw: R -7 1 1 680
-draw: D -7 5 1 LED-RED
-draw: GROUND -7 7
-draw: WIRE -3 1 -4 1
-draw: WIRE -4 1 -4 10
-draw: WIRE -4 10 -11 10
-draw: R -11 -5 1 10k
-draw: WIRE -11 -3 -11 10
-draw: Switch -11 12 1
-draw: GROUND -11 14
+draw: X 0 0 0 NE555
+draw: WIRE -15 -10 -9 -10
+draw: WIRE -9 -10 1 -10
+draw: WIRE 1 -10 1 -5
+draw: WIRE -1 -5 1 -5
+draw: R -9 -8 1 {r|=}
+draw: WIRE -9 -6 -9 0
+draw: WIRE -9 0 -6 0
+draw: WIRE -6 0 -4 0
+draw: WIRE -6 0 -6 -2
+draw: WIRE -6 -2 -4 -2
+draw: C -9 2 1 {c|=}
+draw: GROUND -9 4
+draw: R -15 -8 1 10k
+draw: WIRE -15 -6 -15 9
+draw: WIRE -4 2 -5 2
+draw: WIRE -5 2 -5 9
+draw: WIRE -5 9 -15 9
+draw: Switch -15 11 1
+draw: GROUND -15 13
+draw: GROUND -1 5
+draw: WIRE 4 2 6 2
+draw: C 6 4 1 10n
+draw: GROUND 6 6
+draw: WIRE 4 -2 11 -2
+draw: R 11 0 1 680
+draw: WIRE 11 2 11 3
+draw: D 11 5 1 LED-RED
+draw: GROUND 11 7
 time: 3 * t
-demo: V 12 -5 1 9
-demo: WIRE 7 -7 12 -7
-demo: GROUND 12 -3
-demo: WIRE 7 1 10 1
-demo: PROBE 10 1
+demo: V -21 -8 1 9
+demo: WIRE -21 -10 -15 -10
+demo: GROUND -21 -6
+demo: WIRE 11 -2 14 -2
+demo: PROBE 14 -2
 
 [blinker]
 title: Two-transistor blinker {f|Hz}
@@ -562,16 +571,16 @@ ask: v V 9
 when: v >= 7 | A 7805 needs at least 7 V at its input
 about: 5 V, up to 1 A.  Heat: {v - 5|W} for each ampere
 draw: X 0 0 0 LM7805
-draw: WIRE -8 -1 -3 -1
-draw: C -6 1 1 330n
-draw: GROUND -6 3
-draw: GROUND -3 1
+draw: WIRE -8 0 -3 0
+draw: C -6 2 1 330n
+draw: GROUND -6 4
+draw: GROUND 0 3
 draw: WIRE 3 0 8 0
 draw: C 5 2 1 100n
 draw: GROUND 5 4
-demo: V -11 1 1 {v|=}
-demo: WIRE -11 -1 -8 -1
-demo: GROUND -11 3
+demo: V -11 2 1 {v|=}
+demo: WIRE -11 0 -8 0
+demo: GROUND -11 4
 demo: R 8 2 1 100
 demo: GROUND 8 4
 demo: PROBE 8 0
@@ -591,16 +600,16 @@ let: rb = better ? b : a
 let: real = 1.25 * (1 + rb / ra)
 about: LM317 with {ra|Ohm} and {rb|Ohm}: 1.25 V × (1 + {rb|Ohm} / {ra|Ohm}) = {real|V}
 draw: X 0 0 0 LM317
-draw: WIRE -6 -1 -3 -1
+draw: WIRE -6 0 -3 0
 draw: R 5 2 1 {ra|=}
 draw: WIRE 3 0 9 0
-draw: WIRE 5 4 -3 4
-draw: WIRE -3 4 -3 1
+draw: WIRE 5 4 0 4
+draw: WIRE 0 4 0 3
 draw: R 5 6 1 {rb|=}
 draw: GROUND 5 8
-demo: V -9 1 1 {v + 5|=}
-demo: WIRE -9 -1 -6 -1
-demo: GROUND -9 3
+demo: V -9 2 1 {v + 5|=}
+demo: WIRE -9 0 -6 0
+demo: GROUND -9 4
 demo: R 9 2 1 {e12(v / 50m)|=}
 demo: GROUND 9 4
 demo: PROBE 9 0

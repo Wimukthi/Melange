@@ -30,6 +30,8 @@ struct ChipDrawing {
 struct ChipSize { int w = 2, h = 1, rows = 0, cols = 0; };
 ChipSize chipSize(const ChipDrawing& d);
 Pt chipPin(const ChipDrawing& d, const PinSpot& p);     ///< from the part's centre, unturned
+/// True for an output of the subcircuit's own logic program (its U ... logic line): an unused one may stay open.
+bool isLogicOutput(const Subcircuit& def, const std::string& pin);
 ChipDrawing drawingOf(const Subcircuit& def);           ///< none (has() is false) without the line, or with one that does not fit its pins
 std::string drawingLine(const ChipDrawing& d);
 std::string pinTextError(const std::string& text);      ///< "" when a pin's label or number can be this, else a sentence

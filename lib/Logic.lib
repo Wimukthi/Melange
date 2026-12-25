@@ -389,6 +389,7 @@ Rq vdd vss 10meg
 .ends CD4013
 * Timer, the classic 555
 .subckt NE555 com trig out reset ctrl thr dis vcc
+*.drawing shape=box place=B0,L2,R0,T0,R2,L1,L0,T1 labels=GND,TRIG,OUT,RST,CTRL,THR,DIS,VCC numbers=1,2,3,4,5,6,7,8
 R1 vcc ctrl 5k
 R2 ctrl low 5k
 R3 low com 5k
@@ -397,7 +398,7 @@ Rh thr com 100meg
 Rr reset vcc 100k
 Bs s 0 V={0.5+0.5*tanh(100*v(low,trig))}
 Br r 0 V={0.5+0.5*tanh(100*v(thr,ctrl))}
-Bq x 0 V={(0.5+0.5*tanh(8*(v(q)-0.5+1.5*(v(s)-v(r)*(1-v(s))))))*(0.5+0.5*tanh(20*(v(reset,com)-0.7)))}
+Bq x 0 V={(0.5+0.5*tanh(8*(v(q)-0.5+1.5*(min(max(v(s),0),1)-min(max(v(r),0),1)*(1-min(max(v(s),0),1))))))*(0.5+0.5*tanh(20*(v(reset,com)-0.7)))}
 Rq x q 1k
 Cq q 0 100p
 Bo o com V={max(v(q)*(v(vcc,com)-1.3),0.1*tanh(max(v(vcc,com),0)))}
@@ -407,6 +408,7 @@ Biq vcc com I={3m*tanh(v(vcc,com))}
 .ends NE555
 * Timer, CMOS 555
 .subckt TLC555 com trig out reset ctrl thr dis vcc
+*.drawing shape=box place=B0,L2,R0,T0,R2,L1,L0,T1 labels=GND,TRIG,OUT,RST,CTRL,THR,DIS,VCC numbers=1,2,3,4,5,6,7,8
 R1 vcc ctrl 40k
 R2 ctrl low 40k
 R3 low com 40k
@@ -415,7 +417,7 @@ Rh thr com 100meg
 Rr reset vcc 100k
 Bs s 0 V={0.5+0.5*tanh(100*v(low,trig))}
 Br r 0 V={0.5+0.5*tanh(100*v(thr,ctrl))}
-Bq x 0 V={(0.5+0.5*tanh(8*(v(q)-0.5+1.5*(v(s)-v(r)*(1-v(s))))))*(0.5+0.5*tanh(20*(v(reset,com)-0.7)))}
+Bq x 0 V={(0.5+0.5*tanh(8*(v(q)-0.5+1.5*(min(max(v(s),0),1)-min(max(v(r),0),1)*(1-min(max(v(s),0),1))))))*(0.5+0.5*tanh(20*(v(reset,com)-0.7)))}
 Rq x q 1k
 Cq q 0 100p
 Bo o com V={max(v(q)*(v(vcc,com)-0.1),0.05*tanh(max(v(vcc,com),0)))}
@@ -425,6 +427,7 @@ Biq vcc com I={0.17m*tanh(v(vcc,com))}
 .ends TLC555
 * Timer, CMOS 555, micropower
 .subckt LMC555 com trig out reset ctrl thr dis vcc
+*.drawing shape=box place=B0,L2,R0,T0,R2,L1,L0,T1 labels=GND,TRIG,OUT,RST,CTRL,THR,DIS,VCC numbers=1,2,3,4,5,6,7,8
 R1 vcc ctrl 100k
 R2 ctrl low 100k
 R3 low com 100k
@@ -433,7 +436,7 @@ Rh thr com 100meg
 Rr reset vcc 100k
 Bs s 0 V={0.5+0.5*tanh(100*v(low,trig))}
 Br r 0 V={0.5+0.5*tanh(100*v(thr,ctrl))}
-Bq x 0 V={(0.5+0.5*tanh(8*(v(q)-0.5+1.5*(v(s)-v(r)*(1-v(s))))))*(0.5+0.5*tanh(20*(v(reset,com)-0.7)))}
+Bq x 0 V={(0.5+0.5*tanh(8*(v(q)-0.5+1.5*(min(max(v(s),0),1)-min(max(v(r),0),1)*(1-min(max(v(s),0),1))))))*(0.5+0.5*tanh(20*(v(reset,com)-0.7)))}
 Rq x q 1k
 Cq q 0 100p
 Bo o com V={max(v(q)*(v(vcc,com)-0.1),0.05*tanh(max(v(vcc,com),0)))}

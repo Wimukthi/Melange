@@ -1,0 +1,55 @@
+Melange 2
+title Breathing LED
+description The soft light of a sleeping laptop. U1 is a slow oscillator; its capacitor C1 charges and discharges between two levels (P1), and Q1 passes that voltage on with enough current for the LED. P2 is the current of the LED, one breath takes about two seconds. Change C1 to breathe faster.
+dt 0.001
+div 0.5
+subckt .subckt LM358 inp inn vcc vee out params: aol=100k gbw=1meg sr=0.3meg rout=50 vdroph=1.5 vdropl=5m iq=0.35m\n.param cc=10p gm={6.2831853*gbw*cc} imax={sr*cc}\nRin inp inn 10meg\nCin inp inn 3p\nBmid mid 0 V={(v(vcc)+v(vee))/2}\nBg mid n1 I={imax*tanh(gm*v(inp,inn)/imax)}\nR1 n1 mid {aol/gm}\nC1 n1 mid {cc}\nBclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}\nBo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}\nRo o2 out {rout}\nBiq vcc vee I={iq*tanh(v(vcc,vee))}\n.ends LM358\n
+part V1 V 0 0 1 offset=9 wave=0
+part R1 R 8 -4 1 value=1e+05
+part R2 R 8 4 1 value=1e+05
+part U1 X 17 1 6 subckt=LM358 model=opamp
+part R3 R 17 -7 0 value=1e+05
+part R4 R 17 7 0 value=68000
+part C1 C 11 10 1 ic=0 value=9.999999999999999e-06
+part Q1 NPN 29 7 0 beta=375 betaR=1.6 cjc=5.25e-12 cje=1.1499999999999999e-11 ikf=0.08 ikr=0.03 is=7.0500000000000006e-15 isc=1.0000000000000002e-14 ise=6.8e-14 itf=1.5 mjc=0.31 mje=0.33 nc=1.2 ne=1.58 nf=1 nr=1 rb=10 rc=0.8 re=0.66 tf=4.1e-10 tnom=27 tr=1e-08 vaf=63 var=20 vjc=0.57 vje=0.6 vtf=10 xtf=40 model=BC547B
+part R5 R 30 13 1 value=220
+part D1 D 30 19 1 bv=6 cjo=3e-11 ibv=9.999999999999999e-06 is=3.175e-19 m=0.4 n=3 rs=10 tnom=27 tt=5.0000000000000004e-08 vj=0.7 model=LED-BLUE
+label NL1 0 -2 3 V9
+label NL2 8 -6 3 V9
+label NL3 17 3 1 V9
+label NL4 30 4 3 V9
+ground GND1 11 13 0
+ground GND2 0 3 0
+ground GND3 8 7 0
+ground GND4 21 -2 0
+ground GND5 30 22 0
+probe P1 11 5 0
+probe P2 34 19 0 of=D1
+wire 30 4 30 5
+wire 8 -2 8 0
+wire 8 0 14 0
+wire 8 0 8 2
+wire 12 0 12 -7
+wire 12 -7 15 -7
+wire 19 -7 22 -7
+wire 22 -7 22 1
+wire 20 1 22 1
+wire 22 1 22 7
+wire 22 7 19 7
+wire 15 7 11 7
+wire 11 7 11 2
+wire 11 2 14 2
+wire 11 7 11 8
+wire 11 12 11 13
+wire 0 2 0 3
+wire 8 6 8 7
+wire 17 -1 17 -2
+wire 17 -2 21 -2
+wire 27 7 25 7
+wire 25 7 25 10
+wire 25 10 13 10
+wire 13 10 13 7
+wire 30 9 30 11
+wire 30 15 30 17
+wire 30 21 30 22
+end

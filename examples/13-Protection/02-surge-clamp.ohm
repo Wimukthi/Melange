@@ -1,0 +1,28 @@
+Melange 2
+title Surge protection with a TVS diode
+description When a big load is switched off in a car, the 12 V supply jumps for a moment. V2 adds such a surge of 60 V. D1 does nothing at 12 V, breaks through above its rating and takes the surge upon itself, with R1, the resistance of the wiring, holding back the rest: P1 is what comes in, P2 what the electronics get. P3 is the current D1 has to stand, 27 A for a moment, below zero because it flows backwards through the diode. Change R1 to 1.
+dt 1e-06
+div 0.00019999999999999998
+part V1 V 0 8 1 offset=12 wave=0
+part V2 V 0 1 1 per=0.002 pw=3e-04 td=5e-04 tf=1.9999999999999998e-05 tr=1.9999999999999998e-05 v1=0 v2=60 wave=4
+part R1 R 8 -5 0 value=2
+part D1 D 15 2 3 bv=14 cjo=1.429e-09 ibv=0.001 is=1e-08 m=0.4 n=1.5 rs=0.07 tnom=27 vj=0.75 model=SMBJ12A
+part R2 R 23 2 1 value=100
+ground GND1 0 11 0
+ground GND2 15 5 0
+ground GND3 23 5 0
+probe P1 3 -7 0
+probe P2 26 -5 0
+probe P3 19 3 0 of=D1
+wire 0 3 0 6
+wire 0 -1 0 -5
+wire 0 -5 6 -5
+wire 10 -5 23 -5
+wire 23 -5 23 0
+wire 15 -5 15 0
+wire 0 10 0 11
+wire 15 4 15 5
+wire 23 4 23 5
+wire 3 -7 3 -5
+wire 23 -5 26 -5
+end

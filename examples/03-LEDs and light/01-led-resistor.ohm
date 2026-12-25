@@ -1,0 +1,21 @@
+Melange 2
+title An LED and its resistor
+description The first circuit of every hobbyist: a 9 V battery, a switch and an LED that shines. The LED keeps about 1.9 V, R1 takes the other 7.1 V and so sets the current: 7.1 V / 470 Ohm = 15 mA (P1). Click the switch S1 and press Space on the keyboard, or change R1 to 2k: the light gets dimmer.
+dt 9.999999999999999e-06
+div 0.005
+part V1 V 0 0 1 offset=9 wave=0
+part S1 Switch 6 -5 0 closed=1
+part R1 R 13 -5 0 value=470
+part D1 D 18 0 1 bv=5 cjo=3e-11 ibv=9.999999999999999e-06 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5.0000000000000004e-08 vj=0.7 model=LED-RED
+ground GND1 0 5 0
+ground GND2 18 5 0
+probe P1 22 -1 0 of=D1
+probe P2 18 -5 0
+wire 0 -2 0 -5
+wire 0 -5 4 -5
+wire 8 -5 11 -5
+wire 15 -5 18 -5
+wire 18 -5 18 -2
+wire 18 2 18 5
+wire 0 2 0 5
+end

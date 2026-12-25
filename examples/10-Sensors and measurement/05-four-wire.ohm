@@ -1,0 +1,37 @@
+Melange 2
+title Four-wire measurement of a small resistance
+description Measuring 50 milliohms with an ordinary meter shows mostly the wires. I1 sends 1 A through the leads R1 and R2, 0.2 Ohm each. The voltage at the meter (P1) says 0.45 Ohm, nine times too much. Two more wires, R3 and R4, tap the resistor itself; they carry no current, so nothing is lost on them, and P2 says 50 mV: exactly 0.05 Ohm. Change R1 to 1: P1 grows, P2 stays.
+dt 9.999999999999999e-06
+div 0.005
+part I1 I 0 2 3 offset=1 wave=0
+part R1 R 8 -4 0 value=0.2
+part R5 R 16 2 1 value=0.05
+part R2 R 8 8 0 value=0.2
+part R3 R 23 0 0 value=0.2
+part R4 R 23 4 0 value=0.2
+part E1 E 34 2 7 gain=1
+part R6 R 43 3 1 value=10000
+ground GND1 34 5 0
+ground GND2 43 6 0
+probe P2 46 0 0
+ground GND3 0 8 0
+probe P1 3 -6 0
+wire 0 0 0 -4
+wire 0 -4 6 -4
+wire 10 -4 16 -4
+wire 16 -4 16 0
+wire 0 4 0 8
+wire 0 8 6 8
+wire 10 8 16 8
+wire 16 8 16 4
+wire 16 0 21 0
+wire 16 4 21 4
+wire 25 0 32 0
+wire 25 4 32 4
+wire 34 0 43 0
+wire 43 0 43 1
+wire 34 4 34 5
+wire 43 5 43 6
+wire 43 0 46 0
+wire 3 -6 3 -4
+end

@@ -1,0 +1,36 @@
+Melange 2
+title Peak detector
+description How loud was the loudest moment? U1 charges C1 through D1 up to every new peak of the signal; between the peaks D1 blocks and C1 remembers. U2 reads C1 without draining it. P1 is a tone that swells and fades, P2 the held peak. R1 lets it forget slowly: change it to 3.3meg for a longer memory, or 33k for a meter that follows the music.
+dt 4.9999999999999996e-06
+div 0.01
+part B1 B 0 1 1 output=0 expr=(1.5\s+\s1.2\s*\ssin(2\s*\spi\s*\s12\s*\stime))\s*\ssin(2\s*\spi\s*\s500\s*\stime)
+part U1 OpAmp 10 -3 0 gain=1e+05 vmax=15 vmin=-15
+part D1 D 17 -3 0 bv=100 cjo=4e-12 ibv=9.999999999999999e-05 is=2.52e-09 m=0.4 n=1.752 rs=0.568 tnom=27 tt=2e-08 vj=0.75 model=1N4148
+part C1 C 22 1 1 ic=0 value=1e-06
+part R1 R 27 1 1 value=330000
+part U2 OpAmp 36 -4 0 gain=1e+05 vmax=15 vmin=-15
+ground GND1 0 4 0
+ground GND2 22 4 0
+ground GND3 27 4 0
+probe P1 3 -5 0
+probe P2 45 -4 0
+wire 0 -1 0 -2
+wire 0 -2 7 -2
+wire 13 -3 15 -3
+wire 19 -3 27 -3
+wire 27 -3 27 -1
+wire 22 -3 22 -1
+wire 22 -3 22 -7
+wire 22 -7 7 -7
+wire 7 -7 7 -4
+wire 27 -3 33 -3
+wire 33 -5 33 -8
+wire 33 -8 42 -8
+wire 42 -8 42 -4
+wire 42 -4 39 -4
+wire 0 3 0 4
+wire 22 3 22 4
+wire 27 3 27 4
+wire 3 -5 3 -2
+wire 42 -4 45 -4
+end

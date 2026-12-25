@@ -1,0 +1,23 @@
+Melange 2
+title One button: push on, push off
+description What a microcontroller does best: logic that would take a handful of chips. The program in U1 looks for the moment the button goes down and turns the LED over: first push on, next push off. Read the program in the properties of U1, one step per line. V2 presses the button four times a second (P1), P2 is the output. Change the program: let the LED light only every third push.
+dt 1.9999999999999998e-05
+div 0.1
+part V2 V 0 2 1 amplitude=2.5 duty=0.5 freq=4 offset=2.5 wave=2
+part U1 MCU 11 0 0 delay=1e-08 high=5 hyst=0.1 pwmfreq=1000 rate=1000 expr=if\s(in1\s&&\s!old)\slamp\s=\s!lamp;\sold\s=\sin1;\sout1\s=\slamp
+part R1 R 20 0 1 value=330
+part D1 D 20 6 1 bv=5 cjo=3e-11 ibv=9.999999999999999e-06 is=1.777e-19 m=0.4 n=2 rs=6 tnom=27 tt=5.0000000000000004e-08 vj=0.7 model=LED-GREEN
+ground GND1 0 5 0
+ground GND2 20 9 0
+probe P1 4 -5 0
+probe P2 23 -3 0
+wire 0 0 0 -3
+wire 0 -3 7 -3
+wire 15 -3 20 -3
+wire 20 -3 20 -2
+wire 20 2 20 4
+wire 0 4 0 5
+wire 20 8 20 9
+wire 4 -5 4 -3
+wire 20 -3 23 -3
+end

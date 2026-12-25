@@ -1,0 +1,32 @@
+Melange 2
+title AM radio: getting the sound out
+description A medium-wave station changes the strength of its carrier in step with the sound (P1). D1 passes only the upper halves, C1 fills the gaps between the peaks of the 500 kHz carrier but follows the slow sound: P2 is the 1 kHz tone again. A germanium diode is used because it conducts from 0.2 V. Make C1 ten times larger and it can no longer follow the falling side.
+dt 5.0000000000000004e-08
+div 0.00019999999999999998
+part B1 B 0 1 1 output=0 expr=2\s*\s(1\s+\s0.6\s*\ssin(2\s*\spi\s*\s1000\s*\stime))\s*\ssin(2\s*\spi\s*\s500000\s*\stime)
+part D1 D 8 -4 0 bv=60 cjo=8e-13 eg=0.67 ibv=1.4999999999999999e-05 is=2e-06 m=0.4 n=1.6 rs=8 tnom=27 tt=1.0000000000000001e-07 vj=0.3 model=1N34A
+part C1 C 14 0 1 ic=0 value=2.2000000000000003e-09
+part R1 R 20 0 1 value=22000
+part C2 C 26 -4 0 ic=0 value=1.0000000000000001e-07
+part R2 R 32 0 1 value=1e+05
+ground GND1 0 4 0
+ground GND2 14 3 0
+ground GND3 20 3 0
+ground GND4 32 3 0
+probe P1 3 -6 0
+probe P2 17 -6 0
+wire 0 -1 0 -4
+wire 0 -4 6 -4
+wire 10 -4 20 -4
+wire 20 -4 24 -4
+wire 14 -4 14 -2
+wire 20 -4 20 -2
+wire 28 -4 32 -4
+wire 32 -4 32 -2
+wire 0 3 0 4
+wire 14 2 14 3
+wire 20 2 20 3
+wire 32 2 32 3
+wire 3 -6 3 -4
+wire 17 -6 17 -4
+end

@@ -1,0 +1,31 @@
+Melange 2
+title Solar panel: the point of most power
+description A solar panel gives most of its power at one certain voltage. V1 slowly pulls the panel X1 from 0 V to 21 V: P1 is that voltage, P2 the current through V1 and P3 the power, 1 V for every watt. The power rises, peaks at 4.9 W near 17 V and falls away steeply. A solar charger hunts for that peak all day. Change sun of X1 to 0.5 for a cloudy sky.
+dt 9.999999999999999e-05
+div 0.05
+subckt .subckt SOLAR-5W plus minus params: sun=1\nI1 minus a {0.3*sun}\nD1 a minus ds\nRp a minus 3k\nR1 a plus 1\n.model ds D IS=10n N=48\n.ends SOLAR-5W\n
+part X1 X 0 0 1 sun=1 subckt=SOLAR-5W
+part V1 V 10 0 1 amplitude=10.5 freq=2 offset=10.5 wave=3
+part B1 B 18 0 1 output=0 expr=v(PV)\s*\si(V1)
+part R1 R 25 0 1 value=1000
+label NL1 5 -5 3 PV
+ground GND1 0 5 0
+ground GND2 18 5 0
+probe P1 12 -5 0
+probe P2 14 1 0 of=V1
+probe P3 28 -5 0
+wire 0 -3 0 -5
+wire 0 -5 10 -5
+wire 10 -5 10 -2
+wire 0 3 0 5
+wire 0 5 10 5
+wire 10 5 10 2
+wire 18 -2 18 -5
+wire 18 -5 25 -5
+wire 25 -5 25 -2
+wire 18 2 18 5
+wire 18 5 25 5
+wire 25 5 25 2
+wire 10 -5 12 -5
+wire 25 -5 28 -5
+end

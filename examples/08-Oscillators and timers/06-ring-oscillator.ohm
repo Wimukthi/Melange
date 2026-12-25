@@ -1,0 +1,26 @@
+Melange 2
+title Ring oscillator
+description Three inverters in a ring can never agree: whatever the first one says, it hears the opposite a moment later. The ring turns as fast as the gates allow, one round being 6 gate delays: about 1 / (6 x 11 ns) = 15 MHz. Chip makers measure the speed of a new process this way. Change delay of U2 to 40n and the ring slows down to 8 MHz.
+dt 5e-10
+div 2e-08
+part U1 Inverter 0 0 0 delay=1e-08 high=5 hyst=0.1 kind=0
+part U2 Inverter 9 0 0 delay=1e-08 high=5 hyst=0.1 kind=0
+part U3 Inverter 18 0 0 delay=1e-08 high=5 hyst=0.1 kind=0
+part R1 R 27 4 1 value=10000
+ground GND1 27 7 0
+probe P1 4 -3 0
+probe P2 13 -3 0
+probe P3 27 -3 0
+wire 2 0 7 0
+wire 11 0 16 0
+wire 20 0 27 0
+wire 27 0 27 2
+wire 23 0 23 7
+wire 23 7 -5 7
+wire -5 7 -5 0
+wire -5 0 -2 0
+wire 27 6 27 7
+wire 4 -3 4 0
+wire 13 -3 13 0
+wire 27 -3 27 0
+end

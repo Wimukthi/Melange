@@ -1,0 +1,51 @@
+Melange 2
+title Full adder
+description The brick all arithmetic is built from. It adds three bits: A, B and the carry C of the digit before. P4 is the sum digit, P5 the carry to the next digit. The three clocks run through all eight cases: with A = B = C = 1 the answer is 3, in binary 11, so both outputs are high. A 64-bit adder is 64 of these in a row.
+dt 4.9999999999999996e-06
+div 5e-04
+part K1 Clock 0 -8 0 duty=0.5 freq=1000 high=5 td=0
+part K2 Clock 0 -2 0 duty=0.5 freq=500 high=5 td=0
+part K3 Clock 0 4 0 duty=0.5 freq=250 high=5 td=0
+part U1 Gate 16 -7 0 delay=1e-08 high=5 hyst=0.1 kind=4
+part U2 Gate 28 -6 0 delay=1e-08 high=5 hyst=0.1 kind=4
+part U3 Gate 28 2 0 delay=1e-08 high=5 hyst=0.1 kind=0
+part U4 Gate 28 9 0 delay=1e-08 high=5 hyst=0.1 kind=0
+part U5 Gate 38 4 0 delay=1e-08 high=5 hyst=0.1 kind=2
+part R1 R 42 8 1 value=10000
+ground GND1 42 11 0
+probe P1 4 -10 0
+probe P2 4 -4 0
+probe P3 4 2 0
+probe P4 34 -6 0
+probe P5 44 4 0
+wire 42 10 42 11
+wire 42 4 42 6
+wire 2 -8 6 -8
+wire 6 -8 13 -8
+wire 2 -2 8 -2
+wire 8 -2 8 -6
+wire 8 -6 13 -6
+wire 6 -8 6 8
+wire 6 8 25 8
+wire 8 -2 8 10
+wire 8 10 25 10
+wire 19 -7 25 -7
+wire 21 -7 21 1
+wire 21 1 25 1
+wire 2 4 23 4
+wire 23 4 23 3
+wire 23 3 25 3
+wire 23 3 23 -5
+wire 23 -5 25 -5
+wire 31 2 33 2
+wire 33 2 33 3
+wire 33 3 35 3
+wire 31 9 33 9
+wire 33 9 33 5
+wire 33 5 35 5
+wire 4 -10 4 -8
+wire 4 -4 4 -2
+wire 4 2 4 4
+wire 31 -6 34 -6
+wire 41 4 44 4
+end

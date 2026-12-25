@@ -1,0 +1,46 @@
+Melange 2
+title Colpitts oscillator
+description The oscillator of small radio transmitters. L1 swings with C1 and C2 in series; Q1 gives a little push through the tap between them in every cycle. The frequency is 1 / (2 pi x sqrt(L1 x C)) with C1, C2 and C3 in series: about 730 kHz. Set the starting voltages of C1 to C3 to 0 and press Restart to see it grow out of nothing. Change L1 to 47u to go up to 1 MHz.
+dt 1e-08
+div 1e-06
+part V1 V 0 0 1 offset=9 wave=0
+part R1 R 18 -9 1 value=47000
+part R2 R 18 1 1 value=47000
+part Q1 NPN 28 -4 0 beta=416.4 betaR=0.7371 cjc=3.638e-12 cje=4.493e-12 eg=1.11 fc=0.5 ikf=0.06678 ikr=0 is=6.734e-15 isc=0 ise=6.734e-15 itf=0.4 mjc=0.3085 mje=0.2593 nc=2 ne=1.259 rb=10 rc=1 tf=3.012e-10 tnom=27 tr=2.395e-07 vaf=74.03 vjc=0.75 vje=0.75 vtf=4 xtb=1.5 xtf=2 xti=3 model=2N3904
+part R3 R 29 6 1 value=2200
+part C1 C 24 -1 1 ic=-4.27 value=1e-09
+part C2 C 24 6 1 ic=3.13 value=1e-09
+part C3 C 13 -4 0 ic=-0.805 value=1e-08
+part L1 L 8 1 1 ic=0.0201 value=9.999999999999999e-05
+ground GND1 0 3 0
+ground GND2 8 4 0
+ground GND3 18 4 0
+ground GND4 24 9 0
+ground GND5 29 9 0
+probe P1 32 2 0
+probe P2 8 -7 0
+wire 0 -2 0 -13
+wire 0 -13 18 -13
+wire 18 -13 29 -13
+wire 29 -13 29 -6
+wire 18 -13 18 -11
+wire 18 -7 18 -4
+wire 18 -4 26 -4
+wire 18 -4 18 -1
+wire 24 -4 24 -3
+wire 24 1 24 2
+wire 24 2 24 4
+wire 24 2 29 2
+wire 29 2 29 4
+wire 29 -2 29 2
+wire 15 -4 18 -4
+wire 8 -1 8 -4
+wire 8 -4 11 -4
+wire 0 2 0 3
+wire 8 3 8 4
+wire 18 3 18 4
+wire 24 8 24 9
+wire 29 8 29 9
+wire 29 2 32 2
+wire 8 -7 8 -4
+end

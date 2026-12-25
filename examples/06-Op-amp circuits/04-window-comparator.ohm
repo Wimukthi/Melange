@@ -1,0 +1,49 @@
+Melange 2
+title Window comparator
+description Is the battery voltage in the good range? Two comparators watch the input: the output (P2) is high only between 2 V and 3 V, the taps of the divider R1, R2, R3. The LM393 can only pull its output down, so both outputs may share one wire and the resistor R4: either of them can say no. P1 is the input, a slow triangle. Change R2 to 3.3k for a wider window.
+dt 9.999999999999999e-06
+div 0.005
+subckt .subckt LM393 inp inn vcc vee out\nRin inp inn 100meg\nBd d 0 V={0.5+0.5*tanh(5k*v(inn,inp))}\nRd d q 1k\nCd q 0 1.82e-09\nBo out vee I={20m*v(q)*tanh(v(out,vee)/0.1)}\nBiq vcc vee I={0.4m*tanh(v(vcc,vee))}\n.ends LM393\n
+part V1 V 0 0 1 offset=5 wave=0
+label NL1 0 -2 3 V5
+ground GND1 0 3 0
+part R1 R 8 -8 1 value=2000
+part R2 R 8 -1 1 value=1000
+part R3 R 8 6 1 value=2000
+part V2 V 13 10 1 amplitude=2.5 freq=40 offset=2.5 wave=3
+part U1 X 22 -5 0 subckt=LM393 model=opamp
+part U2 X 22 3 0 subckt=LM393 model=opamp
+part R4 R 30 -8 1 value=4700
+label NL2 8 -10 3 V5
+label NL3 30 -10 3 V5
+label NL4 22 -7 3 V5
+label NL5 22 1 0 V5
+ground GND2 22 -2 0
+ground GND3 22 6 0
+ground GND4 8 9 0
+ground GND5 13 13 0
+probe P1 13 -9 0
+probe P2 34 -5 0
+wire 0 2 0 3
+wire 8 -6 8 -3
+wire 8 1 8 4
+wire 8 -4 17 -4
+wire 17 -4 19 -4
+wire 8 2 17 2
+wire 17 2 19 2
+wire 19 -6 13 -6
+wire 13 -6 13 4
+wire 13 4 13 8
+wire 19 4 13 4
+wire 25 -5 26 -5
+wire 26 -5 30 -5
+wire 30 -5 30 3
+wire 30 3 25 3
+wire 30 -6 30 -5
+wire 22 -3 22 -2
+wire 22 5 22 6
+wire 8 8 8 9
+wire 13 12 13 13
+wire 13 -9 13 -6
+wire 30 -5 34 -5
+end

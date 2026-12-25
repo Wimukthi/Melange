@@ -1,0 +1,32 @@
+Melange 2
+title Night light with a light sensor
+description The lamp that turns itself on in the dark. X1 is a light-dependent resistor: in daylight it is small and holds the base of Q1 low; in the dark it grows and Q1 turns the LED on. Change lux of X1 from 5 (evening) to 100 (daylight) and watch the LED go out. P1 is the base voltage, P2 the current of the LED. R1 sets how dark it has to be.
+dt 9.999999999999999e-06
+div 0.005
+subckt .subckt LDR a b params: lux=10\nR1 a b {10k*exp(-0.7*ln(lux/10))}\n.ends LDR\n
+part V1 V 0 0 1 offset=5 wave=0
+part R1 R 8 -4 1 value=47000
+part X1 X 8 5 1 lux=5 subckt=LDR
+part Q1 NPN 15 0 0 beta=416.4 betaR=0.7371 cjc=3.638e-12 cje=4.493e-12 eg=1.11 fc=0.5 ikf=0.06678 ikr=0 is=6.734e-15 isc=0 ise=6.734e-15 itf=0.4 mjc=0.3085 mje=0.2593 nc=2 ne=1.259 rb=10 rc=1 tf=3.012e-10 tnom=27 tr=2.395e-07 vaf=74.03 vjc=0.75 vje=0.75 vtf=4 xtb=1.5 xtf=2 xti=3 model=2N3904
+part D1 D 16 -7 1 bv=6 cjo=3e-11 ibv=9.999999999999999e-06 is=1.153e-18 m=0.4 n=3 rs=10 tnom=27 tt=5.0000000000000004e-08 vj=0.7 model=LED-WHITE
+part R2 R 16 -13 1 value=100
+ground GND1 0 3 0
+ground GND2 8 9 0
+ground GND3 16 3 0
+probe P1 11 -3 0
+probe P2 21 -7 0 of=D1
+wire 0 -2 0 -16
+wire 0 -16 8 -16
+wire 8 -16 16 -16
+wire 16 -16 16 -15
+wire 8 -16 8 -6
+wire 8 -2 8 0
+wire 8 0 8 2
+wire 8 0 13 0
+wire 16 -11 16 -9
+wire 16 -5 16 -2
+wire 0 2 0 3
+wire 8 8 8 9
+wire 16 2 16 3
+wire 11 -3 11 0
+end

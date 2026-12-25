@@ -122,6 +122,12 @@ The op-amps are Melange's own macromodels built from datasheet figures (open-loo
 output swing to each rail, supply current); the other devices are SPICE models or behavioural models from typical
 datasheet values. A test reads and runs every one, and checks one of each kind against its datasheet.
 
+### LEDs that shine
+
+An LED on the sheet lights up in its colour with the current through it, and dims or blinks with it: see
+[LEDs in five colours](examples.md#leds-in-five-colours). The colours are in `lib\LED light.txt`, a line for each kind
+of LED; an LED of your own that has a line there lights up too.
+
 ### Switching supplies
 
 The switching parts are behavioural: they switch at the chip's frequency, with its reference, soft start, current limit

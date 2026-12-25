@@ -64,23 +64,26 @@ void analogPoint(System& s, std::vector<double>& x) {
     if (stepped && attempt(kGmin, 1)) return;
 
     // Source stepping: walk the scale from 0 to 1, halving the step on failure.
-    double scale = 0, step = 0.5;
-    std::fill(x.begin(), x.end(), 0.0);
-    s.resetGuess();
-    const bool zero = attempt(kGmin, 0.0);
-    for (int tries = 0; zero && scale < 1.0 && tries < 200; ++tries) {
-        const double target = std::min(1.0, scale + step);
-        if (attempt(kGmin, target)) {
-            scale = target;
-            step = std::min(step * 2, 0.5);
-        } else {
-            step *= 0.5;
-            if (step < 1e-9) break;
+    const auto sourceStepping = [&] {
+        double scale = 0, step = 0.5;
+        std::fill(x.begin(), x.end(), 0.0);
+        s.resetGuess();
+        const bool zero = attempt(kGmin, 0.0);
+        for (int tries = 0; zero && scale < 1.0 && tries < 200; ++tries) {
+            const double target = std::min(1.0, scale + step);
+            if (attempt(kGmin, target)) {
+                scale = target;
+                step = std::min(step * 2, 0.5);
+            } else {
+                step *= 0.5;
+                if (step < 1e-9) break;
+            }
         }
-    }
-    if (scale >= 1.0) return;
+        return scale >= 1.0;
+    };
+    if (sourceStepping()) return;
 
-    // With the search of Newton (Pass::search), which sources with sharp corners need: plain, then gmin stepping.
+    // With the search of Newton (Pass::search), which sources with sharp corners need: plain, then gmin stepping, then source stepping.
     p.search = true;
     std::fill(x.begin(), x.end(), 0.0);
     s.resetGuess();
@@ -88,6 +91,7 @@ void analogPoint(System& s, std::vector<double>& x) {
     stepped = true;
     for (double gmin = 1e-2; stepped && gmin > kGmin * 5; gmin *= 0.1) stepped = attempt(gmin, 1);
     if (stepped && attempt(kGmin, 1)) return;
+    if (sourceStepping()) return;
 
     // Inductors in a loop: their currents are unknown unless each has a little resistance.
     p.search = false;

@@ -1,0 +1,65 @@
+Melange 2
+title State-variable filter: three in one
+description The filter of the synthesizers. Two integrators and an adder give a low-pass (P1), a band-pass (P2) and a high-pass (P3) at the same time, all at 1 kHz. R7 against R8 sets the resonance: change R7 to 100k and the peak grows. R5 and R6 together set the frequency. Run the AC sweep under Analyze to see the three curves cross.
+dt 4.9999999999999996e-06
+div 5e-04
+analysis ac source=V1 scale=1 start=50 stop=20000 points=40 output= outputRef=
+part V1 V 0 0 1 amplitude=1 freq=1000 offset=0 phase=0 wave=1
+part R1 R 6 -4 0 value=10000
+part U1 OpAmp 15 -3 0 gain=1e+05 vmax=15 vmin=-15
+part R2 R 15 -8 0 value=10000
+part R3 R 15 -13 0 value=10000
+part R5 R 24 -3 0 value=15900
+part U2 OpAmp 33 -2 0 gain=1e+05 vmax=15 vmin=-15
+part C1 C 33 -7 0 ic=0 value=1e-08
+part R6 R 42 -2 0 value=15900
+part U3 OpAmp 51 -1 0 gain=1e+05 vmax=15 vmin=-15
+part C2 C 51 -6 0 ic=0 value=1e-08
+part R7 R 24 6 0 value=20000
+part R8 R 12 9 1 value=10000
+ground GND1 30 2 0
+ground GND2 48 3 0
+ground GND3 0 3 0
+ground GND4 12 12 0
+probe P1 59 -1 0
+probe P2 38 -10 0
+probe P3 20 -10 0
+wire 0 -2 0 -4
+wire 0 -4 4 -4
+wire 8 -4 12 -4
+wire 10 -4 10 -8
+wire 10 -8 13 -8
+wire 10 -8 10 -13
+wire 10 -13 13 -13
+wire 17 -8 20 -8
+wire 20 -8 20 -3
+wire 20 -3 18 -3
+wire 20 -3 22 -3
+wire 26 -3 30 -3
+wire 28 -3 28 -7
+wire 28 -7 31 -7
+wire 35 -7 38 -7
+wire 38 -7 38 -2
+wire 38 -2 36 -2
+wire 38 -2 40 -2
+wire 44 -2 48 -2
+wire 46 -2 46 -6
+wire 46 -6 49 -6
+wire 53 -6 56 -6
+wire 56 -6 56 -1
+wire 56 -1 54 -1
+wire 17 -13 56 -13
+wire 56 -13 56 -6
+wire 38 -2 38 6
+wire 38 6 26 6
+wire 22 6 12 6
+wire 12 6 12 7
+wire 12 6 12 -2
+wire 30 -1 30 2
+wire 48 0 48 3
+wire 0 2 0 3
+wire 12 11 12 12
+wire 56 -1 59 -1
+wire 38 -10 38 -7
+wire 20 -10 20 -8
+end

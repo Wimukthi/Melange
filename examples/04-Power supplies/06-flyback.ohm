@@ -1,0 +1,54 @@
+Melange 2
+title Flyback converter
+description The circuit inside most phone chargers. While M1 is on, the primary of X1 stores energy in its core; when M1 switches off, the secondary turns positive and hands that energy to C1 through D1. Input and output share no current path. The output is about 12 V x duty / (1 - duty) = 8 V (P2). Change the duty of V2 from 0.4 to 0.5. P1 is the drain of M1: 12 V plus the reflected output, and a spike that R2, C2 and D2 catch.
+dt 2e-08
+div 4.9999999999999996e-06
+subckt .subckt TRAFO p1 p2 s1 s2 params: n=0.1 lp=1\nL1 p1 p2 {lp}\nL2 s1 s2 {lp*n*n}\nK1 L1 L2 0.9999\n.ends TRAFO\n
+part V1 V 0 0 1 offset=12 wave=0
+part X1 X 18 -4 0 lp=9.999999999999999e-05 n=1 subckt=TRAFO
+part M1 NVDMOS 14 3 0 a=0.35 bv=110 cgdmax=1.8000000000000002e-09 cgdmin=1.6e-12 cgs=1.92e-09 cjo=8.4e-10 ibv=0.00025 is=3.3e-12 kp=13.78 lambda=0.005 m=0.5 rb=0.006061 rd=0.0246 rg=2 rs=0.002733 tcvth=-0.006 tnom=27 trd1=0.005 trs1=0.003 tt=1.2000000000000002e-07 vj=0.8 vth=3.2 model=IRF540N
+part V2 V 5 5 1 amplitude=5 duty=0.4 freq=1e+05 offset=5 wave=2
+part R1 R 9 3 0 value=10
+part R2 R 9 -10 1 value=2200
+part C2 C 5 -10 1 ic=0 value=1e-08
+part D2 D 12 -5 2 bv=1000 cjo=2e-11 ibv=9.999999999999999e-06 is=3.205e-12 m=0.4 n=1.9 rs=0.1 tnom=27 tt=9.000000000000001e-08 vj=0.7 model=UF4007
+part D1 D 28 -3 0 bv=40 cjo=1.1e-10 eg=0.69 ibv=0.001 is=3.17e-05 m=0.35 n=1.373 rs=0.051 tnom=27 vj=0.35 xti=2 model=1N5819
+part C1 C 34 1 1 ic=7.82 value=9.999999999999999e-05
+part R3 R 40 1 1 value=20
+ground GND1 23 5 0
+ground GND2 0 5 0
+ground GND3 5 8 0
+ground GND4 15 6 0
+ground GND5 34 4 0
+ground GND6 40 4 0
+probe P1 13 -1 0
+probe P2 40 -6 0
+wire 0 -2 0 -14
+wire 0 -14 5 -14
+wire 5 -14 9 -14
+wire 9 -14 15 -14
+wire 15 -14 15 -5
+wire 5 -12 5 -14
+wire 9 -12 9 -14
+wire 5 -8 5 -5
+wire 5 -5 9 -5
+wire 9 -5 10 -5
+wire 9 -8 9 -5
+wire 14 -5 15 -5
+wire 15 -3 15 1
+wire 5 3 7 3
+wire 11 3 12 3
+wire 21 -3 26 -3
+wire 21 -5 23 -5
+wire 23 -5 23 5
+wire 30 -3 40 -3
+wire 40 -3 40 -1
+wire 34 -3 34 -1
+wire 0 2 0 5
+wire 5 7 5 8
+wire 15 5 15 6
+wire 34 3 34 4
+wire 40 3 40 4
+wire 13 -1 15 -1
+wire 40 -6 40 -3
+end

@@ -129,6 +129,9 @@ These are checked by `tools\lint.py` or by review:
 last few are pictures of the real window, so the screen must not be locked. The circuits made only for a picture are in
 `tools\doc-shots`.
 
+`py -3 -I tools\examples_doc.py` writes [examples.md](examples.md) from the example files. Run it after adding or changing
+an example; it names those that have no picture yet.
+
 ## Adding a part type
 
 A part type is one entry in `partTypes()` (its name, title, id prefix, pins and parameters), one device class in its

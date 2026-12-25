@@ -1,0 +1,41 @@
+Melange 2
+title Heater held at 60 degrees
+description A 3D printer keeps its bed warm like this. B1, R1 and C1 are the bed: B1 is the power of the heater flowing in, R1 the loss to the room, C1 the heat it stores, with 1 V standing for 100 degrees (P1). The program compares that with 0.6 V, 60 degrees, and sets the duty of the heater (P2): proportional for speed, plus a sum that removes the last error. Twice a second B2 opens a window for a quarter of a second; watch the controller answer.
+dt 1.9999999999999998e-05
+div 0.05
+part U1 MCU 0 0 0 delay=1e-08 high=5 hyst=0.1 pwmfreq=1000 rate=1000 expr=err\s=\s0.6\s-\svin1;\ssum\s=\smin(max(sum\s+\serr\s*\s0.05,\s0),\s1);\spwm1\s=\smin(max(4\s*\serr\s+\ssum,\s0),\s1)
+part R3 R 11 -3 0 value=1000
+part C2 C 16 1 1 ic=0 value=1e-06
+part B1 B 23 1 1 output=1 expr=-160u\s*\sv(DUTY)
+part C1 C 30 1 1 ic=0 value=9.999999999999999e-06
+part R1 R 36 1 1 value=2500
+part B2 B 42 1 1 output=1 expr=if(sin(2\s*\spi\s*\s2\s*\stime)\s<\s0,\sv(BED)\s/\s2.5k,\s0)
+label NL1 16 -3 0 DUTY
+label NL2 26 -4 3 BED
+ground GND1 16 4 0
+ground GND2 23 4 0
+ground GND3 30 4 0
+ground GND4 36 4 0
+ground GND5 42 4 0
+probe P1 45 -4 0
+probe P2 14 -5 0
+wire 4 -3 9 -3
+wire 13 -3 16 -3
+wire 16 -3 16 -1
+wire 23 -1 23 -4
+wire 23 -4 42 -4
+wire 42 -4 42 -1
+wire 30 -4 30 -1
+wire 36 -4 36 -1
+wire 23 -4 23 -8
+wire 23 -8 -6 -8
+wire -6 -8 -6 -3
+wire -6 -3 -4 -3
+wire 16 3 16 4
+wire 23 3 23 4
+wire 30 3 30 4
+wire 36 3 36 4
+wire 42 3 42 4
+wire 42 -4 45 -4
+wire 14 -5 14 -3
+end

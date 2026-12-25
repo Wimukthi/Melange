@@ -1,0 +1,54 @@
+Melange 2
+title Microphone preamp
+description An electret microphone needs a small supply through R1 and gives only a few millivolts (P1). U1 makes 48 times more of it: 1 + 47k / 1k (P2). R2 and R3 put the signal at half the supply, so one 5 V supply is enough, and C2 keeps that DC voltage from being amplified. Change R5 to 100k for a quieter speaker.
+dt 4.9999999999999996e-06
+div 5e-04
+subckt .subckt ELECTRET plus minus params: level=2u freq=1k\nB1 plus minus I={(0.25m+level*sin(6.2831853*freq*time))*tanh(max(v(plus,minus),0)/0.3)}\nR1 plus minus 100k\nC1 plus minus 100p\n.ends ELECTRET\n
+subckt .subckt MCP6002 inp inn vcc vee out params: aol=400k gbw=1meg sr=0.6meg rout=150 vdroph=0.025 vdropl=0.025 iq=0.1m\n.param cc=10p gm={6.2831853*gbw*cc} imax={sr*cc}\nRin inp inn 1t\nCin inp inn 3p\nBmid mid 0 V={(v(vcc)+v(vee))/2}\nBg mid n1 I={imax*tanh(gm*v(inp,inn)/imax)}\nR1 n1 mid {aol/gm}\nC1 n1 mid {cc}\nBclamp n1 mid I={1m*(max(v(n1)-v(vcc),0)+min(v(n1)-v(vee),0))}\nBo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}\nRo o2 out {rout}\nBiq vcc vee I={iq*tanh(v(vcc,vee))}\n.ends MCP6002\n
+part V1 V 0 0 1 offset=5 wave=0
+part R1 R 7 -8 1 value=4700
+part X1 X 7 0 1 freq=1000 level=2e-06 subckt=ELECTRET
+part C1 C 12 -4 0 ic=1.15 value=1e-06
+part R2 R 17 -9 1 value=1e+05
+part R3 R 17 1 1 value=1e+05
+part U1 X 25 -3 6 subckt=MCP6002 model=opamp
+part R5 R 25 3 0 value=47000
+part R4 R 20 7 1 value=1000
+part C2 C 20 14 1 ic=2.5 value=9.999999999999999e-06
+ground GND1 0 3 0
+ground GND2 7 4 0
+ground GND3 17 4 0
+ground GND4 20 17 0
+ground GND5 29 -7 0
+label NL1 0 -14 3 V5
+label NL2 25 -1 0 V5
+probe P1 9 -6 0
+probe P2 33 -3 0
+wire 0 -2 0 -14
+wire 0 -14 7 -14
+wire 7 -14 17 -14
+wire 17 -14 17 -11
+wire 7 -14 7 -10
+wire 7 -6 7 -3
+wire 7 -4 10 -4
+wire 14 -4 17 -4
+wire 17 -4 22 -4
+wire 17 -7 17 -4
+wire 17 -4 17 -1
+wire 22 -2 20 -2
+wire 20 -2 20 3
+wire 20 3 23 3
+wire 20 3 20 5
+wire 27 3 30 3
+wire 30 3 30 -3
+wire 30 -3 28 -3
+wire 20 9 20 12
+wire 0 2 0 3
+wire 7 3 7 4
+wire 17 3 17 4
+wire 20 16 20 17
+wire 25 -5 25 -7
+wire 25 -7 29 -7
+wire 9 -6 9 -4
+wire 30 -3 33 -3
+end

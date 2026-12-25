@@ -1,0 +1,46 @@
+Melange 2
+title Tube preamp with a 12AX7
+description Half of a 12AX7, as in the first stage of nearly every guitar amplifier. The grid is held at 0 V by R1, the cathode current through R3 lifts the cathode to about 1.5 V, and that is the bias. A 200 mV signal comes out about 60 times larger (P2). Turn V1 up to 2 V and hear, or rather see, why tubes sound the way they do: one side rounds off long before the other. The 250 V in here are dangerous to touch.
+dt 4.9999999999999996e-06
+div 5e-04
+subckt .subckt 12AX7 plate grid cathode\n.drawing shape=box place=T0,L0,B0 labels=P,G,K\nBe e 0 V={v(plate,cathode)/600*ln(1+exp(600*(1/100+v(grid,cathode)/sqrt(300+v(plate,cathode)*v(plate,cathode)))))}\nRe e 0 1meg\nBp plate cathode I={2*pow(max(v(e),0),1.4)/1060}\nDg grid g2 dg\nRg g2 cathode 1k\nCgp grid plate 1.7p\nCgk grid cathode 1.6p\nCpk plate cathode 0.5p\nRpk plate cathode 1g\n.model dg D IS=1n N=1.5\n.ends 12AX7\n
+part V1 V 0 0 1 amplitude=0.2 freq=1000 offset=0 phase=0 wave=1
+part R1 R 7 1 1 value=1e+06
+part X1 X 14 -3 0 subckt=12AX7
+part R2 R 14 -11 1 value=1e+05
+part R3 R 14 5 1 value=1500
+part C1 C 19 5 1 ic=1.2 value=2.2e-05
+part C2 C 21 -7 0 ic=170 value=2.2000000000000002e-08
+part R4 R 27 -3 1 value=1e+06
+part V2 V 34 -9 1 offset=250 wave=0
+ground GND1 0 3 0
+ground GND2 7 4 0
+ground GND3 14 8 0
+ground GND4 19 8 0
+ground GND5 27 0 0
+ground GND6 34 -6 0
+probe P1 3 -5 0
+probe P2 30 -7 0
+wire 0 -2 0 -3
+wire 0 -3 7 -3
+wire 7 -3 11 -3
+wire 7 -3 7 -1
+wire 14 -13 14 -15
+wire 14 -15 34 -15
+wire 34 -15 34 -11
+wire 14 -9 14 -6
+wire 14 -7 19 -7
+wire 23 -7 27 -7
+wire 27 -7 27 -5
+wire 14 0 14 3
+wire 14 2 19 2
+wire 19 2 19 3
+wire 0 2 0 3
+wire 7 3 7 4
+wire 14 7 14 8
+wire 19 7 19 8
+wire 27 -1 27 0
+wire 34 -7 34 -6
+wire 3 -5 3 -3
+wire 27 -7 30 -7
+end

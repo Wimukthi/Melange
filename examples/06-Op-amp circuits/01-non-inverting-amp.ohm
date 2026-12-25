@@ -1,0 +1,27 @@
+Melange 2
+title Non-inverting amplifier
+description The op-amp does everything it can to keep both of its inputs at the same voltage. R2 and R1 bring only a tenth of the output back to the minus input, so the output has to be ten times the input: 1 + R2 / R1 = 10 (P2 against P1). Change R2 to 47k for a gain of 48: the output meets the 15 V limit of the supply and gets flat tops.
+dt 4.9999999999999996e-06
+div 5e-04
+part V1 V 0 4 1 amplitude=0.5 freq=1000 offset=0 phase=0 wave=1
+part U1 OpAmp 11 0 0 gain=1e+05 vmax=15 vmin=-15
+part R1 R 2 -4 0 value=1000
+part R2 R 11 -4 0 value=9000
+ground GND1 0 -3 0
+ground GND2 0 7 0
+probe P1 3 3 0
+probe P2 19 0 0
+wire 0 2 0 1
+wire 0 1 8 1
+wire 8 -1 6 -1
+wire 6 -1 6 -4
+wire 6 -4 9 -4
+wire 4 -4 6 -4
+wire 0 -4 0 -3
+wire 13 -4 16 -4
+wire 16 -4 16 0
+wire 16 0 14 0
+wire 0 6 0 7
+wire 3 3 3 1
+wire 16 0 19 0
+end

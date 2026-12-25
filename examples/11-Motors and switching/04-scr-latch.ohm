@@ -1,0 +1,41 @@
+Melange 2
+title Thyristor: a switch that remembers
+description One short pulse at its gate and the thyristor X1 stays on by itself, even when the pulse is long over: that is how simple alarms remember. It lets go only when its current stops, here when the slow supply V1 falls to zero. P1 is the gate pulse, P2 the voltage across the lamp X2. Move the pulse with td of V2: the lamp burns from the pulse to the end of the hump.
+dt 1.9999999999999998e-05
+div 0.02
+subckt .subckt LAMP-12V-5W a b\nB1 a b I={v(a,b)/(28.8*(0.1+0.9*min(max(v(t),0),2)))}\nBt 0 t I={v(a,b)*v(a,b)/(28.8*(0.1+0.9*min(max(v(t),0),2)))}\nRt t 0 0.2\nCt t 0 0.5\n.ends LAMP-12V-5W\n
+subckt .subckt BT151 anode gate cathode\n.drawing shape=box place=T0,L0,B0 labels=A,G,K\nQ1 gate m a qp\nQ2 m gate cathode qn\nRa anode a 0.02\nRgk gate cathode 155\nRaa a m 1500\n.model qp pnp IS=1e-13 BF=2 BR=0.01 CJE=20p CJC=10p TF=200n TR=1u\n.model qn NPN IS=1e-13 BF=60 BR=0.01 CJE=50p CJC=10p TF=200n TR=1u\n.ends BT151\n
+part V1 V 0 0 1 amplitude=6 freq=10 offset=6 phase=-90 wave=1
+part X2 X 9 -6 0 subckt=LAMP-12V-5W
+part X1 X 16 0 0 subckt=BT151
+part V2 V 4 6 1 freq=10 per=0.1 pw=0.001 td=0.03 tf=1.9999999999999998e-05 tr=1.9999999999999998e-05 v1=0 v2=5 wave=4
+part R1 R 9 0 0 value=220
+part B1 B 26 0 1 output=0 expr=v(SUP)\s-\sv(AN)
+part R3 R 32 0 1 value=10000
+label NL1 0 -6 3 SUP
+label NL2 16 -6 0 AN
+ground GND1 0 3 0
+ground GND2 4 9 0
+ground GND3 16 4 0
+ground GND4 26 3 0
+ground GND5 32 3 0
+probe P1 6 -2 0
+probe P2 35 -5 0
+wire 0 -2 0 -6
+wire 0 -6 6 -6
+wire 12 -6 16 -6
+wire 16 -6 16 -3
+wire 4 4 4 0
+wire 4 0 7 0
+wire 11 0 13 0
+wire 26 -2 26 -5
+wire 26 -5 32 -5
+wire 32 -5 32 -2
+wire 0 2 0 3
+wire 4 8 4 9
+wire 16 3 16 4
+wire 26 2 26 3
+wire 32 2 32 3
+wire 6 -2 6 0
+wire 32 -5 35 -5
+end

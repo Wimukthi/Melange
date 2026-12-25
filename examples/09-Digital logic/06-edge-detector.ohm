@@ -1,0 +1,31 @@
+Melange 2
+title Edge detector and frequency doubler
+description The XOR gate is high while its inputs differ. One input gets the clock at once, the other through the delay of R1 and C1 (P2), so after every edge, up or down, there is a short pulse at the output (P3), about 0.7 x R1 x C1 = 0.7 us long. Two pulses for every clock cycle: the frequency has doubled. Change C1 to 330p for longer pulses.
+dt 1e-08
+div 2e-06
+part K1 Clock 0 -2 0 duty=0.5 freq=1e+05 high=5 td=0
+part R1 R 9 3 0 value=10000
+part C1 C 14 7 1 ic=0 value=1e-10
+part U1 Gate 23 -1 0 delay=1e-08 high=5 hyst=0.1 kind=4
+part R2 R 32 3 1 value=10000
+ground GND1 14 10 0
+ground GND2 32 6 0
+probe P1 5 -5 0
+probe P2 14 0 0
+probe P3 35 -1 0
+wire 2 -2 20 -2
+wire 5 -2 5 3
+wire 5 3 7 3
+wire 11 3 14 3
+wire 14 3 14 5
+wire 14 3 17 3
+wire 17 3 17 0
+wire 17 0 20 0
+wire 26 -1 32 -1
+wire 32 -1 32 1
+wire 14 9 14 10
+wire 32 5 32 6
+wire 5 -5 5 -2
+wire 14 0 14 3
+wire 32 -1 35 -1
+end

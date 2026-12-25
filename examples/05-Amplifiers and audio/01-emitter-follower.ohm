@@ -1,0 +1,28 @@
+Melange 2
+title Emitter follower
+description This stage does not make a signal bigger, it makes it stronger. A source with 10k in series (R1) could never drive the 1k load R4: only a tenth would be left. Q1 passes the voltage on, nearly unchanged, with a current about 200 times larger. P1 is the signal, P2 the load, 0.65 V lower and just as big. Change R4 to 100 to see where even the follower gives in.
+dt 4.9999999999999996e-06
+div 5e-04
+part V1 V 0 0 1 amplitude=2 freq=1000 offset=6 phase=0 wave=1
+part R1 R 6 -4 0 value=10000
+part Q1 NPN 14 -4 0 beta=375 betaR=1.6 cjc=5.25e-12 cje=1.1499999999999999e-11 ikf=0.08 ikr=0.03 is=7.0500000000000006e-15 isc=1.0000000000000002e-14 ise=6.8e-14 itf=1.5 mjc=0.31 mje=0.33 nc=1.2 ne=1.58 nf=1 nr=1 rb=10 rc=0.8 re=0.66 tf=4.1e-10 tnom=27 tr=1e-08 vaf=63 var=20 vjc=0.57 vje=0.6 vtf=10 xtf=40 model=BC547B
+part R4 R 15 3 1 value=1000
+part V2 V 23 -4 1 offset=12 wave=0
+ground GND1 0 3 0
+ground GND2 15 6 0
+ground GND3 23 -1 0
+probe P1 2 -7 0
+probe P2 19 0 0
+wire 0 -2 0 -4
+wire 0 -4 4 -4
+wire 8 -4 12 -4
+wire 15 -6 15 -9
+wire 15 -9 23 -9
+wire 23 -9 23 -6
+wire 15 -2 15 1
+wire 0 2 0 3
+wire 15 5 15 6
+wire 23 -2 23 -1
+wire 2 -7 2 -4
+wire 15 0 19 0
+end

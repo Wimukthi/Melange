@@ -1,0 +1,31 @@
+Melange 2
+title Integrator: square to triangle
+description The current through R1 can only go into C1, so the output rises and falls in straight lines: a square wave becomes a triangle. In half a period of 0.5 ms it moves by 1 V x 0.5 ms / (R1 x C1) = 5 V (P2). R2 slowly drains C1, or the tiniest offset would let the output drift into a limit. Change the frequency of V1 to 2k: the triangle is half as high.
+dt 4.9999999999999996e-06
+div 5e-04
+part V1 V 0 0 1 amplitude=1 duty=0.5 freq=1000 offset=0 wave=2
+part R1 R 6 -4 0 value=10000
+part U1 OpAmp 16 -3 0 gain=1e+05 vmax=15 vmin=-15
+part C1 C 16 -8 0 ic=-2.5 value=1e-08
+part R2 R 16 -12 0 value=1e+06
+ground GND1 13 0 0
+ground GND2 0 3 0
+probe P1 3 -6 0
+probe P2 24 -3 0
+wire 0 -2 0 -4
+wire 0 -4 4 -4
+wire 8 -4 13 -4
+wire 11 -4 11 -8
+wire 11 -8 14 -8
+wire 11 -8 11 -12
+wire 11 -12 14 -12
+wire 18 -8 21 -8
+wire 21 -8 21 -3
+wire 21 -3 19 -3
+wire 18 -12 21 -12
+wire 21 -12 21 -8
+wire 13 -2 13 0
+wire 0 2 0 3
+wire 3 -6 3 -4
+wire 21 -3 24 -3
+end

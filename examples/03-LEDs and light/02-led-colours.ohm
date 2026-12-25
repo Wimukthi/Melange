@@ -1,0 +1,48 @@
+Melange 2
+title LEDs in five colours
+description Every colour of LED keeps another voltage: red about 1.9 V, blue and white about 3 V. Each one has its own resistor on the same 5 V, chosen for 10 mA, so all five are equally bright. P1 to P3 are the voltages of red, green and blue. Change V1 to 3 V: red still glows, blue and white hardly do.
+dt 9.999999999999999e-06
+div 0.005
+part V1 V 0 0 1 offset=5 wave=0
+part R1 R 7 -3 1 value=330
+part D1 D 7 3 1 bv=5 cjo=3e-11 ibv=9.999999999999999e-06 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5.0000000000000004e-08 vj=0.7 model=LED-RED
+part R2 R 14 -3 1 value=270
+part D2 D 14 3 1 bv=5 cjo=3e-11 ibv=9.999999999999999e-06 is=3.175e-19 m=0.4 n=2 rs=5 tnom=27 tt=5.0000000000000004e-08 vj=0.7 model=LED-YELLOW
+part R3 R 21 -3 1 value=270
+part D3 D 21 3 1 bv=5 cjo=3e-11 ibv=9.999999999999999e-06 is=1.777e-19 m=0.4 n=2 rs=6 tnom=27 tt=5.0000000000000004e-08 vj=0.7 model=LED-GREEN
+part R4 R 28 -3 1 value=180
+part D4 D 28 3 1 bv=6 cjo=3e-11 ibv=9.999999999999999e-06 is=3.175e-19 m=0.4 n=3 rs=10 tnom=27 tt=5.0000000000000004e-08 vj=0.7 model=LED-BLUE
+part R5 R 35 -3 1 value=180
+part D5 D 35 3 1 bv=6 cjo=3e-11 ibv=9.999999999999999e-06 is=1.153e-18 m=0.4 n=3 rs=10 tnom=27 tt=5.0000000000000004e-08 vj=0.7 model=LED-WHITE
+ground GND1 0 7 0
+probe P1 7 0 0
+probe P2 21 0 0
+probe P3 28 0 0
+wire 0 -2 0 -7
+wire 0 -7 7 -7
+wire 7 -7 14 -7
+wire 14 -7 21 -7
+wire 21 -7 28 -7
+wire 28 -7 35 -7
+wire 35 -7 35 -5
+wire 7 -7 7 -5
+wire 14 -7 14 -5
+wire 21 -7 21 -5
+wire 28 -7 28 -5
+wire 7 -1 7 1
+wire 14 -1 14 1
+wire 21 -1 21 1
+wire 28 -1 28 1
+wire 35 -1 35 1
+wire 0 2 0 7
+wire 0 7 7 7
+wire 7 7 14 7
+wire 14 7 21 7
+wire 21 7 28 7
+wire 28 7 35 7
+wire 35 7 35 5
+wire 7 7 7 5
+wire 14 7 14 5
+wire 21 7 21 5
+wire 28 7 28 5
+end

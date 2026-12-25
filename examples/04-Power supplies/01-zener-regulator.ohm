@@ -1,0 +1,26 @@
+Melange 2
+title Zener regulator
+description The simplest voltage regulator: the zener diode D1 lets just enough current through to hold about 5.2 V (P2), although the input swings between 10 V and 14 V (P1). R1 takes the difference. Change R2 to 200: the load now takes all the current there is, the zener gets none and the voltage falls.
+dt 9.999999999999999e-06
+div 0.005
+part V1 V 0 0 1 amplitude=2 freq=100 offset=12 phase=0 wave=1
+part R1 R 6 -5 0 value=330
+part D1 D 12 0 3 bv=5.1 cjo=1.5e-10 ibv=0.005 is=2.5e-09 m=0.33 n=1.5 rs=7 tnom=27 vj=0.75 model=BZX55C5V1
+part R2 R 18 0 1 value=1000
+ground GND1 0 5 0
+probe P1 2 -7 0
+probe P2 21 -5 0
+wire 0 -2 0 -5
+wire 0 -5 4 -5
+wire 8 -5 12 -5
+wire 12 -5 18 -5
+wire 18 -5 18 -2
+wire 12 -5 12 -2
+wire 0 2 0 5
+wire 0 5 12 5
+wire 12 5 18 5
+wire 18 5 18 2
+wire 12 5 12 2
+wire 2 -7 2 -5
+wire 18 -5 21 -5
+end

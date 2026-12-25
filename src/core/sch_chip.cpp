@@ -103,6 +103,23 @@ ChipDrawing drawingOf(const Subcircuit& def) {
     return d;
 }
 
+bool isLogicOutput(const Subcircuit& def, const std::string& pin) {
+    std::istringstream in(def.text);
+    for (std::string line; std::getline(in, line);) {
+        std::istringstream words(lowerOf(line));
+        std::string word;
+        std::vector<std::string> nets;
+        if (!(words >> word) || word[0] != 'u') continue;
+        while (words >> word && word != "logic") nets.push_back(word);
+        size_t outputs = 0;
+        while (words >> word)
+            if (word.rfind("outputs=", 0) == 0) outputs = static_cast<size_t>(std::atoi(word.c_str() + 8));
+        for (size_t i = 0; i < std::min(outputs, nets.size()); ++i)
+            if (nets[i] == lowerOf(pin)) return true;
+    }
+    return false;
+}
+
 std::string drawingLine(const ChipDrawing& d) {
     std::string place, labels, numbers;
     bool any = false;

@@ -99,7 +99,8 @@ The library has real chips whose behaviour is written in files, in the same lang
 | Converters | ADC8, ADC10, ADC12, DAC8, DAC10, DAC12 |
 
 Place one with the part search (**Ctrl+F**, type its name) or the Subcircuit part's Model field. All of them take
-their levels from their vdd and vss pins.
+their levels from their vdd and vss pins. Outputs you do not need may stay open; an open input gives a warning, as it
+should.
 
 ![An ADC and a DAC sampling a sine](images/sampling.png)
 

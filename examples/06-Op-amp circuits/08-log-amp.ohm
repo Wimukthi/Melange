@@ -1,0 +1,33 @@
+Melange 2
+title Logarithmic amplifier
+description Sound, light and radio signals span many powers of ten. The input (P1) climbs from 1 mV to 10 V, ten thousand times, and at the left you see nothing at all. The voltage of a transistor grows with the logarithm of its current, so the output (P2) is a straight line: 60 mV for every factor of ten. Change R1 to 1k: the line only moves by 60 mV.
+dt 9.999999999999999e-06
+div 0.01
+part B1 B 0 0 1 output=0 expr=0.001\s*\s10^(4\s*\s(time\s/\s0.1\s-\sfloor(time\s/\s0.1)))
+part R1 R 6 -4 0 value=10000
+part U1 OpAmp 16 -3 0 gain=1e+05 vmax=15 vmin=-15
+part Q1 NPN 16 -12 3 beta=416.4 betaR=0.7371 cjc=3.638e-12 cje=4.493e-12 eg=1.11 fc=0.5 ikf=0.06678 ikr=0 is=6.734e-15 isc=0 ise=6.734e-15 itf=0.4 mjc=0.3085 mje=0.2593 nc=2 ne=1.259 rb=10 rc=1 tf=3.012e-10 tnom=27 tr=2.395e-07 vaf=74.03 vjc=0.75 vje=0.75 vtf=4 xtb=1.5 xtf=2 xti=3 model=2N3904
+part C1 C 16 -17 0 ic=0 value=1e-10
+ground GND1 16 -9 0
+ground GND2 13 0 0
+ground GND3 0 3 0
+probe P1 3 -6 0
+probe P2 24 -3 0
+wire 0 -2 0 -4
+wire 0 -4 4 -4
+wire 8 -4 13 -4
+wire 11 -4 11 -13
+wire 11 -13 14 -13
+wire 11 -13 11 -17
+wire 11 -17 14 -17
+wire 18 -13 21 -13
+wire 21 -13 21 -3
+wire 21 -3 19 -3
+wire 18 -17 21 -17
+wire 21 -17 21 -13
+wire 16 -10 16 -9
+wire 13 -2 13 0
+wire 0 2 0 3
+wire 3 -6 3 -4
+wire 21 -3 24 -3
+end

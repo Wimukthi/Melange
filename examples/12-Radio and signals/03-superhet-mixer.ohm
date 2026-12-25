@@ -1,0 +1,38 @@
+Melange 2
+title Mixer of a superhet radio
+description Nearly every radio shifts the station to one fixed frequency before it filters. B1 multiplies the station at 1 MHz (P1) by an oscillator at 1.455 MHz. The product holds the sum and the difference, and the tuned circuit L1, C1 keeps only the difference: 455 kHz (P2). Tune V2 to 1.6 MHz instead: the difference misses the filter and the station is gone.
+dt 5e-09
+div 2e-06
+part V1 V 0 0 1 amplitude=1 freq=1e+06 offset=0 phase=0 wave=1
+part V2 V 0 10 1 amplitude=1 freq=1455000 offset=0 phase=0 wave=1
+part B1 B 13 5 1 output=1 expr=1m\s*\sv(RF)\s*\sv(LO)
+part L1 L 20 5 1 ic=0 value=9.999999999999999e-05
+part C1 C 26 5 1 ic=0 value=1.2200000000000001e-09
+part R1 R 32 5 1 value=5000
+label NL1 0 -2 3 RF
+label NL2 0 8 3 LO
+ground GND1 0 3 0
+ground GND2 0 13 0
+ground GND3 13 8 0
+ground GND4 20 8 0
+ground GND5 26 8 0
+ground GND6 32 8 0
+probe P1 4 -4 0
+probe P2 35 0 0
+wire 0 2 0 3
+wire 0 12 0 13
+wire 13 3 13 0
+wire 13 0 20 0
+wire 20 0 26 0
+wire 26 0 32 0
+wire 32 0 32 3
+wire 20 0 20 3
+wire 26 0 26 3
+wire 13 7 13 8
+wire 20 7 20 8
+wire 26 7 26 8
+wire 32 7 32 8
+wire 4 -4 4 -2
+wire 4 -2 0 -2
+wire 32 0 35 0
+end

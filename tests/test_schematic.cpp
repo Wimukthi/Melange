@@ -52,9 +52,9 @@ TEST(sch_file_round_trip) {
 
 struct Trace { double lo = 1e99, hi = -1e99, mean = 0; int rises = 0; };
 static const Example* find(const char* key) { for (auto& e : examples()) if (e.key == key) return &e; return nullptr; }
-/// the first probe of an example over the last half of `seconds`
+/// the first voltage probe of an example over the last half of `seconds`
 static Trace run(const Example& e, double seconds) {
-    auto n = buildNetlist(e.schematic); Simulator s(n.circuit, e.schematic.dt); const std::string node = n.probes.begin()->second; const int N = (int) std::min(400000.0, seconds / e.schematic.dt); Trace t; std::vector<double> v;
+    auto n = buildNetlist(e.schematic); Simulator s(n.circuit, e.schematic.dt); std::string node; for (const auto& [id, at] : n.probes) if (node.empty() && n.probeParts.count(id) == 0) node = at; const int N = (int) std::min(400000.0, seconds / e.schematic.dt); Trace t; std::vector<double> v;
     for (int i = 0; i < N; ++i) { s.step(); if (i >= N / 2) v.push_back(s.voltage(node)); }
     for (double x : v) { t.lo = std::min(t.lo, x); t.hi = std::max(t.hi, x); t.mean += x / (double) v.size(); } const double m = (t.lo + t.hi) / 2; for (size_t i = 1; i < v.size(); ++i) t.rises += v[i - 1] < m && v[i] >= m; return t;
 }
@@ -68,7 +68,7 @@ TEST(sch_examples_exist_and_run) {
     std::set<std::string> keys; for (auto& e : examples()) { CHECK_MSG(keys.insert(e.key).second, e.key); CHECK_MSG(!e.name.empty() && e.description.size() > 20, e.key); }
     for (const char* k : {"rc-charge", "rlc-ringing", "half-wave", "bridge", "inverting-amp", "ce-amp", "astable", "buck", "sallen-key", "diode-clipper"}) CHECK_MSG(keys.count(k), k);
     for (auto& e : examples()) {
-        auto n = buildNetlist(e.schematic); CHECK_MSG(n.warnings.empty(), e.key + ": " + (n.warnings.empty() ? "" : n.warnings[0])); CHECK_MSG(!n.probes.empty(), e.key);
+        auto n = buildNetlist(e.schematic); CHECK_MSG(n.warnings.empty(), e.key + ": " + (n.warnings.empty() ? "" : n.warnings[0])); CHECK_MSG(!n.probes.empty(), e.key); if (n.probeParts.size() == n.probes.size()) continue;
         CHECK_MSG(e.schematic.secondsPerDiv / e.schematic.dt >= 20 && e.schematic.secondsPerDiv / e.schematic.dt <= 20000, e.key + ": dt does not suit the time base");
         auto t = run(e, e.schematic.secondsPerDiv * 10); CHECK_MSG(std::isfinite(t.lo) && std::isfinite(t.hi) && t.hi < 1000 && t.lo > -1000, e.key);
         std::vector<Pt> all; for (auto& p : e.schematic.parts) { for (auto& q : e.schematic.parts) if (&p < &q && p.type == Part::Type::Component && q.type == Part::Type::Component) CHECK_MSG(std::abs(p.pos.x - q.pos.x) >= 3 || std::abs(p.pos.y - q.pos.y) >= 3, e.key + ": " + p.comp.id + " overlaps " + q.comp.id); }

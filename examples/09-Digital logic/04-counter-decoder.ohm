@@ -1,0 +1,69 @@
+Melange 2
+title Counter and decoder: one of eight
+description X1 counts the clock P1 in binary. X2 reads the three lowest digits and pulls exactly one of its eight outputs low: this is how a computer picks one memory chip, or a display one digit. P2, P3 and P4 are the outputs 0, 1 and 7. The three LEDs show outputs 0, 1 and 2. Slow K1 down to 4 to follow it by eye.
+dt 2e-06
+div 9.999999999999999e-05
+subckt .subckt 74HC161 cp mr pe cep cet d0 d1 d2 d3 q0 q1 q2 q3 tc vdd vss\n.drawing left=9\nU1 q0 q1 q2 q3 tc cp mr pe cep cet d0 d1 d2 d3 vdd vss logic outputs=5 code=main delay=17n\nRq vdd vss 10meg\n.code main\nsupply vdd vss\nif (rise(cp) && !pe) n = d0 + 2*d1 + 4*d2 + 8*d3\nif (rise(cp) && pe && cep && cet) n = mod(n + 1, 16)\nif (!mr) n = 0\nq0 = bit(n, 0)\nq1 = bit(n, 1)\nq2 = bit(n, 2)\nq3 = bit(n, 3)\ntc = cet && n == 15\n.endcode\n.ends 74HC161\n
+subckt .subckt 74HC138 a0 a1 a2 e1 e2 e3 y0 y1 y2 y3 y4 y5 y6 y7 vdd vss\n.drawing left=6\nU1 y0 y1 y2 y3 y4 y5 y6 y7 a0 a1 a2 e1 e2 e3 vdd vss logic outputs=8 code=main delay=15n\nRq vdd vss 10meg\n.code main\nsupply vdd vss\non = !e1 && !e2 && e3\nn = a0 + 2*a1 + 4*a2\ny0 = !(on && n == 0)\ny1 = !(on && n == 1)\ny2 = !(on && n == 2)\ny3 = !(on && n == 3)\ny4 = !(on && n == 4)\ny5 = !(on && n == 5)\ny6 = !(on && n == 6)\ny7 = !(on && n == 7)\n.endcode\n.ends 74HC138\n
+part V1 V 0 6 1 offset=5 wave=0
+label NL1 0 4 3 V5
+ground GND1 0 9 0
+part K1 Clock 3 -8 0 duty=0.5 freq=10000 high=5 td=0
+part X1 X 15 0 0 subckt=74HC161
+part X2 X 29 -1 0 subckt=74HC138
+label NL2 6 -6 3 V5
+ground GND2 9 9 0
+ground GND3 23 9 0
+label NL3 26 4 2 V5
+label NL4 18 4 0 V5
+ground GND4 18 7 0
+label NL5 32 6 0 V5
+ground GND5 32 9 0
+part D1 D 60 -14 1 bv=5 cjo=3e-11 ibv=9.999999999999999e-06 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5.0000000000000004e-08 vj=0.7 model=LED-RED
+part D2 D 50 -14 1 bv=5 cjo=3e-11 ibv=9.999999999999999e-06 is=1.777e-19 m=0.4 n=2 rs=6 tnom=27 tt=5.0000000000000004e-08 vj=0.7 model=LED-GREEN
+part D3 D 40 -14 1 bv=6 cjo=3e-11 ibv=9.999999999999999e-06 is=3.175e-19 m=0.4 n=3 rs=10 tnom=27 tt=5.0000000000000004e-08 vj=0.7 model=LED-BLUE
+part R1 R 69 -14 1 value=470
+label NL6 69 -12 1 V5
+probe P1 7 -10 0
+probe P2 36 -12 0
+probe P3 43 -5 0
+probe P4 36 4 0
+wire 0 8 0 9
+wire 5 -8 12 -8
+wire 6 -6 12 -6
+wire 9 -6 9 0
+wire 9 -4 12 -4
+wire 9 -2 12 -2
+wire 9 0 12 0
+wire 12 2 9 2
+wire 9 2 9 9
+wire 9 4 12 4
+wire 9 6 12 6
+wire 9 8 12 8
+wire 18 -6 26 -6
+wire 18 -4 26 -4
+wire 18 -2 26 -2
+wire 26 0 23 0
+wire 23 0 23 2
+wire 23 2 26 2
+wire 23 2 23 9
+wire 18 6 18 7
+wire 32 8 32 9
+wire 32 -10 40 -10
+wire 40 -10 40 -12
+wire 32 -8 50 -8
+wire 50 -8 50 -12
+wire 32 -6 60 -6
+wire 60 -6 60 -12
+wire 40 -16 40 -18
+wire 40 -18 50 -18
+wire 50 -18 60 -18
+wire 60 -18 69 -18
+wire 69 -18 69 -16
+wire 50 -16 50 -18
+wire 60 -16 60 -18
+wire 7 -10 7 -8
+wire 36 -12 36 -10
+wire 43 -5 43 -8
+wire 32 4 36 4
+end

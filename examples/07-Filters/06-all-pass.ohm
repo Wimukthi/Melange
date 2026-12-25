@@ -1,0 +1,33 @@
+Melange 2
+title All-pass: only the phase moves
+description A filter that filters nothing: every frequency comes out as strong as it went in, but late. Low tones pass unchanged, high tones upside down, and at 1 / (2 pi R3 C1) = 1.6 kHz the output runs a quarter of a wave behind (P2 against P1). Phaser pedals chain four of these and sweep R3. Change R3 to 2k or 50k and watch P2 slide under P1. The AC sweep shows a flat line and the turning phase.
+dt 2e-06
+div 0.00019999999999999998
+analysis ac source=V1 scale=1 start=20 stop=1e+05 points=30 output=P2 outputRef=
+part V1 V 0 0 1 amplitude=1 freq=1600 offset=0 phase=0 wave=1
+part R1 R 9 -5 0 value=10000
+part U1 OpAmp 19 -1 0 gain=1e+05 vmax=15 vmin=-15
+part R2 R 19 -5 0 value=10000
+part R3 R 9 0 0 value=10000
+part C1 C 14 4 1 ic=0 value=1e-08
+ground GND1 0 3 0
+ground GND2 14 7 0
+probe P1 2 -7 0
+probe P2 27 -1 0
+wire 0 -2 0 -5
+wire 0 -5 7 -5
+wire 5 -5 5 0
+wire 5 0 7 0
+wire 11 -5 17 -5
+wire 14 -5 14 -2
+wire 14 -2 16 -2
+wire 11 0 16 0
+wire 14 0 14 2
+wire 21 -5 24 -5
+wire 24 -5 24 -1
+wire 24 -1 22 -1
+wire 0 2 0 3
+wire 14 6 14 7
+wire 2 -7 2 -5
+wire 24 -1 27 -1
+end

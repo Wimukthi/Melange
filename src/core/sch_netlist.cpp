@@ -1,4 +1,5 @@
 // src/core/sch_netlist.cpp - the netlist: which pins share which node, through the sheets and the buses.
+#include "library.h"
 #include "sch_net.h"
 
 #include <algorithm>
@@ -75,6 +76,14 @@ struct Pin {
 std::string lowered(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return s;
+}
+
+/// An output that a library chip's program drives may be left open as well: hardly anyone uses all ten of a CD4017.
+bool chipOutput(const Schematic& s, const Component& c, int pin) {
+    if (c.type != "X" || pin < 0 || pin >= static_cast<int>(c.nodes.size())) return false;
+    for (const Subcircuit& def : s.subckts)
+        if (lowered(subcktTitle(def)) == lowered(c.subckt)) return static_cast<size_t>(pin) < def.pins.size() && isLogicOutput(def, def.pins[static_cast<size_t>(pin)]);
+    return false;
 }
 
 /// v(a,b) and i(x) of a B source's expression, each name through `node` or `part`.
@@ -262,7 +271,7 @@ Netlist buildNetlist(const Schematic& drawn) {
             for (; pin < pins.size() && pins[pin].scope == static_cast<int>(sc) && pins[pin].part == i; ++pin) {
                 nodes.push_back(pins[pin].bus ? std::string() : names.at(uf.find(pins[pin].el)));
                 // A pin whose net holds nothing else here and touches no wire is unconnected: a warning, not an error.
-                if (!onSomeWire[pin] && !(p.type == Part::Type::Probe && !p.comp.model.empty()) && !(p.type == Part::Type::Component && findType(p.comp.type) != nullptr && !findType(p.comp.type)->digital.empty() && mayFloat(p.comp.type, static_cast<int>(pins[pin].k))) && pinsPerNet[{ static_cast<int>(sc), uf.find(pins[pin].el) }] == 1) n.warnings.push_back(id + " has an unconnected pin");
+                if (!onSomeWire[pin] && !(p.type == Part::Type::Probe && !p.comp.model.empty()) && !(p.type == Part::Type::Component && findType(p.comp.type) != nullptr && !findType(p.comp.type)->digital.empty() && mayFloat(p.comp.type, static_cast<int>(pins[pin].k))) && !(p.type == Part::Type::Component && chipOutput(s, p.comp, static_cast<int>(pins[pin].k))) && pinsPerNet[{ static_cast<int>(sc), uf.find(pins[pin].el) }] == 1) n.warnings.push_back(id + " has an unconnected pin");
             }
             if (p.type == Part::Type::Component && !isBlock(p)) {
                 if (findType(p.comp.type) == nullptr) throw CircuitError(id + ": there is no part type " + p.comp.type);

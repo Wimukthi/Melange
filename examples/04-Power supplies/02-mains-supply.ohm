@@ -1,0 +1,47 @@
+Melange 2
+title Mains supply with a 7805
+description The classic 5 V supply: the transformer brings 230 V down to 12 V, the bridge X2 turns both half-waves the same way round, C1 fills the gaps and the 7805 takes the ripple off. P1 is the voltage on C1 with its ripple, P2 the clean 5 V. Change C1 to 470u: the ripple grows until the regulator can no longer hold 5 V. Never build the mains side without someone who knows the rules for it.
+dt 9.999999999999999e-06
+div 0.005
+subckt .subckt TRAFO-230-12 p1 p2 s1 s2\nRp p1 a 60\nL1 a p2 15\nRs s1 b 0.25\nL2 b s2 0.04792\nK1 L1 L2 0.9995\n.ends TRAFO-230-12\n
+subckt .subckt W04M ac1 ac2 plus minus\nD1 ac1 plus dr\nD2 ac2 plus dr\nD3 minus ac1 dr\nD4 minus ac2 dr\n.model dr D IS=3e-09 N=1.9 RS=0.05 CJO=25p TT=3u BV=1000\n.ends W04M\n
+subckt .subckt LM7805 vin com vout\n.drawing shape=box place=L0,B0,R0 labels=IN,GND,OUT\nBo x com V={max(min(5+0.0005*(v(vin,com)-5-5),v(vin,com)-1.8),0)-20*max(i(Vs)-1.5,0)}\nVs x y 0\nRo y vout 0.02\nBi vin com I={max(i(Vs),0)+5m*min(max(v(vin,com),0),1)}\n.ends LM7805\n
+part V1 V 0 0 1 amplitude=325 freq=50 offset=0 phase=0 wave=1
+part X1 X 8 0 0 subckt=TRAFO-230-12
+part X2 X 19 0 0 subckt=W04M
+part C1 C 27 4 1 ic=0 value=0.0021999999999999997
+part X3 X 34 -1 0 subckt=LM7805
+part C2 C 40 4 1 ic=0 value=9.999999999999999e-06
+part R1 R 46 4 1 value=10
+ground GND1 27 8 0
+ground GND2 0 3 0
+probe P1 27 -4 0
+probe P2 49 -1 0
+wire 0 -2 0 -3
+wire 0 -3 5 -3
+wire 5 -3 5 -1
+wire 0 2 0 3
+wire 0 3 5 3
+wire 5 3 5 1
+wire 11 -1 16 -1
+wire 11 1 16 1
+wire 22 -1 27 -1
+wire 27 -1 31 -1
+wire 27 -1 27 2
+wire 37 -1 40 -1
+wire 40 -1 46 -1
+wire 46 -1 46 2
+wire 40 -1 40 2
+wire 22 1 24 1
+wire 24 1 24 8
+wire 24 8 27 8
+wire 27 8 34 8
+wire 34 8 40 8
+wire 40 8 46 8
+wire 46 8 46 6
+wire 27 6 27 8
+wire 34 2 34 8
+wire 40 6 40 8
+wire 27 -4 27 -1
+wire 46 -1 49 -1
+end

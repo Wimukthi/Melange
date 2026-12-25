@@ -1,0 +1,46 @@
+Melange 2
+title One pulse from a push: the 555 as a timer
+description A short push starts a pulse of exact length, as in a staircase light. The trigger P1 goes low for a moment, the output P2 jumps up and C1 charges through R1 (P3). When it reaches two thirds of the supply the pulse ends, 1.1 x R1 x C1 = 110 ms later, however short the push was. Change R1 to 47k to halve the time.
+dt 9.999999999999999e-06
+div 0.05
+subckt .subckt NE555 com trig out reset ctrl thr dis vcc\n.drawing shape=box place=B0,L2,R0,T0,R2,L1,L0,T1 labels=GND,TRIG,OUT,RST,CTRL,THR,DIS,VCC numbers=1,2,3,4,5,6,7,8\nR1 vcc ctrl 5k\nR2 ctrl low 5k\nR3 low com 5k\nRt trig com 100meg\nRh thr com 100meg\nRr reset vcc 100k\nBs s 0 V={0.5+0.5*tanh(100*v(low,trig))}\nBr r 0 V={0.5+0.5*tanh(100*v(thr,ctrl))}\nBq x 0 V={(0.5+0.5*tanh(8*(v(q)-0.5+1.5*(min(max(v(s),0),1)-min(max(v(r),0),1)*(1-min(max(v(s),0),1))))))*(0.5+0.5*tanh(20*(v(reset,com)-0.7)))}\nRq x q 1k\nCq q 0 100p\nBo o com V={max(v(q)*(v(vcc,com)-1.3),0.1*tanh(max(v(vcc,com),0)))}\nRo o out 6\nBd dis com I={0.2*pow(max(1-v(q),0),4)*tanh(v(dis,com)/0.1)}\nBiq vcc com I={3m*tanh(v(vcc,com))}\n.ends NE555\n
+part V1 V 0 0 1 offset=5 wave=0
+label NL1 0 -2 3 V5
+ground GND1 0 3 0
+part R1 R 9 -8 1 value=1e+05
+part X1 X 18 0 0 subckt=NE555
+part C1 C 9 5 1 ic=0 value=1e-06
+part V2 V 3 14 1 per=0.25 pw=0.002 td=0.01 tf=9.999999999999999e-05 tr=9.999999999999999e-05 v1=5 v2=0 wave=4
+part C2 C 25 5 1 ic=0 value=1e-08
+label NL2 9 -10 3 V5
+ground GND2 9 8 0
+ground GND3 3 17 0
+label NL3 19 -7 3 V5
+ground GND4 17 6 0
+ground GND5 25 8 0
+probe P1 5 9 0
+probe P2 27 -2 0
+probe P3 6 -2 0
+wire 0 2 0 3
+wire 9 -6 9 0
+wire 9 0 14 0
+wire 14 -2 11 -2
+wire 11 -2 11 0
+wire 9 0 9 3
+wire 9 7 9 8
+wire 3 12 3 11
+wire 3 11 12 11
+wire 12 11 12 2
+wire 12 2 14 2
+wire 3 16 3 17
+wire 17 -5 19 -5
+wire 19 -7 19 -5
+wire 17 5 17 6
+wire 22 2 25 2
+wire 25 2 25 3
+wire 25 7 25 8
+wire 5 9 5 11
+wire 22 -2 27 -2
+wire 6 -2 6 0
+wire 6 0 9 0
+end

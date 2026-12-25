@@ -1,0 +1,34 @@
+Melange 2
+title Touch sensor
+description U1 has a wide gap between its two switching levels, so R1 and C1 make it oscillate at about 60 kHz. A finger is a small capacitor to ground: S1 adds it as C2, 22 pF next to the 10 pF of the metal pad. The oscillation becomes three times slower and a microcontroller counts that. Close S1: select it and press Space. P1 is the pad, P2 the output.
+dt 5.0000000000000004e-08
+div 9.999999999999999e-06
+part U1 Inverter 14 0 0 delay=1e-08 high=5 hyst=0.4 kind=0
+part R1 R 14 -6 0 value=1e+06
+part C1 C 8 5 1 ic=0 value=1e-11
+part S1 Switch 0 0 0 closed=0
+part C2 C -4 5 1 ic=0 value=2.1999999999999998e-11
+part R2 R 24 5 1 value=1e+05
+ground GND1 8 8 0
+ground GND2 -4 8 0
+ground GND3 24 8 0
+probe P1 5 -3 0
+probe P2 27 0 0
+wire 12 0 8 0
+wire 8 0 8 3
+wire 2 0 8 0
+wire -2 0 -4 0
+wire -4 0 -4 3
+wire 8 0 8 -6
+wire 8 -6 12 -6
+wire 16 -6 20 -6
+wire 20 -6 20 0
+wire 20 0 16 0
+wire 20 0 24 0
+wire 24 0 24 3
+wire 8 7 8 8
+wire -4 7 -4 8
+wire 24 7 24 8
+wire 5 -3 5 0
+wire 24 0 27 0
+end

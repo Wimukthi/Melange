@@ -1,0 +1,59 @@
+Melange 2
+title Negative voltage from a 555
+description An op-amp often needs a small negative supply. The 555 swings C2 up and down 57,000 times a second; D1 pins its upper end to ground, so the other end swings below ground and D2 collects that on C3. P1 is the output of the 555, P2 the negative voltage. Change R3 to 220 to see how little current such a pump gives.
+dt 1.0000000000000001e-07
+div 9.999999999999999e-06
+subckt .subckt NE555 com trig out reset ctrl thr dis vcc\n.drawing shape=box place=B0,L2,R0,T0,R2,L1,L0,T1 labels=GND,TRIG,OUT,RST,CTRL,THR,DIS,VCC numbers=1,2,3,4,5,6,7,8\nR1 vcc ctrl 5k\nR2 ctrl low 5k\nR3 low com 5k\nRt trig com 100meg\nRh thr com 100meg\nRr reset vcc 100k\nBs s 0 V={0.5+0.5*tanh(100*v(low,trig))}\nBr r 0 V={0.5+0.5*tanh(100*v(thr,ctrl))}\nBq x 0 V={(0.5+0.5*tanh(8*(v(q)-0.5+1.5*(min(max(v(s),0),1)-min(max(v(r),0),1)*(1-min(max(v(s),0),1))))))*(0.5+0.5*tanh(20*(v(reset,com)-0.7)))}\nRq x q 1k\nCq q 0 100p\nBo o com V={max(v(q)*(v(vcc,com)-1.3),0.1*tanh(max(v(vcc,com),0)))}\nRo o out 6\nBd dis com I={0.2*pow(max(1-v(q),0),4)*tanh(v(dis,com)/0.1)}\nBiq vcc com I={3m*tanh(v(vcc,com))}\n.ends NE555\n
+part V1 V 0 0 1 offset=9 wave=0
+label NL1 0 -2 3 V9
+ground GND1 0 3 0
+part R1 R 9 -8 1 value=1000
+label NL2 9 -10 3 V9
+part R2 R 9 -1 1 value=12000
+part X1 X 18 0 0 subckt=NE555
+part C1 C 9 8 1 ic=5.24 value=1e-09
+part C4 C 25 6 1 ic=6 value=1e-08
+ground GND2 9 11 0
+label NL3 19 -7 3 V9
+ground GND3 17 6 0
+ground GND4 25 9 0
+part C2 C 31 -2 0 ic=7.3 value=9.999999999999999e-06
+part D1 D 36 2 1 bv=40 cjo=1.1e-10 eg=0.69 ibv=0.001 is=3.17e-05 m=0.35 n=1.373 rs=0.051 tnom=27 vj=0.35 xti=2 model=1N5819
+part D2 D 41 -2 2 bv=40 cjo=1.1e-10 eg=0.69 ibv=0.001 is=3.17e-05 m=0.35 n=1.373 rs=0.051 tnom=27 vj=0.35 xti=2 model=1N5819
+part C3 C 46 2 1 ic=-6.78 value=4.7e-05
+part R3 R 52 2 1 value=1000
+ground GND5 36 5 0
+ground GND6 46 5 0
+ground GND7 52 5 0
+probe P1 27 -4 0
+probe P2 52 -5 0
+wire 0 2 0 3
+wire 9 -6 9 -3
+wire 14 -2 11 -2
+wire 11 -2 11 -4
+wire 11 -4 9 -4
+wire 9 1 9 4
+wire 9 4 9 6
+wire 14 0 12 0
+wire 12 0 12 2
+wire 9 2 12 2
+wire 12 2 14 2
+wire 9 10 9 11
+wire 17 -5 19 -5
+wire 19 -7 19 -5
+wire 17 5 17 6
+wire 22 2 25 2
+wire 25 2 25 4
+wire 25 8 25 9
+wire 22 -2 29 -2
+wire 33 -2 39 -2
+wire 36 -2 36 0
+wire 43 -2 52 -2
+wire 52 -2 52 0
+wire 46 -2 46 0
+wire 36 4 36 5
+wire 46 4 46 5
+wire 52 4 52 5
+wire 27 -4 27 -2
+wire 52 -5 52 -2
+end

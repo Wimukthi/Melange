@@ -1,0 +1,37 @@
+Melange 2
+title Adjustable supply with the LM317
+description The LM317 keeps 1.25 V between its output and its ADJ pin. That voltage sets the current of R1, and the same current through R2 lifts the output: 1.25 V x (1 + R2 / R1) + 50 uA x R2 = 9.1 V (P1). Change R2 between 240 and 2.2k to go from 2.5 V to 12.7 V. P2 is the ripple of the input.
+dt 9.999999999999999e-06
+div 0.005
+subckt .subckt LM317 vin adj vout\n.drawing shape=box place=L0,B0,R0 labels=IN,ADJ,OUT\nBo x 0 V={max(min(v(adj)+1.25,v(vin)-1.8),v(adj))-10*max(i(Vs)-2.2,0)}\nVs x y 0\nRo y vout 0.01\nBi vin 0 I={max(i(Vs),0)}\nBadj vin adj I={50u*tanh(v(vin,adj))}\n.ends LM317\n
+part V1 V 0 0 1 amplitude=1 freq=100 offset=16 phase=0 wave=1
+part X1 X 9 -4 0 subckt=LM317
+part R1 R 15 -1 1 value=240
+part R2 R 15 6 1 value=1500
+part C1 C 20 6 1 ic=0 value=1e-06
+part R3 R 26 0 1 value=100
+ground GND1 0 3 0
+ground GND2 15 9 0
+ground GND3 20 9 0
+ground GND4 26 3 0
+probe P1 26 -7 0
+probe P2 3 -6 0
+wire 0 -2 0 -4
+wire 0 -4 6 -4
+wire 12 -4 15 -4
+wire 15 -4 26 -4
+wire 26 -4 26 -2
+wire 15 -4 15 -3
+wire 15 1 15 2
+wire 15 2 15 4
+wire 9 -1 9 2
+wire 9 2 15 2
+wire 15 2 20 2
+wire 20 2 20 4
+wire 0 2 0 3
+wire 15 8 15 9
+wire 20 8 20 9
+wire 26 2 26 3
+wire 26 -7 26 -4
+wire 3 -6 3 -4
+end

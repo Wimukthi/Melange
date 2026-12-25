@@ -1,0 +1,40 @@
+Melange 2
+title Soft start
+description A large empty capacitor is a short circuit at the moment of switching on: straight at the supply, C2 would draw 60 A for an instant. The darlington X1 follows the voltage of C1, and that climbs slowly through R1. So the output rises gently (P2), and the current stays below 0.2 A (P3). D1 keeps C2 from emptying itself back into the supply. P1 is the supply, switched on four times a second. Change C1 to 100n to see the peak come back.
+dt 9.999999999999999e-06
+div 0.05
+subckt .subckt TIP122 c b e\n.drawing shape=box place=T0,L0,B0 labels=C,B,E\nQ1 c b m qa\nQ2 c m e qb\nR1 b m 8k\nR2 m e 120\nD1 e c dd\n.model qa NPN IS=2e-14 BF=150 IKF=1.25 VAF=80 RB=10 RC=0.1 CJE=70p CJC=28p TF=2n TR=200n\n.model qb NPN IS=1e-13 BF=60 IKF=5 VAF=80 RB=0.2 RC=0.03 CJE=320p CJC=105p TF=20n TR=500n\n.model dd D IS=1n N=1.8 RS=0.02 TT=1u\n.ends TIP122\n
+part D1 D 0 -5 0 bv=40 cjo=4e-10 eg=0.69 ibv=9.999999999999999e-06 is=7.35e-07 m=0.45 n=1.08 rs=0.025 tnom=27 tt=1e-09 vj=0.45 xti=2 model=1N5822
+part V1 V -6 2 1 freq=4 per=0.25 pw=0.12 td=0.005 tf=9.999999999999999e-05 tr=9.999999999999999e-05 v1=0 v2=12 wave=4
+part R3 R 6 -5 0 value=0.2
+part R1 R 12 -1 1 value=10000
+part C1 C 12 7 1 ic=0 value=2.2e-06
+part X1 X 20 3 0 subckt=TIP122
+part C2 C 27 10 1 ic=0 value=0.00047
+part R4 R 33 10 1 value=47
+ground GND1 -6 5 0
+ground GND2 12 10 0
+ground GND3 27 13 0
+ground GND4 33 13 0
+probe P1 -4 -7 0
+probe P2 36 7 0
+probe P3 9 -9 0 of=R3
+wire -6 0 -6 -5
+wire -6 -5 -2 -5
+wire 2 -5 4 -5
+wire 8 -5 20 -5
+wire 20 -5 20 0
+wire 12 -5 12 -3
+wire 12 1 12 5
+wire 12 3 17 3
+wire 20 6 20 7
+wire 20 7 33 7
+wire 33 7 33 8
+wire 27 7 27 8
+wire -6 4 -6 5
+wire 12 9 12 10
+wire 27 12 27 13
+wire 33 12 33 13
+wire -4 -7 -4 -5
+wire 33 7 36 7
+end

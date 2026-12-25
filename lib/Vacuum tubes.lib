@@ -3,6 +3,7 @@
 * A line of this kind before a .model or .subckt is its description in Find part.
 * Triode vacuum tube, ECC83, high gain, mu 100
 .subckt 12AX7 plate grid cathode
+*.drawing shape=box place=T0,L0,B0 labels=P,G,K
 Be e 0 V={v(plate,cathode)/600*ln(1+exp(600*(1/100+v(grid,cathode)/sqrt(300+v(plate,cathode)*v(plate,cathode)))))}
 Re e 0 1meg
 Bp plate cathode I={2*pow(max(v(e),0),1.4)/1060}
@@ -16,6 +17,7 @@ Rpk plate cathode 1g
 .ends 12AX7
 * Triode vacuum tube, ECC81, mu 60
 .subckt 12AT7 plate grid cathode
+*.drawing shape=box place=T0,L0,B0 labels=P,G,K
 Be e 0 V={v(plate,cathode)/300*ln(1+exp(300*(1/60+v(grid,cathode)/sqrt(300+v(plate,cathode)*v(plate,cathode)))))}
 Re e 0 1meg
 Bp plate cathode I={2*pow(max(v(e),0),1.35)/460}
@@ -29,6 +31,7 @@ Rpk plate cathode 1g
 .ends 12AT7
 * Triode vacuum tube, ECC82, mu 20
 .subckt 12AU7 plate grid cathode
+*.drawing shape=box place=T0,L0,B0 labels=P,G,K
 Be e 0 V={v(plate,cathode)/84*ln(1+exp(84*(1/21.5+v(grid,cathode)/sqrt(300+v(plate,cathode)*v(plate,cathode)))))}
 Re e 0 1meg
 Bp plate cathode I={2*pow(max(v(e),0),1.3)/1180}
@@ -42,6 +45,7 @@ Rpk plate cathode 1g
 .ends 12AU7
 * Triode vacuum tube, ECC88, mu 33
 .subckt 6DJ8 plate grid cathode
+*.drawing shape=box place=T0,L0,B0 labels=P,G,K
 Be e 0 V={v(plate,cathode)/320*ln(1+exp(320*(1/28+v(grid,cathode)/sqrt(300+v(plate,cathode)*v(plate,cathode)))))}
 Re e 0 1meg
 Bp plate cathode I={2*pow(max(v(e),0),1.3)/330}
@@ -55,6 +59,7 @@ Rpk plate cathode 1g
 .ends 6DJ8
 * Triode vacuum tube, octal, mu 20
 .subckt 6SN7 plate grid cathode
+*.drawing shape=box place=T0,L0,B0 labels=P,G,K
 Be e 0 V={v(plate,cathode)/155*ln(1+exp(155*(1/21+v(grid,cathode)/sqrt(370+v(plate,cathode)*v(plate,cathode)))))}
 Re e 0 1meg
 Bp plate cathode I={2*pow(max(v(e),0),1.36)/1460}
@@ -68,6 +73,7 @@ Rpk plate cathode 1g
 .ends 6SN7
 * Triode vacuum tube, octal, mu 70
 .subckt 6SL7 plate grid cathode
+*.drawing shape=box place=T0,L0,B0 labels=P,G,K
 Be e 0 V={v(plate,cathode)/580*ln(1+exp(580*(1/70+v(grid,cathode)/sqrt(310+v(plate,cathode)*v(plate,cathode)))))}
 Re e 0 1meg
 Bp plate cathode I={2*pow(max(v(e),0),1.4)/1500}
@@ -81,6 +87,7 @@ Rpk plate cathode 1g
 .ends 6SL7
 * Triode power vacuum tube, mu 3.9
 .subckt 300B plate grid cathode
+*.drawing shape=box place=T0,L0,B0 labels=P,G,K
 Be e 0 V={v(plate,cathode)/65*ln(1+exp(65*(1/3.95+v(grid,cathode)/sqrt(300+v(plate,cathode)*v(plate,cathode)))))}
 Re e 0 1meg
 Bp plate cathode I={2*pow(max(v(e),0),1.4)/1550}
@@ -94,6 +101,7 @@ Rpk plate cathode 1g
 .ends 300B
 * Triode power vacuum tube, mu 4.2
 .subckt 2A3 plate grid cathode
+*.drawing shape=box place=T0,L0,B0 labels=P,G,K
 Be e 0 V={v(plate,cathode)/60*ln(1+exp(60*(1/4.2+v(grid,cathode)/sqrt(300+v(plate,cathode)*v(plate,cathode)))))}
 Re e 0 1meg
 Bp plate cathode I={2*pow(max(v(e),0),1.4)/1500}
@@ -107,6 +115,7 @@ Rpk plate cathode 1g
 .ends 2A3
 * Triode vacuum tube, driver, mu 17
 .subckt 5687 plate grid cathode
+*.drawing shape=box place=T0,L0,B0 labels=P,G,K
 Be e 0 V={v(plate,cathode)/130*ln(1+exp(130*(1/18+v(grid,cathode)/sqrt(300+v(plate,cathode)*v(plate,cathode)))))}
 Re e 0 1meg
 Bp plate cathode I={2*pow(max(v(e),0),1.3)/500}
@@ -120,6 +129,7 @@ Rpk plate cathode 1g
 .ends 5687
 * Beam power vacuum tube, 30 W
 .subckt 6L6GC plate screen grid cathode
+*.drawing shape=box place=T0,R0,L0,B0 labels=P,G2,G1,K
 Be e 0 V={max(v(screen,cathode),1)/48*ln(1+exp(48*(1/8.7+v(grid,cathode)/max(v(screen,cathode),1))))}
 Re e 0 1meg
 Bp plate cathode I={2*pow(max(v(e),0),1.35)/1460*atan(max(v(plate,cathode),0)/12)}
@@ -134,6 +144,7 @@ Rpk plate cathode 1g
 .ends 6L6GC
 * Power pentode vacuum tube, 6CA7, 25 W
 .subckt EL34 plate screen grid cathode
+*.drawing shape=box place=T0,R0,L0,B0 labels=P,G2,G1,K
 Be e 0 V={max(v(screen,cathode),1)/60*ln(1+exp(60*(1/11+v(grid,cathode)/max(v(screen,cathode),1))))}
 Re e 0 1meg
 Bp plate cathode I={2*pow(max(v(e),0),1.35)/650*atan(max(v(plate,cathode),0)/24)}
@@ -148,6 +159,7 @@ Rpk plate cathode 1g
 .ends EL34
 * Beam power vacuum tube, 42 W
 .subckt KT88 plate screen grid cathode
+*.drawing shape=box place=T0,R0,L0,B0 labels=P,G2,G1,K
 Be e 0 V={max(v(screen,cathode),1)/32*ln(1+exp(32*(1/8.8+v(grid,cathode)/max(v(screen,cathode),1))))}
 Re e 0 1meg
 Bp plate cathode I={2*pow(max(v(e),0),1.35)/730*atan(max(v(plate,cathode),0)/16)}
@@ -162,6 +174,7 @@ Rpk plate cathode 1g
 .ends KT88
 * Beam power vacuum tube, 42 W
 .subckt 6550 plate screen grid cathode
+*.drawing shape=box place=T0,R0,L0,B0 labels=P,G2,G1,K
 Be e 0 V={max(v(screen,cathode),1)/60*ln(1+exp(60*(1/7.9+v(grid,cathode)/max(v(screen,cathode),1))))}
 Re e 0 1meg
 Bp plate cathode I={2*pow(max(v(e),0),1.35)/890*atan(max(v(plate,cathode),0)/24)}
@@ -176,6 +189,7 @@ Rpk plate cathode 1g
 .ends 6550
 * Beam power vacuum tube, 14 W
 .subckt 6V6GT plate screen grid cathode
+*.drawing shape=box place=T0,R0,L0,B0 labels=P,G2,G1,K
 Be e 0 V={max(v(screen,cathode),1)/41.2*ln(1+exp(41.2*(1/12.7+v(grid,cathode)/max(v(screen,cathode),1))))}
 Re e 0 1meg
 Bp plate cathode I={2*pow(max(v(e),0),1.31)/1170*atan(max(v(plate,cathode),0)/12.7)}

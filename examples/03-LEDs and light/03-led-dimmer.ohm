@@ -1,0 +1,38 @@
+Melange 2
+title LED dimmer with PWM
+description A dimmer that wastes no power: M1 switches the LED fully on and off 1000 times a second and the eye sees the average. Turn the knob X1: change its pos from 0.3 to 0.9 and the LED is on for longer (P1 is the gate, P2 the current of the LED). The brightness follows the duty, not the voltage.
+dt 2e-06
+div 5e-04
+subckt .subckt POT a wiper b params: r=10k pos=0.5\n.drawing shape=box place=T0,R0,B0 labels=A,W,B\nR1 a wiper {r*(1-pos)+0.1}\nR2 wiper b {r*pos+0.1}\n.ends POT\n
+part V1 V 0 0 1 offset=5 wave=0
+part X1 X 7 0 0 pos=0.3 r=10000 subckt=POT
+part U1 PWM 14 0 0 freq=1000 high=5
+part R1 R 20 0 0 value=100
+part M1 NVDMOS 26 0 0 a=1 bv=66 cgdmax=3.4e-11 cgdmin=5.56e-12 cgs=2.8e-11 cjo=3.5e-11 ibv=0.00025 is=2e-14 kp=0.08 lambda=0.01 m=0.5 rb=1 rd=0.4 rg=10 rs=0.1 tcvth=-0.004 tnom=27 trd1=0.005 trs1=0.003 tt=2e-08 vj=0.8 vth=2.1 model=2N7000
+part R3 R 23 4 1 value=1e+05
+part D1 D 27 -5 1 bv=6 cjo=3e-11 ibv=9.999999999999999e-06 is=1.153e-18 m=0.4 n=3 rs=10 tnom=27 tt=5.0000000000000004e-08 vj=0.7 model=LED-WHITE
+part R2 R 27 -11 1 value=120
+ground GND1 0 5 0
+ground GND2 7 5 0
+ground GND3 23 7 0
+ground GND4 27 5 0
+probe P1 23 -3 0
+probe P2 32 -5 0 of=D1
+wire 0 -2 0 -14
+wire 0 -14 7 -14
+wire 7 -14 27 -14
+wire 27 -14 27 -13
+wire 7 -14 7 -3
+wire 10 0 12 0
+wire 16 0 18 0
+wire 22 0 23 0
+wire 23 0 24 0
+wire 23 0 23 2
+wire 27 -9 27 -7
+wire 27 -3 27 -2
+wire 0 2 0 5
+wire 7 3 7 5
+wire 23 6 23 7
+wire 27 2 27 5
+wire 23 -3 23 0
+end

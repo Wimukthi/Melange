@@ -1,0 +1,33 @@
+Melange 2
+title Constant current for a power LED
+description A power LED wants a steady current, not a steady voltage. R2 measures the current of D1; when its voltage reaches the 0.65 V of Q2's base, Q2 takes the drive of M1 away. The current settles at 0.65 V / 2.2 Ohm = 0.3 A (P1). Change V1 from 9 V to 14 V: the current hardly moves. P2 is the voltage at the drain, the rest that M1 turns into heat.
+dt 1e-06
+div 5e-04
+part V1 V 0 0 1 offset=9 wave=0
+part R1 R 9 -5 1 value=10000
+part D1 D 23 -5 1 bv=15 cjo=2e-10 ibv=9.999999999999999e-06 is=1.559e-17 m=0.4 n=3 rs=0.8 tnom=27 tt=5.0000000000000004e-08 vj=0.7 model=LED-1W
+part M1 NVDMOS 22 2 0 a=0.35 bv=60.5 cgdmax=1.388e-09 cgdmin=2.55e-10 cgs=1.5500000000000002e-09 cjo=1e-09 ibv=0.00025 is=4.7e-12 kp=22.28 lambda=0.005 m=0.5 rb=0.004255 rd=0.00792 rg=2 rs=0.00088 tcvth=-0.004 tnom=27 trd1=0.005 trs1=0.003 tt=6.000000000000001e-08 vj=0.8 vth=1.6 model=IRLZ44N
+part Q2 NPN 10 8 4 beta=416.4 betaR=0.7371 cjc=3.638e-12 cje=4.493e-12 eg=1.11 fc=0.5 ikf=0.06678 ikr=0 is=6.734e-15 isc=0 ise=6.734e-15 itf=0.4 mjc=0.3085 mje=0.2593 nc=2 ne=1.259 rb=10 rc=1 tf=3.012e-10 tnom=27 tr=2.395e-07 vaf=74.03 vjc=0.75 vje=0.75 vtf=4 xtb=1.5 xtf=2 xti=3 model=2N3904
+part R2 R 23 11 1 value=2.2
+ground GND1 0 3 0
+ground GND2 9 11 0
+ground GND3 23 14 0
+probe P1 28 -5 0 of=D1
+probe P2 27 -2 0
+wire 0 -2 0 -10
+wire 0 -10 9 -10
+wire 9 -10 23 -10
+wire 23 -10 23 -7
+wire 9 -10 9 -7
+wire 23 -3 23 0
+wire 9 -3 9 2
+wire 9 2 20 2
+wire 9 2 9 6
+wire 23 4 23 8
+wire 23 8 23 9
+wire 12 8 23 8
+wire 0 2 0 3
+wire 9 10 9 11
+wire 23 13 23 14
+wire 23 -2 27 -2
+end

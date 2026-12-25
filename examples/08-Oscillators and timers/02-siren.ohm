@@ -1,0 +1,81 @@
+Melange 2
+title Two-tone siren with two 555s
+description X1 is a slow oscillator, about six times a second. Its output pulls at the CTRL pin of X2, a fast oscillator, and so shifts the pitch of the tone: high, low, high, low. P1 is the slow output, P2 the voltage at the speaker, whose pulses get wider and narrower. Change C1 to 1u for a nervous alarm or to 10u for a slow one, C3 to change the pitch.
+dt 1.9999999999999998e-05
+div 0.02
+subckt .subckt NE555 com trig out reset ctrl thr dis vcc\n.drawing shape=box place=B0,L2,R0,T0,R2,L1,L0,T1 labels=GND,TRIG,OUT,RST,CTRL,THR,DIS,VCC numbers=1,2,3,4,5,6,7,8\nR1 vcc ctrl 5k\nR2 ctrl low 5k\nR3 low com 5k\nRt trig com 100meg\nRh thr com 100meg\nRr reset vcc 100k\nBs s 0 V={0.5+0.5*tanh(100*v(low,trig))}\nBr r 0 V={0.5+0.5*tanh(100*v(thr,ctrl))}\nBq x 0 V={(0.5+0.5*tanh(8*(v(q)-0.5+1.5*(min(max(v(s),0),1)-min(max(v(r),0),1)*(1-min(max(v(s),0),1))))))*(0.5+0.5*tanh(20*(v(reset,com)-0.7)))}\nRq x q 1k\nCq q 0 100p\nBo o com V={max(v(q)*(v(vcc,com)-1.3),0.1*tanh(max(v(vcc,com),0)))}\nRo o out 6\nBd dis com I={0.2*pow(max(1-v(q),0),4)*tanh(v(dis,com)/0.1)}\nBiq vcc com I={3m*tanh(v(vcc,com))}\n.ends NE555\n
+subckt .subckt SPEAKER-8 plus minus\nRe plus a 6.2\nLe a b 0.7m\nLc b minus 30m\nCm b minus 528u\nRs b minus 38\n.ends SPEAKER-8\n
+part V1 V 0 0 1 offset=9 wave=0
+label NL1 0 -2 3 V9
+ground GND1 0 3 0
+part R1 R 9 -8 1 value=10000
+part R2 R 9 -1 1 value=47000
+part X1 X 18 0 0 subckt=NE555
+part C1 C 9 8 1 ic=0 value=2.2e-06
+part C2 C 26 5 1 ic=0 value=1e-08
+part R3 R 32 -2 0 value=10000
+label NL2 9 -10 3 V9
+ground GND2 9 11 0
+label NL3 19 -7 3 V9
+ground GND3 17 6 0
+ground GND4 26 8 0
+part R4 R 42 -8 1 value=10000
+part R5 R 42 -1 1 value=68000
+part X2 X 51 0 0 subckt=NE555
+part C3 C 42 8 1 ic=0 value=1e-08
+part C4 C 61 -2 0 ic=0 value=4.7e-05
+part R6 R 66 1 1 value=47
+part X3 X 66 8 1 subckt=SPEAKER-8
+label NL4 42 -10 3 V9
+ground GND5 42 11 0
+label NL5 52 -7 3 V9
+ground GND6 50 6 0
+ground GND7 66 12 0
+probe P1 25 -4 0
+probe P2 69 4 0
+wire 0 2 0 3
+wire 9 -6 9 -3
+wire 14 -2 11 -2
+wire 11 -2 11 -4
+wire 11 -4 9 -4
+wire 9 1 9 4
+wire 9 4 9 6
+wire 14 0 12 0
+wire 12 0 12 2
+wire 9 2 12 2
+wire 12 2 14 2
+wire 9 10 9 11
+wire 17 -5 19 -5
+wire 19 -7 19 -5
+wire 17 5 17 6
+wire 22 2 26 2
+wire 26 2 26 3
+wire 26 7 26 8
+wire 22 -2 30 -2
+wire 42 -6 42 -3
+wire 47 -2 44 -2
+wire 44 -2 44 -4
+wire 44 -4 42 -4
+wire 42 1 42 4
+wire 42 4 42 6
+wire 47 0 45 0
+wire 45 0 45 2
+wire 42 2 45 2
+wire 45 2 47 2
+wire 42 10 42 11
+wire 50 -5 52 -5
+wire 52 -7 52 -5
+wire 50 5 50 6
+wire 34 -2 36 -2
+wire 36 -2 36 15
+wire 36 15 57 15
+wire 57 15 57 2
+wire 57 2 55 2
+wire 55 -2 59 -2
+wire 63 -2 66 -2
+wire 66 -2 66 -1
+wire 66 3 66 5
+wire 66 11 66 12
+wire 25 -4 25 -2
+wire 66 4 69 4
+end

@@ -31,7 +31,7 @@ HMENU Window::examplesMenu() const {
     const HMENU ex = CreatePopupMenu();
     const std::vector<Example>& list = examples();
     std::vector<std::pair<std::string, HMENU>> groups;   // in the order they first come
-    const size_t most = std::min<size_t>(list.size(), kCmdSim0 - kCmdExample0);
+    const size_t most = std::min<size_t>(list.size(), kCmdExampleEnd - kCmdExample0);
     for (size_t i = 0; i < most; ++i) {
         const Example& e = list[i];
         HMENU into = ex;

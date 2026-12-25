@@ -63,11 +63,12 @@ enum MenuCmd {
     kCmdPrintPlot,
     kCmdSaveLayout,
     kCmdKeys = 100,
-    kCmdExample0 = 200,
     kCmdSim0 = 300,       ///< + its index in analysisChoices (analyses.h)
     kCmdLayout0 = 400,    ///< + its index: View > Layout
     kCmdAiSettings = 499,
     kCmdAi0 = 500,        ///< + its index in aiFeatures (ai_work.h)
+    kCmdExample0 = 1000,  ///< + its index in examples(); the last, so that there may be thousands
+    kCmdExampleEnd = 9000,
 };
 
 class Window : public Host {

@@ -1,0 +1,34 @@
+Melange 2
+title Optocoupler: a signal across a gap
+description The two sides of this circuit share no wire for the signal: the input lights a small LED inside X1 and a phototransistor on the other side sees it. That is how a 5 V computer talks safely to mains or motor circuits. P1 is the input, P2 the output, upside down and a little late. Change R2 to 10k: more swing is easy, but the edges get slower.
+dt 2.0000000000000002e-07
+div 9.999999999999999e-05
+subckt .subckt PC817 anode cathode emitter collector params: ctr=1.5\n.drawing shape=box place=L0,L1,R1,R0 labels=A,K,E,C\nD1 anode a dl\nVs a cathode 0\nBx x 0 V={max(i(Vs),0)}\nRx x y 1k\nCx y 0 3e-09\nBc collector emitter I={ctr*v(y)*tanh(v(collector,emitter)/0.15)}\nRc collector emitter 1g\n.model dl D IS=2.211e-15 N=1.5 RS=2 CJO=30p BV=6 IBV=10u\n.ends PC817\n
+part V1 V 0 0 1 amplitude=2.5 duty=0.5 freq=2000 offset=2.5 wave=2
+part R1 R 6 -4 0 value=330
+part X1 X 14 -3 0 subckt=PC817
+part R2 R 20 -9 1 value=1000
+part V2 V 28 -3 1 offset=12 wave=0
+ground GND1 10 2 0
+ground GND2 0 3 0
+ground GND3 28 1 0
+ground GND4 18 1 0
+probe P1 3 -6 0
+probe P2 23 -4 0
+wire 0 -2 0 -4
+wire 0 -4 4 -4
+wire 8 -4 11 -4
+wire 11 -2 10 -2
+wire 10 -2 10 2
+wire 0 2 0 3
+wire 17 -4 20 -4
+wire 20 -4 20 -7
+wire 20 -11 20 -13
+wire 20 -13 28 -13
+wire 28 -13 28 -5
+wire 28 -1 28 1
+wire 17 -2 18 -2
+wire 18 -2 18 1
+wire 3 -6 3 -4
+wire 20 -4 23 -4
+end

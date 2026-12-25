@@ -1,0 +1,31 @@
+Melange 2
+title RC low-pass and high-pass
+description The two simplest filters, side by side. R1 and C1 let low tones through (P1), C2 and R2 high tones (P2). Both turn at the same frequency: 1 / (2 pi R C) = 1.6 kHz, where each passes 71 %. The live scope shows them at exactly that point; the AC sweep under Analyze shows the whole picture, falling by 20 dB for every factor of ten. Change C1 to 1n to move its corner to 16 kHz.
+dt 2e-06
+div 0.00019999999999999998
+analysis ac source=V1 scale=1 start=10 stop=2e+05 points=30 output= outputRef=
+part V1 V 0 0 1 amplitude=1 freq=1600 offset=0 phase=0 wave=1
+part R1 R 8 -7 0 value=10000
+part C1 C 13 -3 1 ic=0 value=1e-08
+part C2 C 8 3 0 ic=0 value=1e-08
+part R2 R 13 7 1 value=10000
+ground GND1 0 3 0
+ground GND2 13 0 0
+ground GND3 13 10 0
+probe P1 16 -7 0
+probe P2 16 3 0
+wire 0 -2 4 -2
+wire 4 -2 4 -7
+wire 4 -7 6 -7
+wire 4 -2 4 3
+wire 4 3 6 3
+wire 10 -7 13 -7
+wire 13 -7 13 -5
+wire 10 3 13 3
+wire 13 3 13 5
+wire 0 2 0 3
+wire 13 -1 13 0
+wire 13 9 13 10
+wire 13 -7 16 -7
+wire 13 3 16 3
+end

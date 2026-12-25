@@ -77,6 +77,7 @@ It is meant for everyone from someone building their first LED circuit to an eng
 - Exports SPICE netlists that ngspice runs
 - Exports circuits and plots as **PDF** or **SVG**, and prints them
 - Parts, examples, layouts and colour schemes are plain files you can add to
+- More than 100 [example circuits](docs/examples.md) from all areas, from an LED and its resistor to a superhet mixer
 
 ### Your own parts
 - Fill in a few figures from the datasheet: Melange writes the model and measures it against them

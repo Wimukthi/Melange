@@ -1,0 +1,62 @@
+Melange 2
+title H-bridge: forwards and backwards
+description Four switches around a motor let it turn both ways. The drivers X1 and X2 get opposite signals: when M1 and M4 conduct, the current flows from left to right, then M2 and M3 turn it round (P3). P1 and P2 are the two ends of the motor. The current needs a moment to reverse: that is the inductance of the winding. Change the frequency of V2 and V3 to 5 so the motor has time to spin up.
+dt 2e-06
+div 0.005
+subckt .subckt TC4420 in vdd vss out\n.drawing shape=box place=L0,T0,B0,R0 labels=IN,V+,V-,OUT\nRin in vss 100k\nBx x 0 V={0.5+0.5*tanh(8*(v(in,vss)-1.6))}\nRx x y 1k\nCx y 0 7e-11\nBo o vss V={max(v(vdd,vss),0)*v(y)}\nRo o out 2\nRq vdd vss 12k\n.ends TC4420\n
+subckt .subckt MOTOR-DC-12V plus minus params: load=0 start=0\nR1 plus a 2.5\nL1 a b 2m\nVs b c 0\nBe c minus V={50m*v(speed)}\nBt 0 speed I={50m*i(Vs)-load*tanh(v(speed))}\nCj speed 0 20u ic={start}\nRf speed 0 20k\n.ends MOTOR-DC-12V\n
+part V1 V 0 -4 1 offset=12 wave=0
+label NL1 0 -6 3 VM
+ground GND1 0 -1 0
+part V2 V 6 4 1 amplitude=2.5 duty=0.5 freq=50 offset=2.5 wave=2
+part X1 X 12 0 0 subckt=TC4420
+part M1 PVDMOS 20 -6 6 a=0.18 bv=110 cgdmax=9.24e-10 cgdmin=4.08e-10 cgs=1.06e-09 cjo=6.4e-10 ibv=0.00025 is=2.3e-12 kp=2.451 lambda=0.01 m=0.5 rb=0.008696 rd=0.036 rg=2 rs=0.004 tcvth=0.006 tnom=27 trd1=0.005 trs1=0.003 tt=1.2000000000000002e-07 vj=0.8 vth=-3.2 model=IRF9540N
+part M2 NVDMOS 20 6 0 a=0.35 bv=110 cgdmax=1.8000000000000002e-09 cgdmin=1.6e-12 cgs=1.92e-09 cjo=8.4e-10 ibv=0.00025 is=3.3e-12 kp=13.78 lambda=0.005 m=0.5 rb=0.006061 rd=0.0246 rg=2 rs=0.002733 tcvth=-0.006 tnom=27 trd1=0.005 trs1=0.003 tt=1.2000000000000002e-07 vj=0.8 vth=3.2 model=IRF540N
+part X3 X 31 0 0 load=0.01 subckt=MOTOR-DC-12V
+part R1 R 38 0 0 value=0.1
+part M3 PVDMOS 48 -6 2 a=0.18 bv=110 cgdmax=9.24e-10 cgdmin=4.08e-10 cgs=1.06e-09 cjo=6.4e-10 ibv=0.00025 is=2.3e-12 kp=2.451 lambda=0.01 m=0.5 rb=0.008696 rd=0.036 rg=2 rs=0.004 tcvth=0.006 tnom=27 trd1=0.005 trs1=0.003 tt=1.2000000000000002e-07 vj=0.8 vth=-3.2 model=IRF9540N
+part M4 NVDMOS 48 6 4 a=0.35 bv=110 cgdmax=1.8000000000000002e-09 cgdmin=1.6e-12 cgs=1.92e-09 cjo=8.4e-10 ibv=0.00025 is=3.3e-12 kp=13.78 lambda=0.005 m=0.5 rb=0.006061 rd=0.0246 rg=2 rs=0.002733 tcvth=-0.006 tnom=27 trd1=0.005 trs1=0.003 tt=1.2000000000000002e-07 vj=0.8 vth=3.2 model=IRF540N
+part X2 X 57 0 4 subckt=TC4420
+part V3 V 64 4 1 amplitude=-2.5 duty=0.5 freq=50 offset=2.5 wave=2
+label NL2 21 -8 3 VM
+label NL3 47 -8 3 VM
+label NL4 12 -3 3 VM
+label NL5 57 -3 3 VM
+ground GND2 12 4 0
+ground GND3 57 4 0
+ground GND4 21 9 0
+ground GND5 47 9 0
+ground GND6 6 7 0
+ground GND7 64 7 0
+probe P1 24 -2 0
+probe P2 43 -2 0
+probe P3 38 4 0 of=R1
+wire 0 -2 0 -1
+wire 6 2 6 0
+wire 6 0 9 0
+wire 15 0 16 0
+wire 16 0 16 -6
+wire 16 -6 18 -6
+wire 16 0 16 6
+wire 16 6 18 6
+wire 21 -4 21 4
+wire 21 0 28 0
+wire 34 0 36 0
+wire 40 0 47 0
+wire 47 -4 47 4
+wire 54 0 52 0
+wire 52 0 52 -6
+wire 52 -6 50 -6
+wire 52 0 52 6
+wire 52 6 50 6
+wire 64 2 64 0
+wire 64 0 60 0
+wire 12 3 12 4
+wire 57 3 57 4
+wire 21 8 21 9
+wire 47 8 47 9
+wire 6 6 6 7
+wire 64 6 64 7
+wire 24 -2 24 0
+wire 43 -2 43 0
+end

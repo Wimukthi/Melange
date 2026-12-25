@@ -1,0 +1,33 @@
+Melange 2
+title Crowbar: better a blown fuse than a dead computer
+description If a 5 V supply fails, it can climb and destroy everything it feeds. V1 plays the failure and rises to 12 V (P1). When the output passes about 6 V, the zener D1 conducts and fires the thyristor X1, which shorts the supply. The output (P2) drops to one volt and stays there, and in a real supply the fuse F blows, here the 1 Ohm R1. Change D1 to a 1N4738A for a limit near 9 V.
+dt 9.999999999999999e-06
+div 0.005
+subckt .subckt BT151 anode gate cathode\n.drawing shape=box place=T0,L0,B0 labels=A,G,K\nQ1 gate m a qp\nQ2 m gate cathode qn\nRa anode a 0.02\nRgk gate cathode 155\nRaa a m 1500\n.model qp pnp IS=1e-13 BF=2 BR=0.01 CJE=20p CJC=10p TF=200n TR=1u\n.model qn NPN IS=1e-13 BF=60 BR=0.01 CJE=50p CJC=10p TF=200n TR=1u\n.ends BT151\n
+part V1 V 0 2 1 freq=20 per=0.05 pw=0.03 td=0.005 tf=0.01 tr=0.01 v1=5 v2=12 wave=4
+part R1 R 7 -5 0 value=1
+part D1 D 14 0 3 bv=4.894 cjo=2.941e-10 ibv=0.049 is=3.0000000000000004e-09 m=0.33 n=1.5 rs=4.2 tnom=27 vj=0.75 model=1N4733A
+part R3 R 14 9 1 value=470
+part X1 X 21 4 0 subckt=BT151
+part R2 R 28 2 1 value=20
+ground GND1 0 5 0
+ground GND2 14 12 0
+ground GND3 21 8 0
+ground GND4 28 5 0
+probe P1 3 -7 0
+probe P2 31 -5 0
+wire 0 0 0 -5
+wire 0 -5 5 -5
+wire 9 -5 28 -5
+wire 28 -5 28 0
+wire 14 -5 14 -2
+wire 21 -5 21 1
+wire 14 2 14 7
+wire 14 4 18 4
+wire 0 4 0 5
+wire 14 11 14 12
+wire 21 7 21 8
+wire 28 4 28 5
+wire 3 -7 3 -5
+wire 28 -5 31 -5
+end

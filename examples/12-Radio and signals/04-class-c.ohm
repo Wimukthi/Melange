@@ -1,0 +1,44 @@
+Melange 2
+title Class-C transmitter stage
+description Q1 conducts only for a short moment in every cycle, just enough to push the swing of L1 and C2, as you push a child. The tuned circuit makes a clean sine of it (P2), up to twice the supply, and little power is lost in Q1. P1 is the base, below zero most of the time. Change C2 to 1n: out of tune, the stage gives almost nothing and gets hot.
+dt 2e-09
+div 5.000000000000001e-07
+part V1 V 0 2 1 amplitude=3 freq=1e+06 offset=0 phase=0 wave=1
+part C1 C 6 -2 0 ic=1.7 value=1e-08
+part R1 R 11 2 1 value=1000
+part Q1 NPN 18 -2 0 beta=200 betaR=4 cjc=7e-12 cje=2.1999999999999998e-11 ikf=0.3 is=1.204e-13 ise=9.632e-13 itf=0.3 mjc=0.4 mje=0.33 ne=1.5 nr=1 rb=10 rc=0.5 re=0.1 tf=5.305e-10 tnom=27 tr=5.0000000000000004e-08 vaf=74 var=20 vjc=0.6 vje=0.75 vtf=5 xtf=5 model=2N2222A
+part L1 L 19 -10 1 ic=-0.164 value=9.999999999999999e-06
+part C2 C 26 -10 1 ic=-1.97 value=2.53e-09
+part C3 C 26 -4 0 ic=3.99 value=1.0000000000000001e-07
+part R2 R 33 0 1 value=500
+part V2 V 40 -10 1 offset=12 wave=0
+ground GND1 0 5 0
+ground GND2 11 5 0
+ground GND3 19 1 0
+ground GND4 33 3 0
+ground GND5 40 -7 0
+probe P1 14 -4 0
+probe P2 36 -4 0
+wire 0 0 0 -2
+wire 0 -2 4 -2
+wire 8 -2 16 -2
+wire 11 -2 11 0
+wire 19 -12 19 -14
+wire 19 -14 40 -14
+wire 40 -14 40 -12
+wire 26 -12 26 -14
+wire 19 -8 19 -6
+wire 19 -6 19 -4
+wire 26 -8 26 -6
+wire 26 -6 19 -6
+wire 24 -4 19 -4
+wire 28 -4 33 -4
+wire 33 -4 33 -2
+wire 0 4 0 5
+wire 11 4 11 5
+wire 19 0 19 1
+wire 33 2 33 3
+wire 40 -8 40 -7
+wire 14 -4 14 -2
+wire 33 -4 36 -4
+end

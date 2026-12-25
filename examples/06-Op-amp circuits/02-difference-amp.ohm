@@ -1,0 +1,37 @@
+Melange 2
+title Difference amplifier: hum removed
+description A small signal often rides on a large disturbance that is the same on both wires. V2 is 2 V of mains hum on both inputs, V1 the 50 mV signal between them. P1 shows the wire as it is: nothing but hum. The amplifier takes the difference, 10 times larger, and the hum is gone (P2). That works only while the four resistors match: change R4 from 100k to 95k and the hum comes back.
+dt 9.999999999999999e-06
+div 0.005
+part V2 V 0 8 1 amplitude=2 freq=50 offset=0 phase=0 wave=1
+part V1 V 0 -2 1 amplitude=0.05 freq=400 offset=0 phase=0 wave=1
+part R1 R 8 -5 0 value=10000
+part R3 R 8 4 0 value=10000
+part U1 OpAmp 18 0 0 gain=1e+05 vmax=15 vmin=-15
+part R2 R 18 -5 0 value=1e+05
+part R4 R 13 8 1 value=1e+05
+ground GND1 0 11 0
+ground GND2 13 11 0
+probe P1 4 -7 0
+probe P2 26 0 0
+wire 0 -4 0 -5
+wire 0 -5 6 -5
+wire 0 0 0 4
+wire 0 4 0 6
+wire 0 4 6 4
+wire 10 -5 13 -5
+wire 13 -5 16 -5
+wire 13 -5 13 -1
+wire 13 -1 15 -1
+wire 10 4 13 4
+wire 13 4 13 6
+wire 13 4 13 1
+wire 13 1 15 1
+wire 20 -5 23 -5
+wire 23 -5 23 0
+wire 23 0 21 0
+wire 0 10 0 11
+wire 13 10 13 11
+wire 4 -7 4 -5
+wire 23 0 26 0
+end

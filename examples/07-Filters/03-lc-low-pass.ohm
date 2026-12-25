@@ -1,0 +1,32 @@
+Melange 2
+title LC low-pass for a transmitter
+description Transmitters need such a filter to keep their harmonics off the air. Three parts, a Butterworth design for 50 Ohm lines, pass everything up to 1 MHz and then fall by 60 dB for every factor of ten. A square wave of 800 kHz goes in (P1); only its first harmonic gets through, and a clean sine comes out (P2). The AC sweep shows the curve.
+dt 5e-09
+div 5.000000000000001e-07
+analysis ac source=V1 scale=1 start=1e+05 stop=1e+07 points=40 output=P2 outputRef=
+part V1 V 0 1 1 amplitude=1 duty=0.5 freq=8e+05 offset=0 wave=2
+part R1 R 6 -3 0 value=50
+part C1 C 11 1 1 ic=-0.428 value=3.18e-09
+part L1 L 16 -3 0 ic=-0.0137 value=1.59e-05
+part C2 C 21 1 1 ic=-0.532 value=3.18e-09
+part R2 R 27 1 1 value=50
+ground GND1 0 4 0
+ground GND2 11 4 0
+ground GND3 21 4 0
+ground GND4 27 4 0
+probe P1 3 -5 0
+probe P2 30 -3 0
+wire 0 -1 0 -3
+wire 0 -3 4 -3
+wire 8 -3 14 -3
+wire 11 -3 11 -1
+wire 18 -3 27 -3
+wire 27 -3 27 -1
+wire 21 -3 21 -1
+wire 0 3 0 4
+wire 11 3 11 4
+wire 21 3 21 4
+wire 27 3 27 4
+wire 3 -5 3 -3
+wire 27 -3 30 -3
+end

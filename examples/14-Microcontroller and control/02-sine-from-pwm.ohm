@@ -1,0 +1,24 @@
+Melange 2
+title A sine from a digital pin
+description A digital pin knows only on and off, yet it can sing. The program calculates a sine and sets the duty of a 20 kHz PWM with it (P1); the two RC filters leave only the average, a 1 kHz wave with a little of the PWM left on it (P2). Music from cheap toys is made this way. Change 1000 in the program to 500 for a tone an octave lower, or make C1 and C2 smaller to see more of the PWM shine through.
+dt 5.000000000000001e-07
+div 0.00019999999999999998
+part U1 MCU 0 0 0 delay=1e-08 high=5 hyst=0.1 pwmfreq=20000 rate=20000 expr=pwm1\s=\s0.5\s+\s0.4\s*\ssin(2\s*\spi\s*\s1000\s*\stime)
+part R1 R 10 -3 0 value=1000
+part C1 C 15 1 1 ic=1.1 value=4.7000000000000004e-08
+part R2 R 21 -3 0 value=10000
+part C2 C 26 1 1 ic=1.29 value=4.700000000000001e-09
+ground GND1 15 4 0
+ground GND2 26 4 0
+probe P1 6 -5 0
+probe P2 29 -3 0
+wire 4 -3 8 -3
+wire 12 -3 19 -3
+wire 15 -3 15 -1
+wire 23 -3 26 -3
+wire 26 -3 26 -1
+wire 15 3 15 4
+wire 26 3 26 4
+wire 6 -5 6 -3
+wire 26 -3 29 -3
+end

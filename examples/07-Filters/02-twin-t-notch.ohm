@@ -1,0 +1,42 @@
+Melange 2
+title Twin-T notch: away with the hum
+description This network passes everything except one frequency, here the 50 Hz of the mains: 1 / (2 pi R C) with R = 31.8k and C = 100n. The input (P1) is a 400 Hz tone almost buried in hum, the output (P2) the tone alone. The AC sweep shows the deep hole at 50 Hz. The notch is only as deep as the parts are equal: change R1 to 30k and hum leaks through.
+dt 1.9999999999999998e-05
+div 0.005
+analysis ac source=V1 scale=1 start=5 stop=500 points=60 output=P2 outputRef=
+part V1 V 0 6 1 amplitude=1 freq=50 offset=0 phase=0 wave=1
+part V2 V 0 0 1 amplitude=0.2 freq=400 offset=0 phase=0 wave=1
+part R1 R 10 -5 0 value=31800
+part R2 R 20 -5 0 value=31800
+part C3 C 15 -1 1 ic=-0.272 value=2.0000000000000002e-07
+part C1 C 10 6 0 ic=-0.312 value=1.0000000000000001e-07
+part C2 C 20 6 0 ic=0.231 value=1.0000000000000001e-07
+part R3 R 15 10 1 value=15900
+part R4 R 31 0 1 value=1e+07
+ground GND1 0 9 0
+ground GND2 15 2 0
+ground GND3 15 13 0
+ground GND4 31 3 0
+probe P1 3 -7 0
+probe P2 34 -5 0
+wire 0 2 0 4
+wire 0 -2 0 -5
+wire 0 -5 8 -5
+wire 6 -5 6 6
+wire 6 6 8 6
+wire 12 -5 18 -5
+wire 15 -5 15 -3
+wire 12 6 18 6
+wire 15 6 15 8
+wire 22 -5 26 -5
+wire 26 -5 31 -5
+wire 31 -5 31 -2
+wire 22 6 26 6
+wire 26 6 26 -5
+wire 0 8 0 9
+wire 15 1 15 2
+wire 15 12 15 13
+wire 31 2 31 3
+wire 3 -7 3 -5
+wire 31 -5 34 -5
+end

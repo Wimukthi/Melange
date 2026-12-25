@@ -1,0 +1,39 @@
+Melange 2
+title Phase-shift oscillator
+description Three CR links turn the signal by 60 degrees each, together 180, and the inverting amplifier adds the other half of the circle: the signal arrives in step with itself and keeps going. That happens at one frequency only, 1 / (2 pi x 2.45 x R x C) = 650 Hz. The links weaken the signal 29 times, so the amplifier needs a gain above 29: change R4 to 270k and the tone dies away.
+dt 4.9999999999999996e-06
+div 0.001
+part C1 C 7 0 0 ic=1 value=1e-08
+part R1 R 11 4 1 value=10000
+part C2 C 15 0 0 ic=0 value=1e-08
+part R2 R 19 4 1 value=10000
+part C3 C 23 0 0 ic=0 value=1e-08
+part R3 R 29 0 0 value=10000
+part U1 OpAmp 38 1 0 gain=1e+05 vmax=10 vmin=-10
+part R4 R 38 -4 0 value=3e+05
+ground GND1 11 7 0
+ground GND2 19 7 0
+ground GND3 35 4 0
+probe P1 46 1 0
+probe P2 26 -2 0
+wire 9 0 13 0
+wire 11 0 11 2
+wire 17 0 21 0
+wire 19 0 19 2
+wire 25 0 27 0
+wire 31 0 35 0
+wire 33 0 33 -4
+wire 33 -4 36 -4
+wire 40 -4 43 -4
+wire 43 -4 43 1
+wire 43 1 41 1
+wire 43 1 43 11
+wire 43 11 3 11
+wire 3 11 3 0
+wire 3 0 5 0
+wire 11 6 11 7
+wire 19 6 19 7
+wire 35 2 35 4
+wire 43 1 46 1
+wire 26 -2 26 0
+end

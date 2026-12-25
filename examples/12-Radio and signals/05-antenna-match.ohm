@@ -1,0 +1,28 @@
+Melange 2
+title Matching an antenna
+description A transmitter gives its full power only into 50 Ohm, but this wire antenna R2 has 800 Ohm at 7 MHz. L1 and C1 make each side see what it wants. Without them only 0.9 V of the 1 V would arrive, 0.6 mW; with them the antenna gets 2 V (P2), the whole 2.5 mW. The AC sweep shows how narrow the match is. Change L1 to 1u to lose it.
+dt 5e-10
+div 5.0000000000000004e-08
+analysis ac source=V1 scale=1 start=1e+06 stop=3e+07 points=60 output=P2 outputRef=
+part V1 V 0 1 1 amplitude=1 freq=7e+06 offset=0 phase=0 wave=1
+part R1 R 6 -3 0 value=50
+part L1 L 13 -3 0 ic=-0.000197 value=4.4e-06
+part C1 C 19 1 1 ic=-1.95 value=1.1e-10
+part R2 R 25 1 1 value=800
+ground GND1 0 4 0
+ground GND2 19 4 0
+ground GND3 25 4 0
+probe P1 9 -5 0
+probe P2 28 -3 0
+wire 0 -1 0 -3
+wire 0 -3 4 -3
+wire 8 -3 11 -3
+wire 15 -3 25 -3
+wire 25 -3 25 -1
+wire 19 -3 19 -1
+wire 0 3 0 4
+wire 19 3 19 4
+wire 25 3 25 4
+wire 9 -5 9 -3
+wire 25 -3 28 -3
+end

@@ -1,0 +1,48 @@
+Melange 2
+title Bass and treble control
+description The tone control of a hi-fi amplifier (Baxandall). X1 is the bass knob, X2 the treble knob. In the middle (pos 0.5) the response is flat. It opens with the bass turned up and the treble turned down: look at the AC sweep, press Analyze. Then change pos of X1 and X2 between 0 and 1. The live scope shows a 100 Hz tone, raised by the bass knob.
+dt 1.9999999999999998e-05
+div 0.005
+subckt .subckt POT a wiper b params: r=10k pos=0.5\n.drawing shape=box place=T0,R0,B0 labels=A,W,B\nR1 a wiper {r*(1-pos)+0.1}\nR2 wiper b {r*pos+0.1}\n.ends POT\n
+analysis ac source=V1 scale=1 start=20 stop=20000 points=30 output=P2 outputRef=
+part V1 V 0 6 1 amplitude=0.1 freq=100 offset=0 phase=0 wave=1
+part R1 R 8 -8 0 value=10000
+part X1 X 16 -8 7 pos=0.9 r=1e+05 subckt=POT
+part C1 C 12 -3 0 ic=-0.0055 value=3.3000000000000004e-08
+part C2 C 20 -3 0 ic=-0.165 value=3.3000000000000004e-08
+part R2 R 24 -8 0 value=10000
+part R3 R 16 1 1 value=10000
+part C3 C 8 11 0 ic=-0.018 value=3.3e-09
+part X2 X 16 11 3 pos=0.1 r=1e+05 subckt=POT
+part C4 C 24 11 0 ic=-0.166 value=3.3e-09
+part U1 OpAmp 33 6 0 gain=1e+06 vmax=15 vmin=-15
+ground GND1 30 8 0
+ground GND2 0 9 0
+probe P1 2 2 0
+probe P2 41 6 0
+wire 0 4 4 4
+wire 6 -8 4 -8
+wire 4 -8 4 4
+wire 4 4 4 11
+wire 4 11 6 11
+wire 10 -8 13 -8
+wire 10 -8 10 -3
+wire 14 -3 16 -3
+wire 16 -3 18 -3
+wire 16 -5 16 -1
+wire 19 -8 22 -8
+wire 22 -3 22 -8
+wire 16 3 16 8
+wire 16 5 30 5
+wire 10 11 13 11
+wire 19 11 22 11
+wire 26 -8 38 -8
+wire 38 -8 38 6
+wire 38 6 38 11
+wire 38 11 26 11
+wire 36 6 38 6
+wire 30 7 30 8
+wire 0 8 0 9
+wire 2 2 2 4
+wire 38 6 41 6
+end

@@ -1,0 +1,38 @@
+Melange 2
+title Band-pass: one tone out of a square wave
+description A filter for a single tone. It passes 1 kHz with a gain of one and a bandwidth of 200 Hz (Q = 5) and weakens all the rest. The square wave P1 contains 1 kHz, 3 kHz, 5 kHz and so on; only the first gets through, so P2 is a sine, and by the rule of Fourier it is 4 / pi = 1.27 times as high as the square. Change V1 to 333 Hz: now the filter picks out the third harmonic.
+dt 4.9999999999999996e-06
+div 5e-04
+analysis ac source=V1 scale=1 start=100 stop=10000 points=60 output=P2 outputRef=
+part V1 V 0 0 1 amplitude=1 duty=0.5 freq=1000 offset=0 wave=2
+part R1 R 6 -4 0 value=79600
+part R2 R 11 1 1 value=1620
+part C2 C 17 -4 0 ic=-0.127 value=1e-08
+part C1 C 21 -13 0 ic=-0.17 value=1e-08
+part U1 OpAmp 27 -3 0 gain=1e+05 vmax=15 vmin=-15
+part R3 R 27 -8 0 value=159000
+ground GND1 24 0 0
+ground GND2 0 3 0
+ground GND3 11 4 0
+probe P1 3 -6 0
+probe P2 35 -3 0
+wire 0 -2 0 -4
+wire 0 -4 4 -4
+wire 8 -4 15 -4
+wire 11 -4 11 -1
+wire 11 -4 11 -13
+wire 11 -13 19 -13
+wire 19 -4 24 -4
+wire 22 -4 22 -8
+wire 22 -8 25 -8
+wire 23 -13 32 -13
+wire 32 -13 32 -8
+wire 32 -8 29 -8
+wire 32 -8 32 -3
+wire 32 -3 30 -3
+wire 24 -2 24 0
+wire 0 2 0 3
+wire 11 3 11 4
+wire 3 -6 3 -4
+wire 32 -3 35 -3
+end

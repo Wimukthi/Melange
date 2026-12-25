@@ -1,0 +1,47 @@
+Melange 2
+title JFET preamp for a guitar
+description A guitar pickup must not be loaded, and the gate of a JFET takes no current at all: the input is R1, 1 megohm. R3 lifts the source, so the gate sits below it and M1 biases itself. The signal of 100 mV comes out nine times bigger and upside down (P2). C2 keeps the full gain; remove it and the gain drops, but the sound gets cleaner.
+dt 4.9999999999999996e-06
+div 5e-04
+part V1 V 0 0 1 amplitude=0.1 freq=1000 offset=0 phase=0 wave=1
+part C1 C 6 -3 0 ic=0 value=2.2000000000000002e-08
+part R1 R 11 1 1 value=1e+06
+part M1 NJFET 16 -3 0 beta=0.0013000000000000002 cgd=1.5e-12 cgs=4.5e-12 is=1e-14 lambda=0.003 rd=1 rs=1 tnom=27 vto=-1.5 model=2N5457
+part R2 R 17 -10 1 value=4700
+part R3 R 17 3 1 value=1000
+part C2 C 22 3 1 ic=0.748 value=4.7e-05
+part C3 C 23 -6 0 ic=5.43 value=1e-06
+part R4 R 29 -2 1 value=1e+05
+part V2 V 36 -8 1 offset=9 wave=0
+ground GND1 0 3 0
+ground GND2 11 4 0
+ground GND3 17 6 0
+ground GND4 22 6 0
+ground GND5 29 1 0
+ground GND6 36 -5 0
+probe P1 2 -5 0
+probe P2 32 -6 0
+wire 0 -2 0 -3
+wire 0 -3 4 -3
+wire 8 -3 11 -3
+wire 11 -3 14 -3
+wire 11 -3 11 -1
+wire 17 -12 17 -14
+wire 17 -14 36 -14
+wire 36 -14 36 -10
+wire 17 -8 17 -5
+wire 17 -6 21 -6
+wire 17 -1 17 1
+wire 17 0 22 0
+wire 22 0 22 1
+wire 25 -6 29 -6
+wire 29 -6 29 -4
+wire 0 2 0 3
+wire 11 3 11 4
+wire 17 5 17 6
+wire 22 5 22 6
+wire 29 0 29 1
+wire 36 -6 36 -5
+wire 2 -5 2 -3
+wire 29 -6 32 -6
+end

@@ -1,0 +1,44 @@
+Melange 2
+title Differential pair
+description The input of every op-amp: Q1 and Q2 share the 1 mA of I1. What both bases have in common changes nothing; the smallest difference moves the current from one side to the other. V1 gives 10 mV to one side only, and the outputs P2 and P3 swing 0.87 V in opposite directions: a gain of 87 each. Change the amplitude of V1 to 100m and see the pair run into its limits.
+dt 4.9999999999999996e-06
+div 5e-04
+part V1 V 0 2 1 amplitude=0.01 freq=1000 offset=0 phase=0 wave=1
+part Q1 NPN 8 0 0 beta=375 betaR=1.6 cjc=5.25e-12 cje=1.1499999999999999e-11 ikf=0.08 ikr=0.03 is=7.0500000000000006e-15 isc=1.0000000000000002e-14 ise=6.8e-14 itf=1.5 mjc=0.31 mje=0.33 nc=1.2 ne=1.58 nf=1 nr=1 rb=10 rc=0.8 re=0.66 tf=4.1e-10 tnom=27 tr=1e-08 vaf=63 var=20 vjc=0.57 vje=0.6 vtf=10 xtf=40 model=BC547B
+part Q2 NPN 18 0 4 beta=375 betaR=1.6 cjc=5.25e-12 cje=1.1499999999999999e-11 ikf=0.08 ikr=0.03 is=7.0500000000000006e-15 isc=1.0000000000000002e-14 ise=6.8e-14 itf=1.5 mjc=0.31 mje=0.33 nc=1.2 ne=1.58 nf=1 nr=1 rb=10 rc=0.8 re=0.66 tf=4.1e-10 tnom=27 tr=1e-08 vaf=63 var=20 vjc=0.57 vje=0.6 vtf=10 xtf=40 model=BC547B
+part R1 R 9 -7 1 value=10000
+part R2 R 17 -7 1 value=10000
+part I1 I 13 7 1 offset=0.001 wave=0
+part V2 V 28 -5 1 offset=12 wave=0
+part V3 V 28 5 1 offset=12 wave=0
+ground GND1 0 5 0
+ground GND2 22 0 0
+ground GND3 32 0 0
+probe P1 3 -2 0
+probe P2 6 -4 0
+probe P3 20 -4 0
+wire 0 0 6 0
+wire 0 4 0 5
+wire 20 0 22 0
+wire 9 -9 9 -11
+wire 9 -11 17 -11
+wire 17 -11 28 -11
+wire 28 -11 28 -7
+wire 17 -9 17 -11
+wire 9 -5 9 -2
+wire 17 -5 17 -2
+wire 9 2 9 4
+wire 9 4 13 4
+wire 13 4 17 4
+wire 17 4 17 2
+wire 13 4 13 5
+wire 13 9 13 11
+wire 13 11 28 11
+wire 28 11 28 7
+wire 28 -3 28 0
+wire 28 0 28 3
+wire 28 0 32 0
+wire 3 -2 3 0
+wire 6 -4 9 -4
+wire 17 -4 20 -4
+end

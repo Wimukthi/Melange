@@ -1,0 +1,34 @@
+Melange 2
+title Tuning with a voltage
+description How a modern radio finds its station without a turning capacitor. D1 is a varactor: a diode whose capacitance shrinks when more reverse voltage is applied. Together with L1 it forms the tuned circuit, and V2 is the tuning knob. At 4 V the peak of the AC sweep lies near 1 MHz. Change V2 to 1 V and to 9 V, and the peak wanders across the medium-wave band.
+dt 1e-08
+div 2e-06
+analysis ac source=V1 scale=1 start=3e+05 stop=3e+06 points=200 output=P1 outputRef=
+part V1 V 0 2 1 amplitude=0.1 freq=970000 offset=0 phase=0 wave=1
+part R1 R 7 -3 0 value=20000
+part L1 L 13 1 1 ic=0 value=9.999999999999999e-05
+part C1 C 19 -3 0 ic=-4 value=1e-08
+part D1 D 24 1 3 bv=30 cjo=7.3e-10 ibv=1e-06 is=1.0000000000000002e-14 m=0.9 n=1 rs=0.5 tnom=27 vj=2 model=BB112
+part R2 R 30 -3 0 value=20000
+part V2 V 36 1 1 offset=4 wave=0
+ground GND1 0 5 0
+ground GND2 13 4 0
+ground GND3 24 4 0
+ground GND4 36 4 0
+probe P1 15 -6 0
+probe P2 33 -6 0
+wire 0 0 0 -3
+wire 0 -3 5 -3
+wire 9 -3 17 -3
+wire 13 -3 13 -1
+wire 21 -3 28 -3
+wire 24 -3 24 -1
+wire 32 -3 36 -3
+wire 36 -3 36 -1
+wire 0 4 0 5
+wire 13 3 13 4
+wire 24 3 24 4
+wire 36 3 36 4
+wire 15 -6 15 -3
+wire 33 -6 33 -3
+end

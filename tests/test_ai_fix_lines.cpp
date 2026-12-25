@@ -87,6 +87,7 @@ TEST(ai_fix_wiring_is_exact) {   // on every example without buses: the nets aft
             const Part &p = s.parts[i], &q = s.parts[j]; const std::string a = pinText(p, k), b = pinText(q, m), ka = p.comp.id + "#" + std::to_string(k), kb = q.comp.id + "#" + std::to_string(m);
             const bool same = std::any_of(was.begin(), was.end(), [&](const Pins& n) { return n.count(ka) != 0 && n.count(kb) != 0; }) || ka == kb;
             const auto check = [&](const std::string& line, const std::set<Pins>& want, int& count) {
+                if (std::none_of(want.begin(), want.end(), [](const Pins& n) { return n.count("0") != 0; })) return;   // it would take the only ground away
                 const FixApplied r = done(s, line);
                 if (r.lines.size() == 1 && !r.any) { CHECK_MSG(!r.lines[0].error.empty(), line); return; }
                 ++count; CHECK_MSG(netsOf(r.after) == want, e.key + ": " + line); CHECK_MSG(overlaps(r.after) <= before, e.key + ": parts on each other: " + line);

@@ -1,0 +1,40 @@
+Melange 2
+title High-side switch
+description Cars and robots switch the plus wire and leave the minus on the chassis. The gate of M1 must go below its source to turn it on, more than a 5 V signal can do at 12 V, so Q1 pulls it down. R1 brings the gate back up when the signal ends, and that is the slow edge. P1 is the 5 V signal, P2 the gate, P3 the load. Change R1 to 1k to switch off faster.
+dt 2.0000000000000002e-07
+div 9.999999999999999e-05
+part V1 V 0 0 1 offset=12 wave=0
+part V2 V 7 11 1 amplitude=2.5 duty=0.5 freq=2000 offset=2.5 wave=2
+part R2 R 12 8 0 value=10000
+part Q1 NPN 18 8 0 beta=416.4 betaR=0.7371 cjc=3.638e-12 cje=4.493e-12 eg=1.11 fc=0.5 ikf=0.06678 ikr=0 is=6.734e-15 isc=0 ise=6.734e-15 itf=0.4 mjc=0.3085 mje=0.2593 nc=2 ne=1.259 rb=10 rc=1 tf=3.012e-10 tnom=27 tr=2.395e-07 vaf=74.03 vjc=0.75 vje=0.75 vtf=4 xtb=1.5 xtf=2 xti=3 model=2N3904
+part R1 R 19 -5 1 value=10000
+part R4 R 19 2 1 value=1000
+part M1 PVDMOS 28 -2 6 a=0.18 bv=110 cgdmax=9.24e-10 cgdmin=4.08e-10 cgs=1.06e-09 cjo=6.4e-10 ibv=0.00025 is=2.3e-12 kp=2.451 lambda=0.01 m=0.5 rb=0.008696 rd=0.036 rg=2 rs=0.004 tcvth=0.006 tnom=27 trd1=0.005 trs1=0.003 tt=1.2000000000000002e-07 vj=0.8 vth=-3.2 model=IRF9540N
+part R3 R 29 7 1 value=47
+ground GND1 0 3 0
+ground GND2 7 14 0
+ground GND3 19 11 0
+ground GND4 29 10 0
+probe P1 9 6 0
+probe P2 23 -5 0
+probe P3 33 3 0
+wire 0 -2 0 -9
+wire 0 -9 19 -9
+wire 19 -9 29 -9
+wire 29 -9 29 -4
+wire 19 -9 19 -7
+wire 19 -3 19 0
+wire 19 -2 26 -2
+wire 19 4 19 6
+wire 7 9 7 8
+wire 7 8 10 8
+wire 14 8 16 8
+wire 29 0 29 5
+wire 0 2 0 3
+wire 7 13 7 14
+wire 19 10 19 11
+wire 29 9 29 10
+wire 9 6 9 8
+wire 23 -5 23 -2
+wire 29 3 33 3
+end

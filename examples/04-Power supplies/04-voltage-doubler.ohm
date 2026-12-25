@@ -1,0 +1,33 @@
+Melange 2
+title Voltage doubler
+description Two diodes and two capacitors make a DC voltage twice as high as the peak of the AC. In the negative half-wave C1 charges through D1; in the positive half-wave it sits on top of the source and fills C2 through D2. From 10 V peak come 20 V less two diode drops (P2). Change R1 to 1k: a doubler gives little current, and the voltage sags.
+dt 9.999999999999999e-06
+div 0.01
+part V1 V 0 0 1 amplitude=10 freq=50 offset=0 phase=0 wave=1
+part C1 C 6 -4 0 ic=0 value=9.999999999999999e-05
+part D1 D 11 0 3 bv=1000 cjo=1e-11 ibv=4.9999999999999996e-06 is=7.000000000000001e-09 m=0.33 n=1.8 rs=0.034 tnom=27 tt=4.2999999999999995e-06 vj=0.7 model=1N4007
+part D2 D 16 -4 0 bv=1000 cjo=1e-11 ibv=4.9999999999999996e-06 is=7.000000000000001e-09 m=0.33 n=1.8 rs=0.034 tnom=27 tt=4.2999999999999995e-06 vj=0.7 model=1N4007
+part C2 C 21 0 1 ic=0 value=9.999999999999999e-05
+part R1 R 27 0 1 value=10000
+ground GND1 0 4 0
+probe P1 11 -7 0
+probe P2 30 -4 0
+wire 0 -2 0 -4
+wire 0 -4 4 -4
+wire 8 -4 11 -4
+wire 11 -4 14 -4
+wire 11 -4 11 -2
+wire 18 -4 21 -4
+wire 21 -4 27 -4
+wire 27 -4 27 -2
+wire 21 -4 21 -2
+wire 0 2 0 4
+wire 0 4 11 4
+wire 11 4 21 4
+wire 21 4 27 4
+wire 27 4 27 2
+wire 11 2 11 4
+wire 21 2 21 4
+wire 11 -7 11 -4
+wire 27 -4 30 -4
+end
