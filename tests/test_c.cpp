@@ -87,6 +87,10 @@ TEST(c_mistakes) {
     CHECK(says("void loop() { TCCR1A = 3; }", "not simulated"));
     CHECK(says("void loop() { int x = 0; if (x = 1) x = 0; }", "to compare use =="));      // warnings
     CHECK(says("void loop() { long x = 1000 * 60; }", "Write an L"));
+    for (const char* own : { "ISR(INT0_vect) { }", "void __interrupt() tick(void) { }", "void __interrupt(low_priority) tick(void) { }", "__interrupt void tick(void) { }", "void SysTick_Handler(void) { }", "void EXTI0_IRQHandler(void) { }", "void tick(void) interrupt 1 { }", "void tick(void) interrupt 1 using 2 { }" }) {
+        CHECK(says(std::string(own) + "\nvoid loop() { }", "1: This never runs here"));
+        CHECK(compileC(std::string(own) + "\nvoid loop() { }", readChip(kAvr)).code != nullptr);
+    }
     CHECK(says("void loop() { millis; }", "is not declared"));
     CHECK(says("char big[3000]; void loop() { }", "bytes of RAM"));
     CHECK(says("void loop() { \"abc; }", "no closing"));

@@ -1,6 +1,6 @@
-# Digital parts and the microcontroller
+# Digital parts
 
-[Documentation](README.md) › Digital parts and the microcontroller
+[Documentation](README.md) › Digital parts
 
 Melange simulates analog and digital parts together in one circuit. Digital parts change on events (an edge, a
 delay running out) instead of on every analog step, and where a digital output drives an analog net it does so through
@@ -18,7 +18,6 @@ a resistance along a short ramp, so the analog side sees a real edge.
 | **JK flip-flop** | q, qn, j, clk, k, set, reset, vdd, vss | clock edge |
 | **Clock** | out, vdd, vss | frequency, duty (50 %), delay before it starts |
 | **PWM generator** | out, in, vdd, vss | frequency; the duty follows the input voltage |
-| **Microcontroller** | out1–out4, in1–in4, vdd, vss | a program, how often it runs, the PWM frequency |
 
 Every digital part shares these settings:
 
@@ -46,49 +45,14 @@ Every digital part has a **+** pin (vdd) and a **−** pin (vss).
 Nets that mix parts on different supplies are followed by their voltages, so a 5 V clock driving a 12 V chip only
 switches it if it really crosses that chip's threshold.
 
-## The microcontroller
+## Microcontrollers
 
-The **Micro (MCU)** part has four digital inputs, four outputs and a small program that runs at a fixed rate (by
-default 100,000 times a second). Type the program into its **Program** field.
-
-![The microcontroller example: blink, button and PWM](images/mcu.png)
-
-### The language
-
-- One statement per line, or several separated by `;`.
-- A statement is `name = value` or `if (condition) name = value`.
-- Comments run from `#` or `//` to the end of the line.
-- Values are expressions with the operators and functions of the behavioural source: `+ - * / ^`, comparisons,
-  `&& || !`, `abs`, `min`, `max`, `sin`, `floor`, `if(c, a, b)` and so on.
-
-| Name | Is |
-|---|---|
-| `in1` … `in4` | the input levels, 0 or 1 |
-| `vin1` … `vin4` | the input voltages |
-| `time` | the simulated time, in seconds |
-| `out1` … `out4` | the outputs: high when set above 0.5 |
-| `pwm1` … `pwm4` | setting one turns that output into a PWM output with this duty (0 to 1) |
-| anything else | your own variables; they start at 0 and keep their value between runs |
-
-Reading a variable that no statement sets, assigning to an input, or a malformed statement is an error that names the
-statement.
-
-### Example
-
-The program of the *Microcontroller: blink, button and PWM* example:
-
-```text
-n = n + 1                       # counts the runs
-if (n >= 20 || in1) n = 0       # restart at 20, or hold at 0 while the button is pressed
-out1 = n < 10                   # high for 10 runs, low for 10: a blink
-pwm2 = vin4 / 5                 # out2's duty follows the voltage at in4
-```
-
-At 10,000 runs a second, out1 blinks at 500 Hz. Closing the switch on in1 holds it on.
+Real microcontrollers and boards, from an ATtiny to an ESP32, run programs in C: they have a page of their own,
+**[Microcontrollers in C](microcontrollers.md)**.
 
 ## Library logic chips
 
-The library has real chips whose behaviour is written in files, in the same language:
+The library has real chips whose behaviour is written in files, in a [small language](#the-language-of-logic-chips):
 
 | Kind | Chips |
 |---|---|
@@ -135,8 +99,6 @@ tc = cet && n == 15
 - The `U` line lists the outputs first (`outputs=5` of them), then the inputs. It may set `high`, `delay`,
   `threshold`, `hyst`, `rout` and `edge`.
 - The program runs whenever an input crosses its threshold, and once at the start with all variables at 0.
-- On top of the MCU's language: `rise(x)` and `fall(x)` are 1 in the run that an edge of input x started,
-  `volts(x)` is input x's voltage, `bit(n, k)` is bit k of n, and `mod(a, b)` the remainder.
 - `supply vdd vss` names the last two inputs as the chip's supply, with the behaviour described under
   [Supply pins](#supply-pins).
 - `.drawing left=9` puts the first nine pins down the left of the box and the rest down the right.
@@ -150,6 +112,16 @@ tc = cet && n == 15
   (with `code=`), its pins in the order of the table [above](#the-parts) and its values as `name=value`. A component made
   [from a drawing](components.md#from-a-drawing) has such lines.
 
+#### The language of logic chips
+
+- One statement per line: `name = value` or `if (condition) name = value`. `//` begins a comment.
+- Values are expressions with the operators and functions of the behavioural source: `+ - * / ^`, comparisons, `&& || !`, `abs`, `min`,
+  `max`, `floor`, `if(c, a, b)` and so on.
+- An input's name is its level, 0 or 1; `volts(x)` is its voltage. `rise(x)` and `fall(x)` are 1 in the run that an edge of input x started.
+- `bit(n, k)` is bit k of n, `mod(a, b)` the remainder, `time` the simulated time in seconds.
+- An output is high when it is set above 0.5.
+- Any other name is a variable of your own; it starts at 0 and keeps its value between runs.
+
 Save the file in a [library folder](parts.md#your-own-libraries) and the chip appears in the part search.
 
 ## How digital and analog meet
@@ -161,5 +133,12 @@ Save the file in a [library folder](parts.md#your-own-libraries) and the chip ap
 - A digital input on an analog net switches where the voltage crosses its threshold, found between time points.
 - The operating point solves the analog part, reads the levels and solves again until they agree.
 
-Gates and inverters are written to SPICE netlists as behavioural sources; circuits with flip-flops, clocks, PWM or the
-MCU cannot be exported to SPICE.
+Gates and inverters are written to SPICE netlists as behavioural sources; circuits with flip-flops, clocks or PWM
+generators cannot be exported to SPICE.
+
+## The simple microcontroller of older circuits
+
+Before version 0.15 Melange had one made-up microcontroller, the part **MCU** with in1–in4 and out1–out4, programmed in the
+[language above](#the-language-of-logic-chips) and run at a fixed rate. It is no longer in the palette, but circuits that have it open and run as before, and
+its **Program** box can still be changed. On top of the language it has `vin1`–`vin4`, the voltages at its inputs, and `pwm1`–`pwm4`: setting
+one makes that output a PWM output with this duty, 0 to 1.

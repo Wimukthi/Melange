@@ -17,7 +17,7 @@ All of it is in the **AI** menu, and in the overview on the right when nothing i
 | **[Fix a problem](ai/fix.md)** | *It should oscillate but does not* | the cause, and a repair that Melange has tried on a copy |
 | **[Reach a goal](ai/goal.md)** | *3.3 V at the output with 1 A* | values, measured against the goal |
 | **[Draw a circuit](ai/draw.md)** | *A blinker with two transistors and an LED* | a circuit, drawn and running |
-| **[Write a formula or program](ai/write.md)** | *Blink out1 twice a second while in1 is high* | a scope formula, a microcontroller program, an expression or a waveform |
+| **[Write a formula or program](ai/write.md)** | *Blink the LED at pin 9 while the button at pin 2 is pressed* | a scope formula, a microcontroller's program in C, an expression or a waveform |
 | **[Teach Melange a tip](ai/tip.md)** | *Warn when an LED gets more than 20 mA* | a new tip for the [drawing assistant](assistant.md), which works without an AI from then on |
 
 The [drawing assistant](assistant.md) itself needs no AI. With one set up, its cards have a button **Ask the AI…**

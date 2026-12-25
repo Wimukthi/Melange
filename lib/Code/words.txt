@@ -57,4 +57,4 @@ bitRead ~ bitRead(^, 0)~ One bit of a number
 bitSet ~ bitSet(^, 0);~ Makes one bit of a variable 1
 bitClear ~ bitClear(^, 0);~ Makes one bit of a variable 0
 Serial ~ Serial.^~ The serial port: Serial.begin(115200) in setup(), then Serial.println(value)
-ISR ~ ISR(^) {\n}~ An interrupt function of an AVR, by the name of its vector
+ISR ~ ISR(^) {\n}~ An interrupt function of an AVR; it never runs here: use attachInterrupt() or everyMicros()

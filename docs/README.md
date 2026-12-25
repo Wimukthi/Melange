@@ -13,8 +13,9 @@ A native Windows circuit simulator: draw a circuit, press Run, and watch it work
 5. **[Live simulation](live-simulation.md)**: running, the scope and its tools, the Bode plot, changing values while it runs.
 6. **[Analyses](analyses.md)**: operating point, transient, AC, DC sweep, noise, transfer function, sensitivity,
    and the waveform viewer.
-7. **[Digital parts and the microcontroller](digital.md)**: gates, flip-flops, clocks, PWM, MCU programs, logic chips.
-8. **[Working with an AI](ai.md)**: ask about a circuit, [fix a problem](ai/fix.md), [reach a goal](ai/goal.md),
+7. **[Digital parts](digital.md)**: gates, flip-flops, clocks, PWM, logic chips.
+8. **[Microcontrollers in C](microcontrollers.md)**: Arduino, AVR, PIC, STM32, ESP32 and more, their programs and the program editor.
+9. **[Working with an AI](ai.md)**: ask about a circuit, [fix a problem](ai/fix.md), [reach a goal](ai/goal.md),
    [draw from words](ai/draw.md), [write formulas and programs](ai/write.md), [teach Melange a tip](ai/tip.md).
 
 ## Reference

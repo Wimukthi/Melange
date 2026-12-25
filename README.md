@@ -61,7 +61,7 @@ It is meant for everyone from someone building their first LED circuit to an eng
 
 ### Analog meets digital
 - Gates, inverters, D and JK flip-flops, clocks and PWM generators
-- A microcontroller part that runs a small program you type
+- **31 real microcontrollers and boards** programmed in C: Arduino, ATtiny, PIC, 8051, STM32, Raspberry Pi Pico, ESP32 and more, with a program editor that completes, explains and marks mistakes
 - Counters, shift registers, multiplexers, ADCs and DACs as library chips
 - Logic that takes its levels from its own supply pins (12 V CMOS works)
 
@@ -108,8 +108,8 @@ It is meant for everyone from someone building their first LED circuit to an eng
 | **Switching supplies**: ripple, start-up and load steps | **Your own parts** from the figures of a datasheet, each one measured |
 | ![The examples browser](docs/images/examples-browser.png) | ![The drawing assistant suggesting the next part](docs/images/assist-next.png) |
 | **Examples browser**: more than 100 running circuits, found by area or by a word | **Drawing assistant**: suggests what comes next, without an AI |
-| ![A microcontroller part running its program](docs/images/mcu.png) | ![The Settings dialog with seventeen colour schemes](docs/images/settings-schemes.png) |
-| **Microcontroller** part: blink, read a button, output PWM | **Seventeen colour schemes**, every colour changeable |
+| ![The program editor with a program in C](docs/images/code-editor.png) | ![The Settings dialog with seventeen colour schemes](docs/images/settings-schemes.png) |
+| **Real microcontrollers** in your circuit, programmed in C | **Seventeen colour schemes**, every colour changeable |
 | ![The drawing assistant explains and fixes an LED without a resistor](docs/images/assist-mark.png) | ![A 555 blinker made by typing its name](docs/images/assist-blinker.png) |
 | **Drawing assistant**: what is wrong, a tested fix, and why | **Ready-made blocks**: type what you need, with your numbers |
 | ![An AI finds the missing resistor, and Melange tries the repair](docs/images/ai-fix.png) | ![Values for a goal, measured](docs/images/ai-goal.png) |
@@ -136,7 +136,8 @@ The [Getting started](docs/getting-started.md) guide walks through a first circu
 | [The drawing assistant](docs/assistant.md) | Tips, tested fixes, suggestions and ready-made blocks while you draw |
 | [Live simulation](docs/live-simulation.md) | Run, scope, Bode plot, editing values while it runs |
 | [Analyses](docs/analyses.md) | OP, transient, AC, DC, noise, TF, sensitivity; the waveform viewer |
-| [Digital parts and the microcontroller](docs/digital.md) | Gates, flip-flops, clocks, PWM, MCU programs, logic chips |
+| [Digital parts](docs/digital.md) | Gates, flip-flops, clocks, PWM, logic chips |
+| [Microcontrollers in C](docs/microcontrollers.md) | Arduino, AVR, PIC, STM32, ESP32 and more, their programs and the program editor |
 | [Working with an AI](docs/ai.md) | Ask about a circuit, fix a problem, reach a goal, draw from words, write formulas and programs, teach Melange a tip |
 | [Parts and libraries](docs/parts.md) | Every part type, the library files, switching supplies, adding your own models |
 | [Making your own component](docs/components.md) | A part that is not in the library, from its datasheet, by hand or with an AI, or from its maker's SPICE model |

@@ -50,6 +50,7 @@ private:
 /// What the bottom panel's frame does (app_frame.cpp): its buttons (true: it was one), its menus' commands, + Add's menu
 /// ("", "current" or "signals", from that name on), a trace's menu, a right click on a tab or a box, Auto set.
 struct FrameDesk {
+    static void load(App& a, const Schematic& s) { a.setDocument(s, {}, {}); }   ///< as opened from a file
     static bool press(App& a, const Button& b);
     static bool command(App& a, const std::string& cmd);
     static bool menuOf(App& a, const Button& b, float x, float y);

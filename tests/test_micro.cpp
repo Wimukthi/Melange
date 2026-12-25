@@ -193,3 +193,32 @@ TEST(micro_samples_fit) {   // every program to begin with runs on some chips, t
         std::printf("  %s: %d chips\n", k.name.c_str(), fits[k.name]);
     }
 }
+
+TEST(micro_documentation_is_true) {   // docs/microcontrollers.md: its chip of one's own reads and runs, and its registers are known
+    std::ifstream in(std::string(MELANGE_SOURCE) + "/docs/microcontrollers.md", std::ios::binary);
+    std::stringstream s; s << in.rdbuf();
+    const std::string page = s.str(), mark = "```spice\n";
+    const size_t from = page.find(mark);
+    CHECK(from != std::string::npos);
+    if (from == std::string::npos) return;
+    const Library own = readLibrary(page.substr(from + mark.size(), page.find("```", from + mark.size()) - from - mark.size()));
+    for (const std::string& w : own.warnings) CHECK_MSG(false, w);
+    const Subcircuit* def = own.subckt("MYCHIP");
+    CHECK(def != nullptr);
+    if (def == nullptr) return;
+    Circuit c;
+    c.subckts = { *def };
+    Component x; x.id = "U1"; x.type = "X"; x.subckt = def->name; x.nodes = { "pa0", "pa1", "pa2", "rst", "vcc", "0" };
+    x.expr = "void main(void) { DDRA = 4; PORTA = 4; Serial.print(analogRead(A0)); while (1); }";
+    c.components = { x, part("V1", "V", { "vcc", "0" }, { { "offset", 5 } }), part("R1", "R", { "vcc", "pa1" }, { { "value", 1e3 } }), part("R2", "R", { "pa1", "0" }, { { "value", 1e3 } }) };
+    Simulator run(c, 1e-5); until(run, 2e-3);
+    NEAR(run.voltage("pa2"), 5, 0.01); CHECK_MSG(log(run) == "511" || log(run) == "512", log(run));   // half, less the current of the input
+    const struct { const char* chip; const char* line; } rows[] = {
+        { "atmega328p", "DDRB |= 1 << PB5; PORTB |= 1 << PB5;" }, { "pic16f628a", "TRISB = 0; RB0 = 1; __delay_ms(100);" }, { "at89s51", "led = 0;" },
+        { "stm32f030f4p6", "GPIOA->ODR |= 1 << 5; HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, 1);" }, { "stm32f103c8t6", "GPIOA->ODR |= 1 << 5; HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5, 1);" },
+        { "msp430g2553", "P1DIR |= BIT0; P1OUT |= BIT0;" }, { "raspberry_pi_pico", "gpio_init(2); gpio_set_dir(2, GPIO_OUT); gpio_put(2, 1);" } };
+    for (const auto& r : rows) {
+        const sim::CResult made = sim::compileC(std::string(std::string(r.chip) == "at89s51" ? "sbit led = P1^0;\n" : "") + "void main(void) { " + r.line + " }", sim::readChip(microCode(*chips().subckt(r.chip))));
+        CHECK_MSG(made.problems.empty(), std::string(r.chip) + ": " + (made.problems.empty() ? "" : made.problems[0].text));
+    }
+}

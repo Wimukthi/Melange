@@ -165,6 +165,11 @@ CMaker::Said CMaker::typeWords() {
     while (peek().kind == CToken::Kind::Name) {
         const std::string w = peek().text;
         if (kQualifiers.count(w) != 0) {
+            if (w == "__interrupt") {   // of a PIC, __interrupt() or __interrupt(low_priority), or an MSP430
+                neverCalled(peek());
+                if (is("(", 1))
+                    while (!is(")") && peek().kind != CToken::Kind::End) take();
+            }
             s.constant = s.constant || w == "const" || w == "constexpr";
             s.isTypedef = s.isTypedef || w == "typedef";
             s.isStatic = s.isStatic || w == "static";

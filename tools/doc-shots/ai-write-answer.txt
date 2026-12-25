@@ -1,8 +1,24 @@
 ```
-if (rise(in1)) start = time
-if (rise(in1)) on = 1
-if (time - start >= 100m) on = 0
-out2 = on
+// A press of the button at pin 2 gives one pulse of 100 ms at pin 13.
+const int button = 2;
+const int out = 13;
+
+int last = LOW;
+
+void setup() {
+  pinMode(button, INPUT);
+  pinMode(out, OUTPUT);
+}
+
+void loop() {
+  int now = digitalRead(button);
+  if (now == HIGH && last == LOW) {
+    digitalWrite(out, HIGH);
+    delay(100);
+    digitalWrite(out, LOW);
+  }
+  last = now;
+}
 ```
-Each press of the button at in1 gives one pulse of 100 ms at out2, however long the button is held.
+Each press of the button gives one pulse of 100 ms at pin 13, however long the button is held.
 WATCH: 1 s

@@ -88,8 +88,8 @@ own, add a second line.
 
 ### Digital
 
-Gates, inverters, D and JK flip-flops, the clock, the PWM generator and the microcontroller are described in
-[Digital parts and the microcontroller](digital.md).
+Gates, inverters, D and JK flip-flops, the clock and the PWM generator are described in [Digital parts](digital.md), the
+31 microcontrollers and boards in [Microcontrollers in C](microcontrollers.md).
 
 ### Markers
 

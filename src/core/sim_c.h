@@ -104,7 +104,6 @@ struct CCode {
     std::vector<std::uint8_t> fixed; ///< texts and constant tables, from address kFlash(chip)
     std::vector<std::string> kinds;  ///< per call of a function like printf: the kinds of its arguments (i, f, s, c)
     int start = 0;                   ///< the step a reset goes to
-    std::vector<std::pair<std::string, int>> handlers;   ///< ISR(name) and its function
 };
 constexpr int kRam = 0x100;
 inline int kFlash(const CChip& c) { return c.pointerSize == 2 ? 0x8000 : 0x8000000; }

@@ -2,8 +2,8 @@
 
 [Documentation](../README.md) › [Working with an AI](../ai.md) › Write it for me
 
-Some things in Melange are typed in a small language: a formula on the scope, the program of a microcontroller, the expression
-of a source B, the corners of a waveform. You can say in your own words what you want instead. The AI you have
+Some things in Melange are typed in a language of their own: a formula on the scope, the C program of a microcontroller, the
+expression of a source B, the corners of a waveform. You can say in your own words what you want instead. The AI you have
 [set up](../settings.md#ai) writes the text, Melange tries it out, and you decide whether to use it.
 
 ![A program for the microcontroller, and what it does on a copy of the circuit](../images/ai-write.png)
@@ -24,7 +24,7 @@ formula (**+ Add › Math…**).
 | What to write | Say, for example | Where it goes |
 |---|---|---|
 | **Formula** | the power in R1; the difference of P1 and P2 in dB | a new trace on the scope |
-| **Program** | blink out1 twice a second while in1 is high | the microcontroller's Program |
+| **Program** | blink the LED at pin 9 while the button at pin 2 is pressed | the microcontroller's program, in C |
 | **Expression** | a rectified 50 Hz sine of 10 V that fades within 100 ms | the source B's Expression |
 | **Waveform** | ramp to 5 V in 2 ms, hold 3 ms, then drop to 0 | the source's Points; its waveform becomes PWL |
 
@@ -32,7 +32,7 @@ Say the numbers that matter: volts, times, how often, which pin, which probe.
 
 ## What Melange checks
 
-- **It must read.** The text goes through the same reader as one you type.
+- **It must read.** The text goes through the same reader as one you type, a program through the same C compiler.
 - **It must run.** A program, an expression or a waveform is put into a copy of your circuit, which runs from its start. You see what
   the part gives and what your probes show, and what they showed before.
 - **A formula** is worked out on what the scope shows now: its lowest, highest and mean value.
@@ -46,8 +46,8 @@ reads 2 Hz. When a program waits for an input that is connected to nothing, the 
 ## Good to know
 
 - Your circuit changes only when you press **Use it**, and **Ctrl+Z** takes that back in one step. A formula is removed on its own page.
-- The part keeps a program on one line, with `;` between the statements and without the comments. **Copy it** gives you the
-  text as the AI wrote it.
+- The AI is told which chip it is, which pins it has and what is connected to them. A program it wrote opens in the
+  [program editor](../microcontrollers.md#the-program-editor) like your own.
 - A formula and an expression know only the present moment. An average, an RMS value or a frequency is a job for **Measure**; the AI
   says so instead of writing something wrong.
 - A formula can only use what is on the scope. Put a probe where you need one.
@@ -57,5 +57,5 @@ reads 2 Hz. When a program waits for an input that is connected to nothing, the 
 
 The words the AI gets are a file, `lib\AI write.txt` beside `Melange.exe`, with a description of each language. You can change it.
 
-The languages themselves: [formulas](../live-simulation.md#math-and-fft), [programs](../digital.md#the-language),
+The languages themselves: [formulas](../live-simulation.md#math-and-fft), [programs](../microcontrollers.md#what-a-program-can-use),
 [sources](../parts.md).

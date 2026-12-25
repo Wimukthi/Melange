@@ -17,7 +17,7 @@ ground GND4 42 0 0
 ground GND5 34 11 0
 probe P1 29 -13 0
 probe P2 31 -8 0
-probe P3 46 -5 0
+probe P3 46 -5 0 vdiv=1
 wire 16 -13 7 -13
 wire 7 -13 7 -8
 wire 10 -5 16 -5

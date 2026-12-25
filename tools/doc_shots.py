@@ -45,7 +45,8 @@ pictures = {   # name: the arguments of --screenshot
     'settings-ai': shot('ce-amp', '1500x900', '--settings', 'AI', '--set', 'aiProvider=Anthropic (Claude)', '--set', 'aiModel=claude-opus-5-6'),
     'settings-drawing': shot('ce-amp', '1500x900', '--settings', 'Drawing'),
     'about': shot('ce-amp', '1500x900', '--about'),
-    'mcu': shot('microcontroller', '1500x900'),
+    'mcu': shot('microcontroller', '1500x900', '--run', '1'),
+    'code-editor': shot('microcontroller', '1240x800', '--code', 'U1', '--run', '1', '--code-do', 'go:15:46', '--code-do', 'key:enter', '--code-do', 'type:dig'),
     'digital-12v': shot('cmos-12v', '1500x900'),
     'sampling': shot('sampling', '1500x900'),
     'sheet-inside': shot('r2r-dac', '1500x900', '--sheet', 'X1'),
@@ -81,7 +82,7 @@ talks = {
     'ai-fix': ai('ai-fix-amp.ohm', 'fix', 'open:fix', 'type:ai:fix|say=It should give twice the input, but the output jumps between -15 V and 15 V', 'press:ai:fix|ask', 'press:ai:send'),
     'ai-goal': ai('astable', 'goal', 'open:goal', 'type:ai:goal|goal=blink once a second', 'press:ai:goal|find', 'press:ai:send'),
     'ai-draw': ai('-', 'draw', 'open:draw', 'type:ai:draw|wish=a blinker with two transistors and an LED', 'press:ai:draw|go', 'press:ai:send', 'press:ai:draw|open', 'run:8'),
-    'ai-write': ai('ai-write-lab.ohm', 'write', 'select:U1', 'open:write', 'type:ai:write|wish=a pulse of 100 ms at out2 each time the button at in1 is pressed', 'press:ai:write|go', 'press:ai:send'),
+    'ai-write': ai('ai-write-lab.ohm', 'write', 'select:U1', 'open:write', 'type:ai:write|wish=a pulse of 100 ms at pin 13 each time the button at pin 2 is pressed', 'press:ai:write|go', 'press:ai:send'),
 }
 # The drawing assistant, which asks no AI: the mouse rests, clicks and pulls as a person's.
 def assist(circuit, *steps): return [str(own / circuit) if circuit.endswith('.ohm') else circuit, 'size:1400x850', 'run:1', *steps]

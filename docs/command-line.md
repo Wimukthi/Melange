@@ -43,6 +43,8 @@ vector picture, or the plot when `--tab` or `--simulate` is given.
 | `--find TEXT` | open the part search with this text |
 | `--settings PAGE` | open the settings at a page: Schemes, Colours, Drawing, Editing, Simulation, AI, Updates |
 | `--component FILE` | open the component window with the model in this file; `new` for an empty one, `drawing` to make it from the circuit's last sheet, `ask` for the page of an AI chat |
+| `--code ID` | the program editor of this microcontroller instead of the main window |
+| `--code-do STEP` | with `--code`, a step in the editor first (repeatable): `go:12:1` puts the caret at a line and column, `type:TEXT` types, `key:tab`, `act:side1` shows Functions |
 | `--about` | open the About box |
 | `--scheme NAME` | use a colour scheme, such as `Nord` |
 | `--set KEY=VALUE` | set any setting, such as `paletteSize=Compact` (repeatable) |

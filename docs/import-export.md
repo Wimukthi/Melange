@@ -99,8 +99,10 @@ circuit, with a `.tran` of its time step over ten scope divisions.
 - Subcircuit definitions come first.
 - The op-amp is written as a clamped behavioural source and the switch as a 10 mΩ or 1 GΩ resistor.
 - A transfer function is written with LTspice's `Laplace=`, which LTspice and Melange read and ngspice does not.
-- Gates and inverters are written as behavioural sources without their delay. Flip-flops, clocks, PWM generators and
-  the microcontroller cannot be written; such circuits are refused with a message.
+- Gates and inverters are written as behavioural sources without their delay. Flip-flops, clocks and PWM
+  generators cannot be written; such circuits are refused with a message.
+- A microcontroller is written with its description and its C program, in lines that Melange reads back. No other simulator can
+  run it.
 
 ## Pictures
 

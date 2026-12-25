@@ -46,7 +46,7 @@ thread of its own, the scope's real builds on others, and analyses on a pool of 
 | B | SPICE's behavioural source, with exact derivatives (forward-mode) for Newton and AC |
 | T | a delay line with the waves of both ends kept in a history. Lossless: exact. Resistance: a quarter at each end and half in the middle in transients, spread along the line in AC |
 | Laplace | a ratio of polynomials in *s* as a chain of integrators, scaled by its poles, with a delay; exact in AC |
-| Digital | event-driven gates, flip-flops, clock, PWM, MCU and logic blocks, with analog bridges |
+| Digital | event-driven gates, flip-flops, clock, PWM and logic blocks, with analog bridges; microcontrollers that run compiled C, each step at its cost in clock cycles |
 
 **Temperature.** One circuit temperature (27 °C by default); each model's parameters are adjusted from its TNOM by
 ngspice's rules (IS by EG and XTI, betas by XTB, KP, PHI, junction potentials and capacitances; R, C and L by TC1 and

@@ -63,7 +63,7 @@ part ID TYPE X Y ROT [key=value ...]
 - `ROT` is 0 to 3 for a quarter turn each; add 4 to mirror the part left to right first.
 - `key=value` pairs are the part's parameters; a parameter left out has its default. Library models add
   `model=NAME`. References to other parts are `ref=NAME`, in order (the controlling source of F and H, the two
-  inductors of K). Expressions and programs are `expr=` (escaped).
+  inductors of K). Expressions are `expr=` (escaped), and so is the C program of a microcontroller, which is an `X` part.
 - A subcircuit part has `subckt=NAME`, naming a `subckt` line in the same file; a sheet block has `subckt=NAME
   model=sheet`, naming a `sheet`.
 

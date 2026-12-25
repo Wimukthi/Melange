@@ -74,6 +74,7 @@ private:
     void expect(const char* sign, const char* where);
     void skipBody();                                 ///< past the } of the { it stands at
     void warn(const CToken& t, const std::string& text);
+    void neverCalled(const CToken& t);   ///< warns that a chip's own interrupts do not come
 
     // ---- types and names
     const CWhat* number(CType t, bool character = false);

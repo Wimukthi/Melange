@@ -26,7 +26,7 @@ int showCode(const Schematic& circuit, const std::string& id, const std::vector<
     NoHost host;
     App a(host);
     a.resize(1600, 1000);
-    a.ed.load(circuit);
+    FrameDesk::load(a, circuit);
     FrameDesk::follow(a);
     int part = -1;
     for (size_t k = 0; k < circuit.parts.size(); ++k)

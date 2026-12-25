@@ -47,6 +47,10 @@ void CMaker::warn(const CToken& t, const std::string& text) {
     problems_.push_back({ t.line, t.column, text, true });
 }
 
+void CMaker::neverCalled(const CToken& t) {
+    warn(t, "This never runs here: the chip's own interrupts are not simulated. attachInterrupt(pin, function, FALLING) calls a function at an edge of a pin, everyMicros(1000, function) at an interval");
+}
+
 // ------------------------------------------------------------------------------------------- the whole
 
 std::shared_ptr<CCode> CMaker::make() {
@@ -128,9 +132,8 @@ void CMaker::topLevel(bool first) {
         whats_.push_back(CWhat());
         f.of = &whats_.back();
         whats_.push_back(f);
-        const std::string vector = name.text;
         name.text = "ISR(" + name.text + ")";
-        if (first) out_->handlers.push_back({ vector, static_cast<int>(out_->functions.size()) });
+        neverCalled(name);
         function(name, &whats_.back(), {}, first);
         return;
     }
@@ -176,6 +179,10 @@ void CMaker::topLevel(bool first) {
 void CMaker::function(const CToken& name, const CWhat* what, const std::vector<CToken>& params, bool first) {
     size_t k = 0;
     while (k < out_->functions.size() && out_->functions[k].name != name.text) ++k;
+    if (word("interrupt") && peek(1).kind == Kind::Int) {   // of an 8051: void tick(void) interrupt 1 using 2
+        neverCalled(peek());
+        while (!is("{") && peek().kind != Kind::End) take();
+    }
     const bool body = is("{");
     if (first) {
         if (k == out_->functions.size()) {
@@ -194,6 +201,8 @@ void CMaker::function(const CToken& name, const CWhat* what, const std::vector<C
         return;
     }
     if (!body) return;
+    const size_t tail = name.text.rfind("Handler");   // SysTick_Handler, EXTI0_IRQHandler
+    if (tail != std::string::npos && tail > 0 && tail + 7 == name.text.size() && (name.text[tail - 1] == '_' || name.text[tail - 1] == 'Q')) neverCalled(name);
     for (int l = 0; l <= static_cast<int>(CLib::toupper); ++l)
         if (name.line > 0 && name.text == cLibrary(static_cast<CLib>(l)).name) warn(name, name.text + " takes the place of the function every program has");
     const size_t start = p_;
