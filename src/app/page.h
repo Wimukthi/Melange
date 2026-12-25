@@ -4,6 +4,7 @@
 // those that can be pressed (Act::Page, key: what it does), render_page.cpp draws them all, app_page.cpp does them.
 // What they do are the menus' own commands ("ch:P1|invert|yes"), so a menu and a page never differ.
 #pragma once
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -13,14 +14,17 @@
 
 namespace ohm {
 
+struct StyleCache;
+
 struct PageItem {
-    enum class Kind { Title, Close, Heading, Text, Label, Chip, Box, Do, Said, Mine };   ///< Said: an answer's line; Mine: the person's own words
+    enum class Kind { Title, Close, Heading, Text, Label, Chip, Box, Do, Said, Mine, Drawn };   ///< Said: an answer's line; Mine: the person's own words; Drawn: a picture
     Kind kind = Kind::Text;
     std::string text, note;         ///< Do: the note says what it is for, under the text
     std::string cmd, tip;
     std::string less, more;         ///< Box: what the wheel does
     bool on = false, enabled = true;
     int colour = -1;                ///< Title: the trace's index
+    std::function<void(ID2D1RenderTarget&, StyleCache&, const Rc&)> draw;   ///< Drawn: fills its box
     Rc r;
 };
 

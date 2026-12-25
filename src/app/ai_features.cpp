@@ -215,11 +215,14 @@ void FrameDesk::aiAdoptWork(App& a, Schematic s, const std::string& said) {
     if (!a.ui.messageIsError) tell(a, said);
 }
 
-Job<AiTrial> aiTryLater(App& a, Schematic s) { return FrameDesk::aiTryWork(a, std::move(s)); }
+Job<AiTrial> aiTryLater(App& a, Schematic s) {
+    return aiTryLater(a, [s = std::move(s)](const std::atomic<bool>* cancel) { return aiTry(s, cancel); });
+}
+Job<AiTrial> aiTryLater(App& a, std::function<AiTrial(const std::atomic<bool>*)> how) { return FrameDesk::aiTryWork(a, std::move(how)); }
 
-Job<AiTrial> FrameDesk::aiTryWork(App& a, Schematic s) {
+Job<AiTrial> FrameDesk::aiTryWork(App& a, std::function<AiTrial(const std::atomic<bool>*)> how) {
     Host* host = &a.host_;
-    return submit<AiTrial>(a.jobs_, [s = std::move(s)](const RunControl& c) { return aiTry(s, c.cancel); }, [host] { host->wake(); });
+    return submit<AiTrial>(a.jobs_, [how = std::move(how)](const RunControl& c) { return how(c.cancel); }, [host] { host->wake(); });
 }
 
 std::string FrameDesk::aiFile(App& a, const std::string& name) { return a.host_.modelText(Host::ModelFrom::Words, name); }

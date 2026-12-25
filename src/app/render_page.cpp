@@ -67,6 +67,9 @@ void drawPageItems(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
                 drawValueBox(rt, sc, r, wide(it.text), typing ? BoxLook::Editing : BoxLook::Text, hover);
                 break;
             }
+            case PageItem::Kind::Drawn:
+                if (it.draw) it.draw(rt, sc, r);
+                break;
             case PageItem::Kind::Do:
                 rt.FillRoundedRectangle(box, sc.brush(rt, theme::mix(theme::kPanel, theme::kText, hover ? 0.13f : 0.05f)));
                 drawText(rt, sc, wide(it.text), r.x0 + 8, r.y0 + 4, it.enabled ? theme::kText : theme::kDim, theme::kFontSmall, r.w() - 16);
