@@ -269,6 +269,7 @@ struct EditHelp {
     std::vector<std::string> names;             ///< Math: the signals; a click inserts one
     bool own = false;                           ///< the box is in the card (wide, with OK and Cancel), not in a row
     bool above = false;                         ///< the card goes above what was clicked
+    bool entered = false;                       ///< ended with Enter, Tab or OK, not by a click elsewhere
     Rc anchor, input;                           ///< the row or button clicked; the box
 };
 

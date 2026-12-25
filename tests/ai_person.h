@@ -51,8 +51,8 @@ struct Person {
     void open(const std::string& feature) { FrameDesk::run(a, "ai:open|" + feature, 0, 0); }
     /// A button or chip of the page with this command, pressed as the mouse would; false: it is not there or is dim.
     bool press(const std::string& cmd) { const PageItem* it = item(cmd); if (it == nullptr || !it->enabled) return false; FrameDesk::run(a, cmd, 0, 0); return true; }
-    /// Clicks the box "ai:KEY|what" and types into it.  False: there is no such box.
-    bool type(const std::string& what, const std::string& text) { a.ui.pageScroll = 0; FrameDesk::run(a, "page:edit|" + what, 0, 0); if (!h.editing) return false; a.editDone(text, false); return true; }
+    /// Clicks the box "ai:KEY|what", types into it and presses Enter (or clicks elsewhere).  False: there is no such box.
+    bool type(const std::string& what, const std::string& text, bool enter = true) { a.ui.pageScroll = 0; FrameDesk::run(a, "page:edit|" + what, 0, 0); if (!h.editing) return false; a.editDone(text, enter); return true; }
     /// Agrees to send when asked; the last question's request ("" when nothing was sent).
     std::string send() { const size_t before = h.asked.size(); if (work().confirm) (void)press("ai:send"); return work().run != 0 ? h.asked.back().rest : h.asked.size() > before ? h.asked.back().rest : std::string(); }
     /// The AI's answer (or why there is none) to the question under way.

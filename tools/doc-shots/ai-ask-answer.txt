@@ -1,0 +1,7 @@
+R3 turns Q1's collector current into the output voltage.
+
+The base moves by 20 mV, and with C3 holding the emitter still, Q1's current swings around its 2.1 mA. That current flows through R3, so the voltage at Q1's collector swings by about 2 V, upside down. Together with R5 it sets the gain: more resistance, more gain, but also less room before Q1 saturates.
+
+Try 1 kOhm for R3: the output gets smaller and rounder.
+
+SET R3 value = 1k

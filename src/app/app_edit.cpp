@@ -50,6 +50,7 @@ void App::editDone(const std::string& text, bool stay) {
     ui.editKey.clear();
     host_.hideEdit();
     dirtyPicture_ = true;
+    ui.edit.entered = stay;
     if (editTake(part, key, text) || !stay) return;
     // Enter with something that cannot be read: the box stays open, the card says what is wrong.
     ui.editPart = part;

@@ -46,7 +46,7 @@ void listParts(Editor& e, const Schematic& whole, const Netlist& net, std::ostri
         const Part& p = parts[k];
         const std::string id = prefix + p.comp.id;
         if (p.type == Part::Type::Note) {
-            out << "Text on the drawing: " << p.comp.model << "\n";
+            out << "Text on the drawing: " << p.comp.expr << "\n";
             continue;
         }
         if (p.type != Part::Type::Component && p.type != Part::Type::Probe) continue;

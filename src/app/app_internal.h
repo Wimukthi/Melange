@@ -119,6 +119,7 @@ struct FrameDesk {
     static std::string aiFile(App& a, const std::string& name);
     static void aiFileMissing(App& a, const std::string& name);
     static void aiCopy(App& a, const std::string& text);       ///< onto the clipboard
+    static void aiShowPart(App& a, const std::string& id);     ///< "X1.R1": selected, in view, its sheet shown
     static bool formDrawing(App& a, const std::string& key);   ///< app_drawn.cpp: a component from a drawing
     static void componentOfSelection(App& a);
     static void formValue(App& a, const std::string& key, const std::string& text);

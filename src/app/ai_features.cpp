@@ -222,11 +222,6 @@ Job<AiTrial> FrameDesk::aiTryWork(App& a, Schematic s, int divs) {
     return submit<AiTrial>(a.jobs_, [s = std::move(s), divs](const RunControl& c) { return aiTry(s, c.cancel, divs); }, [host] { host->wake(); });
 }
 
-void FrameDesk::aiCopy(App& a, const std::string& text) {
-    const bool done = a.host_.copyText(text);
-    a.say(done ? "Copied" : "The clipboard is in use by another program: try again", !done);
-}
-
 std::string FrameDesk::aiFile(App& a, const std::string& name) { return a.host_.modelText(Host::ModelFrom::Words, name); }
 
 std::string aiWords(App& a, const char* key, const std::string& section, const std::vector<std::pair<std::string, std::string>>& put) {
