@@ -116,6 +116,7 @@ struct FrameDesk {
     static void aiWait(App& a);
     static void aiAdoptWork(App& a, Schematic s, const std::string& said);
     static Job<AiTrial> aiTryWork(App& a, Schematic s);
+    static Job<bool> aiLaterWork(App& a, std::function<void(const RunControl&)> work);
     static std::string aiFile(App& a, const std::string& name);
     static void aiFileMissing(App& a, const std::string& name);
     static void aiCopy(App& a, const std::string& text);       ///< onto the clipboard

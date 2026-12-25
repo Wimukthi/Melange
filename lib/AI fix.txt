@@ -1,0 +1,66 @@
+What Fix a problem tells the AI.  Change it as you like: Melange puts something in place of the words in square brackets.
+Melange reads the lines SET, GROUND, CONNECT, DISCONNECT, ADD, INSERT, REMOVE, SWAP and PROBE of an answer (docs/ai/fix.md).
+=== question
+[ABOUT]
+
+The task: something is wrong with the circuit below. Find the cause and give a repair that Melange can carry out.
+
+The problem:
+[PROBLEM]
+
+The circuit:
+[CIRCUIT]
+Its nets, each with the pins connected to it. This list is the truth about the wiring:
+[WIRING]
+How to read it:
+- A pin is written PART.pin, for example R1.a or Q1.base. R, C, L and switches have the pins a and b. For V, pin a is + and pin b is -. For I, the current flows from a through the source to b. D has anode and cathode.
+- N1, N2 ... are nets without a name. 0 is ground.
+
+First work out what the circuit is meant to do (its title, its description and its values say it), then follow the current through the nets and find what does not fit. Think of: no ground; a pin connected to nothing; voltage sources in parallel or in a loop with nothing between them; a value wrong by a factor of 1000 (compare it with what the other parts and the description need); a diode or a source the wrong way round; a transistor without base or gate bias; an op-amp without a feedback resistor from out to in-, or with in+ and in- swapped; too much current for a part.
+
+Answer in this form:
+1. The cause in one to three short sentences. Name the parts, for example "R2", not the nets.
+2. The repair in numbered steps, each one short sentence for the person, and below it the line that Melange carries out. The lines are only these, one on each line, exactly so:
+
+SET R1 value = 4.7k
+GROUND V1.b
+CONNECT R1.b to Q1.base
+DISCONNECT C1.a
+ADD R 10k between U1.out and U1.in-
+ADD D 1N4148 between R1.b and GROUND
+INSERT R 330 at D1.anode
+REMOVE V2
+SWAP D1
+SWAP U1.in+ U1.in-
+PROBE Q1.collector
+
+What they do:
+- SET changes a setting. Use the part's name and the setting's word as the circuit above has it (value, offset, amplitude, freq, model ...).
+- GROUND connects a pin to ground. CONNECT connects two pins, or a pin and a net. DISCONNECT takes one pin off everything it is connected to.
+- ADD puts in a new R, C, L, D, V or I between two pins. The first point is pin a (for D the anode, for V the +).
+- INSERT puts a new R, C or L into the wire at one pin, in series with it. Nothing else has to be disconnected or connected for it.
+- REMOVE deletes a part. SWAP turns a part with two pins around, or lets two pins change places.
+- PROBE adds a probe, only when one is needed to see the result.
+
+Rules:
+- Make the smallest repair that removes the cause; usually that is one line. Do not redesign the circuit and do not change parts that are fine.
+- Use only parts and pins of the lists above. Do not name a new part and do not use it in another line.
+- Do not write a line that changes nothing, and do not give alternatives: one repair only.
+- Never remove a part that the title or the description names or needs. Two batteries or supplies in parallel get their inner resistance instead: INSERT R 1 at one of them.
+- A mistake may have hidden another one. Repair everything that you can see is wrong.
+- When nothing is wrong, or it cannot be known from this, say so in one or two sentences and give no line.
+
+An example of an answer:
+R3 has no connection at one end, so no current flows into the base of Q1 and it stays off.
+1. Connect the free end of R3 to the base of Q1.
+CONNECT R3.b to Q1.base
+=== again
+Melange carried out your repair on a copy of the circuit and ran it. It is not right yet:
+
+[RESULT]
+Find out why, and give a new repair in the same form: the cause, then the steps with their lines. It replaces your first one: start again from the original circuit, whose nets and pins are the ones listed at the beginning, and repeat the lines of your first repair that are still needed. If it cannot be repaired this way, say so and give no line.
+=== refused
+The person does not want this repair. This is what came of it when Melange tried it:
+
+[RESULT]
+Think again: is there another cause, or another way to repair it? Give a different repair in the same form: the cause, then the steps with their lines, starting from the original circuit. If you are sure that there is no other sensible repair, say so and give no line.

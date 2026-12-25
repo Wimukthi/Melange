@@ -4,6 +4,7 @@
 // here: asking (with the person's yes before anything leaves the computer), what the page says meanwhile, the circuit in
 // words, changes of values taken from an answer, and trying a circuit out in the background.
 #pragma once
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -106,6 +107,7 @@ struct AiTrial {
 };
 AiTrial aiTry(const Schematic& s, const std::atomic<bool>* cancel);
 Job<AiTrial> aiTryLater(App& a, Schematic s);   ///< in the background
+Job<bool> aiLater(App& a, std::function<void(const RunControl&)> work);   ///< any other work there; its result where it puts it
 std::string aiReadingText(const AiReading& r);  ///< "P1: -4.9 V to 5 V, mean 12 mV, 1 kHz"
 
 }  // namespace ohm

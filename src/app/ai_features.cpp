@@ -222,6 +222,13 @@ Job<AiTrial> FrameDesk::aiTryWork(App& a, Schematic s) {
     return submit<AiTrial>(a.jobs_, [s = std::move(s)](const RunControl& c) { return aiTry(s, c.cancel); }, [host] { host->wake(); });
 }
 
+Job<bool> aiLater(App& a, std::function<void(const RunControl&)> work) { return FrameDesk::aiLaterWork(a, std::move(work)); }
+
+Job<bool> FrameDesk::aiLaterWork(App& a, std::function<void(const RunControl&)> work) {
+    Host* host = &a.host_;
+    return submit<bool>(a.jobs_, [work = std::move(work)](const RunControl& c) { work(c); return true; }, [host] { host->wake(); });
+}
+
 std::string FrameDesk::aiFile(App& a, const std::string& name) { return a.host_.modelText(Host::ModelFrom::Words, name); }
 
 std::string aiWords(App& a, const char* key, const std::string& section, const std::vector<std::pair<std::string, std::string>>& put) {

@@ -168,6 +168,8 @@ bool FrameDesk::menuOf(App& a, const Button& b, float x, float y) {
         a.refMenu(x, y);
     } else if (b.act == Act::TabMessages) {
         a.tabMenu(Tab::Messages, x, y);
+    } else if (b.act == Act::PickMessage && b.kind != "info" && aiThere(a.ui)) {
+        showMenu(a, x, y, { item("Fix it with the AI\xE2\x80\xA6", "ai:fix|row|" + b.key) });
     } else if (b.act == Act::PickAnalysis) {
         a.press(b, x, y);
         a.tabMenu(Tab::Results, x, y);
