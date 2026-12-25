@@ -108,7 +108,7 @@ bool App::key(int k, Mods m, bool repeat) {
             return true;
         }
         if (ed.selectedParts().empty() && ed.selectedWires().empty() && ui.topic.empty()) return false;
-        if (ui.topic.rfind("ai:", 0) != 0 || (ed.selectedParts().empty() && ed.selectedWires().empty())) ui.topic.clear();   // a talk with the AI comes back first
+        if (ui.topic.rfind("ai:", 0) != 0 || (ed.selectedParts().empty() && ed.selectedWires().empty())) ui.topic.clear();   // an AI page stays while one works on the sheet (app_input.cpp too)
         ed.clearSelection();
         dirtyPicture_ = true;
         return true;
