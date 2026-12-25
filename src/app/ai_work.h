@@ -114,6 +114,7 @@ struct AiBack {
     std::function<void()> wake;
 };
 AiBack aiBack(App& a);
+Job<bool> aiLater(App& a, std::function<void(const RunControl&)> work);   ///< any other work there; its result where it puts it
 std::string aiReadingText(const AiReading& r);  ///< "P1: -4.9 V to 5 V, mean 12 mV, 1 kHz"
 
 }  // namespace ohm

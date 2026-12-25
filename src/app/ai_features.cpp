@@ -229,6 +229,11 @@ AiBack FrameDesk::aiBackWork(App& a) {
     return { a.jobs_, [host] { host->wake(); } };
 }
 
+Job<bool> aiLater(App& a, std::function<void(const RunControl&)> work) {
+    const AiBack back = aiBack(a);
+    return submit<bool>(back.pool, [work = std::move(work)](const RunControl& c) { work(c); return true; }, back.wake);
+}
+
 std::string FrameDesk::aiFile(App& a, const std::string& name) { return a.host_.modelText(Host::ModelFrom::Words, name); }
 
 std::string aiWords(App& a, const char* key, const std::string& section, const std::vector<std::pair<std::string, std::string>>& put) {
