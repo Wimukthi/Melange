@@ -2,15 +2,17 @@
 //   chip ATmega328P AVR                     its name and family
 //   core int=2 pointer=2 double=4 word=1    the sizes of types and of what it works on at once, in bytes, and the cycles of
 //        op= mem= branch= call= mul= div= fadd= fmul= fdiv= io= digital=    its operations (one word; digital: digitalWrite)
-//   clock 16meg most=20meg    memory ram=2048 flash=32768    supply least=1.8 most=5.5
+//   clock 16meg most=20meg    memory ram=2048 flash=32768    supply least=1.8 most=5.5 current=9m at=5   (what it draws itself)
 //   adc bits=10 time=104u ref=3.3 channels  (ref: its own reference; channels: analogRead(2) is channel 2, not pin 2)
 //   pwm bits=8 freq=490    serial tx=PD1 rx=PD0
-//   pins rout=25 pullup=35k low=0.3 high=0.6 latchpulls weakhigh
-//   pin PB5 number=13 adc=0 pwm opendrain input reset      every pin that is not a supply, in the order of the U line
-//   port PORTB out PB0 PB1 - PB3            a register (out dir dirinv in set clear toggle pullup), its lowest bit first
+//   pins rout=25 pullup=35k low=0.3 high=0.6 latchpulls latchturns weakhigh
+//   pin PB5 number=13 adc=0 pwm opendrain input reset resethigh   every pin that is not a supply, in the U line's order
+//   port PORTB out PB0 PB1 - PB3            a register (out dir dirinv dirset dirclear in set clear toggle pullup setclear pull mode2 pull2
+//                                           mode4, see CChip::Register), its lowest bit first
 //   bits LATBbits.LATB LATB                 names for the bits of a register: LATBbits.LATB0 ...
 //   keep OSCCON 1                           a register that only keeps what is written, and its bytes
 //   define LED_BUILTIN 13
+//   header #define gpio_put(p, v) digitalWrite(p, v)     a line of C that every program for it begins with
 #include "sim_c.h"
 
 #include <algorithm>
@@ -73,6 +75,10 @@ CChip readChip(const std::string& text) {
             number("ram", c.ram), number("flash", c.flash);
         } else if (what == "supply") {
             number("least", c.supplyMin), number("most", c.supplyMax);
+            double amps = 5e-3, volts = 5;
+            number("current", amps), number("at", volts);
+            if (!(amps > 0) || !(volts > 0)) fail("a current and a voltage above 0 are needed");
+            c.draws = amps / volts;
         } else if (what == "adc") {
             number("bits", c.adcBits), number("time", c.adcTime), number("ref", c.adcRef);
             c.adcChannelFirst = flag("channels");
@@ -80,19 +86,21 @@ CChip readChip(const std::string& text) {
             number("bits", c.pwmBits), number("freq", c.pwmFreq);
         } else if (what == "pins") {
             number("rout", c.rout), number("pullup", c.pullup), number("low", c.low), number("high", c.high);
-            c.latchPulls = flag("latchpulls"), c.weakHigh = flag("weakhigh");
+            c.latchPulls = flag("latchpulls"), c.weakHigh = flag("weakhigh"), c.latchTurns = flag("latchturns");
         } else if (what == "pin") {
             if (flags.empty()) fail("the pin's name is missing");
             CChip::Pin p;
             p.name = flags[0];
             number("number", p.number), number("adc", p.adc);
-            p.pwm = flag("pwm"), p.openDrain = flag("opendrain"), p.inputOnly = flag("input"), p.reset = flag("reset");
+            p.pwm = flag("pwm") || set.count("pwm") != 0, number("pwm", p.pwmFreq), p.openDrain = flag("opendrain"), p.inputOnly = flag("input"), p.resetHigh = flag("resethigh"), p.reset = flag("reset") || p.resetHigh;
             c.pins.push_back(p);
         } else if (what == "define") {
             if (w.size() < 2) fail("the name is missing");
             std::string v;
             for (size_t k = 2; k < w.size(); ++k) v += (k > 2 ? " " : "") + w[k];
             c.defines.emplace_back(w[1], v);
+        } else if (what == "header") {
+            c.header += line.substr(line.find("header") + 7) + "\n";
         } else if (what == "port" || what == "bits" || what == "keep" || what == "serial") {
             late.push_back(w);
         } else {
@@ -100,7 +108,7 @@ CChip readChip(const std::string& text) {
         }
     }
     using Does = CChip::Register::Does;
-    static const std::map<std::string, Does> does = { { "out", Does::Out }, { "dir", Does::Dir }, { "dirinv", Does::DirInv }, { "in", Does::In }, { "set", Does::Set }, { "clear", Does::Clear }, { "toggle", Does::Toggle }, { "pullup", Does::PullUp } };
+    static const std::map<std::string, Does> does = { { "out", Does::Out }, { "dir", Does::Dir }, { "dirinv", Does::DirInv }, { "dirset", Does::DirSet }, { "dirclear", Does::DirClear }, { "in", Does::In }, { "set", Does::Set }, { "clear", Does::Clear }, { "toggle", Does::Toggle }, { "pullup", Does::PullUp }, { "setclear", Does::SetClear }, { "pull", Does::Pull }, { "mode2", Does::Mode2 }, { "pull2", Does::Pull2 }, { "mode4", Does::Mode4 } };
     const auto addRegister = [&](const std::string& name, const CChip::Register& r) {
         c.registerAt[name] = static_cast<int>(c.registers.size());
         c.registers.push_back(r);
@@ -130,8 +138,9 @@ CChip readChip(const std::string& text) {
                 r.pins.push_back(w[k] == "-" ? -1 : c.pinOf(w[k]));
                 if (w[k] != "-" && r.pins.back() < 0) fail("there is no pin " + w[k]);
             }
-            r.size = r.pins.size() <= 8 ? 1 : r.pins.size() <= 16 ? 2 : 4;
-            if (r.pins.size() > 32) fail("a register has at most 32 bits");
+            const size_t bits = r.pins.size() * (r.does == Does::Mode4 ? 4 : r.does == Does::SetClear || r.does == Does::Mode2 || r.does == Does::Pull2 ? 2 : 1);
+            r.size = c.intSize == 4 || bits > 16 ? 4 : bits > 8 ? 2 : 1;
+            if (bits > 32) fail("a register has at most 32 bits");
             addRegister(w[1], r);
         }
     }

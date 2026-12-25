@@ -36,7 +36,8 @@ struct CWork {
 
     void call(int function, bool interrupt);
     void back();
-    std::uint32_t readRegister(int r) const;
+    /// `latch`: what an 8051 reads to change a port, not its pins.
+    std::uint32_t readRegister(int r, bool latch = false) const;
     void writeRegister(int r, std::uint32_t v);
     void built(CLib f, int count);
     std::int64_t texts(CLib f, std::int64_t* a, std::int64_t r);

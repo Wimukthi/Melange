@@ -168,7 +168,7 @@ void CWork::built(CLib f, int count) {
                 } else {
                     if (q.wave != 1) q.from = s.cycles;
                     q.wave = 1;
-                    q.period = std::max<std::int64_t>(2, std::llround(chip.clock / s.pwmFreq));
+                    q.period = std::max<std::int64_t>(2, std::llround(chip.clock / (chip.pins[static_cast<size_t>(p)].pwmFreq > 0 && s.pwmFreq == chip.pwmFreq ? chip.pins[static_cast<size_t>(p)].pwmFreq : s.pwmFreq)));
                     q.high = std::llround(duty * static_cast<double>(q.period));
                 }
                 pinsMoved = stop = true;

@@ -1,0 +1,3497 @@
+* Melange part library: Real microcontrollers and boards, programmed in C.
+* A line of this kind before a .subckt is its description in Find part.
+* Each is a .subckt whose U line is the chip: its pins, its supply, then "micro code=chip".  The .code block describes
+* the chip as text, a line for each thing (docs/microcontrollers.md explains every line): its sizes and the cycles its
+* operations take, its memory, its pins with their numbers, and its port registers.  You can add chips of your own the
+* same way in Documents\Melange\Libraries.
+* The microcontroller of the Arduino Uno, in its 28-pin DIP package: 8-bit AVR, 32 KB flash, 2 KB RAM, 6 analog inputs, 6 PWM outputs. Programmed in C, with Arduino functions or port registers. Clock is its crystal's frequency: 16 MHz, 8 MHz from the oscillator inside. It needs its supply, 1.8 V to 5.5 V, on VCC and GND. arduino avr atmel microcontroller mcu
+.subckt ATmega328P pc6 pd0 pd1 pd2 pd3 pd4 vcc gnd pb6 pb7 pd5 pd6 pd7 pb0 pb1 pb2 pb3 pb4 pb5 avcc aref agnd pc0 pc1 pc2 pc3 pc4 pc5 params: clock=16meg
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=PC6,PD0,PD1,PD2,PD3,PD4,VCC,GND,PB6,PB7,PD5,PD6,PD7,PB0,PB1,PB2,PB3,PB4,PB5,AVCC,AREF,AGND,PC0,PC1,PC2,PC3,PC4,PC5 numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28
+U1 pd0 pd1 pd2 pd3 pd4 pd5 pd6 pd7 pb0 pb1 pb2 pb3 pb4 pb5 pc0 pc1 pc2 pc3 pc4 pc5 pb6 pb7 pc6 vcc gnd micro code=chip clock={clock}
+Ravcc avcc vcc 10
+Rgnd agnd gnd 0.1
+Raref aref agnd 32k
+.code chip
+chip ATmega328P AVR
+core int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=2 div=200 fadd=110 fmul=130 fdiv=480 io=1 digital=56
+clock 16meg most=20meg
+memory ram=2048 flash=32768
+supply least=1.8 most=5.5 current=9m at=5
+pins rout=25 pullup=35k low=0.42 high=0.52 latchpulls
+adc bits=10 time=104u channels
+pwm bits=8 freq=490
+serial tx=PD1 rx=PD0
+pin PD0 number=0
+pin PD1 number=1
+pin PD2 number=2
+pin PD3 number=3 pwm
+pin PD4 number=4
+pin PD5 number=5 pwm=976
+pin PD6 number=6 pwm=976
+pin PD7 number=7
+pin PB0 number=8
+pin PB1 number=9 pwm
+pin PB2 number=10 pwm
+pin PB3 number=11 pwm
+pin PB4 number=12
+pin PB5 number=13
+pin PC0 number=14 adc=0
+pin PC1 number=15 adc=1
+pin PC2 number=16 adc=2
+pin PC3 number=17 adc=3
+pin PC4 number=18 adc=4
+pin PC5 number=19 adc=5
+pin PB6 number=20
+pin PB7 number=21
+pin PC6 reset
+port PORTB out PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7
+port DDRB dir PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7
+port PINB in PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7
+define PB0 0
+define DDB0 0
+define PORTB0 0
+define PINB0 0
+define PB1 1
+define DDB1 1
+define PORTB1 1
+define PINB1 1
+define PB2 2
+define DDB2 2
+define PORTB2 2
+define PINB2 2
+define PB3 3
+define DDB3 3
+define PORTB3 3
+define PINB3 3
+define PB4 4
+define DDB4 4
+define PORTB4 4
+define PINB4 4
+define PB5 5
+define DDB5 5
+define PORTB5 5
+define PINB5 5
+define PB6 6
+define DDB6 6
+define PORTB6 6
+define PINB6 6
+define PB7 7
+define DDB7 7
+define PORTB7 7
+define PINB7 7
+port PORTC out PC0 PC1 PC2 PC3 PC4 PC5
+port DDRC dir PC0 PC1 PC2 PC3 PC4 PC5
+port PINC in PC0 PC1 PC2 PC3 PC4 PC5
+define PC0 0
+define DDC0 0
+define PORTC0 0
+define PINC0 0
+define PC1 1
+define DDC1 1
+define PORTC1 1
+define PINC1 1
+define PC2 2
+define DDC2 2
+define PORTC2 2
+define PINC2 2
+define PC3 3
+define DDC3 3
+define PORTC3 3
+define PINC3 3
+define PC4 4
+define DDC4 4
+define PORTC4 4
+define PINC4 4
+define PC5 5
+define DDC5 5
+define PORTC5 5
+define PINC5 5
+define PC6 6
+define DDC6 6
+define PORTC6 6
+define PINC6 6
+define PC7 7
+define DDC7 7
+define PORTC7 7
+define PINC7 7
+port PORTD out PD0 PD1 PD2 PD3 PD4 PD5 PD6 PD7
+port DDRD dir PD0 PD1 PD2 PD3 PD4 PD5 PD6 PD7
+port PIND in PD0 PD1 PD2 PD3 PD4 PD5 PD6 PD7
+define PD0 0
+define DDD0 0
+define PORTD0 0
+define PIND0 0
+define PD1 1
+define DDD1 1
+define PORTD1 1
+define PIND1 1
+define PD2 2
+define DDD2 2
+define PORTD2 2
+define PIND2 2
+define PD3 3
+define DDD3 3
+define PORTD3 3
+define PIND3 3
+define PD4 4
+define DDD4 4
+define PORTD4 4
+define PIND4 4
+define PD5 5
+define DDD5 5
+define PORTD5 5
+define PIND5 5
+define PD6 6
+define DDD6 6
+define PORTD6 6
+define PIND6 6
+define PD7 7
+define DDD7 7
+define PORTD7 7
+define PIND7 7
+define A0 14
+define A1 15
+define A2 16
+define A3 17
+define A4 18
+define A5 19
+define LED_BUILTIN 13
+define SDA 18
+define SCL 19
+define SS 10
+define MOSI 11
+define MISO 12
+define SCK 13
+.endcode
+.ends ATmega328P
+* 8-bit AVR microcontroller in a 28-pin DIP package, the ATmega328P's older brother: 8 KB flash, 1 KB RAM, 6 analog inputs, 3 PWM outputs. Programmed in C. Clock is its crystal's frequency. avr atmel mcu
+.subckt ATmega8 pc6 pd0 pd1 pd2 pd3 pd4 vcc gnd pb6 pb7 pd5 pd6 pd7 pb0 pb1 pb2 pb3 pb4 pb5 avcc aref agnd pc0 pc1 pc2 pc3 pc4 pc5 params: clock=16meg
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=PC6,PD0,PD1,PD2,PD3,PD4,VCC,GND,PB6,PB7,PD5,PD6,PD7,PB0,PB1,PB2,PB3,PB4,PB5,AVCC,AREF,AGND,PC0,PC1,PC2,PC3,PC4,PC5 numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28
+U1 pd0 pd1 pd2 pd3 pd4 pd5 pd6 pd7 pb0 pb1 pb2 pb3 pb4 pb5 pc0 pc1 pc2 pc3 pc4 pc5 pb6 pb7 pc6 vcc gnd micro code=chip clock={clock}
+Ravcc avcc vcc 10
+Rgnd agnd gnd 0.1
+Raref aref agnd 32k
+.code chip
+chip ATmega8 AVR
+core int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=2 div=200 fadd=110 fmul=130 fdiv=480 io=1 digital=56
+clock 16meg most=16meg
+memory ram=1024 flash=8192
+supply least=4.5 most=5.5 current=11m at=5
+pins rout=25 pullup=35k low=0.42 high=0.52 latchpulls
+adc bits=10 time=104u channels
+pwm bits=8 freq=490
+serial tx=PD1 rx=PD0
+pin PD0 number=0
+pin PD1 number=1
+pin PD2 number=2
+pin PD3 number=3
+pin PD4 number=4
+pin PD5 number=5
+pin PD6 number=6
+pin PD7 number=7
+pin PB0 number=8
+pin PB1 number=9 pwm
+pin PB2 number=10 pwm
+pin PB3 number=11 pwm
+pin PB4 number=12
+pin PB5 number=13
+pin PC0 number=14 adc=0
+pin PC1 number=15 adc=1
+pin PC2 number=16 adc=2
+pin PC3 number=17 adc=3
+pin PC4 number=18 adc=4
+pin PC5 number=19 adc=5
+pin PB6 number=20
+pin PB7 number=21
+pin PC6 reset
+port PORTB out PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7
+port DDRB dir PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7
+port PINB in PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7
+define PB0 0
+define DDB0 0
+define PORTB0 0
+define PINB0 0
+define PB1 1
+define DDB1 1
+define PORTB1 1
+define PINB1 1
+define PB2 2
+define DDB2 2
+define PORTB2 2
+define PINB2 2
+define PB3 3
+define DDB3 3
+define PORTB3 3
+define PINB3 3
+define PB4 4
+define DDB4 4
+define PORTB4 4
+define PINB4 4
+define PB5 5
+define DDB5 5
+define PORTB5 5
+define PINB5 5
+define PB6 6
+define DDB6 6
+define PORTB6 6
+define PINB6 6
+define PB7 7
+define DDB7 7
+define PORTB7 7
+define PINB7 7
+port PORTC out PC0 PC1 PC2 PC3 PC4 PC5
+port DDRC dir PC0 PC1 PC2 PC3 PC4 PC5
+port PINC in PC0 PC1 PC2 PC3 PC4 PC5
+define PC0 0
+define DDC0 0
+define PORTC0 0
+define PINC0 0
+define PC1 1
+define DDC1 1
+define PORTC1 1
+define PINC1 1
+define PC2 2
+define DDC2 2
+define PORTC2 2
+define PINC2 2
+define PC3 3
+define DDC3 3
+define PORTC3 3
+define PINC3 3
+define PC4 4
+define DDC4 4
+define PORTC4 4
+define PINC4 4
+define PC5 5
+define DDC5 5
+define PORTC5 5
+define PINC5 5
+define PC6 6
+define DDC6 6
+define PORTC6 6
+define PINC6 6
+define PC7 7
+define DDC7 7
+define PORTC7 7
+define PINC7 7
+port PORTD out PD0 PD1 PD2 PD3 PD4 PD5 PD6 PD7
+port DDRD dir PD0 PD1 PD2 PD3 PD4 PD5 PD6 PD7
+port PIND in PD0 PD1 PD2 PD3 PD4 PD5 PD6 PD7
+define PD0 0
+define DDD0 0
+define PORTD0 0
+define PIND0 0
+define PD1 1
+define DDD1 1
+define PORTD1 1
+define PIND1 1
+define PD2 2
+define DDD2 2
+define PORTD2 2
+define PIND2 2
+define PD3 3
+define DDD3 3
+define PORTD3 3
+define PIND3 3
+define PD4 4
+define DDD4 4
+define PORTD4 4
+define PIND4 4
+define PD5 5
+define DDD5 5
+define PORTD5 5
+define PIND5 5
+define PD6 6
+define DDD6 6
+define PORTD6 6
+define PIND6 6
+define PD7 7
+define DDD7 7
+define PORTD7 7
+define PIND7 7
+define A0 14
+define A1 15
+define A2 16
+define A3 17
+define A4 18
+define A5 19
+define LED_BUILTIN 13
+define SDA 18
+define SCL 19
+define SS 10
+define MOSI 11
+define MISO 12
+define SCK 13
+.endcode
+.ends ATmega8
+* Arduino Uno R3 board: an ATmega328P at 16 MHz, powered from its USB socket, so its 5V and 3V3 pins feed your circuit. D13 has the board's LED. Connect its GND to the circuit's ground. Programmed in C with setup() and loop(). arduino avr atmega328p board
+.subckt Arduino_Uno v5 v33 reset gnd a0 a1 a2 a3 a4 a5 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=5V,3V3,RESET,GND,A0,A1,A2,A3,A4,A5,D0,D1,D2,D3,D4,D5,D6,D7,D8,D9,D10,D11,D12,D13
+U1 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13 a0 a1 a2 a3 a4 a5 reset v5 gnd micro code=chip
+Vusb usb gnd 5
+Rusb usb v5 0.2
+Breg b33 gnd V={min(3.3, max(0, v(v5,gnd) - 0.2))}
+Rreg b33 v33 0.5
+Rled led gnd 1k
+Dled led2 gnd dled
+Eled led2x gnd d13 gnd 1
+Rl led2x led2 1k
+.model dled d(is=1e-18 n=1.8)
+.code chip
+chip Arduino_Uno AVR
+core int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=2 div=200 fadd=110 fmul=130 fdiv=480 io=1 digital=56
+clock 16meg most=20meg
+memory ram=2048 flash=32768
+supply least=2.7 most=5.5 current=45m at=5
+pins rout=25 pullup=35k low=0.42 high=0.52 latchpulls
+adc bits=10 time=104u channels
+pwm bits=8 freq=490
+serial tx=D1 rx=D0
+pin D0 number=0
+pin D1 number=1
+pin D2 number=2
+pin D3 number=3 pwm
+pin D4 number=4
+pin D5 number=5 pwm=976
+pin D6 number=6 pwm=976
+pin D7 number=7
+pin D8 number=8
+pin D9 number=9 pwm
+pin D10 number=10 pwm
+pin D11 number=11 pwm
+pin D12 number=12
+pin D13 number=13
+pin A0 number=14 adc=0
+pin A1 number=15 adc=1
+pin A2 number=16 adc=2
+pin A3 number=17 adc=3
+pin A4 number=18 adc=4
+pin A5 number=19 adc=5
+pin RESET reset
+port PORTB out D8 D9 D10 D11 D12 D13
+port DDRB dir D8 D9 D10 D11 D12 D13
+port PINB in D8 D9 D10 D11 D12 D13
+define PB0 0
+define DDB0 0
+define PORTB0 0
+define PINB0 0
+define PB1 1
+define DDB1 1
+define PORTB1 1
+define PINB1 1
+define PB2 2
+define DDB2 2
+define PORTB2 2
+define PINB2 2
+define PB3 3
+define DDB3 3
+define PORTB3 3
+define PINB3 3
+define PB4 4
+define DDB4 4
+define PORTB4 4
+define PINB4 4
+define PB5 5
+define DDB5 5
+define PORTB5 5
+define PINB5 5
+define PB6 6
+define DDB6 6
+define PORTB6 6
+define PINB6 6
+define PB7 7
+define DDB7 7
+define PORTB7 7
+define PINB7 7
+port PORTC out A0 A1 A2 A3 A4 A5
+port DDRC dir A0 A1 A2 A3 A4 A5
+port PINC in A0 A1 A2 A3 A4 A5
+define PC0 0
+define DDC0 0
+define PORTC0 0
+define PINC0 0
+define PC1 1
+define DDC1 1
+define PORTC1 1
+define PINC1 1
+define PC2 2
+define DDC2 2
+define PORTC2 2
+define PINC2 2
+define PC3 3
+define DDC3 3
+define PORTC3 3
+define PINC3 3
+define PC4 4
+define DDC4 4
+define PORTC4 4
+define PINC4 4
+define PC5 5
+define DDC5 5
+define PORTC5 5
+define PINC5 5
+define PC6 6
+define DDC6 6
+define PORTC6 6
+define PINC6 6
+define PC7 7
+define DDC7 7
+define PORTC7 7
+define PINC7 7
+port PORTD out D0 D1 D2 D3 D4 D5 D6 D7
+port DDRD dir D0 D1 D2 D3 D4 D5 D6 D7
+port PIND in D0 D1 D2 D3 D4 D5 D6 D7
+define PD0 0
+define DDD0 0
+define PORTD0 0
+define PIND0 0
+define PD1 1
+define DDD1 1
+define PORTD1 1
+define PIND1 1
+define PD2 2
+define DDD2 2
+define PORTD2 2
+define PIND2 2
+define PD3 3
+define DDD3 3
+define PORTD3 3
+define PIND3 3
+define PD4 4
+define DDD4 4
+define PORTD4 4
+define PIND4 4
+define PD5 5
+define DDD5 5
+define PORTD5 5
+define PIND5 5
+define PD6 6
+define DDD6 6
+define PORTD6 6
+define PIND6 6
+define PD7 7
+define DDD7 7
+define PORTD7 7
+define PIND7 7
+define A0 14
+define A1 15
+define A2 16
+define A3 17
+define A4 18
+define A5 19
+define LED_BUILTIN 13
+define SDA 18
+define SCL 19
+define SS 10
+define MOSI 11
+define MISO 12
+define SCK 13
+.endcode
+.ends Arduino_Uno
+* Arduino Nano board: an ATmega328P at 16 MHz on a small board, powered from its USB socket, so its 5V and 3V3 pins feed your circuit; A6 and A7 are analog inputs only. Connect a GND to the circuit's ground. Programmed in C with setup() and loop(). arduino avr atmega328p board
+.subckt Arduino_Nano d1 d0 reset gnd d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13 v33 a0 a1 a2 a3 a4 a5 a6 a7 v5 gnd2
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14,R14,R13,R11,R10,R9,R8,R7,R6,R5,R4,R3,R1 labels=D1,D0,RESET,GND,D2,D3,D4,D5,D6,D7,D8,D9,D10,D11,D12,D13,3V3,A0,A1,A2,A3,A4,A5,A6,A7,5V,GND2 numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,21,22,23,24,25,26,27,29
+U1 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13 a0 a1 a2 a3 a4 a5 a6 a7 reset v5 gnd micro code=chip
+Vusb usb gnd 5
+Rusb usb v5 0.2
+Breg b33 gnd V={min(3.3, max(0, v(v5,gnd) - 0.2))}
+Rreg b33 v33 0.5
+Rgnd gnd2 gnd 0.05
+.code chip
+chip Arduino_Nano AVR
+core int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=2 div=200 fadd=110 fmul=130 fdiv=480 io=1 digital=56
+clock 16meg most=20meg
+memory ram=2048 flash=32768
+supply least=2.7 most=5.5 current=25m at=5
+pins rout=25 pullup=35k low=0.42 high=0.52 latchpulls
+adc bits=10 time=104u channels
+pwm bits=8 freq=490
+serial tx=D1 rx=D0
+pin D0 number=0
+pin D1 number=1
+pin D2 number=2
+pin D3 number=3 pwm
+pin D4 number=4
+pin D5 number=5 pwm=976
+pin D6 number=6 pwm=976
+pin D7 number=7
+pin D8 number=8
+pin D9 number=9 pwm
+pin D10 number=10 pwm
+pin D11 number=11 pwm
+pin D12 number=12
+pin D13 number=13
+pin A0 number=14 adc=0
+pin A1 number=15 adc=1
+pin A2 number=16 adc=2
+pin A3 number=17 adc=3
+pin A4 number=18 adc=4
+pin A5 number=19 adc=5
+pin A6 number=20 adc=6 input
+pin A7 number=21 adc=7 input
+pin RESET reset
+port PORTB out D8 D9 D10 D11 D12 D13
+port DDRB dir D8 D9 D10 D11 D12 D13
+port PINB in D8 D9 D10 D11 D12 D13
+define PB0 0
+define DDB0 0
+define PORTB0 0
+define PINB0 0
+define PB1 1
+define DDB1 1
+define PORTB1 1
+define PINB1 1
+define PB2 2
+define DDB2 2
+define PORTB2 2
+define PINB2 2
+define PB3 3
+define DDB3 3
+define PORTB3 3
+define PINB3 3
+define PB4 4
+define DDB4 4
+define PORTB4 4
+define PINB4 4
+define PB5 5
+define DDB5 5
+define PORTB5 5
+define PINB5 5
+define PB6 6
+define DDB6 6
+define PORTB6 6
+define PINB6 6
+define PB7 7
+define DDB7 7
+define PORTB7 7
+define PINB7 7
+port PORTC out A0 A1 A2 A3 A4 A5
+port DDRC dir A0 A1 A2 A3 A4 A5
+port PINC in A0 A1 A2 A3 A4 A5
+define PC0 0
+define DDC0 0
+define PORTC0 0
+define PINC0 0
+define PC1 1
+define DDC1 1
+define PORTC1 1
+define PINC1 1
+define PC2 2
+define DDC2 2
+define PORTC2 2
+define PINC2 2
+define PC3 3
+define DDC3 3
+define PORTC3 3
+define PINC3 3
+define PC4 4
+define DDC4 4
+define PORTC4 4
+define PINC4 4
+define PC5 5
+define DDC5 5
+define PORTC5 5
+define PINC5 5
+define PC6 6
+define DDC6 6
+define PORTC6 6
+define PINC6 6
+define PC7 7
+define DDC7 7
+define PORTC7 7
+define PINC7 7
+port PORTD out D0 D1 D2 D3 D4 D5 D6 D7
+port DDRD dir D0 D1 D2 D3 D4 D5 D6 D7
+port PIND in D0 D1 D2 D3 D4 D5 D6 D7
+define PD0 0
+define DDD0 0
+define PORTD0 0
+define PIND0 0
+define PD1 1
+define DDD1 1
+define PORTD1 1
+define PIND1 1
+define PD2 2
+define DDD2 2
+define PORTD2 2
+define PIND2 2
+define PD3 3
+define DDD3 3
+define PORTD3 3
+define PIND3 3
+define PD4 4
+define DDD4 4
+define PORTD4 4
+define PIND4 4
+define PD5 5
+define DDD5 5
+define PORTD5 5
+define PIND5 5
+define PD6 6
+define DDD6 6
+define PORTD6 6
+define PIND6 6
+define PD7 7
+define DDD7 7
+define PORTD7 7
+define PIND7 7
+define A0 14
+define A1 15
+define A2 16
+define A3 17
+define A4 18
+define A5 19
+define A6 20
+define A7 21
+define LED_BUILTIN 13
+define SDA 18
+define SCL 19
+define SS 10
+define MOSI 11
+define MISO 12
+define SCK 13
+.endcode
+.ends Arduino_Nano
+* Arduino Leonardo board: an ATmega32U4 at 16 MHz, powered from its USB socket, so its 5V and 3V3 pins feed your circuit. Connect its GND to the circuit's ground. Serial here is the pins D0 and D1 as well as the serial monitor. Programmed in C with setup() and loop(). arduino avr atmega32u4 board pro micro
+.subckt Arduino_Leonardo v5 v33 reset gnd a0 a1 a2 a3 a4 a5 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=5V,3V3,RESET,GND,A0,A1,A2,A3,A4,A5,D0,D1,D2,D3,D4,D5,D6,D7,D8,D9,D10,D11,D12,D13
+U1 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13 a0 a1 a2 a3 a4 a5 reset v5 gnd micro code=chip
+Vusb usb gnd 5
+Rusb usb v5 0.2
+Breg b33 gnd V={min(3.3, max(0, v(v5,gnd) - 0.2))}
+Rreg b33 v33 0.5
+.code chip
+chip Arduino_Leonardo AVR
+core int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=2 div=200 fadd=110 fmul=130 fdiv=480 io=1 digital=56
+clock 16meg most=16meg
+memory ram=2560 flash=32768
+supply least=2.7 most=5.5 current=45m at=5
+pins rout=25 pullup=35k low=0.42 high=0.52 latchpulls
+adc bits=10 time=104u channels
+pwm bits=8 freq=490
+serial tx=D1 rx=D0
+pin D0 number=0
+pin D1 number=1
+pin D2 number=2
+pin D3 number=3 pwm=976
+pin D4 number=4
+pin D5 number=5 pwm
+pin D6 number=6 pwm
+pin D7 number=7
+pin D8 number=8
+pin D9 number=9 pwm
+pin D10 number=10 pwm
+pin D11 number=11 pwm=976
+pin D12 number=12
+pin D13 number=13 pwm
+pin A0 number=18 adc=0
+pin A1 number=19 adc=1
+pin A2 number=20 adc=2
+pin A3 number=21 adc=3
+pin A4 number=22 adc=4
+pin A5 number=23 adc=5
+pin RESET reset
+port PORTB out - - - - D8 D9 D10 D11
+port DDRB dir - - - - D8 D9 D10 D11
+port PINB in - - - - D8 D9 D10 D11
+define PB0 0
+define DDB0 0
+define PORTB0 0
+define PINB0 0
+define PB1 1
+define DDB1 1
+define PORTB1 1
+define PINB1 1
+define PB2 2
+define DDB2 2
+define PORTB2 2
+define PINB2 2
+define PB3 3
+define DDB3 3
+define PORTB3 3
+define PINB3 3
+define PB4 4
+define DDB4 4
+define PORTB4 4
+define PINB4 4
+define PB5 5
+define DDB5 5
+define PORTB5 5
+define PINB5 5
+define PB6 6
+define DDB6 6
+define PORTB6 6
+define PINB6 6
+define PB7 7
+define DDB7 7
+define PORTB7 7
+define PINB7 7
+port PORTC out - - - - - - D5 D13
+port DDRC dir - - - - - - D5 D13
+port PINC in - - - - - - D5 D13
+define PC0 0
+define DDC0 0
+define PORTC0 0
+define PINC0 0
+define PC1 1
+define DDC1 1
+define PORTC1 1
+define PINC1 1
+define PC2 2
+define DDC2 2
+define PORTC2 2
+define PINC2 2
+define PC3 3
+define DDC3 3
+define PORTC3 3
+define PINC3 3
+define PC4 4
+define DDC4 4
+define PORTC4 4
+define PINC4 4
+define PC5 5
+define DDC5 5
+define PORTC5 5
+define PINC5 5
+define PC6 6
+define DDC6 6
+define PORTC6 6
+define PINC6 6
+define PC7 7
+define DDC7 7
+define PORTC7 7
+define PINC7 7
+port PORTD out D3 D2 D0 D1 D4 - D12 D6
+port DDRD dir D3 D2 D0 D1 D4 - D12 D6
+port PIND in D3 D2 D0 D1 D4 - D12 D6
+define PD0 0
+define DDD0 0
+define PORTD0 0
+define PIND0 0
+define PD1 1
+define DDD1 1
+define PORTD1 1
+define PIND1 1
+define PD2 2
+define DDD2 2
+define PORTD2 2
+define PIND2 2
+define PD3 3
+define DDD3 3
+define PORTD3 3
+define PIND3 3
+define PD4 4
+define DDD4 4
+define PORTD4 4
+define PIND4 4
+define PD5 5
+define DDD5 5
+define PORTD5 5
+define PIND5 5
+define PD6 6
+define DDD6 6
+define PORTD6 6
+define PIND6 6
+define PD7 7
+define DDD7 7
+define PORTD7 7
+define PIND7 7
+port PORTE out - - - - - - D7
+port DDRE dir - - - - - - D7
+port PINE in - - - - - - D7
+define PE0 0
+define DDE0 0
+define PORTE0 0
+define PINE0 0
+define PE1 1
+define DDE1 1
+define PORTE1 1
+define PINE1 1
+define PE2 2
+define DDE2 2
+define PORTE2 2
+define PINE2 2
+define PE3 3
+define DDE3 3
+define PORTE3 3
+define PINE3 3
+define PE4 4
+define DDE4 4
+define PORTE4 4
+define PINE4 4
+define PE5 5
+define DDE5 5
+define PORTE5 5
+define PINE5 5
+define PE6 6
+define DDE6 6
+define PORTE6 6
+define PINE6 6
+define PE7 7
+define DDE7 7
+define PORTE7 7
+define PINE7 7
+port PORTF out A5 A4 - - A3 A2 A1 A0
+port DDRF dir A5 A4 - - A3 A2 A1 A0
+port PINF in A5 A4 - - A3 A2 A1 A0
+define PF0 0
+define DDF0 0
+define PORTF0 0
+define PINF0 0
+define PF1 1
+define DDF1 1
+define PORTF1 1
+define PINF1 1
+define PF2 2
+define DDF2 2
+define PORTF2 2
+define PINF2 2
+define PF3 3
+define DDF3 3
+define PORTF3 3
+define PINF3 3
+define PF4 4
+define DDF4 4
+define PORTF4 4
+define PINF4 4
+define PF5 5
+define DDF5 5
+define PORTF5 5
+define PINF5 5
+define PF6 6
+define DDF6 6
+define PORTF6 6
+define PINF6 6
+define PF7 7
+define DDF7 7
+define PORTF7 7
+define PINF7 7
+define A0 18
+define A1 19
+define A2 20
+define A3 21
+define A4 22
+define A5 23
+define LED_BUILTIN 13
+define SDA 2
+define SCL 3
+.endcode
+.ends Arduino_Leonardo
+* 8-bit AVR microcontroller in a 40-pin DIP package: 32 pins for your circuit, 32 KB flash, 2 KB RAM, 8 analog inputs, 4 PWM outputs. Programmed in C. Clock is its crystal's frequency. avr atmel mcu
+.subckt ATmega32 pb0 pb1 pb2 pb3 pb4 pb5 pb6 pb7 reset vcc gnd xtal2 xtal1 pd0 pd1 pd2 pd3 pd4 pd5 pd6 pd7 pc0 pc1 pc2 pc3 pc4 pc5 pc6 pc7 avcc agnd aref pa7 pa6 pa5 pa4 pa3 pa2 pa1 pa0 params: clock=16meg
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14,L15,L16,L17,L18,L19,R19,R18,R17,R16,R15,R14,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=PB0,PB1,PB2,PB3,PB4,PB5,PB6,PB7,RESET,VCC,GND,XTAL2,XTAL1,PD0,PD1,PD2,PD3,PD4,PD5,PD6,PD7,PC0,PC1,PC2,PC3,PC4,PC5,PC6,PC7,AVCC,AGND,AREF,PA7,PA6,PA5,PA4,PA3,PA2,PA1,PA0 numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40
+U1 pb0 pb1 pb2 pb3 pb4 pb5 pb6 pb7 pd0 pd1 pd2 pd3 pd4 pd5 pd6 pd7 pc0 pc1 pc2 pc3 pc4 pc5 pc6 pc7 pa0 pa1 pa2 pa3 pa4 pa5 pa6 pa7 reset vcc gnd micro code=chip clock={clock}
+Ravcc avcc vcc 10
+Rgnd agnd gnd 0.1
+Raref aref agnd 32k
+Rx1 xtal1 gnd 100meg
+Rx2 xtal2 gnd 100meg
+.code chip
+chip ATmega32 AVR
+core int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=2 div=200 fadd=110 fmul=130 fdiv=480 io=1 digital=56
+clock 16meg most=16meg
+memory ram=2048 flash=32768
+supply least=4.5 most=5.5 current=12m at=5
+pins rout=25 pullup=35k low=0.42 high=0.52 latchpulls
+adc bits=10 time=104u channels
+pwm bits=8 freq=490
+serial tx=PD1 rx=PD0
+pin PB0 number=0
+pin PB1 number=1
+pin PB2 number=2
+pin PB3 number=3 pwm
+pin PB4 number=4
+pin PB5 number=5
+pin PB6 number=6
+pin PB7 number=7
+pin PD0 number=8
+pin PD1 number=9
+pin PD2 number=10
+pin PD3 number=11
+pin PD4 number=12 pwm
+pin PD5 number=13 pwm
+pin PD6 number=14
+pin PD7 number=15 pwm
+pin PC0 number=16
+pin PC1 number=17
+pin PC2 number=18
+pin PC3 number=19
+pin PC4 number=20
+pin PC5 number=21
+pin PC6 number=22
+pin PC7 number=23
+pin PA0 number=24 adc=0
+pin PA1 number=25 adc=1
+pin PA2 number=26 adc=2
+pin PA3 number=27 adc=3
+pin PA4 number=28 adc=4
+pin PA5 number=29 adc=5
+pin PA6 number=30 adc=6
+pin PA7 number=31 adc=7
+pin RESET reset
+port PORTA out PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7
+port DDRA dir PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7
+port PINA in PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7
+define PA0 0
+define DDA0 0
+define PORTA0 0
+define PINA0 0
+define PA1 1
+define DDA1 1
+define PORTA1 1
+define PINA1 1
+define PA2 2
+define DDA2 2
+define PORTA2 2
+define PINA2 2
+define PA3 3
+define DDA3 3
+define PORTA3 3
+define PINA3 3
+define PA4 4
+define DDA4 4
+define PORTA4 4
+define PINA4 4
+define PA5 5
+define DDA5 5
+define PORTA5 5
+define PINA5 5
+define PA6 6
+define DDA6 6
+define PORTA6 6
+define PINA6 6
+define PA7 7
+define DDA7 7
+define PORTA7 7
+define PINA7 7
+port PORTB out PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7
+port DDRB dir PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7
+port PINB in PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7
+define PB0 0
+define DDB0 0
+define PORTB0 0
+define PINB0 0
+define PB1 1
+define DDB1 1
+define PORTB1 1
+define PINB1 1
+define PB2 2
+define DDB2 2
+define PORTB2 2
+define PINB2 2
+define PB3 3
+define DDB3 3
+define PORTB3 3
+define PINB3 3
+define PB4 4
+define DDB4 4
+define PORTB4 4
+define PINB4 4
+define PB5 5
+define DDB5 5
+define PORTB5 5
+define PINB5 5
+define PB6 6
+define DDB6 6
+define PORTB6 6
+define PINB6 6
+define PB7 7
+define DDB7 7
+define PORTB7 7
+define PINB7 7
+port PORTC out PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7
+port DDRC dir PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7
+port PINC in PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7
+define PC0 0
+define DDC0 0
+define PORTC0 0
+define PINC0 0
+define PC1 1
+define DDC1 1
+define PORTC1 1
+define PINC1 1
+define PC2 2
+define DDC2 2
+define PORTC2 2
+define PINC2 2
+define PC3 3
+define DDC3 3
+define PORTC3 3
+define PINC3 3
+define PC4 4
+define DDC4 4
+define PORTC4 4
+define PINC4 4
+define PC5 5
+define DDC5 5
+define PORTC5 5
+define PINC5 5
+define PC6 6
+define DDC6 6
+define PORTC6 6
+define PINC6 6
+define PC7 7
+define DDC7 7
+define PORTC7 7
+define PINC7 7
+port PORTD out PD0 PD1 PD2 PD3 PD4 PD5 PD6 PD7
+port DDRD dir PD0 PD1 PD2 PD3 PD4 PD5 PD6 PD7
+port PIND in PD0 PD1 PD2 PD3 PD4 PD5 PD6 PD7
+define PD0 0
+define DDD0 0
+define PORTD0 0
+define PIND0 0
+define PD1 1
+define DDD1 1
+define PORTD1 1
+define PIND1 1
+define PD2 2
+define DDD2 2
+define PORTD2 2
+define PIND2 2
+define PD3 3
+define DDD3 3
+define PORTD3 3
+define PIND3 3
+define PD4 4
+define DDD4 4
+define PORTD4 4
+define PIND4 4
+define PD5 5
+define DDD5 5
+define PORTD5 5
+define PIND5 5
+define PD6 6
+define DDD6 6
+define PORTD6 6
+define PIND6 6
+define PD7 7
+define DDD7 7
+define PORTD7 7
+define PIND7 7
+define A0 24
+define A1 25
+define A2 26
+define A3 27
+define A4 28
+define A5 29
+define A6 30
+define A7 31
+.endcode
+.ends ATmega32
+* Small 8-bit AVR microcontroller with 8 pins: 5 of them for your circuit, 8 KB flash, 512 bytes RAM, 3 analog inputs, 3 PWM outputs. Runs from 1.8 V to 5.5 V, at 8 MHz without any other part. Programmed in C, with Arduino functions or port registers. avr atmel mcu digispark
+.subckt ATtiny85 pb5 pb3 pb4 gnd pb0 pb1 pb2 vcc params: clock=8meg
+*.drawing shape=box place=L0,L1,L2,L3,R3,R2,R1,R0 labels=PB5,PB3,PB4,GND,PB0,PB1,PB2,VCC numbers=1,2,3,4,5,6,7,8
+U1 pb0 pb1 pb2 pb3 pb4 pb5 vcc gnd micro code=chip clock={clock}
+.code chip
+chip ATtiny85 AVR
+core int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=36 div=200 fadd=110 fmul=700 fdiv=480 io=1 digital=48
+clock 8meg most=20meg
+memory ram=512 flash=8192
+supply least=1.8 most=5.5 current=5m at=5
+pins rout=25 pullup=35k low=0.42 high=0.52 latchpulls
+adc bits=10 time=104u channels
+pwm bits=8 freq=500
+pin PB0 number=0 pwm
+pin PB1 number=1 pwm
+pin PB2 number=2 adc=1
+pin PB3 number=3 adc=3
+pin PB4 number=4 adc=2 pwm
+pin PB5 number=5 adc=0 reset
+port PORTB out PB0 PB1 PB2 PB3 PB4 PB5
+port DDRB dir PB0 PB1 PB2 PB3 PB4 PB5
+port PINB in PB0 PB1 PB2 PB3 PB4 PB5
+define PB0 0
+define DDB0 0
+define PORTB0 0
+define PINB0 0
+define PB1 1
+define DDB1 1
+define PORTB1 1
+define PINB1 1
+define PB2 2
+define DDB2 2
+define PORTB2 2
+define PINB2 2
+define PB3 3
+define DDB3 3
+define PORTB3 3
+define PINB3 3
+define PB4 4
+define DDB4 4
+define PORTB4 4
+define PINB4 4
+define PB5 5
+define DDB5 5
+define PORTB5 5
+define PINB5 5
+define PB6 6
+define DDB6 6
+define PORTB6 6
+define PINB6 6
+define PB7 7
+define DDB7 7
+define PORTB7 7
+define PINB7 7
+define A0 0
+define A1 1
+define A2 2
+define A3 3
+define LED_BUILTIN 1
+.endcode
+.ends ATtiny85
+* The smallest and cheapest 8-pin AVR microcontroller: 1 KB flash, 64 bytes RAM, 5 pins for your circuit, 3 analog inputs, 2 PWM outputs. Runs from 1.8 V to 5.5 V, at 9.6 MHz without any other part. Programmed in C. avr atmel mcu
+.subckt ATtiny13A pb5 pb3 pb4 gnd pb0 pb1 pb2 vcc params: clock=9.6meg
+*.drawing shape=box place=L0,L1,L2,L3,R3,R2,R1,R0 labels=PB5,PB3,PB4,GND,PB0,PB1,PB2,VCC numbers=1,2,3,4,5,6,7,8
+U1 pb0 pb1 pb2 pb3 pb4 pb5 vcc gnd micro code=chip clock={clock}
+.code chip
+chip ATtiny13A AVR
+core int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=36 div=200 fadd=110 fmul=700 fdiv=480 io=1 digital=48
+clock 9.6meg most=20meg
+memory ram=64 flash=1024
+supply least=1.8 most=5.5 current=4m at=5
+pins rout=25 pullup=35k low=0.42 high=0.52 latchpulls
+adc bits=10 time=104u channels
+pwm bits=8 freq=586
+pin PB0 number=0 pwm
+pin PB1 number=1 pwm
+pin PB2 number=2 adc=1
+pin PB3 number=3 adc=3
+pin PB4 number=4 adc=2
+pin PB5 number=5 adc=0 reset
+port PORTB out PB0 PB1 PB2 PB3 PB4 PB5
+port DDRB dir PB0 PB1 PB2 PB3 PB4 PB5
+port PINB in PB0 PB1 PB2 PB3 PB4 PB5
+define PB0 0
+define DDB0 0
+define PORTB0 0
+define PINB0 0
+define PB1 1
+define DDB1 1
+define PORTB1 1
+define PINB1 1
+define PB2 2
+define DDB2 2
+define PORTB2 2
+define PINB2 2
+define PB3 3
+define DDB3 3
+define PORTB3 3
+define PINB3 3
+define PB4 4
+define DDB4 4
+define PORTB4 4
+define PINB4 4
+define PB5 5
+define DDB5 5
+define PORTB5 5
+define PINB5 5
+define PB6 6
+define DDB6 6
+define PORTB6 6
+define PINB6 6
+define PB7 7
+define DDB7 7
+define PORTB7 7
+define PINB7 7
+define A0 0
+define A1 1
+define A2 2
+define A3 3
+.endcode
+.ends ATtiny13A
+* 8-bit AVR microcontroller with 14 pins: 11 of them for your circuit, 8 KB flash, 512 bytes RAM, 8 analog inputs, 4 PWM outputs. Runs from 1.8 V to 5.5 V, at 8 MHz without any other part. Programmed in C. avr atmel mcu
+.subckt ATtiny84A vcc pb0 pb1 pb3 pb2 pa7 pa6 pa5 pa4 pa3 pa2 pa1 pa0 gnd params: clock=8meg
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,R6,R5,R4,R3,R2,R1,R0 labels=VCC,PB0,PB1,PB3,PB2,PA7,PA6,PA5,PA4,PA3,PA2,PA1,PA0,GND numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14
+U1 pb0 pb1 pb2 pa0 pa1 pa2 pa3 pa4 pa5 pa6 pa7 pb3 vcc gnd micro code=chip clock={clock}
+.code chip
+chip ATtiny84A AVR
+core int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=36 div=200 fadd=110 fmul=700 fdiv=480 io=1 digital=48
+clock 8meg most=20meg
+memory ram=512 flash=8192
+supply least=1.8 most=5.5 current=5m at=5
+pins rout=25 pullup=35k low=0.42 high=0.52 latchpulls
+adc bits=10 time=104u channels
+pwm bits=8 freq=500
+pin PB0 number=10
+pin PB1 number=9
+pin PB2 number=8 pwm
+pin PA0 number=0 adc=0
+pin PA1 number=1 adc=1
+pin PA2 number=2 adc=2
+pin PA3 number=3 adc=3
+pin PA4 number=4 adc=4
+pin PA5 number=5 adc=5 pwm
+pin PA6 number=6 adc=6 pwm
+pin PA7 number=7 adc=7 pwm
+pin PB3 number=11 reset
+port PORTA out PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7
+port DDRA dir PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7
+port PINA in PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7
+define PA0 0
+define DDA0 0
+define PORTA0 0
+define PINA0 0
+define PA1 1
+define DDA1 1
+define PORTA1 1
+define PINA1 1
+define PA2 2
+define DDA2 2
+define PORTA2 2
+define PINA2 2
+define PA3 3
+define DDA3 3
+define PORTA3 3
+define PINA3 3
+define PA4 4
+define DDA4 4
+define PORTA4 4
+define PINA4 4
+define PA5 5
+define DDA5 5
+define PORTA5 5
+define PINA5 5
+define PA6 6
+define DDA6 6
+define PORTA6 6
+define PINA6 6
+define PA7 7
+define DDA7 7
+define PORTA7 7
+define PINA7 7
+port PORTB out PB0 PB1 PB2 PB3
+port DDRB dir PB0 PB1 PB2 PB3
+port PINB in PB0 PB1 PB2 PB3
+define PB0 0
+define DDB0 0
+define PORTB0 0
+define PINB0 0
+define PB1 1
+define DDB1 1
+define PORTB1 1
+define PINB1 1
+define PB2 2
+define DDB2 2
+define PORTB2 2
+define PINB2 2
+define PB3 3
+define DDB3 3
+define PORTB3 3
+define PINB3 3
+define PB4 4
+define DDB4 4
+define PORTB4 4
+define PINB4 4
+define PB5 5
+define DDB5 5
+define PORTB5 5
+define PINB5 5
+define PB6 6
+define DDB6 6
+define PORTB6 6
+define PINB6 6
+define PB7 7
+define DDB7 7
+define PORTB7 7
+define PINB7 7
+define A0 0
+define A1 1
+define A2 2
+define A3 3
+define A4 4
+define A5 5
+define A6 6
+define A7 7
+.endcode
+.ends ATtiny84A
+* 8-bit AVR microcontroller with 20 pins: 17 of them for your circuit, 2 KB flash, 128 bytes RAM, a serial port, 4 PWM outputs and no analog inputs. Runs at 8 MHz without any other part. Programmed in C. avr atmel mcu
+.subckt ATtiny2313 pa2 pd0 pd1 pa1 pa0 pd2 pd3 pd4 pd5 gnd pd6 pb0 pb1 pb2 pb3 pb4 pb5 pb6 pb7 vcc params: clock=8meg
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=PA2,PD0,PD1,PA1,PA0,PD2,PD3,PD4,PD5,GND,PD6,PB0,PB1,PB2,PB3,PB4,PB5,PB6,PB7,VCC numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
+U1 pd0 pd1 pa1 pa0 pd2 pd3 pd4 pd5 pd6 pb0 pb1 pb2 pb3 pb4 pb5 pb6 pb7 pa2 vcc gnd micro code=chip clock={clock}
+.code chip
+chip ATtiny2313 AVR
+core int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=36 div=200 fadd=110 fmul=700 fdiv=480 io=1 digital=48
+clock 8meg most=20meg
+memory ram=128 flash=2048
+supply least=2.7 most=5.5 current=6m at=5
+pins rout=25 pullup=35k low=0.42 high=0.52 latchpulls
+pwm bits=8 freq=500
+serial tx=PD1 rx=PD0
+pin PD0 number=0
+pin PD1 number=1
+pin PA1 number=2
+pin PA0 number=3
+pin PD2 number=4
+pin PD3 number=5
+pin PD4 number=6
+pin PD5 number=7 pwm
+pin PD6 number=8
+pin PB0 number=9
+pin PB1 number=10
+pin PB2 number=11 pwm
+pin PB3 number=12 pwm
+pin PB4 number=13 pwm
+pin PB5 number=14
+pin PB6 number=15
+pin PB7 number=16
+pin PA2 number=17 reset
+port PORTA out PA0 PA1 PA2
+port DDRA dir PA0 PA1 PA2
+port PINA in PA0 PA1 PA2
+define PA0 0
+define DDA0 0
+define PORTA0 0
+define PINA0 0
+define PA1 1
+define DDA1 1
+define PORTA1 1
+define PINA1 1
+define PA2 2
+define DDA2 2
+define PORTA2 2
+define PINA2 2
+define PA3 3
+define DDA3 3
+define PORTA3 3
+define PINA3 3
+define PA4 4
+define DDA4 4
+define PORTA4 4
+define PINA4 4
+define PA5 5
+define DDA5 5
+define PORTA5 5
+define PINA5 5
+define PA6 6
+define DDA6 6
+define PORTA6 6
+define PINA6 6
+define PA7 7
+define DDA7 7
+define PORTA7 7
+define PINA7 7
+port PORTB out PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7
+port DDRB dir PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7
+port PINB in PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7
+define PB0 0
+define DDB0 0
+define PORTB0 0
+define PINB0 0
+define PB1 1
+define DDB1 1
+define PORTB1 1
+define PINB1 1
+define PB2 2
+define DDB2 2
+define PORTB2 2
+define PINB2 2
+define PB3 3
+define DDB3 3
+define PORTB3 3
+define PINB3 3
+define PB4 4
+define DDB4 4
+define PORTB4 4
+define PINB4 4
+define PB5 5
+define DDB5 5
+define PORTB5 5
+define PINB5 5
+define PB6 6
+define DDB6 6
+define PORTB6 6
+define PINB6 6
+define PB7 7
+define DDB7 7
+define PORTB7 7
+define PINB7 7
+port PORTD out PD0 PD1 PD2 PD3 PD4 PD5 PD6
+port DDRD dir PD0 PD1 PD2 PD3 PD4 PD5 PD6
+port PIND in PD0 PD1 PD2 PD3 PD4 PD5 PD6
+define PD0 0
+define DDD0 0
+define PORTD0 0
+define PIND0 0
+define PD1 1
+define DDD1 1
+define PORTD1 1
+define PIND1 1
+define PD2 2
+define DDD2 2
+define PORTD2 2
+define PIND2 2
+define PD3 3
+define DDD3 3
+define PORTD3 3
+define PIND3 3
+define PD4 4
+define DDD4 4
+define PORTD4 4
+define PIND4 4
+define PD5 5
+define DDD5 5
+define PORTD5 5
+define PIND5 5
+define PD6 6
+define DDD6 6
+define PORTD6 6
+define PIND6 6
+define PD7 7
+define DDD7 7
+define PORTD7 7
+define PIND7 7
+.endcode
+.ends ATtiny2313
+* Modern 8-pin AVR microcontroller: 4 KB flash, 256 bytes RAM, 5 pins for your circuit, all of them analog inputs. Runs from 1.8 V to 5.5 V, at 20 MHz without any other part. Programmed in C, with Arduino functions (pins 0 to 4, or PIN_PA6 and so on) or PORTA.OUT. avr microchip mcu tinyavr
+.subckt ATtiny412 vcc pa6 pa7 pa1 pa2 pa0 pa3 gnd params: clock=20meg
+*.drawing shape=box place=L0,L1,L2,L3,R3,R2,R1,R0 labels=VCC,PA6,PA7,PA1,PA2,PA0,PA3,GND numbers=1,2,3,4,5,6,7,8
+U1 pa6 pa7 pa1 pa2 pa3 pa0 vcc gnd micro code=chip clock={clock}
+.code chip
+chip ATtiny412 AVR
+core int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=2 div=200 fadd=110 fmul=130 fdiv=480 io=1 digital=40
+clock 20meg most=20meg
+memory ram=256 flash=4096
+supply least=1.8 most=5.5 current=9m at=5
+pins rout=25 pullup=35k low=0.42 high=0.52
+adc bits=10 time=12u
+pwm bits=8 freq=1000
+serial tx=PA1 rx=PA2
+pin PA6 number=0 adc=6 pwm
+pin PA7 number=1 adc=7 pwm
+pin PA1 number=2 adc=1 pwm
+pin PA2 number=3 adc=2 pwm
+pin PA3 number=4 adc=3 pwm
+pin PA0 number=5 reset
+port PORTA.OUT out - PA1 PA2 PA3 - - PA6 PA7
+port PORTA.DIR dir - PA1 PA2 PA3 - - PA6 PA7
+port PORTA.IN in - PA1 PA2 PA3 - - PA6 PA7
+port PORTA.OUTSET set - PA1 PA2 PA3 - - PA6 PA7
+port PORTA.OUTCLR clear - PA1 PA2 PA3 - - PA6 PA7
+port PORTA.OUTTGL toggle - PA1 PA2 PA3 - - PA6 PA7
+port PORTA.DIRSET dirset - PA1 PA2 PA3 - - PA6 PA7
+port PORTA.DIRCLR dirclear - PA1 PA2 PA3 - - PA6 PA7
+define PIN_PA6 0
+define PIN_PA7 1
+define PIN_PA1 2
+define PIN_PA2 3
+define PIN_PA3 4
+define PIN0_bm 1
+define PIN1_bm 2
+define PIN2_bm 4
+define PIN3_bm 8
+define PIN4_bm 16
+define PIN5_bm 32
+define PIN6_bm 64
+define PIN7_bm 128
+define PIN0_bp 0
+define PIN1_bp 1
+define PIN2_bp 2
+define PIN3_bp 3
+define PIN4_bp 4
+define PIN5_bp 5
+define PIN6_bp 6
+define PIN7_bp 7
+define A6 0
+define A7 1
+define A1 2
+define A2 3
+define A3 4
+.endcode
+.ends ATtiny412
+* Modern 14-pin AVR microcontroller: 16 KB flash, 2 KB RAM, 11 pins for your circuit, 9 of them analog inputs. Runs from 1.8 V to 5.5 V, at 20 MHz without any other part. Programmed in C, with Arduino functions (pins 0 to 10, or PIN_PA4 and so on) or PORTA.OUT. avr microchip mcu tinyavr
+.subckt ATtiny1614 vcc pa4 pa5 pa6 pa7 pb3 pb2 pb1 pb0 pa0 pa1 pa2 pa3 gnd params: clock=20meg
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,R6,R5,R4,R3,R2,R1,R0 labels=VCC,PA4,PA5,PA6,PA7,PB3,PB2,PB1,PB0,PA0,PA1,PA2,PA3,GND numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14
+U1 pa4 pa5 pa6 pa7 pb3 pb2 pb1 pb0 pa1 pa2 pa3 pa0 vcc gnd micro code=chip clock={clock}
+.code chip
+chip ATtiny1614 AVR
+core int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=2 div=200 fadd=110 fmul=130 fdiv=480 io=1 digital=40
+clock 20meg most=20meg
+memory ram=2048 flash=16384
+supply least=1.8 most=5.5 current=9m at=5
+pins rout=25 pullup=35k low=0.42 high=0.52
+adc bits=10 time=12u
+pwm bits=8 freq=1000
+serial tx=PB2 rx=PB3
+pin PA4 number=0 adc=4 pwm
+pin PA5 number=1 adc=5 pwm
+pin PA6 number=2 adc=6
+pin PA7 number=3 adc=7
+pin PB3 number=4
+pin PB2 number=5 pwm
+pin PB1 number=6 adc=10 pwm
+pin PB0 number=7 adc=11 pwm
+pin PA1 number=8 adc=1
+pin PA2 number=9 adc=2
+pin PA3 number=10 adc=3 pwm
+pin PA0 number=11 reset
+port PORTA.OUT out - PA1 PA2 PA3 PA4 PA5 PA6 PA7
+port PORTA.DIR dir - PA1 PA2 PA3 PA4 PA5 PA6 PA7
+port PORTA.IN in - PA1 PA2 PA3 PA4 PA5 PA6 PA7
+port PORTA.OUTSET set - PA1 PA2 PA3 PA4 PA5 PA6 PA7
+port PORTA.OUTCLR clear - PA1 PA2 PA3 PA4 PA5 PA6 PA7
+port PORTA.OUTTGL toggle - PA1 PA2 PA3 PA4 PA5 PA6 PA7
+port PORTA.DIRSET dirset - PA1 PA2 PA3 PA4 PA5 PA6 PA7
+port PORTA.DIRCLR dirclear - PA1 PA2 PA3 PA4 PA5 PA6 PA7
+port PORTB.OUT out PB0 PB1 PB2 PB3
+port PORTB.DIR dir PB0 PB1 PB2 PB3
+port PORTB.IN in PB0 PB1 PB2 PB3
+port PORTB.OUTSET set PB0 PB1 PB2 PB3
+port PORTB.OUTCLR clear PB0 PB1 PB2 PB3
+port PORTB.OUTTGL toggle PB0 PB1 PB2 PB3
+port PORTB.DIRSET dirset PB0 PB1 PB2 PB3
+port PORTB.DIRCLR dirclear PB0 PB1 PB2 PB3
+define PIN_PA4 0
+define PIN_PA5 1
+define PIN_PA6 2
+define PIN_PA7 3
+define PIN_PB3 4
+define PIN_PB2 5
+define PIN_PB1 6
+define PIN_PB0 7
+define PIN_PA1 8
+define PIN_PA2 9
+define PIN_PA3 10
+define PIN0_bm 1
+define PIN1_bm 2
+define PIN2_bm 4
+define PIN3_bm 8
+define PIN4_bm 16
+define PIN5_bm 32
+define PIN6_bm 64
+define PIN7_bm 128
+define PIN0_bp 0
+define PIN1_bp 1
+define PIN2_bp 2
+define PIN3_bp 3
+define PIN4_bp 4
+define PIN5_bp 5
+define PIN6_bp 6
+define PIN7_bp 7
+define A4 0
+define A5 1
+define A6 2
+define A7 3
+define A10 6
+define A11 7
+define A1 8
+define A2 9
+define A3 10
+.endcode
+.ends ATtiny1614
+* 8-pin PIC microcontroller: 1 KB flash, 64 bytes RAM, 6 pins for your circuit (GP3 is an input only), 4 analog inputs. Runs at 4 MHz without any other part; each instruction takes 4 clocks. Programmed in C, with GPIO and TRISIO or with digitalWrite(PIN_A0, HIGH). microchip mcu
+.subckt PIC12F675 vdd gp5 gp4 gp3 gp2 gp1 gp0 vss params: clock=4meg
+*.drawing shape=box place=L0,L1,L2,L3,R3,R2,R1,R0 labels=VDD,GP5,GP4,GP3,GP2,GP1,GP0,VSS numbers=1,2,3,4,5,6,7,8
+U1 gp0 gp1 gp2 gp3 gp4 gp5 vdd vss micro code=chip clock={clock}
+.code chip
+chip PIC12F675 PIC
+core int=2 pointer=2 double=4 word=1 op=8 mem=4 branch=12 call=16 mul=280 div=1200 fadd=1600 fmul=2600 fdiv=5000 io=4 digital=160
+clock 4meg most=20meg
+memory ram=64 flash=1024
+supply least=2 most=5.5 current=1m at=5
+pins rout=40 pullup=20k low=0.28 high=0.36
+pwm bits=8 freq=1000
+adc bits=10 time=20u channels
+pin GP0 number=0 adc=0
+pin GP1 number=1 adc=1
+pin GP2 number=2 adc=2
+pin GP3 number=3 input
+pin GP4 number=4 adc=3
+pin GP5 number=5
+port GPIO in GP0 GP1 GP2 GP3 GP4 GP5
+port TRISIO dirinv GP0 GP1 GP2 GP3 GP4 GP5
+bits GPIObits.GP GPIO
+bits GP GPIO
+bits TRISIObits.TRISIO TRISIO
+bits TRISIO TRISIO
+define PIN_A0 0
+define PIN_A1 1
+define PIN_A2 2
+define PIN_A3 3
+define PIN_A4 4
+define PIN_A5 5
+define AN0 0
+define AN1 1
+define AN2 2
+define AN3 3
+keep ANSEL 1
+keep CMCON 1
+keep WPU 1
+keep OPTION_REG 1
+keep ADCON0 1
+.endcode
+.ends PIC12F675
+* The classic PIC microcontroller with 18 pins: 1 KB flash, 68 bytes RAM, 13 pins for your circuit (RA4 only pulls low). Clock is its crystal's frequency; each instruction takes 4 clocks. Programmed in C, with PORTB and TRISB, RB0 = 1, or digitalWrite(PIN_B0, HIGH). microchip mcu
+.subckt PIC16F84A ra2 ra3 ra4 mclr vss rb0 rb1 rb2 rb3 rb4 rb5 rb6 rb7 vdd osc2 osc1 ra0 ra1 params: clock=4meg
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=RA2,RA3,RA4,MCLR,VSS,RB0,RB1,RB2,RB3,RB4,RB5,RB6,RB7,VDD,OSC2,OSC1,RA0,RA1 numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18
+U1 ra0 ra1 ra2 ra3 ra4 rb0 rb1 rb2 rb3 rb4 rb5 rb6 rb7 mclr vdd vss micro code=chip clock={clock}
+Ro1 osc1 vss 100meg
+Ro2 osc2 vss 100meg
+.code chip
+chip PIC16F84A PIC
+core int=2 pointer=2 double=4 word=1 op=8 mem=4 branch=12 call=16 mul=280 div=1200 fadd=1600 fmul=2600 fdiv=5000 io=4 digital=160
+clock 4meg most=20meg
+memory ram=68 flash=1024
+supply least=2 most=5.5 current=1.8m at=5
+pins rout=40 pullup=20k low=0.28 high=0.36
+pwm bits=8 freq=1000
+pin RA0 number=0
+pin RA1 number=1
+pin RA2 number=2
+pin RA3 number=3
+pin RA4 number=4 opendrain
+pin RB0 number=8
+pin RB1 number=9
+pin RB2 number=10
+pin RB3 number=11
+pin RB4 number=12
+pin RB5 number=13
+pin RB6 number=14
+pin RB7 number=15
+pin MCLR reset
+port PORTA in RA0 RA1 RA2 RA3 RA4
+port TRISA dirinv RA0 RA1 RA2 RA3 RA4
+bits PORTAbits.RA PORTA
+bits RA PORTA
+bits TRISAbits.TRISA TRISA
+bits TRISA TRISA
+define PIN_A0 0
+define PIN_A1 1
+define PIN_A2 2
+define PIN_A3 3
+define PIN_A4 4
+port PORTB in RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7
+port TRISB dirinv RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7
+bits PORTBbits.RB PORTB
+bits RB PORTB
+bits TRISBbits.TRISB TRISB
+bits TRISB TRISB
+define PIN_B0 8
+define PIN_B1 9
+define PIN_B2 10
+define PIN_B3 11
+define PIN_B4 12
+define PIN_B5 13
+define PIN_B6 14
+define PIN_B7 15
+keep INTCON 1
+keep OPTION_REG 1
+.endcode
+.ends PIC16F84A
+* PIC microcontroller with 18 pins: 2 KB flash, 224 bytes RAM, 16 pins for your circuit (RA4 only pulls low, RA5 is an input only), a PWM output and a serial port, no analog inputs. Runs at 4 MHz without any other part; each instruction takes 4 clocks. Programmed in C. microchip mcu
+.subckt PIC16F628A ra2 ra3 ra4 ra5 vss rb0 rb1 rb2 rb3 rb4 rb5 rb6 rb7 vdd ra6 ra7 ra0 ra1 params: clock=4meg
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=RA2,RA3,RA4,RA5,VSS,RB0,RB1,RB2,RB3,RB4,RB5,RB6,RB7,VDD,RA6,RA7,RA0,RA1 numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18
+U1 ra0 ra1 ra2 ra3 ra4 ra5 ra6 ra7 rb0 rb1 rb2 rb3 rb4 rb5 rb6 rb7 vdd vss micro code=chip clock={clock}
+.code chip
+chip PIC16F628A PIC
+core int=2 pointer=2 double=4 word=1 op=8 mem=4 branch=12 call=16 mul=280 div=1200 fadd=1600 fmul=2600 fdiv=5000 io=4 digital=160
+clock 4meg most=20meg
+memory ram=224 flash=2048
+supply least=2 most=5.5 current=1m at=5
+pins rout=40 pullup=20k low=0.28 high=0.36
+pwm bits=8 freq=1000
+serial tx=RB2 rx=RB1
+pin RA0 number=0
+pin RA1 number=1
+pin RA2 number=2
+pin RA3 number=3
+pin RA4 number=4 opendrain
+pin RA5 number=5 input
+pin RA6 number=6
+pin RA7 number=7
+pin RB0 number=8
+pin RB1 number=9
+pin RB2 number=10
+pin RB3 number=11 pwm
+pin RB4 number=12
+pin RB5 number=13
+pin RB6 number=14
+pin RB7 number=15
+port PORTA in RA0 RA1 RA2 RA3 RA4 RA5 RA6 RA7
+port TRISA dirinv RA0 RA1 RA2 RA3 RA4 RA5 RA6 RA7
+bits PORTAbits.RA PORTA
+bits RA PORTA
+bits TRISAbits.TRISA TRISA
+bits TRISA TRISA
+define PIN_A0 0
+define PIN_A1 1
+define PIN_A2 2
+define PIN_A3 3
+define PIN_A4 4
+define PIN_A5 5
+define PIN_A6 6
+define PIN_A7 7
+port PORTB in RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7
+port TRISB dirinv RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7
+bits PORTBbits.RB PORTB
+bits RB PORTB
+bits TRISBbits.TRISB TRISB
+bits TRISB TRISB
+define PIN_B0 8
+define PIN_B1 9
+define PIN_B2 10
+define PIN_B3 11
+define PIN_B4 12
+define PIN_B5 13
+define PIN_B6 14
+define PIN_B7 15
+keep CMCON 1
+keep INTCON 1
+keep OPTION_REG 1
+.endcode
+.ends PIC16F628A
+* The best known PIC microcontroller, with 40 pins: 8 KB flash, 368 bytes RAM, 33 pins for your circuit (RA4 only pulls low), 8 analog inputs, 2 PWM outputs, a serial port. Clock is its crystal's frequency; each instruction takes 4 clocks. Programmed in C. microchip mcu
+.subckt PIC16F877A mclr ra0 ra1 ra2 ra3 ra4 ra5 re0 re1 re2 vdd vss osc1 osc2 rc0 rc1 rc2 rc3 rd0 rd1 rd2 rd3 rc4 rc5 rc6 rc7 rd4 rd5 rd6 rd7 vss2 vdd2 rb0 rb1 rb2 rb3 rb4 rb5 rb6 rb7 params: clock=4meg
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14,L15,L16,L17,L18,L19,R19,R18,R17,R16,R15,R14,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=MCLR,RA0,RA1,RA2,RA3,RA4,RA5,RE0,RE1,RE2,VDD,VSS,OSC1,OSC2,RC0,RC1,RC2,RC3,RD0,RD1,RD2,RD3,RC4,RC5,RC6,RC7,RD4,RD5,RD6,RD7,VSS2,VDD2,RB0,RB1,RB2,RB3,RB4,RB5,RB6,RB7 numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40
+U1 ra0 ra1 ra2 ra3 ra4 ra5 rb0 rb1 rb2 rb3 rb4 rb5 rb6 rb7 rc0 rc1 rc2 rc3 rc4 rc5 rc6 rc7 rd0 rd1 rd2 rd3 rd4 rd5 rd6 rd7 re0 re1 re2 mclr vdd vss micro code=chip clock={clock}
+Rvss vss2 vss 0.1
+Rvdd vdd2 vdd 0.1
+Ro1 osc1 vss 100meg
+Ro2 osc2 vss 100meg
+.code chip
+chip PIC16F877A PIC
+core int=2 pointer=2 double=4 word=1 op=8 mem=4 branch=12 call=16 mul=280 div=1200 fadd=1600 fmul=2600 fdiv=5000 io=4 digital=160
+clock 4meg most=20meg
+memory ram=368 flash=8192
+supply least=2 most=5.5 current=1.6m at=5
+pins rout=40 pullup=20k low=0.28 high=0.36
+pwm bits=8 freq=1000
+adc bits=10 time=20u channels
+serial tx=RC6 rx=RC7
+pin RA0 number=0 adc=0
+pin RA1 number=1 adc=1
+pin RA2 number=2 adc=2
+pin RA3 number=3 adc=3
+pin RA4 number=4 opendrain
+pin RA5 number=5 adc=4
+pin RB0 number=8
+pin RB1 number=9
+pin RB2 number=10
+pin RB3 number=11
+pin RB4 number=12
+pin RB5 number=13
+pin RB6 number=14
+pin RB7 number=15
+pin RC0 number=16
+pin RC1 number=17 pwm
+pin RC2 number=18 pwm
+pin RC3 number=19
+pin RC4 number=20
+pin RC5 number=21
+pin RC6 number=22
+pin RC7 number=23
+pin RD0 number=24
+pin RD1 number=25
+pin RD2 number=26
+pin RD3 number=27
+pin RD4 number=28
+pin RD5 number=29
+pin RD6 number=30
+pin RD7 number=31
+pin RE0 number=32 adc=5
+pin RE1 number=33 adc=6
+pin RE2 number=34 adc=7
+pin MCLR reset
+port PORTA in RA0 RA1 RA2 RA3 RA4 RA5
+port TRISA dirinv RA0 RA1 RA2 RA3 RA4 RA5
+bits PORTAbits.RA PORTA
+bits RA PORTA
+bits TRISAbits.TRISA TRISA
+bits TRISA TRISA
+define PIN_A0 0
+define PIN_A1 1
+define PIN_A2 2
+define PIN_A3 3
+define PIN_A4 4
+define PIN_A5 5
+port PORTB in RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7
+port TRISB dirinv RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7
+bits PORTBbits.RB PORTB
+bits RB PORTB
+bits TRISBbits.TRISB TRISB
+bits TRISB TRISB
+define PIN_B0 8
+define PIN_B1 9
+define PIN_B2 10
+define PIN_B3 11
+define PIN_B4 12
+define PIN_B5 13
+define PIN_B6 14
+define PIN_B7 15
+port PORTC in RC0 RC1 RC2 RC3 RC4 RC5 RC6 RC7
+port TRISC dirinv RC0 RC1 RC2 RC3 RC4 RC5 RC6 RC7
+bits PORTCbits.RC PORTC
+bits RC PORTC
+bits TRISCbits.TRISC TRISC
+bits TRISC TRISC
+define PIN_C0 16
+define PIN_C1 17
+define PIN_C2 18
+define PIN_C3 19
+define PIN_C4 20
+define PIN_C5 21
+define PIN_C6 22
+define PIN_C7 23
+port PORTD in RD0 RD1 RD2 RD3 RD4 RD5 RD6 RD7
+port TRISD dirinv RD0 RD1 RD2 RD3 RD4 RD5 RD6 RD7
+bits PORTDbits.RD PORTD
+bits RD PORTD
+bits TRISDbits.TRISD TRISD
+bits TRISD TRISD
+define PIN_D0 24
+define PIN_D1 25
+define PIN_D2 26
+define PIN_D3 27
+define PIN_D4 28
+define PIN_D5 29
+define PIN_D6 30
+define PIN_D7 31
+port PORTE in RE0 RE1 RE2
+port TRISE dirinv RE0 RE1 RE2
+bits PORTEbits.RE PORTE
+bits RE PORTE
+bits TRISEbits.TRISE TRISE
+bits TRISE TRISE
+define PIN_E0 32
+define PIN_E1 33
+define PIN_E2 34
+define AN0 0
+define AN1 1
+define AN2 2
+define AN3 3
+define AN4 4
+define AN5 5
+define AN6 6
+define AN7 7
+keep ADCON0 1
+keep ADCON1 1
+keep CMCON 1
+keep INTCON 1
+keep OPTION_REG 1
+.endcode
+.ends PIC16F877A
+* PIC microcontroller with 40 pins: 8 KB flash, 368 bytes RAM, 36 pins for your circuit (RE3 is an input only), 14 analog inputs, 2 PWM outputs, a serial port. Runs at 4 MHz without any other part; each instruction takes 4 clocks. Programmed in C. microchip mcu
+.subckt PIC16F887 re3 ra0 ra1 ra2 ra3 ra4 ra5 re0 re1 re2 vdd vss ra7 ra6 rc0 rc1 rc2 rc3 rd0 rd1 rd2 rd3 rc4 rc5 rc6 rc7 rd4 rd5 rd6 rd7 vss2 vdd2 rb0 rb1 rb2 rb3 rb4 rb5 rb6 rb7 params: clock=4meg
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14,L15,L16,L17,L18,L19,R19,R18,R17,R16,R15,R14,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=RE3,RA0,RA1,RA2,RA3,RA4,RA5,RE0,RE1,RE2,VDD,VSS,RA7,RA6,RC0,RC1,RC2,RC3,RD0,RD1,RD2,RD3,RC4,RC5,RC6,RC7,RD4,RD5,RD6,RD7,VSS2,VDD2,RB0,RB1,RB2,RB3,RB4,RB5,RB6,RB7 numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40
+U1 ra0 ra1 ra2 ra3 ra4 ra5 ra6 ra7 rb0 rb1 rb2 rb3 rb4 rb5 rb6 rb7 rc0 rc1 rc2 rc3 rc4 rc5 rc6 rc7 rd0 rd1 rd2 rd3 rd4 rd5 rd6 rd7 re0 re1 re2 re3 vdd vss micro code=chip clock={clock}
+Rvss vss2 vss 0.1
+Rvdd vdd2 vdd 0.1
+.code chip
+chip PIC16F887 PIC
+core int=2 pointer=2 double=4 word=1 op=8 mem=4 branch=12 call=16 mul=280 div=1200 fadd=1600 fmul=2600 fdiv=5000 io=4 digital=160
+clock 4meg most=20meg
+memory ram=368 flash=8192
+supply least=2 most=5.5 current=1.4m at=5
+pins rout=40 pullup=20k low=0.28 high=0.36
+pwm bits=8 freq=1000
+adc bits=10 time=20u channels
+serial tx=RC6 rx=RC7
+pin RA0 number=0 adc=0
+pin RA1 number=1 adc=1
+pin RA2 number=2 adc=2
+pin RA3 number=3 adc=3
+pin RA4 number=4
+pin RA5 number=5 adc=4
+pin RA6 number=6
+pin RA7 number=7
+pin RB0 number=8 adc=12
+pin RB1 number=9 adc=10
+pin RB2 number=10 adc=8
+pin RB3 number=11 adc=9
+pin RB4 number=12 adc=11
+pin RB5 number=13 adc=13
+pin RB6 number=14
+pin RB7 number=15
+pin RC0 number=16
+pin RC1 number=17 pwm
+pin RC2 number=18 pwm
+pin RC3 number=19
+pin RC4 number=20
+pin RC5 number=21
+pin RC6 number=22
+pin RC7 number=23
+pin RD0 number=24
+pin RD1 number=25
+pin RD2 number=26
+pin RD3 number=27
+pin RD4 number=28
+pin RD5 number=29
+pin RD6 number=30
+pin RD7 number=31
+pin RE0 number=32 adc=5
+pin RE1 number=33 adc=6
+pin RE2 number=34 adc=7
+pin RE3 number=35 input
+port PORTA in RA0 RA1 RA2 RA3 RA4 RA5 RA6 RA7
+port TRISA dirinv RA0 RA1 RA2 RA3 RA4 RA5 RA6 RA7
+bits PORTAbits.RA PORTA
+bits RA PORTA
+bits TRISAbits.TRISA TRISA
+bits TRISA TRISA
+define PIN_A0 0
+define PIN_A1 1
+define PIN_A2 2
+define PIN_A3 3
+define PIN_A4 4
+define PIN_A5 5
+define PIN_A6 6
+define PIN_A7 7
+port PORTB in RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7
+port TRISB dirinv RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7
+bits PORTBbits.RB PORTB
+bits RB PORTB
+bits TRISBbits.TRISB TRISB
+bits TRISB TRISB
+define PIN_B0 8
+define PIN_B1 9
+define PIN_B2 10
+define PIN_B3 11
+define PIN_B4 12
+define PIN_B5 13
+define PIN_B6 14
+define PIN_B7 15
+port PORTC in RC0 RC1 RC2 RC3 RC4 RC5 RC6 RC7
+port TRISC dirinv RC0 RC1 RC2 RC3 RC4 RC5 RC6 RC7
+bits PORTCbits.RC PORTC
+bits RC PORTC
+bits TRISCbits.TRISC TRISC
+bits TRISC TRISC
+define PIN_C0 16
+define PIN_C1 17
+define PIN_C2 18
+define PIN_C3 19
+define PIN_C4 20
+define PIN_C5 21
+define PIN_C6 22
+define PIN_C7 23
+port PORTD in RD0 RD1 RD2 RD3 RD4 RD5 RD6 RD7
+port TRISD dirinv RD0 RD1 RD2 RD3 RD4 RD5 RD6 RD7
+bits PORTDbits.RD PORTD
+bits RD PORTD
+bits TRISDbits.TRISD TRISD
+bits TRISD TRISD
+define PIN_D0 24
+define PIN_D1 25
+define PIN_D2 26
+define PIN_D3 27
+define PIN_D4 28
+define PIN_D5 29
+define PIN_D6 30
+define PIN_D7 31
+port PORTE in RE0 RE1 RE2 RE3
+port TRISE dirinv RE0 RE1 RE2 RE3
+bits PORTEbits.RE PORTE
+bits RE PORTE
+bits TRISEbits.TRISE TRISE
+bits TRISE TRISE
+define PIN_E0 32
+define PIN_E1 33
+define PIN_E2 34
+define PIN_E3 35
+define AN0 0
+define AN1 1
+define AN2 2
+define AN3 3
+define AN4 4
+define AN5 5
+define AN6 6
+define AN7 7
+define AN8 8
+define AN9 9
+define AN10 10
+define AN11 11
+define AN12 12
+define AN13 13
+keep ANSEL 1
+keep ANSELH 1
+keep ADCON0 1
+keep ADCON1 1
+keep OSCCON 1
+keep INTCON 1
+keep OPTION_REG 1
+keep CM1CON0 1
+keep CM2CON0 1
+.endcode
+.ends PIC16F887
+* PIC18 microcontroller with 28 pins: 32 KB flash, 2 KB RAM, 22 pins for your circuit, 9 analog inputs, 2 PWM outputs, a serial port; its USB is not simulated. Each instruction takes 4 clocks. Programmed in C, with LATB, PORTB and TRISB or digitalWrite(PIN_B0, HIGH). microchip mcu
+.subckt PIC18F2550 mclr ra0 ra1 ra2 ra3 ra4 ra5 vss osc1 ra6 rc0 rc1 rc2 vusb rc4 rc5 rc6 rc7 vss2 vdd rb0 rb1 rb2 rb3 rb4 rb5 rb6 rb7 params: clock=20meg
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=MCLR,RA0,RA1,RA2,RA3,RA4,RA5,VSS,OSC1,RA6,RC0,RC1,RC2,VUSB,RC4,RC5,RC6,RC7,VSS2,VDD,RB0,RB1,RB2,RB3,RB4,RB5,RB6,RB7 numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28
+U1 ra0 ra1 ra2 ra3 ra4 ra5 ra6 rb0 rb1 rb2 rb3 rb4 rb5 rb6 rb7 rc0 rc1 rc2 rc4 rc5 rc6 rc7 mclr vdd vss micro code=chip clock={clock}
+Rvss vss2 vss 0.1
+Ro1 osc1 vss 100meg
+Rvusb vusb vss 100meg
+.code chip
+chip PIC18F2550 PIC
+core int=2 pointer=2 double=4 word=1 op=6 mem=4 branch=8 call=16 mul=12 div=900 fadd=900 fmul=1000 fdiv=4000 io=4 digital=120
+clock 20meg most=48meg
+memory ram=2048 flash=32768
+supply least=4.2 most=5.5 current=25m at=5
+pins rout=40 pullup=20k low=0.28 high=0.36
+pwm bits=8 freq=1000
+adc bits=10 time=20u channels
+serial tx=RC6 rx=RC7
+pin RA0 number=0 adc=0
+pin RA1 number=1 adc=1
+pin RA2 number=2 adc=2
+pin RA3 number=3 adc=3
+pin RA4 number=4
+pin RA5 number=5 adc=4
+pin RA6 number=6
+pin RB0 number=8 adc=12
+pin RB1 number=9 adc=10
+pin RB2 number=10 adc=8
+pin RB3 number=11 adc=9
+pin RB4 number=12 adc=11
+pin RB5 number=13
+pin RB6 number=14
+pin RB7 number=15
+pin RC0 number=16
+pin RC1 number=17 pwm
+pin RC2 number=18 pwm
+pin RC4 number=20 input
+pin RC5 number=21 input
+pin RC6 number=22
+pin RC7 number=23
+pin MCLR reset
+port PORTA in RA0 RA1 RA2 RA3 RA4 RA5 RA6
+port TRISA dirinv RA0 RA1 RA2 RA3 RA4 RA5 RA6
+bits PORTAbits.RA PORTA
+bits RA PORTA
+bits TRISAbits.TRISA TRISA
+bits TRISA TRISA
+port LATA out RA0 RA1 RA2 RA3 RA4 RA5 RA6
+bits LATAbits.LATA LATA
+bits LATAbits.LA LATA
+bits LATA LATA
+define PIN_A0 0
+define PIN_A1 1
+define PIN_A2 2
+define PIN_A3 3
+define PIN_A4 4
+define PIN_A5 5
+define PIN_A6 6
+port PORTB in RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7
+port TRISB dirinv RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7
+bits PORTBbits.RB PORTB
+bits RB PORTB
+bits TRISBbits.TRISB TRISB
+bits TRISB TRISB
+port LATB out RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7
+bits LATBbits.LATB LATB
+bits LATBbits.LB LATB
+bits LATB LATB
+define PIN_B0 8
+define PIN_B1 9
+define PIN_B2 10
+define PIN_B3 11
+define PIN_B4 12
+define PIN_B5 13
+define PIN_B6 14
+define PIN_B7 15
+port PORTC in RC0 RC1 RC2 - RC4 RC5 RC6 RC7
+port TRISC dirinv RC0 RC1 RC2 - RC4 RC5 RC6 RC7
+bits PORTCbits.RC PORTC
+bits RC PORTC
+bits TRISCbits.TRISC TRISC
+bits TRISC TRISC
+port LATC out RC0 RC1 RC2 - RC4 RC5 RC6 RC7
+bits LATCbits.LATC LATC
+bits LATCbits.LC LATC
+bits LATC LATC
+define PIN_C0 16
+define PIN_C1 17
+define PIN_C2 18
+define PIN_C4 20
+define PIN_C5 21
+define PIN_C6 22
+define PIN_C7 23
+define AN0 0
+define AN1 1
+define AN2 2
+define AN3 3
+define AN4 4
+define AN8 8
+define AN9 9
+define AN10 10
+define AN11 11
+define AN12 12
+keep ADCON0 1
+keep ADCON1 1
+keep ADCON2 1
+keep CMCON 1
+keep OSCCON 1
+keep INTCON 1
+keep INTCON2 1
+keep UCON 1
+.endcode
+.ends PIC18F2550
+* PIC18 microcontroller with 40 pins: 32 KB flash, 2 KB RAM, 33 pins for your circuit, 13 analog inputs, 2 PWM outputs, a serial port; its USB is not simulated. Each instruction takes 4 clocks. Programmed in C, with LATB, PORTB and TRISB or digitalWrite(PIN_B0, HIGH). microchip mcu
+.subckt PIC18F4550 mclr ra0 ra1 ra2 ra3 ra4 ra5 re0 re1 re2 vdd vss osc1 ra6 rc0 rc1 rc2 vusb rd0 rd1 rd2 rd3 rc4 rc5 rc6 rc7 rd4 rd5 rd6 rd7 vss2 vdd2 rb0 rb1 rb2 rb3 rb4 rb5 rb6 rb7 params: clock=20meg
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14,L15,L16,L17,L18,L19,R19,R18,R17,R16,R15,R14,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=MCLR,RA0,RA1,RA2,RA3,RA4,RA5,RE0,RE1,RE2,VDD,VSS,OSC1,RA6,RC0,RC1,RC2,VUSB,RD0,RD1,RD2,RD3,RC4,RC5,RC6,RC7,RD4,RD5,RD6,RD7,VSS2,VDD2,RB0,RB1,RB2,RB3,RB4,RB5,RB6,RB7 numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40
+U1 ra0 ra1 ra2 ra3 ra4 ra5 ra6 rb0 rb1 rb2 rb3 rb4 rb5 rb6 rb7 rc0 rc1 rc2 rc4 rc5 rc6 rc7 rd0 rd1 rd2 rd3 rd4 rd5 rd6 rd7 re0 re1 re2 mclr vdd vss micro code=chip clock={clock}
+Rvss vss2 vss 0.1
+Rvdd vdd2 vdd 0.1
+Ro1 osc1 vss 100meg
+Rvusb vusb vss 100meg
+.code chip
+chip PIC18F4550 PIC
+core int=2 pointer=2 double=4 word=1 op=6 mem=4 branch=8 call=16 mul=12 div=900 fadd=900 fmul=1000 fdiv=4000 io=4 digital=120
+clock 20meg most=48meg
+memory ram=2048 flash=32768
+supply least=4.2 most=5.5 current=25m at=5
+pins rout=40 pullup=20k low=0.28 high=0.36
+pwm bits=8 freq=1000
+adc bits=10 time=20u channels
+serial tx=RC6 rx=RC7
+pin RA0 number=0 adc=0
+pin RA1 number=1 adc=1
+pin RA2 number=2 adc=2
+pin RA3 number=3 adc=3
+pin RA4 number=4
+pin RA5 number=5 adc=4
+pin RA6 number=6
+pin RB0 number=8 adc=12
+pin RB1 number=9 adc=10
+pin RB2 number=10 adc=8
+pin RB3 number=11 adc=9
+pin RB4 number=12 adc=11
+pin RB5 number=13
+pin RB6 number=14
+pin RB7 number=15
+pin RC0 number=16
+pin RC1 number=17 pwm
+pin RC2 number=18 pwm
+pin RC4 number=20 input
+pin RC5 number=21 input
+pin RC6 number=22
+pin RC7 number=23
+pin RD0 number=24
+pin RD1 number=25
+pin RD2 number=26
+pin RD3 number=27
+pin RD4 number=28
+pin RD5 number=29
+pin RD6 number=30
+pin RD7 number=31
+pin RE0 number=32 adc=5
+pin RE1 number=33 adc=6
+pin RE2 number=34 adc=7
+pin MCLR reset
+port PORTA in RA0 RA1 RA2 RA3 RA4 RA5 RA6
+port TRISA dirinv RA0 RA1 RA2 RA3 RA4 RA5 RA6
+bits PORTAbits.RA PORTA
+bits RA PORTA
+bits TRISAbits.TRISA TRISA
+bits TRISA TRISA
+port LATA out RA0 RA1 RA2 RA3 RA4 RA5 RA6
+bits LATAbits.LATA LATA
+bits LATAbits.LA LATA
+bits LATA LATA
+define PIN_A0 0
+define PIN_A1 1
+define PIN_A2 2
+define PIN_A3 3
+define PIN_A4 4
+define PIN_A5 5
+define PIN_A6 6
+port PORTB in RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7
+port TRISB dirinv RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7
+bits PORTBbits.RB PORTB
+bits RB PORTB
+bits TRISBbits.TRISB TRISB
+bits TRISB TRISB
+port LATB out RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7
+bits LATBbits.LATB LATB
+bits LATBbits.LB LATB
+bits LATB LATB
+define PIN_B0 8
+define PIN_B1 9
+define PIN_B2 10
+define PIN_B3 11
+define PIN_B4 12
+define PIN_B5 13
+define PIN_B6 14
+define PIN_B7 15
+port PORTC in RC0 RC1 RC2 - RC4 RC5 RC6 RC7
+port TRISC dirinv RC0 RC1 RC2 - RC4 RC5 RC6 RC7
+bits PORTCbits.RC PORTC
+bits RC PORTC
+bits TRISCbits.TRISC TRISC
+bits TRISC TRISC
+port LATC out RC0 RC1 RC2 - RC4 RC5 RC6 RC7
+bits LATCbits.LATC LATC
+bits LATCbits.LC LATC
+bits LATC LATC
+define PIN_C0 16
+define PIN_C1 17
+define PIN_C2 18
+define PIN_C4 20
+define PIN_C5 21
+define PIN_C6 22
+define PIN_C7 23
+port PORTD in RD0 RD1 RD2 RD3 RD4 RD5 RD6 RD7
+port TRISD dirinv RD0 RD1 RD2 RD3 RD4 RD5 RD6 RD7
+bits PORTDbits.RD PORTD
+bits RD PORTD
+bits TRISDbits.TRISD TRISD
+bits TRISD TRISD
+port LATD out RD0 RD1 RD2 RD3 RD4 RD5 RD6 RD7
+bits LATDbits.LATD LATD
+bits LATDbits.LD LATD
+bits LATD LATD
+define PIN_D0 24
+define PIN_D1 25
+define PIN_D2 26
+define PIN_D3 27
+define PIN_D4 28
+define PIN_D5 29
+define PIN_D6 30
+define PIN_D7 31
+port PORTE in RE0 RE1 RE2
+port TRISE dirinv RE0 RE1 RE2
+bits PORTEbits.RE PORTE
+bits RE PORTE
+bits TRISEbits.TRISE TRISE
+bits TRISE TRISE
+port LATE out RE0 RE1 RE2
+bits LATEbits.LATE LATE
+bits LATEbits.LE LATE
+bits LATE LATE
+define PIN_E0 32
+define PIN_E1 33
+define PIN_E2 34
+define AN0 0
+define AN1 1
+define AN2 2
+define AN3 3
+define AN4 4
+define AN5 5
+define AN6 6
+define AN7 7
+define AN8 8
+define AN9 9
+define AN10 10
+define AN11 11
+define AN12 12
+keep ADCON0 1
+keep ADCON1 1
+keep ADCON2 1
+keep CMCON 1
+keep OSCCON 1
+keep INTCON 1
+keep INTCON2 1
+keep UCON 1
+.endcode
+.ends PIC18F4550
+* 8051 microcontroller with 40 pins: 4 KB flash, 128 bytes RAM, 32 pins for your circuit. A high pin is only pulled up weakly, and port 0 needs pull-up resistors of its own, as in every 8051. Each instruction takes 12 or 24 clocks. Programmed in C, with P1 = 0xFF, P1_0 = 1, or sbit LED = P1^0. atmel mcs-51 intel mcu
+.subckt AT89S51 p1.0 p1.1 p1.2 p1.3 p1.4 p1.5 p1.6 p1.7 rst p3.0 p3.1 p3.2 p3.3 p3.4 p3.5 p3.6 p3.7 xtal2 xtal1 gnd p2.0 p2.1 p2.2 p2.3 p2.4 p2.5 p2.6 p2.7 psen ale ea p0.7 p0.6 p0.5 p0.4 p0.3 p0.2 p0.1 p0.0 vcc params: clock=12meg
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14,L15,L16,L17,L18,L19,R19,R18,R17,R16,R15,R14,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=P1.0,P1.1,P1.2,P1.3,P1.4,P1.5,P1.6,P1.7,RST,P3.0,P3.1,P3.2,P3.3,P3.4,P3.5,P3.6,P3.7,XTAL2,XTAL1,GND,P2.0,P2.1,P2.2,P2.3,P2.4,P2.5,P2.6,P2.7,PSEN,ALE,EA,P0.7,P0.6,P0.5,P0.4,P0.3,P0.2,P0.1,P0.0,VCC numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40
+U1 p0.0 p0.1 p0.2 p0.3 p0.4 p0.5 p0.6 p0.7 p1.0 p1.1 p1.2 p1.3 p1.4 p1.5 p1.6 p1.7 p2.0 p2.1 p2.2 p2.3 p2.4 p2.5 p2.6 p2.7 p3.0 p3.1 p3.2 p3.3 p3.4 p3.5 p3.6 p3.7 rst vcc gnd micro code=chip clock={clock}
+Rx1 xtal1 gnd 100meg
+Rx2 xtal2 gnd 100meg
+Rps psen vcc 60k
+Ral ale vcc 60k
+Rea ea vcc 1meg
+.code chip
+chip AT89S51 8051
+core int=2 pointer=2 double=4 word=1 op=12 mem=12 branch=24 call=48 mul=48 div=1500 fadd=3000 fmul=4000 fdiv=12000 io=12 digital=300
+clock 12meg most=33meg
+memory ram=128 flash=4096
+supply least=4 most=5.5 current=12m at=5
+pins rout=60 pullup=60k low=0.3 high=0.36 weakhigh
+serial tx=P3.1 rx=P3.0
+pin P0.0 number=0 opendrain
+pin P0.1 number=1 opendrain
+pin P0.2 number=2 opendrain
+pin P0.3 number=3 opendrain
+pin P0.4 number=4 opendrain
+pin P0.5 number=5 opendrain
+pin P0.6 number=6 opendrain
+pin P0.7 number=7 opendrain
+pin P1.0 number=8
+pin P1.1 number=9
+pin P1.2 number=10
+pin P1.3 number=11
+pin P1.4 number=12
+pin P1.5 number=13
+pin P1.6 number=14
+pin P1.7 number=15
+pin P2.0 number=16
+pin P2.1 number=17
+pin P2.2 number=18
+pin P2.3 number=19
+pin P2.4 number=20
+pin P2.5 number=21
+pin P2.6 number=22
+pin P2.7 number=23
+pin P3.0 number=24
+pin P3.1 number=25
+pin P3.2 number=26
+pin P3.3 number=27
+pin P3.4 number=28
+pin P3.5 number=29
+pin P3.6 number=30
+pin P3.7 number=31
+pin RST resethigh
+port P0 in P0.0 P0.1 P0.2 P0.3 P0.4 P0.5 P0.6 P0.7
+bits P0_ P0
+port P1 in P1.0 P1.1 P1.2 P1.3 P1.4 P1.5 P1.6 P1.7
+bits P1_ P1
+port P2 in P2.0 P2.1 P2.2 P2.3 P2.4 P2.5 P2.6 P2.7
+bits P2_ P2
+port P3 in P3.0 P3.1 P3.2 P3.3 P3.4 P3.5 P3.6 P3.7
+bits P3_ P3
+define P00 0
+define P01 1
+define P02 2
+define P03 3
+define P04 4
+define P05 5
+define P06 6
+define P07 7
+define P10 8
+define P11 9
+define P12 10
+define P13 11
+define P14 12
+define P15 13
+define P16 14
+define P17 15
+define P20 16
+define P21 17
+define P22 18
+define P23 19
+define P24 20
+define P25 21
+define P26 22
+define P27 23
+define P30 24
+define P31 25
+define P32 26
+define P33 27
+define P34 28
+define P35 29
+define P36 30
+define P37 31
+header #define __xdata
+header #define __data
+header #define __idata
+header #define __code const
+header #define code const
+header #define xdata
+header #define data_t uint8_t
+.endcode
+.ends AT89S51
+* Small 32-bit ARM Cortex-M0 microcontroller with 20 pins: 16 KB flash, 4 KB RAM, 48 MHz, 15 pins for your circuit, 9 analog inputs. Runs from 2.4 V to 3.6 V: connect VDD and VSS to 3.3 V. Programmed in C, with Arduino functions (PA5), GPIOA->ODR or HAL_GPIO_WritePin. st arm mcu
+.subckt STM32F030F4P6 boot0 pf0 pf1 nrst vdda pa0 pa1 pa2 pa3 pa4 pa5 pa6 pa7 pb1 vss vdd pa9 pa10 pa13 pa14
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=BOOT0,PF0,PF1,NRST,VDDA,PA0,PA1,PA2,PA3,PA4,PA5,PA6,PA7,PB1,VSS,VDD,PA9,PA10,PA13,PA14 numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
+U1 pf0 pf1 pa0 pa1 pa2 pa3 pa4 pa5 pa6 pa7 pb1 pa9 pa10 pa13 pa14 nrst vdd vss micro code=chip
+Ra vdda vdd 10
+Rb boot0 vss 40k
+.code chip
+chip STM32F030F4P6 STM32
+core int=4 pointer=4 double=8 word=4 op=1 mem=2 branch=3 call=10 mul=1 div=40 fadd=70 fmul=90 fdiv=250 io=2 digital=60
+clock 48meg most=48meg
+memory ram=4096 flash=16384
+supply least=2.4 most=3.6 current=13m at=3.3
+pins rout=30 pullup=40k low=0.42 high=0.56
+adc bits=10 time=4u
+pwm bits=8 freq=1000
+serial tx=PA9 rx=PA10
+pin PF0 number=80
+pin PF1 number=81
+pin PA0 number=0 adc=0
+pin PA1 number=1 adc=1
+pin PA2 number=2 adc=2 pwm
+pin PA3 number=3 adc=3 pwm
+pin PA4 number=4 adc=4 pwm
+pin PA5 number=5 adc=5 pwm
+pin PA6 number=6 adc=6 pwm
+pin PA7 number=7 adc=7 pwm
+pin PB1 number=17 adc=9 pwm
+pin PA9 number=9 pwm
+pin PA10 number=10 pwm
+pin PA13 number=13
+pin PA14 number=14
+pin NRST reset
+port GPIOA->ODR out PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 - PA9 PA10 - - PA13 PA14 -
+port GPIOA->IDR in PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 - PA9 PA10 - - PA13 PA14 -
+port GPIOA->BSRR setclear PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 - PA9 PA10 - - PA13 PA14 -
+port GPIOA->BRR clear PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 - PA9 PA10 - - PA13 PA14 -
+port GPIOA->MODER mode2 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 - PA9 PA10 - - PA13 PA14 -
+port GPIOA->PUPDR pull2 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 - PA9 PA10 - - PA13 PA14 -
+keep GPIOA->OTYPER 4
+keep GPIOA->OSPEEDR 4
+port GPIOB->ODR out - PB1 - - - - - - - - - - - - - -
+port GPIOB->IDR in - PB1 - - - - - - - - - - - - - -
+port GPIOB->BSRR setclear - PB1 - - - - - - - - - - - - - -
+port GPIOB->BRR clear - PB1 - - - - - - - - - - - - - -
+port GPIOB->MODER mode2 - PB1 - - - - - - - - - - - - - -
+port GPIOB->PUPDR pull2 - PB1 - - - - - - - - - - - - - -
+keep GPIOB->OTYPER 4
+keep GPIOB->OSPEEDR 4
+port GPIOF->ODR out PF0 PF1 - - - - - - - - - - - - - -
+port GPIOF->IDR in PF0 PF1 - - - - - - - - - - - - - -
+port GPIOF->BSRR setclear PF0 PF1 - - - - - - - - - - - - - -
+port GPIOF->BRR clear PF0 PF1 - - - - - - - - - - - - - -
+port GPIOF->MODER mode2 PF0 PF1 - - - - - - - - - - - - - -
+port GPIOF->PUPDR pull2 PF0 PF1 - - - - - - - - - - - - - -
+keep GPIOF->OTYPER 4
+keep GPIOF->OSPEEDR 4
+define PF0 80
+define PF1 81
+define PA0 0
+define PA1 1
+define PA2 2
+define PA3 3
+define PA4 4
+define PA5 5
+define PA6 6
+define PA7 7
+define PB1 17
+define PA9 9
+define PA10 10
+define PA13 13
+define PA14 14
+define A0 0
+define A1 1
+define A2 2
+define A3 3
+define A4 4
+define A5 5
+define A6 6
+define A7 7
+define A9 17
+keep RCC->AHBENR 4
+keep RCC->APB1ENR 4
+keep RCC->APB2ENR 4
+header #define HAL_GPIO_WritePin(port, pin, on) (port->BSRR = (on) ? (uint32_t) (pin) : (uint32_t) (pin) << 16)
+header #define HAL_GPIO_TogglePin(port, pin) (port->ODR ^= (pin))
+header #define HAL_GPIO_ReadPin(port, pin) ((port->IDR & (pin)) != 0)
+define GPIO_PIN_SET 1
+define GPIO_PIN_RESET 0
+define GPIO_PIN_0 1
+define GPIO_PIN_1 2
+define GPIO_PIN_2 4
+define GPIO_PIN_3 8
+define GPIO_PIN_4 16
+define GPIO_PIN_5 32
+define GPIO_PIN_6 64
+define GPIO_PIN_7 128
+define GPIO_PIN_8 256
+define GPIO_PIN_9 512
+define GPIO_PIN_10 1024
+define GPIO_PIN_11 2048
+define GPIO_PIN_12 4096
+define GPIO_PIN_13 8192
+define GPIO_PIN_14 16384
+define GPIO_PIN_15 32768
+.endcode
+.ends STM32F030F4P6
+* 32-bit ARM Cortex-M3 microcontroller with 48 pins, as on the Blue Pill board: 64 KB flash, 20 KB RAM, 72 MHz, 37 pins for your circuit, 10 analog inputs. Connect VDD and VSS to 3.3 V. Programmed in C, with Arduino functions (PC13), GPIOC->ODR and GPIOC->CRH, or HAL_GPIO_WritePin. st arm mcu
+.subckt STM32F103C8T6 vbat pc13 pc14 pc15 pd0 pd1 nrst vssa vdda pa0 pa1 pa2 pa3 pa4 pa5 pa6 pa7 pb0 pb1 pb2 pb10 pb11 vss1 vdd1 pb12 pb13 pb14 pb15 pa8 pa9 pa10 pa11 pa12 pa13 vss2 vdd2 pa14 pa15 pb3 pb4 pb5 pb6 pb7 boot0 pb8 pb9 vss vdd
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14,L15,L16,L17,L18,L19,L20,L21,L22,L23,R23,R22,R21,R20,R19,R18,R17,R16,R15,R14,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=VBAT,PC13,PC14,PC15,PD0,PD1,NRST,VSSA,VDDA,PA0,PA1,PA2,PA3,PA4,PA5,PA6,PA7,PB0,PB1,PB2,PB10,PB11,VSS1,VDD1,PB12,PB13,PB14,PB15,PA8,PA9,PA10,PA11,PA12,PA13,VSS2,VDD2,PA14,PA15,PB3,PB4,PB5,PB6,PB7,BOOT0,PB8,PB9,VSS,VDD numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48
+U1 pc13 pc14 pc15 pd0 pd1 pa0 pa1 pa2 pa3 pa4 pa5 pa6 pa7 pa8 pa9 pa10 pa11 pa12 pa13 pa14 pa15 pb0 pb1 pb2 pb3 pb4 pb5 pb6 pb7 pb8 pb9 pb10 pb11 pb12 pb13 pb14 pb15 nrst vdd vss micro code=chip
+Rva vdda vdd 10
+Rga vssa vss 0.1
+Rv1 vdd1 vdd 0.1
+Rv2 vdd2 vdd 0.1
+Rg1 vss1 vss 0.1
+Rg2 vss2 vss 0.1
+Rb boot0 vss 40k
+Rbat vbat vdd 1k
+.code chip
+chip STM32F103C8T6 STM32
+core int=4 pointer=4 double=8 word=4 op=1 mem=2 branch=3 call=10 mul=1 div=8 fadd=45 fmul=45 fdiv=150 io=2 digital=50
+clock 72meg most=72meg
+memory ram=20480 flash=65536
+supply least=2 most=3.6 current=28m at=3.3
+pins rout=30 pullup=40k low=0.42 high=0.56 latchturns
+adc bits=10 time=4u
+pwm bits=8 freq=1000
+serial tx=PA9 rx=PA10
+pin PC13 number=45
+pin PC14 number=46
+pin PC15 number=47
+pin PD0 number=48
+pin PD1 number=49
+pin PA0 number=0 adc=0 pwm
+pin PA1 number=1 adc=1 pwm
+pin PA2 number=2 adc=2 pwm
+pin PA3 number=3 adc=3 pwm
+pin PA4 number=4 adc=4
+pin PA5 number=5 adc=5
+pin PA6 number=6 adc=6 pwm
+pin PA7 number=7 adc=7 pwm
+pin PA8 number=8 pwm
+pin PA9 number=9 pwm
+pin PA10 number=10 pwm
+pin PA11 number=11 pwm
+pin PA12 number=12
+pin PA13 number=13
+pin PA14 number=14
+pin PA15 number=15
+pin PB0 number=16 adc=8 pwm
+pin PB1 number=17 adc=9 pwm
+pin PB2 number=18
+pin PB3 number=19
+pin PB4 number=20
+pin PB5 number=21
+pin PB6 number=22 pwm
+pin PB7 number=23 pwm
+pin PB8 number=24 pwm
+pin PB9 number=25 pwm
+pin PB10 number=26
+pin PB11 number=27
+pin PB12 number=28
+pin PB13 number=29
+pin PB14 number=30
+pin PB15 number=31
+pin NRST reset
+port GPIOA->ODR out PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 PA13 PA14 PA15
+port GPIOA->IDR in PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 PA13 PA14 PA15
+port GPIOA->BSRR setclear PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 PA13 PA14 PA15
+port GPIOA->BRR clear PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 PA13 PA14 PA15
+port GPIOA->CRL mode4 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7
+port GPIOA->CRH mode4 PA8 PA9 PA10 PA11 PA12 PA13 PA14 PA15
+port GPIOB->ODR out PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15
+port GPIOB->IDR in PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15
+port GPIOB->BSRR setclear PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15
+port GPIOB->BRR clear PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15
+port GPIOB->CRL mode4 PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7
+port GPIOB->CRH mode4 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15
+port GPIOC->ODR out - - - - - - - - - - - - - PC13 PC14 PC15
+port GPIOC->IDR in - - - - - - - - - - - - - PC13 PC14 PC15
+port GPIOC->BSRR setclear - - - - - - - - - - - - - PC13 PC14 PC15
+port GPIOC->BRR clear - - - - - - - - - - - - - PC13 PC14 PC15
+port GPIOC->CRL mode4 - - - - - - - -
+port GPIOC->CRH mode4 - - - - - PC13 PC14 PC15
+port GPIOD->ODR out PD0 PD1 - - - - - - - - - - - - - -
+port GPIOD->IDR in PD0 PD1 - - - - - - - - - - - - - -
+port GPIOD->BSRR setclear PD0 PD1 - - - - - - - - - - - - - -
+port GPIOD->BRR clear PD0 PD1 - - - - - - - - - - - - - -
+port GPIOD->CRL mode4 PD0 PD1 - - - - - -
+port GPIOD->CRH mode4 - - - - - - - -
+define PC13 45
+define PC14 46
+define PC15 47
+define PD0 48
+define PD1 49
+define PA0 0
+define PA1 1
+define PA2 2
+define PA3 3
+define PA4 4
+define PA5 5
+define PA6 6
+define PA7 7
+define PA8 8
+define PA9 9
+define PA10 10
+define PA11 11
+define PA12 12
+define PA13 13
+define PA14 14
+define PA15 15
+define PB0 16
+define PB1 17
+define PB2 18
+define PB3 19
+define PB4 20
+define PB5 21
+define PB6 22
+define PB7 23
+define PB8 24
+define PB9 25
+define PB10 26
+define PB11 27
+define PB12 28
+define PB13 29
+define PB14 30
+define PB15 31
+define A0 0
+define A1 1
+define A2 2
+define A3 3
+define A4 4
+define A5 5
+define A6 6
+define A7 7
+define A8 16
+define A9 17
+define LED_BUILTIN 45
+keep RCC->APB2ENR 4
+keep RCC->APB1ENR 4
+keep RCC->AHBENR 4
+keep RCC->CR 4
+keep RCC->CFGR 4
+header #define HAL_GPIO_WritePin(port, pin, on) (port->BSRR = (on) ? (uint32_t) (pin) : (uint32_t) (pin) << 16)
+header #define HAL_GPIO_TogglePin(port, pin) (port->ODR ^= (pin))
+header #define HAL_GPIO_ReadPin(port, pin) ((port->IDR & (pin)) != 0)
+define GPIO_PIN_SET 1
+define GPIO_PIN_RESET 0
+define GPIO_PIN_0 1
+define GPIO_PIN_1 2
+define GPIO_PIN_2 4
+define GPIO_PIN_3 8
+define GPIO_PIN_4 16
+define GPIO_PIN_5 32
+define GPIO_PIN_6 64
+define GPIO_PIN_7 128
+define GPIO_PIN_8 256
+define GPIO_PIN_9 512
+define GPIO_PIN_10 1024
+define GPIO_PIN_11 2048
+define GPIO_PIN_12 4096
+define GPIO_PIN_13 8192
+define GPIO_PIN_14 16384
+define GPIO_PIN_15 32768
+.endcode
+.ends STM32F103C8T6
+* Blue Pill board: an STM32F103C8 (ARM Cortex-M3) at 72 MHz with 3.3 V pins, powered from its USB socket, so its 5V and 3V3 pins feed your circuit. PC13 has the board's LED, lit when the pin is low. Connect its GND to the circuit's ground. Programmed in C, with Arduino functions, GPIOC->ODR or HAL_GPIO_WritePin. stm32 st arm board
+.subckt Blue_Pill pb12 pb13 pb14 pb15 pa8 pa9 pa10 pa11 pa12 pa15 pb3 pb4 pb5 pb6 pb7 pb8 pb9 v5 gnd v33 reset pb11 pb10 pb1 pb0 pa7 pa6 pa5 pa4 pa3 pa2 pa1 pa0 pc15 pc14 pc13
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14,L15,L16,L17,L18,L19,R16,R15,R14,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1 labels=PB12,PB13,PB14,PB15,PA8,PA9,PA10,PA11,PA12,PA15,PB3,PB4,PB5,PB6,PB7,PB8,PB9,5V,GND,3V3,RESET,PB11,PB10,PB1,PB0,PA7,PA6,PA5,PA4,PA3,PA2,PA1,PA0,PC15,PC14,PC13
+U1 pc13 pc14 pc15 pa0 pa1 pa2 pa3 pa4 pa5 pa6 pa7 pa8 pa9 pa10 pa11 pa12 pa15 pb0 pb1 pb3 pb4 pb5 pb6 pb7 pb8 pb9 pb10 pb11 pb12 pb13 pb14 pb15 reset v33 gnd micro code=chip
+Vusb usb gnd 5
+Rusb usb v5 0.2
+Breg b33 gnd V={min(3.3, max(0, v(v5,gnd) - 0.2))}
+Rreg b33 v33 0.3
+.code chip
+chip Blue_Pill STM32
+core int=4 pointer=4 double=8 word=4 op=1 mem=2 branch=3 call=10 mul=1 div=8 fadd=45 fmul=45 fdiv=150 io=2 digital=50
+clock 72meg most=72meg
+memory ram=20480 flash=65536
+supply least=2 most=3.6 current=35m at=3.3
+pins rout=30 pullup=40k low=0.42 high=0.56 latchturns
+adc bits=10 time=4u
+pwm bits=8 freq=1000
+serial tx=PA9 rx=PA10
+pin PC13 number=45
+pin PC14 number=46
+pin PC15 number=47
+pin PA0 number=0 adc=0 pwm
+pin PA1 number=1 adc=1 pwm
+pin PA2 number=2 adc=2 pwm
+pin PA3 number=3 adc=3 pwm
+pin PA4 number=4 adc=4
+pin PA5 number=5 adc=5
+pin PA6 number=6 adc=6 pwm
+pin PA7 number=7 adc=7 pwm
+pin PA8 number=8 pwm
+pin PA9 number=9 pwm
+pin PA10 number=10 pwm
+pin PA11 number=11 pwm
+pin PA12 number=12
+pin PA15 number=15
+pin PB0 number=16 adc=8 pwm
+pin PB1 number=17 adc=9 pwm
+pin PB3 number=19
+pin PB4 number=20
+pin PB5 number=21
+pin PB6 number=22 pwm
+pin PB7 number=23 pwm
+pin PB8 number=24 pwm
+pin PB9 number=25 pwm
+pin PB10 number=26
+pin PB11 number=27
+pin PB12 number=28
+pin PB13 number=29
+pin PB14 number=30
+pin PB15 number=31
+pin RESET reset
+port GPIOA->ODR out PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 - - PA15
+port GPIOA->IDR in PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 - - PA15
+port GPIOA->BSRR setclear PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 - - PA15
+port GPIOA->BRR clear PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 - - PA15
+port GPIOA->CRL mode4 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7
+port GPIOA->CRH mode4 PA8 PA9 PA10 PA11 PA12 - - PA15
+port GPIOB->ODR out PB0 PB1 - PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15
+port GPIOB->IDR in PB0 PB1 - PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15
+port GPIOB->BSRR setclear PB0 PB1 - PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15
+port GPIOB->BRR clear PB0 PB1 - PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15
+port GPIOB->CRL mode4 PB0 PB1 - PB3 PB4 PB5 PB6 PB7
+port GPIOB->CRH mode4 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15
+port GPIOC->ODR out - - - - - - - - - - - - - PC13 PC14 PC15
+port GPIOC->IDR in - - - - - - - - - - - - - PC13 PC14 PC15
+port GPIOC->BSRR setclear - - - - - - - - - - - - - PC13 PC14 PC15
+port GPIOC->BRR clear - - - - - - - - - - - - - PC13 PC14 PC15
+port GPIOC->CRL mode4 - - - - - - - -
+port GPIOC->CRH mode4 - - - - - PC13 PC14 PC15
+define PC13 45
+define PC14 46
+define PC15 47
+define PA0 0
+define PA1 1
+define PA2 2
+define PA3 3
+define PA4 4
+define PA5 5
+define PA6 6
+define PA7 7
+define PA8 8
+define PA9 9
+define PA10 10
+define PA11 11
+define PA12 12
+define PA15 15
+define PB0 16
+define PB1 17
+define PB3 19
+define PB4 20
+define PB5 21
+define PB6 22
+define PB7 23
+define PB8 24
+define PB9 25
+define PB10 26
+define PB11 27
+define PB12 28
+define PB13 29
+define PB14 30
+define PB15 31
+define A0 0
+define A1 1
+define A2 2
+define A3 3
+define A4 4
+define A5 5
+define A6 6
+define A7 7
+define A8 16
+define A9 17
+define LED_BUILTIN 45
+keep RCC->APB2ENR 4
+keep RCC->APB1ENR 4
+keep RCC->AHBENR 4
+keep RCC->CR 4
+keep RCC->CFGR 4
+header #define HAL_GPIO_WritePin(port, pin, on) (port->BSRR = (on) ? (uint32_t) (pin) : (uint32_t) (pin) << 16)
+header #define HAL_GPIO_TogglePin(port, pin) (port->ODR ^= (pin))
+header #define HAL_GPIO_ReadPin(port, pin) ((port->IDR & (pin)) != 0)
+define GPIO_PIN_SET 1
+define GPIO_PIN_RESET 0
+define GPIO_PIN_0 1
+define GPIO_PIN_1 2
+define GPIO_PIN_2 4
+define GPIO_PIN_3 8
+define GPIO_PIN_4 16
+define GPIO_PIN_5 32
+define GPIO_PIN_6 64
+define GPIO_PIN_7 128
+define GPIO_PIN_8 256
+define GPIO_PIN_9 512
+define GPIO_PIN_10 1024
+define GPIO_PIN_11 2048
+define GPIO_PIN_12 4096
+define GPIO_PIN_13 8192
+define GPIO_PIN_14 16384
+define GPIO_PIN_15 32768
+.endcode
+.ends Blue_Pill
+* Black Pill board: an STM32F401CC (ARM Cortex-M4 with fast fractions) at 84 MHz with 3.3 V pins, powered from its USB socket, so its 5V and 3V3 pins feed your circuit. PC13 has the board's LED, lit when the pin is low. Connect its GND to the circuit's ground. Programmed in C, with Arduino functions, GPIOC->ODR or HAL_GPIO_WritePin. stm32 st arm board
+.subckt Black_Pill pb12 pb13 pb14 pb15 pa8 pa9 pa10 pa11 pa12 pa15 pb3 pb4 pb5 pb6 pb7 pb8 pb9 v5 gnd v33 pb10 pb2 pb1 pb0 pa7 pa6 pa5 pa4 pa3 pa2 pa1 pa0 reset pc15 pc14 pc13
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14,L15,L16,L17,L18,L19,R16,R15,R14,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1 labels=PB12,PB13,PB14,PB15,PA8,PA9,PA10,PA11,PA12,PA15,PB3,PB4,PB5,PB6,PB7,PB8,PB9,5V,GND,3V3,PB10,PB2,PB1,PB0,PA7,PA6,PA5,PA4,PA3,PA2,PA1,PA0,RESET,PC15,PC14,PC13
+U1 pc13 pc14 pc15 pa0 pa1 pa2 pa3 pa4 pa5 pa6 pa7 pa8 pa9 pa10 pa11 pa12 pa15 pb0 pb1 pb3 pb4 pb5 pb6 pb7 pb8 pb9 pb10 pb2 pb12 pb13 pb14 pb15 reset v33 gnd micro code=chip
+Vusb usb gnd 5
+Rusb usb v5 0.2
+Breg b33 gnd V={min(3.3, max(0, v(v5,gnd) - 0.2))}
+Rreg b33 v33 0.3
+.code chip
+chip Black_Pill STM32
+core int=4 pointer=4 double=8 word=4 op=1 mem=2 branch=3 call=10 mul=1 div=8 fadd=3 fmul=3 fdiv=16 io=2 digital=50
+clock 84meg most=84meg
+memory ram=65536 flash=262144
+supply least=2 most=3.6 current=28m at=3.3
+pins rout=30 pullup=40k low=0.42 high=0.56
+adc bits=10 time=4u
+pwm bits=8 freq=1000
+serial tx=PA9 rx=PA10
+pin PC13 number=45
+pin PC14 number=46
+pin PC15 number=47
+pin PA0 number=0 adc=0 pwm
+pin PA1 number=1 adc=1 pwm
+pin PA2 number=2 adc=2 pwm
+pin PA3 number=3 adc=3 pwm
+pin PA4 number=4 adc=4
+pin PA5 number=5 adc=5 pwm
+pin PA6 number=6 adc=6 pwm
+pin PA7 number=7 adc=7 pwm
+pin PA8 number=8 pwm
+pin PA9 number=9 pwm
+pin PA10 number=10 pwm
+pin PA11 number=11 pwm
+pin PA12 number=12
+pin PA15 number=15 pwm
+pin PB0 number=16 adc=8 pwm
+pin PB1 number=17 adc=9 pwm
+pin PB3 number=19 pwm
+pin PB4 number=20 pwm
+pin PB5 number=21 pwm
+pin PB6 number=22 pwm
+pin PB7 number=23 pwm
+pin PB8 number=24 pwm
+pin PB9 number=25 pwm
+pin PB10 number=26 pwm
+pin PB2 number=18
+pin PB12 number=28
+pin PB13 number=29
+pin PB14 number=30
+pin PB15 number=31
+pin RESET reset
+port GPIOA->ODR out PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 - - PA15
+port GPIOA->IDR in PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 - - PA15
+port GPIOA->BSRR setclear PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 - - PA15
+port GPIOA->BRR clear PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 - - PA15
+port GPIOA->MODER mode2 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 - - PA15
+port GPIOA->PUPDR pull2 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 - - PA15
+keep GPIOA->OTYPER 4
+keep GPIOA->OSPEEDR 4
+port GPIOB->ODR out PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 - PB12 PB13 PB14 PB15
+port GPIOB->IDR in PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 - PB12 PB13 PB14 PB15
+port GPIOB->BSRR setclear PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 - PB12 PB13 PB14 PB15
+port GPIOB->BRR clear PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 - PB12 PB13 PB14 PB15
+port GPIOB->MODER mode2 PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 - PB12 PB13 PB14 PB15
+port GPIOB->PUPDR pull2 PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 - PB12 PB13 PB14 PB15
+keep GPIOB->OTYPER 4
+keep GPIOB->OSPEEDR 4
+port GPIOC->ODR out - - - - - - - - - - - - - PC13 PC14 PC15
+port GPIOC->IDR in - - - - - - - - - - - - - PC13 PC14 PC15
+port GPIOC->BSRR setclear - - - - - - - - - - - - - PC13 PC14 PC15
+port GPIOC->BRR clear - - - - - - - - - - - - - PC13 PC14 PC15
+port GPIOC->MODER mode2 - - - - - - - - - - - - - PC13 PC14 PC15
+port GPIOC->PUPDR pull2 - - - - - - - - - - - - - PC13 PC14 PC15
+keep GPIOC->OTYPER 4
+keep GPIOC->OSPEEDR 4
+define PC13 45
+define PC14 46
+define PC15 47
+define PA0 0
+define PA1 1
+define PA2 2
+define PA3 3
+define PA4 4
+define PA5 5
+define PA6 6
+define PA7 7
+define PA8 8
+define PA9 9
+define PA10 10
+define PA11 11
+define PA12 12
+define PA15 15
+define PB0 16
+define PB1 17
+define PB3 19
+define PB4 20
+define PB5 21
+define PB6 22
+define PB7 23
+define PB8 24
+define PB9 25
+define PB10 26
+define PB2 18
+define PB12 28
+define PB13 29
+define PB14 30
+define PB15 31
+define A0 0
+define A1 1
+define A2 2
+define A3 3
+define A4 4
+define A5 5
+define A6 6
+define A7 7
+define A8 16
+define A9 17
+define LED_BUILTIN 45
+keep RCC->AHB1ENR 4
+keep RCC->APB1ENR 4
+keep RCC->APB2ENR 4
+header #define HAL_GPIO_WritePin(port, pin, on) (port->BSRR = (on) ? (uint32_t) (pin) : (uint32_t) (pin) << 16)
+header #define HAL_GPIO_TogglePin(port, pin) (port->ODR ^= (pin))
+header #define HAL_GPIO_ReadPin(port, pin) ((port->IDR & (pin)) != 0)
+define GPIO_PIN_SET 1
+define GPIO_PIN_RESET 0
+define GPIO_PIN_0 1
+define GPIO_PIN_1 2
+define GPIO_PIN_2 4
+define GPIO_PIN_3 8
+define GPIO_PIN_4 16
+define GPIO_PIN_5 32
+define GPIO_PIN_6 64
+define GPIO_PIN_7 128
+define GPIO_PIN_8 256
+define GPIO_PIN_9 512
+define GPIO_PIN_10 1024
+define GPIO_PIN_11 2048
+define GPIO_PIN_12 4096
+define GPIO_PIN_13 8192
+define GPIO_PIN_14 16384
+define GPIO_PIN_15 32768
+.endcode
+.ends Black_Pill
+* Modern 32-bit ARM Cortex-M0+ microcontroller with 20 pins: 32 KB flash, 8 KB RAM, 64 MHz, 17 pins for your circuit, 9 analog inputs. Runs from 2 V to 3.6 V: connect VDD and VSS to 3.3 V. Programmed in C, with Arduino functions (PA5), GPIOA->ODR or HAL_GPIO_WritePin. st arm mcu
+.subckt STM32G030F6P6 pb7 pb9 pc15 vdd vss nrst pa0 pa1 pa2 pa3 pa4 pa5 pa6 pa7 pb0 pa11 pa12 pa13 pa14 pb3
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=PB7,PB9,PC15,VDD,VSS,NRST,PA0,PA1,PA2,PA3,PA4,PA5,PA6,PA7,PB0,PA11,PA12,PA13,PA14,PB3 numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
+U1 pb7 pb9 pc15 pa0 pa1 pa2 pa3 pa4 pa5 pa6 pa7 pb0 pa11 pa12 pa13 pa14 pb3 nrst vdd vss micro code=chip
+.code chip
+chip STM32G030F6P6 STM32
+core int=4 pointer=4 double=8 word=4 op=1 mem=2 branch=3 call=10 mul=1 div=40 fadd=70 fmul=90 fdiv=250 io=2 digital=60
+clock 64meg most=64meg
+memory ram=8192 flash=32768
+supply least=2 most=3.6 current=6.5m at=3.3
+pins rout=30 pullup=40k low=0.42 high=0.56
+adc bits=10 time=4u
+pwm bits=8 freq=1000
+serial tx=PA2 rx=PA3
+pin PB7 number=23 pwm
+pin PB9 number=25 pwm
+pin PC15 number=47
+pin PA0 number=0 adc=0
+pin PA1 number=1 adc=1 pwm
+pin PA2 number=2 adc=2 pwm
+pin PA3 number=3 adc=3 pwm
+pin PA4 number=4 adc=4
+pin PA5 number=5 adc=5
+pin PA6 number=6 adc=6 pwm
+pin PA7 number=7 adc=7 pwm
+pin PB0 number=16 adc=8 pwm
+pin PA11 number=11
+pin PA12 number=12
+pin PA13 number=13
+pin PA14 number=14
+pin PB3 number=19 pwm
+pin NRST reset
+port GPIOA->ODR out PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 - - - PA11 PA12 PA13 PA14 -
+port GPIOA->IDR in PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 - - - PA11 PA12 PA13 PA14 -
+port GPIOA->BSRR setclear PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 - - - PA11 PA12 PA13 PA14 -
+port GPIOA->BRR clear PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 - - - PA11 PA12 PA13 PA14 -
+port GPIOA->MODER mode2 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 - - - PA11 PA12 PA13 PA14 -
+port GPIOA->PUPDR pull2 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 - - - PA11 PA12 PA13 PA14 -
+keep GPIOA->OTYPER 4
+keep GPIOA->OSPEEDR 4
+port GPIOB->ODR out PB0 - - PB3 - - - PB7 - PB9 - - - - - -
+port GPIOB->IDR in PB0 - - PB3 - - - PB7 - PB9 - - - - - -
+port GPIOB->BSRR setclear PB0 - - PB3 - - - PB7 - PB9 - - - - - -
+port GPIOB->BRR clear PB0 - - PB3 - - - PB7 - PB9 - - - - - -
+port GPIOB->MODER mode2 PB0 - - PB3 - - - PB7 - PB9 - - - - - -
+port GPIOB->PUPDR pull2 PB0 - - PB3 - - - PB7 - PB9 - - - - - -
+keep GPIOB->OTYPER 4
+keep GPIOB->OSPEEDR 4
+port GPIOC->ODR out - - - - - - - - - - - - - - - PC15
+port GPIOC->IDR in - - - - - - - - - - - - - - - PC15
+port GPIOC->BSRR setclear - - - - - - - - - - - - - - - PC15
+port GPIOC->BRR clear - - - - - - - - - - - - - - - PC15
+port GPIOC->MODER mode2 - - - - - - - - - - - - - - - PC15
+port GPIOC->PUPDR pull2 - - - - - - - - - - - - - - - PC15
+keep GPIOC->OTYPER 4
+keep GPIOC->OSPEEDR 4
+define PB7 23
+define PB9 25
+define PC15 47
+define PA0 0
+define PA1 1
+define PA2 2
+define PA3 3
+define PA4 4
+define PA5 5
+define PA6 6
+define PA7 7
+define PB0 16
+define PA11 11
+define PA12 12
+define PA13 13
+define PA14 14
+define PB3 19
+define A0 0
+define A1 1
+define A2 2
+define A3 3
+define A4 4
+define A5 5
+define A6 6
+define A7 7
+define A8 16
+keep RCC->IOPENR 4
+keep RCC->APBENR1 4
+keep RCC->APBENR2 4
+header #define HAL_GPIO_WritePin(port, pin, on) (port->BSRR = (on) ? (uint32_t) (pin) : (uint32_t) (pin) << 16)
+header #define HAL_GPIO_TogglePin(port, pin) (port->ODR ^= (pin))
+header #define HAL_GPIO_ReadPin(port, pin) ((port->IDR & (pin)) != 0)
+define GPIO_PIN_SET 1
+define GPIO_PIN_RESET 0
+define GPIO_PIN_0 1
+define GPIO_PIN_1 2
+define GPIO_PIN_2 4
+define GPIO_PIN_3 8
+define GPIO_PIN_4 16
+define GPIO_PIN_5 32
+define GPIO_PIN_6 64
+define GPIO_PIN_7 128
+define GPIO_PIN_8 256
+define GPIO_PIN_9 512
+define GPIO_PIN_10 1024
+define GPIO_PIN_11 2048
+define GPIO_PIN_12 4096
+define GPIO_PIN_13 8192
+define GPIO_PIN_14 16384
+define GPIO_PIN_15 32768
+.endcode
+.ends STM32G030F6P6
+* Very cheap 32-bit RISC-V microcontroller with 20 pins: 16 KB flash, 2 KB RAM, 48 MHz, 17 pins for your circuit, 8 analog inputs. Runs from 2.7 V to 5.5 V. Programmed in C, with Arduino functions (PC1) or GPIOC->OUTDR and GPIOC->CFGLR. wch risc-v riscv mcu
+.subckt CH32V003F4P6 pd4 pd5 pd6 pd7 pa1 pa2 vss pd0 vdd pc0 pc1 pc2 pc3 pc4 pc5 pc6 pc7 pd1 pd2 pd3
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=PD4,PD5,PD6,PD7,PA1,PA2,VSS,PD0,VDD,PC0,PC1,PC2,PC3,PC4,PC5,PC6,PC7,PD1,PD2,PD3 numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
+U1 pd4 pd5 pd6 pa1 pa2 pd0 pc0 pc1 pc2 pc3 pc4 pc5 pc6 pc7 pd1 pd2 pd3 pd7 vdd vss micro code=chip
+.code chip
+chip CH32V003F4P6 CH32
+core int=4 pointer=4 double=8 word=4 op=1 mem=2 branch=3 call=10 mul=35 div=60 fadd=70 fmul=90 fdiv=250 io=2 digital=60
+clock 48meg most=48meg
+memory ram=2048 flash=16384
+supply least=2.7 most=5.5 current=5m at=3.3
+pins rout=30 pullup=40k low=0.42 high=0.56 latchturns
+adc bits=10 time=4u
+pwm bits=8 freq=1000
+serial tx=PD5 rx=PD6
+pin PD4 number=52 adc=7 pwm
+pin PD5 number=53 adc=5
+pin PD6 number=54 adc=6
+pin PA1 number=1 adc=1 pwm
+pin PA2 number=2 adc=0
+pin PD0 number=48
+pin PC0 number=32 pwm
+pin PC1 number=33
+pin PC2 number=34
+pin PC3 number=35 pwm
+pin PC4 number=36 adc=2 pwm
+pin PC5 number=37 pwm
+pin PC6 number=38 pwm
+pin PC7 number=39 pwm
+pin PD1 number=49
+pin PD2 number=50 adc=3 pwm
+pin PD3 number=51 adc=4 pwm
+pin PD7 reset
+port GPIOA->OUTDR out - PA1 PA2 - - - - - - - - - - - - -
+port GPIOA->INDR in - PA1 PA2 - - - - - - - - - - - - -
+port GPIOA->BSHR setclear - PA1 PA2 - - - - - - - - - - - - -
+port GPIOA->BCR clear - PA1 PA2 - - - - - - - - - - - - -
+port GPIOA->CFGLR mode4 - PA1 PA2 - - - - -
+port GPIOC->OUTDR out PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7 - - - - - - - -
+port GPIOC->INDR in PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7 - - - - - - - -
+port GPIOC->BSHR setclear PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7 - - - - - - - -
+port GPIOC->BCR clear PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7 - - - - - - - -
+port GPIOC->CFGLR mode4 PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7
+port GPIOD->OUTDR out PD0 PD1 PD2 PD3 PD4 PD5 PD6 - - - - - - - - -
+port GPIOD->INDR in PD0 PD1 PD2 PD3 PD4 PD5 PD6 - - - - - - - - -
+port GPIOD->BSHR setclear PD0 PD1 PD2 PD3 PD4 PD5 PD6 - - - - - - - - -
+port GPIOD->BCR clear PD0 PD1 PD2 PD3 PD4 PD5 PD6 - - - - - - - - -
+port GPIOD->CFGLR mode4 PD0 PD1 PD2 PD3 PD4 PD5 PD6 -
+define PD4 52
+define PD5 53
+define PD6 54
+define PA1 1
+define PA2 2
+define PD0 48
+define PC0 32
+define PC1 33
+define PC2 34
+define PC3 35
+define PC4 36
+define PC5 37
+define PC6 38
+define PC7 39
+define PD1 49
+define PD2 50
+define PD3 51
+define A0 2
+define A1 1
+define A2 36
+define A3 50
+define A4 51
+define A5 53
+define A6 54
+define A7 52
+keep RCC->APB2PCENR 4
+.endcode
+.ends CH32V003F4P6
+* Raspberry Pi Pico board: an RP2040 (ARM Cortex-M0+) at 133 MHz with 3.3 V pins, powered from its USB socket, so its VBUS (5 V) and 3V3 pins feed your circuit. 26 pins, 3 of them analog inputs, PWM on all. Connect a GND to the circuit's ground. Programmed in C, with Arduino functions or the Pico SDK's gpio_put and sleep_ms. rp2040 arm board
+.subckt Raspberry_Pi_Pico gp0 gp1 gp2 gp3 gp4 gp5 gp6 gp7 gp8 gp9 gnd3 gp10 gp11 gp12 gp13 gp14 gp15 gp16 gp17 gp18 gp19 gp20 gp21 gp22 run gp26 gp27 gp28 v33 gnd vbus
+*.drawing shape=box place=L0,L1,L3,L4,L5,L6,L8,L9,L10,L11,L12,L13,L14,L15,L16,L18,L19,R19,R18,R16,R15,R14,R13,R11,R10,R9,R8,R6,R4,R2,R0 labels=GP0,GP1,GP2,GP3,GP4,GP5,GP6,GP7,GP8,GP9,GND3,GP10,GP11,GP12,GP13,GP14,GP15,GP16,GP17,GP18,GP19,GP20,GP21,GP22,RUN,GP26,GP27,GP28,3V3,GND,VBUS numbers=1,2,4,5,6,7,9,10,11,12,13,14,15,16,17,19,20,21,22,24,25,26,27,29,30,31,32,34,36,38,40
+U1 gp0 gp1 gp2 gp3 gp4 gp5 gp6 gp7 gp8 gp9 gp10 gp11 gp12 gp13 gp14 gp15 gp16 gp17 gp18 gp19 gp20 gp21 gp22 gp26 gp27 gp28 run led v33 gnd micro code=chip
+Vusb usb gnd 5
+Rusb usb vbus 0.2
+Breg b33 gnd V={min(3.3, max(0, v(vbus,gnd) - 0.2))}
+Rreg b33 v33 0.3
+Rgnd gnd3 gnd 0.05
+Rled led ledk 470
+Dled ledk gnd dled
+.model dled d(is=1e-18 n=1.8)
+.code chip
+chip Raspberry_Pi_Pico RP2040
+core int=4 pointer=4 double=8 word=4 op=1 mem=2 branch=3 call=10 mul=1 div=12 fadd=70 fmul=90 fdiv=250 io=2 digital=50
+clock 133meg most=133meg
+memory ram=262144 flash=2097152
+supply least=1.8 most=3.6 current=25m at=3.3
+pins rout=45 pullup=55k low=0.42 high=0.5
+adc bits=10 time=2u
+pwm bits=8 freq=1000
+serial tx=GP0 rx=GP1
+pin GP0 number=0 pwm
+pin GP1 number=1 pwm
+pin GP2 number=2 pwm
+pin GP3 number=3 pwm
+pin GP4 number=4 pwm
+pin GP5 number=5 pwm
+pin GP6 number=6 pwm
+pin GP7 number=7 pwm
+pin GP8 number=8 pwm
+pin GP9 number=9 pwm
+pin GP10 number=10 pwm
+pin GP11 number=11 pwm
+pin GP12 number=12 pwm
+pin GP13 number=13 pwm
+pin GP14 number=14 pwm
+pin GP15 number=15 pwm
+pin GP16 number=16 pwm
+pin GP17 number=17 pwm
+pin GP18 number=18 pwm
+pin GP19 number=19 pwm
+pin GP20 number=20 pwm
+pin GP21 number=21 pwm
+pin GP22 number=22 pwm
+pin GP26 number=26 pwm adc=0
+pin GP27 number=27 pwm adc=1
+pin GP28 number=28 pwm adc=2
+pin RUN reset
+pin LED number=25 pwm
+port sio_hw->gpio_out out GP0 GP1 GP2 GP3 GP4 GP5 GP6 GP7 GP8 GP9 GP10 GP11 GP12 GP13 GP14 GP15 GP16 GP17 GP18 GP19 GP20 GP21 GP22 - - LED GP26 GP27 GP28
+port sio_hw->gpio_in in GP0 GP1 GP2 GP3 GP4 GP5 GP6 GP7 GP8 GP9 GP10 GP11 GP12 GP13 GP14 GP15 GP16 GP17 GP18 GP19 GP20 GP21 GP22 - - LED GP26 GP27 GP28
+port sio_hw->gpio_set set GP0 GP1 GP2 GP3 GP4 GP5 GP6 GP7 GP8 GP9 GP10 GP11 GP12 GP13 GP14 GP15 GP16 GP17 GP18 GP19 GP20 GP21 GP22 - - LED GP26 GP27 GP28
+port sio_hw->gpio_clr clear GP0 GP1 GP2 GP3 GP4 GP5 GP6 GP7 GP8 GP9 GP10 GP11 GP12 GP13 GP14 GP15 GP16 GP17 GP18 GP19 GP20 GP21 GP22 - - LED GP26 GP27 GP28
+port sio_hw->gpio_togl toggle GP0 GP1 GP2 GP3 GP4 GP5 GP6 GP7 GP8 GP9 GP10 GP11 GP12 GP13 GP14 GP15 GP16 GP17 GP18 GP19 GP20 GP21 GP22 - - LED GP26 GP27 GP28
+port sio_hw->gpio_oe dir GP0 GP1 GP2 GP3 GP4 GP5 GP6 GP7 GP8 GP9 GP10 GP11 GP12 GP13 GP14 GP15 GP16 GP17 GP18 GP19 GP20 GP21 GP22 - - LED GP26 GP27 GP28
+port sio_hw->gpio_oe_set dirset GP0 GP1 GP2 GP3 GP4 GP5 GP6 GP7 GP8 GP9 GP10 GP11 GP12 GP13 GP14 GP15 GP16 GP17 GP18 GP19 GP20 GP21 GP22 - - LED GP26 GP27 GP28
+port sio_hw->gpio_oe_clr dirclear GP0 GP1 GP2 GP3 GP4 GP5 GP6 GP7 GP8 GP9 GP10 GP11 GP12 GP13 GP14 GP15 GP16 GP17 GP18 GP19 GP20 GP21 GP22 - - LED GP26 GP27 GP28
+define GP0 0
+define GP1 1
+define GP2 2
+define GP3 3
+define GP4 4
+define GP5 5
+define GP6 6
+define GP7 7
+define GP8 8
+define GP9 9
+define GP10 10
+define GP11 11
+define GP12 12
+define GP13 13
+define GP14 14
+define GP15 15
+define GP16 16
+define GP17 17
+define GP18 18
+define GP19 19
+define GP20 20
+define GP21 21
+define GP22 22
+define GP26 26
+define GP27 27
+define GP28 28
+define A0 26
+define A1 27
+define A2 28
+define LED_BUILTIN 25
+define PICO_DEFAULT_LED_PIN 25
+define GPIO_OUT 1
+define GPIO_IN 0
+header #define gpio_init(pin) pinMode(pin, INPUT)
+header #define gpio_set_dir(pin, out) pinMode(pin, (out) ? OUTPUT : INPUT)
+header #define gpio_put(pin, on) digitalWrite(pin, on)
+header #define gpio_get(pin) digitalRead(pin)
+header #define gpio_pull_up(pin) pinMode(pin, INPUT_PULLUP)
+header #define gpio_pull_down(pin) pinMode(pin, INPUT_PULLDOWN)
+header #define stdio_init_all() Serial.begin(115200)
+header #define tight_loop_contents()
+header #define time_us_32() micros()
+.endcode
+.ends Raspberry_Pi_Pico
+* ESP32 DevKitC board: an ESP32 at 240 MHz with 3.3 V pins, powered from its USB socket, so its 5V and 3V3 pins feed your circuit. IO34, 35, 36 and 39 are inputs only. Its Wi-Fi and Bluetooth are not simulated. Connect a GND to the circuit's ground. Programmed in C, with Arduino functions. espressif xtensa board
+.subckt ESP32_DevKit v33 en io36 io39 io34 io35 io32 io33 io25 io26 io27 io14 io12 gnd io13 v5 io15 io2 io0 io4 io16 io17 io5 io18 io19 io21 io3 io1 io22 io23 gnd2
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14,L18,R15,R14,R13,R12,R11,R10,R9,R8,R7,R5,R4,R3,R2,R1,R0 labels=3V3,EN,IO36,IO39,IO34,IO35,IO32,IO33,IO25,IO26,IO27,IO14,IO12,GND,IO13,5V,IO15,IO2,IO0,IO4,IO16,IO17,IO5,IO18,IO19,IO21,IO3,IO1,IO22,IO23,GND2
+U1 io34 io35 io32 io33 io25 io26 io27 io14 io12 io13 io23 io22 io1 io3 io21 io19 io18 io5 io17 io16 io4 io0 io2 io15 io36 io39 en v33 gnd micro code=chip
+Vusb usb gnd 5
+Rusb usb v5 0.2
+Breg b33 gnd V={min(3.3, max(0, v(v5,gnd) - 0.2))}
+Rreg b33 v33 0.3
+Rgnd gnd2 gnd 0.05
+.code chip
+chip ESP32_DevKit ESP32
+core int=4 pointer=4 double=8 word=4 op=1 mem=2 branch=2 call=8 mul=2 div=8 fadd=3 fmul=3 fdiv=30 io=8 digital=30
+clock 240meg most=240meg
+memory ram=327680 flash=4194304
+supply least=2.6 most=3.6 current=50m at=3.3
+pins rout=30 pullup=45k low=0.4 high=0.55
+adc bits=12 time=20u
+pwm bits=8 freq=1000
+serial tx=IO1 rx=IO3
+pin IO34 number=34 adc=6 input
+pin IO35 number=35 adc=7 input
+pin IO32 number=32 adc=4 pwm
+pin IO33 number=33 adc=5 pwm
+pin IO25 number=25 adc=18 pwm
+pin IO26 number=26 adc=19 pwm
+pin IO27 number=27 adc=17 pwm
+pin IO14 number=14 adc=16 pwm
+pin IO12 number=12 adc=15 pwm
+pin IO13 number=13 adc=14 pwm
+pin IO23 number=23 pwm
+pin IO22 number=22 pwm
+pin IO1 number=1 pwm
+pin IO3 number=3 pwm
+pin IO21 number=21 pwm
+pin IO19 number=19 pwm
+pin IO18 number=18 pwm
+pin IO5 number=5 pwm
+pin IO17 number=17 pwm
+pin IO16 number=16 pwm
+pin IO4 number=4 adc=10 pwm
+pin IO0 number=0 adc=11 pwm
+pin IO2 number=2 adc=12 pwm
+pin IO15 number=15 adc=13 pwm
+pin IO36 number=36 adc=0 input
+pin IO39 number=39 adc=3 input
+pin EN reset
+define LED_BUILTIN 2
+port GPIO.out out IO0 IO1 IO2 IO3 IO4 IO5 - - - - - - IO12 IO13 IO14 IO15 IO16 IO17 IO18 IO19 - IO21 IO22 IO23 - IO25 IO26 IO27 - - - -
+port GPIO.in in IO0 IO1 IO2 IO3 IO4 IO5 - - - - - - IO12 IO13 IO14 IO15 IO16 IO17 IO18 IO19 - IO21 IO22 IO23 - IO25 IO26 IO27 - - - -
+port GPIO.out_w1ts set IO0 IO1 IO2 IO3 IO4 IO5 - - - - - - IO12 IO13 IO14 IO15 IO16 IO17 IO18 IO19 - IO21 IO22 IO23 - IO25 IO26 IO27 - - - -
+port GPIO.out_w1tc clear IO0 IO1 IO2 IO3 IO4 IO5 - - - - - - IO12 IO13 IO14 IO15 IO16 IO17 IO18 IO19 - IO21 IO22 IO23 - IO25 IO26 IO27 - - - -
+port GPIO.enable dir IO0 IO1 IO2 IO3 IO4 IO5 - - - - - - IO12 IO13 IO14 IO15 IO16 IO17 IO18 IO19 - IO21 IO22 IO23 - IO25 IO26 IO27 - - - -
+port GPIO.enable_w1ts dirset IO0 IO1 IO2 IO3 IO4 IO5 - - - - - - IO12 IO13 IO14 IO15 IO16 IO17 IO18 IO19 - IO21 IO22 IO23 - IO25 IO26 IO27 - - - -
+port GPIO.enable_w1tc dirclear IO0 IO1 IO2 IO3 IO4 IO5 - - - - - - IO12 IO13 IO14 IO15 IO16 IO17 IO18 IO19 - IO21 IO22 IO23 - IO25 IO26 IO27 - - - -
+define A0 36
+define A3 39
+define A4 32
+define A5 33
+define A6 34
+define A7 35
+define A10 4
+define A11 0
+define A12 2
+define A13 15
+define A14 13
+define A15 12
+define A16 14
+define A17 27
+define A18 25
+define A19 26
+define DAC1 25
+define DAC2 26
+define GPIO_NUM_34 34
+define GPIO_NUM_35 35
+define GPIO_NUM_32 32
+define GPIO_NUM_33 33
+define GPIO_NUM_25 25
+define GPIO_NUM_26 26
+define GPIO_NUM_27 27
+define GPIO_NUM_14 14
+define GPIO_NUM_12 12
+define GPIO_NUM_13 13
+define GPIO_NUM_23 23
+define GPIO_NUM_22 22
+define GPIO_NUM_1 1
+define GPIO_NUM_3 3
+define GPIO_NUM_21 21
+define GPIO_NUM_19 19
+define GPIO_NUM_18 18
+define GPIO_NUM_5 5
+define GPIO_NUM_17 17
+define GPIO_NUM_16 16
+define GPIO_NUM_4 4
+define GPIO_NUM_0 0
+define GPIO_NUM_2 2
+define GPIO_NUM_15 15
+define GPIO_NUM_36 36
+define GPIO_NUM_39 39
+define T0 4
+header #define gpio_set_level(pin, on) digitalWrite(pin, on)
+header #define gpio_get_level(pin) digitalRead(pin)
+header #define gpio_set_direction(pin, mode) pinMode(pin, mode)
+define GPIO_MODE_OUTPUT 1
+define GPIO_MODE_INPUT 0
+header #define pdMS_TO_TICKS(ms) (ms)
+header #define vTaskDelay(ticks) delay(ticks)
+define portTICK_PERIOD_MS 1
+.endcode
+.ends ESP32_DevKit
+* ESP32-C3 DevKitM-1 board: a RISC-V ESP32-C3 at 160 MHz with 3.3 V pins, powered from its USB socket, so its 5V and 3V3 pins feed your circuit. Its Wi-Fi and Bluetooth are not simulated. Connect its GND to the circuit's ground. Programmed in C, with Arduino functions. espressif risc-v riscv board
+.subckt ESP32_C3_DevKit gnd v33 io2 io3 rst io0 io1 io10 v5 io19 io18 io4 io5 io6 io7 io8 io9 io20 io21
+*.drawing shape=box place=L0,L2,L3,L4,L6,L8,L9,L10,L12,R13,R12,R10,R9,R8,R7,R5,R4,R2,R1 labels=GND,3V3,IO2,IO3,RST,IO0,IO1,IO10,5V,IO19,IO18,IO4,IO5,IO6,IO7,IO8,IO9,IO20,IO21 numbers=1,3,4,5,7,9,10,11,13,17,18,20,21,22,23,25,26,28,29
+U1 io2 io3 io0 io1 io10 io19 io18 io4 io5 io6 io7 io8 io9 io20 io21 rst v33 gnd micro code=chip
+Vusb usb gnd 5
+Rusb usb v5 0.2
+Breg b33 gnd V={min(3.3, max(0, v(v5,gnd) - 0.2))}
+Rreg b33 v33 0.3
+.code chip
+chip ESP32_C3_DevKit ESP32
+core int=4 pointer=4 double=8 word=4 op=1 mem=2 branch=3 call=10 mul=1 div=20 fadd=45 fmul=45 fdiv=150 io=5 digital=30
+clock 160meg most=160meg
+memory ram=327680 flash=4194304
+supply least=2.6 most=3.6 current=25m at=3.3
+pins rout=30 pullup=45k low=0.4 high=0.55
+adc bits=12 time=20u
+pwm bits=8 freq=1000
+serial tx=IO21 rx=IO20
+pin IO2 number=2 adc=2 pwm
+pin IO3 number=3 adc=3 pwm
+pin IO0 number=0 adc=0 pwm
+pin IO1 number=1 adc=1 pwm
+pin IO10 number=10 pwm
+pin IO19 number=19 pwm
+pin IO18 number=18 pwm
+pin IO4 number=4 adc=4 pwm
+pin IO5 number=5 pwm
+pin IO6 number=6 pwm
+pin IO7 number=7 pwm
+pin IO8 number=8 pwm
+pin IO9 number=9 pwm
+pin IO20 number=20 pwm
+pin IO21 number=21 pwm
+pin RST reset
+define LED_BUILTIN 8
+define A0 0
+define A1 1
+define A2 2
+define A3 3
+define A4 4
+.endcode
+.ends ESP32_C3_DevKit
+* NodeMCU board: an ESP8266 at 80 MHz with 3.3 V pins, powered from its USB socket, so its VIN (5 V) and 3V3 pins feed your circuit. One analog input, A0. D4 has the board's LED, lit when the pin is low. Its Wi-Fi is not simulated. Connect its GND to the circuit's ground. Programmed in C, with Arduino functions. espressif wemos d1 mini board
+.subckt NodeMCU a0 gnd v33 rst v5 tx rx d8 d7 d6 d5 d4 d3 d2 d1 d0
+*.drawing shape=box place=L0,L8,L9,L11,L13,R12,R11,R10,R9,R8,R7,R4,R3,R2,R1,R0 labels=A0,GND,3V3,RST,5V,TX,RX,D8,D7,D6,D5,D4,D3,D2,D1,D0
+U1 d0 d1 d2 d3 d4 d5 d6 d7 d8 rx tx a0 rst v33 gnd micro code=chip
+Vusb usb gnd 5
+Rusb usb v5 0.2
+Breg b33 gnd V={min(3.3, max(0, v(v5,gnd) - 0.2))}
+Rreg b33 v33 0.3
+Rdiv a0 gnd 320k
+.code chip
+chip NodeMCU ESP8266
+core int=4 pointer=4 double=8 word=4 op=1 mem=2 branch=3 call=10 mul=2 div=100 fadd=70 fmul=90 fdiv=300 io=5 digital=60
+clock 80meg most=160meg
+memory ram=81920 flash=4194304
+supply least=2.5 most=3.6 current=70m at=3.3
+pins rout=40 pullup=45k low=0.4 high=0.55
+adc bits=10 time=100u
+pwm bits=8 freq=1000
+serial tx=TX rx=RX
+pin D0 number=16 pwm
+pin D1 number=5 pwm
+pin D2 number=4 pwm
+pin D3 number=0 pwm
+pin D4 number=2 pwm
+pin D5 number=14 pwm
+pin D6 number=12 pwm
+pin D7 number=13 pwm
+pin D8 number=15 pwm
+pin RX number=3 pwm
+pin TX number=1 pwm
+pin A0 number=17 adc=0 input
+pin RST reset
+define D0 16
+define D1 5
+define D2 4
+define D3 0
+define D4 2
+define D5 14
+define D6 12
+define D7 13
+define D8 15
+define A0 17
+define LED_BUILTIN 2
+.endcode
+.ends NodeMCU
+* 16-bit microcontroller for very low power with 20 pins, as on TI's LaunchPad: 16 KB flash, 512 bytes RAM, 16 pins for your circuit, 8 analog inputs. Runs from 1.8 V to 3.6 V, at about 1 MHz unless the program sets more: enter its Clock. Programmed in C, with P1OUT and P1DIR or digitalWrite(P1_0, HIGH). ti texas instruments mcu
+.subckt MSP430G2553 vcc p1.0 p1.1 p1.2 p1.3 p1.4 p1.5 p2.0 p2.1 p2.2 p2.3 p2.4 p2.5 p1.6 p1.7 rst test p2.7 p2.6 gnd params: clock=1meg
+*.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=VCC,P1.0,P1.1,P1.2,P1.3,P1.4,P1.5,P2.0,P2.1,P2.2,P2.3,P2.4,P2.5,P1.6,P1.7,RST,TEST,P2.7,P2.6,GND numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
+U1 p1.0 p1.1 p1.2 p1.3 p1.4 p1.5 p2.0 p2.1 p2.2 p2.3 p2.4 p2.5 p1.6 p1.7 p2.7 p2.6 rst vcc gnd micro code=chip clock={clock}
+.code chip
+chip MSP430G2553 MSP430
+core int=2 pointer=2 double=8 word=2 op=2 mem=3 branch=2 call=12 mul=150 div=180 fadd=180 fmul=400 fdiv=500 io=5 digital=45
+clock 1meg most=16meg
+memory ram=512 flash=16384
+supply least=1.8 most=3.6 current=0.4m at=3.3
+pins rout=50 pullup=35k low=0.4 high=0.55 latchturns
+adc bits=10 time=20u channels
+pwm bits=8 freq=490
+serial tx=P1.2 rx=P1.1
+pin P1.0 number=2 adc=0
+pin P1.1 number=3 adc=1
+pin P1.2 number=4 adc=2 pwm
+pin P1.3 number=5 adc=3
+pin P1.4 number=6 adc=4
+pin P1.5 number=7 adc=5
+pin P2.0 number=8
+pin P2.1 number=9 pwm
+pin P2.2 number=10 pwm
+pin P2.3 number=11
+pin P2.4 number=12 pwm
+pin P2.5 number=13 pwm
+pin P1.6 number=14 adc=6 pwm
+pin P1.7 number=15 adc=7
+pin P2.7 number=18
+pin P2.6 number=19 pwm
+pin RST reset
+port P1OUT out P1.0 P1.1 P1.2 P1.3 P1.4 P1.5 P1.6 P1.7
+port P1DIR dir P1.0 P1.1 P1.2 P1.3 P1.4 P1.5 P1.6 P1.7
+port P1IN in P1.0 P1.1 P1.2 P1.3 P1.4 P1.5 P1.6 P1.7
+port P1REN pull P1.0 P1.1 P1.2 P1.3 P1.4 P1.5 P1.6 P1.7
+keep P1SEL 1
+keep P1SEL2 1
+define P1_0 2
+define P1_1 3
+define P1_2 4
+define P1_3 5
+define P1_4 6
+define P1_5 7
+define P1_6 14
+define P1_7 15
+port P2OUT out P2.0 P2.1 P2.2 P2.3 P2.4 P2.5 P2.6 P2.7
+port P2DIR dir P2.0 P2.1 P2.2 P2.3 P2.4 P2.5 P2.6 P2.7
+port P2IN in P2.0 P2.1 P2.2 P2.3 P2.4 P2.5 P2.6 P2.7
+port P2REN pull P2.0 P2.1 P2.2 P2.3 P2.4 P2.5 P2.6 P2.7
+keep P2SEL 1
+keep P2SEL2 1
+define P2_0 8
+define P2_1 9
+define P2_2 10
+define P2_3 11
+define P2_4 12
+define P2_5 13
+define P2_6 19
+define P2_7 18
+define BIT0 1
+define BIT1 2
+define BIT2 4
+define BIT3 8
+define BIT4 16
+define BIT5 32
+define BIT6 64
+define BIT7 128
+keep WDTCTL 2
+define WDTPW 0x5A00
+define WDTHOLD 0x0080
+keep BCSCTL1 1
+keep DCOCTL 1
+keep BCSCTL2 1
+keep BCSCTL3 1
+define CALBC1_1MHZ 0x86
+define CALDCO_1MHZ 0xD4
+define RED_LED 2
+define GREEN_LED 14
+header #define __bis_SR_register(bits)
+define GIE 8
+.endcode
+.ends MSP430G2553

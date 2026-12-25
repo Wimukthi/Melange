@@ -151,7 +151,7 @@ std::string logicBlock(SpiceDeckBuilder& b, const std::map<std::string, std::str
     std::string type;
     const size_t k = spiceLogicWord(u, &type);
     if (k >= u.size()) SpiceDeckBuilder::fail(number, u[0] + ": a U line is a logic block: U name nodes... logic outputs=N code=NAME");
-    if (type != "Logic" && type != "MCU") return spiceJoin(u);
+    if (type != "Logic" && type != "MCU" && type != "Micro") return spiceJoin(u);
     size_t outs = 0;
     std::string code;
     std::vector<std::string> kept(u.begin(), u.begin() + static_cast<long long>(k) + 1);
@@ -162,7 +162,7 @@ std::string logicBlock(SpiceDeckBuilder& b, const std::map<std::string, std::str
     }
     const auto it = codes.find(code);
     if (it == codes.end()) SpiceDeckBuilder::fail(number, u[0] + ": there is no .code " + code + " in its subcircuit");
-    if (type == "MCU") {
+    if (type == "MCU" || type == "Micro") {
         b.programs.push_back(it->second);
         return spiceJoin(kept) + " program=#" + std::to_string(b.programs.size() - 1);
     }

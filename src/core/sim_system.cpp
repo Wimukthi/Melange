@@ -90,7 +90,7 @@ System::System(const Circuit& circuit) {
 
     for (std::unique_ptr<Device>& d : devices) d->link(*this);
     for (const std::unique_ptr<Device>& d : devices)
-        if (d->logic() != nullptr && !digital) digital = std::make_shared<Digital>(*this);
+        if ((d->logic() != nullptr || d->micro() != nullptr) && !digital) digital = std::make_shared<Digital>(*this);
     int stateCount = 0;
     Setup setup(*pattern_, stateCount);
     for (std::unique_ptr<Device>& d : devices) {

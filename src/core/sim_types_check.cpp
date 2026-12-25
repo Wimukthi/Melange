@@ -3,6 +3,7 @@
 #include "circuit.h"
 #include "sim_expr.h"
 #include "sim_mcu.h"
+#include "sim_micro.h"
 #include "sim_transfer.h"
 
 #include <cmath>
@@ -46,7 +47,7 @@ std::string checkComponent(const Component& c) {
         if (c.nodes.empty()) return c.id + ": a subcircuit part needs pins";
         for (const auto& [name, value] : c.params)
             if (!std::isfinite(value)) return c.id + ": the parameter " + name + " must be a finite number";
-        if (!c.expr.empty() || !c.refs.empty()) return c.id + ": a subcircuit part has no expression and names no parts";
+        if (!c.refs.empty()) return c.id + ": a subcircuit part names no parts";   // its expr: a microcontroller's program
         return "";
     }
     if (!c.subckt.empty()) return c.id + ": only a subcircuit part names a subcircuit";
@@ -59,6 +60,10 @@ std::string checkComponent(const Component& c) {
         } catch (const CircuitError& e) {
             return c.id + ": " + e.what();
         }
+    }
+    if (c.type == "Micro") {
+        const std::string error = sim::checkMicro(c.expr, c.nodes.size(), c.get("clock"));
+        return error.empty() ? "" : c.id.substr(0, c.id.rfind('.')) + ": " + error;   // the X part that holds it
     }
     if (!t->digital.empty() && c.type != "Logic" && c.nodes.size() + 2 == pinCount) pinCount -= 2;   // no supply pins: its high
     if (c.nodes.size() != pinCount)

@@ -132,6 +132,12 @@ public:
                 return;
             }
             if (!on()) continue;
+            if (t.text == "sbit" && all[k + 1].kind == Kind::Name && all[k + 2].text == "=" && all[k + 4].text == "^") {   // an 8051's sbit LED = P1^0;
+                define(all[k + 1].text, all[k + 3].text + "_" + all[k + 5].text);
+                while (all[k].kind != Kind::End && all[k].text != ";" && all[k].text != "\n") ++k;
+                k -= all[k].text == ";" ? 0 : 1;
+                continue;
+            }
             // "int max(int a, int b)": the program's own function in place of the macro every program knows.
             if (t.kind == Kind::Name && !plain.empty() && plain.back().kind == Kind::Name && known_.count(t.text) != 0 && all[k + 1].text == "(") {
                 static const std::set<std::string> no = { "return", "else", "do", "case", "goto", "sizeof" };
@@ -204,7 +210,7 @@ private:
         } else if (what == "undef") {
             macros_.erase(name());
         } else if (what == "include") {
-            if (d.size() >= 2 && d[1].kind == Kind::Text && d[1].text.find("Arduino.h") == std::string::npos)
+            if (d.size() >= 2 && d[1].kind == Kind::Text && d[1].text.find('/') == std::string::npos && d[1].text != "Arduino.h" && d[1].text != "main.h" && d[1].text.find("32") == std::string::npos)
                 cStop(hash, "A program is one text here: put what is in " + d[1].text + " into it");
             std::string file;
             for (size_t k = 1; k < d.size(); ++k) file += d[k].text;
@@ -365,6 +371,9 @@ std::vector<CToken> cTokens(const std::string& text, const CChip& chip, std::vec
     out.clear();
     for (const auto& [name, value] : chip.defines) p.define(name, value);
     p.define("F_CPU", std::to_string(static_cast<long long>(chip.clock)) + "UL");
+    p.run(chip.header, out);
+    if (!out.empty()) out.pop_back();
+    for (CToken& t : out) t.line = 0;
     p.run(text, out);
     for (const auto& [name, code] : { std::pair{ "shiftOut", kShiftOut }, std::pair{ "shiftIn", kShiftIn } }) {
         bool used = false, own = false;

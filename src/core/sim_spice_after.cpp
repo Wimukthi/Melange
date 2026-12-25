@@ -9,7 +9,7 @@
 namespace ohm {
 
 size_t spiceLogicWord(const std::vector<std::string>& tokens, std::string* type) {
-    static const std::pair<const char*, const char*> own[] = { { "logic", "Logic" }, { "gate", "Gate" }, { "inverter", "Inverter" }, { "dff", "DFF" }, { "jkff", "JKFF" }, { "clock", "Clock" }, { "pwm", "PWM" }, { "mcu", "MCU" } };
+    static const std::pair<const char*, const char*> own[] = { { "logic", "Logic" }, { "gate", "Gate" }, { "inverter", "Inverter" }, { "dff", "DFF" }, { "jkff", "JKFF" }, { "clock", "Clock" }, { "pwm", "PWM" }, { "mcu", "MCU" }, { "micro", "Micro" } };
     size_t k = tokens.size();
     while (k > 1 && tokens[k - 1].find('=') != std::string::npos) --k;
     for (const auto& [word, name] : own)
@@ -41,7 +41,7 @@ void spiceLogicElement(SpiceDeckBuilder& b, const std::vector<std::string>& toke
             comp.set(key, b.number(value, line, id));
         }
     }
-    if (comp.expr.empty() && (comp.type == "Logic" || comp.type == "MCU")) b.fail(line, id + ": a logic block is only read inside a subcircuit, with its .code");
+    if (comp.expr.empty() && (comp.type == "Logic" || comp.type == "MCU" || comp.type == "Micro")) b.fail(line, id + ": a logic block is only read inside a subcircuit, with its .code");
     b.addComponent(std::move(comp), line);
 }
 

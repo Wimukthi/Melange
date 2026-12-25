@@ -13,6 +13,7 @@
 #include <limits>
 #include <vector>
 #include "sim_mcu.h"
+#include "sim_micro.h"
 #include "sim_system.h"
 
 namespace ohm::sim {
@@ -96,6 +97,7 @@ struct LogicState {
     std::vector<std::uint8_t> in, reg;
     std::vector<double> wake;                  ///< per part: a timed part's next tick, kNever for the others
     std::vector<double> mem;                   ///< the timed parts' numbers (LogicDevice::memory)
+    std::vector<MicroState> micros;            ///< the microcontrollers
     bool fresh = true;                         ///< the inputs have not been read yet
 };
 
@@ -127,6 +129,7 @@ public:
 
     double volts(int output, double t) const;
     LogicState state;
+    const std::vector<MicroDevice*>& micros() const { return micros_; }
     std::vector<std::uint8_t> quiet;           ///< per unknown: 1 for a net the events alone decide
 
 private:
@@ -157,7 +160,20 @@ private:
     void patch(std::vector<double>& x, double t) const;
     double target(const LogicState::Output& o, int output) const;
 
+    // The microcontrollers (sim_micro.cpp); their inputs count on after those of the other parts.
+    struct Heard;
+    static double microShare(const MicroDevice& m, int pin, const std::vector<double>& x);
+    void microApply(LogicState& s, int k, double t, bool now) const;
+    void microHold(LogicState& s, int k, double supply, double t, bool now) const;
+    void microRest(const std::vector<double>& x, double t);
+    void microReset();
+    void microRun(LogicState& s, int k, double until) const;
+    void microFlip(LogicState& s, int input, double t) const;
+    void microCross(double t0, double t1, const std::vector<double>& x0, const std::vector<double>& x1);
+    void microTaken(double t1, const std::vector<double>& x1);
+
     std::vector<LogicDevice*> devs_;
+    std::vector<MicroDevice*> micros_;
     std::vector<int> outDev_, outNode_, inDev_, inNode_, source_;   ///< source_: the output an input hears by events, -1: analog
     std::vector<std::vector<int>> fanout_;     ///< per output: the inputs that hear it
     std::vector<std::uint8_t> bridge_;         ///< per output

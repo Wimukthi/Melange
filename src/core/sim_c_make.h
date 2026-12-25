@@ -183,6 +183,11 @@ private:
     std::vector<Late> late_;
 
     int function_ = -1, frame_ = 0, line_ = 1;
+    int latch_ = -1;                 ///< the register whose latch is read rather than its pins (an 8051 that changes a port)
+    int whole(std::int64_t reg) const {   ///< the register that a name of one bit belongs to
+        const CChip::Register& r = chip_.registers[static_cast<size_t>(reg)];
+        return r.of >= 0 ? r.of : static_cast<int>(reg);
+    }
     std::vector<std::vector<int>*> breaks_, continues_;
     struct Case {
         std::int64_t value;

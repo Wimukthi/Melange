@@ -94,7 +94,7 @@ void CMaker::emitValue(const CTree& e) {
             emitValue(*e.a);
             if (e.what->is != W::Struct) emit(COp::Load, t, 0, chip_.mem * words(t));
             return;
-        case Is::Register: emit(COp::RegLoad, t, e.value, chip_.io); return;
+        case Is::Register: emit(COp::RegLoad, latch_ == whole(e.value) ? CType::Bool : t, e.value, chip_.io); return;
         case Is::One:
             emitValue(*e.a);
             emit(e.op, t, 0, cost(e.op, typeOf(e.a->what)));
@@ -131,7 +131,9 @@ void CMaker::emitValue(const CTree& e) {
                 emit(COp::Store, t, 0, chip_.mem * words(t));
                 return;
             }
+            if (chip_.weakHigh && e.a->is == Is::Register) latch_ = whole(e.a->value);   // LED = !LED on an 8051: its latch, not the pin
             emitValue(*e.b);
+            latch_ = -1;
             line_ = e.token.line;
             emitStore(*e.a);
             return;
@@ -143,7 +145,9 @@ void CMaker::emitValue(const CTree& e) {
                 emit(COp::Dup, t, 0, 0);
                 emit(COp::Load, t, 0, chip_.mem * words(t));
             } else {
+                if (chip_.weakHigh && e.a->is == Is::Register) latch_ = whole(e.a->value);
                 emitValue(*e.a);
+                latch_ = -1;
             }
             if (const COp op = conversion(t, common); op != COp::Halt) emit(op, common, 0, op == COp::Cut ? 0 : cost(op, common));
             emitValue(*e.b);
@@ -156,7 +160,7 @@ void CMaker::emitValue(const CTree& e) {
         }
         case Is::Step: {
             if (e.a->is == Is::Register) {
-                emit(COp::RegLoad, t, e.a->value, chip_.io);
+                emit(COp::RegLoad, chip_.weakHigh ? CType::Bool : t, e.a->value, chip_.io);
                 emit(COp::Const, CType::I64, e.value, 0);
                 emit(COp::Add, t, 0, chip_.op);
                 emit(COp::RegStore, t, e.a->value, chip_.io);

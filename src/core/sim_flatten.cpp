@@ -6,6 +6,7 @@
 #include <cctype>
 #include <set>
 #include "sim_expr.h"
+#include "sim_micro.h"
 #include "sim_spice.h"
 
 namespace ohm {
@@ -130,13 +131,21 @@ Circuit flatten(const Circuit& c) {
     } catch (const CircuitError& e) {
         throw CircuitError(std::string("A subcircuit cannot be read: ") + e.what());
     }
+    std::vector<char> programmed(xs.size(), 0);
     for (Component comp : d.circuit.components) {
+        if (comp.type == "Micro") {   // the program is the outermost X part's
+            const size_t at = comp.id.find(kInst);
+            const size_t i = at == std::string::npos ? xs.size() : static_cast<size_t>(std::atoi(comp.id.c_str() + at + sizeof kInst - 1));
+            if (i < xs.size()) comp.expr += kMicroCut + xs[i]->expr, programmed[i] = 1;
+        }
         comp.id = rename(comp.id, xs);
         for (std::string& n : comp.nodes) n = rename(n, xs);
         for (std::string& r : comp.refs) r = rename(r, xs);
-        comp.expr = rename(comp.expr, xs);
+        if (comp.type != "Micro") comp.expr = rename(comp.expr, xs);
         out.components.push_back(std::move(comp));
     }
+    for (size_t i = 0; i < xs.size(); ++i)
+        if (!xs[i]->expr.empty() && programmed[i] == 0) throw CircuitError(xs[i]->id + ": it has a program, but " + xs[i]->subckt + " has no microcontroller in it");
     // A pin that nothing else is connected to, and that only an expression reads, is a node all the same.
     std::set<std::string> nodes{ "0" };
     for (const Component& comp : out.components) nodes.insert(comp.nodes.begin(), comp.nodes.end());

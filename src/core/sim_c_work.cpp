@@ -70,20 +70,53 @@ void CWork::back() {
     if (k.interrupt) s.sleep = k.sleep, s.interrupts = true, s.cycles += static_cast<std::int64_t>(chip.call), stop = true;
 }
 
-std::uint32_t CWork::readRegister(int r) const {
+namespace {
+
+using Does = CChip::Register::Does;
+
+unsigned widthOf(Does d) { return d == Does::Mode4 ? 4 : d == Does::Mode2 || d == Does::Pull2 ? 2 : 1; }
+
+/// The pin's mode that these bits of a register with several for each pin ask for.
+std::uint8_t modeOf(Does d, std::uint32_t is, const CState::Pin& p) {
+    if (d == Does::Mode2) return is == 1 || is == 2 ? 1 : p.mode == 2 || p.mode == 3 ? p.mode : 0;
+    if (d == Does::Pull2) return p.mode == 1 || p.mode == 4 ? p.mode : static_cast<std::uint8_t>(is == 1 ? 2 : is == 2 ? 3 : 0);
+    if ((is & 3) != 0) return (is & 4) != 0 ? 4 : 1;
+    return (is & 12) == 8 ? (p.latch ? 2 : 3) : 0;
+}
+
+/// Bits that ask for the pin's mode.
+std::uint32_t bitsOf(Does d, const CState::Pin& p) {
+    const bool out = p.mode == 1 || p.mode == 4;
+    if (d == Does::Mode2) return out ? 1 : 0;
+    if (d == Does::Pull2) return p.mode == 2 ? 1 : p.mode == 3 ? 2 : 0;
+    return out ? (p.mode == 4 ? 7 : 3) : p.mode == 0 ? 4 : 8;
+}
+
+}  // namespace
+
+std::uint32_t CWork::readRegister(int r, bool latch) const {
     const CChip::Register& g = chip.registers[static_cast<size_t>(r)];
-    if (g.of >= 0) return (readRegister(g.of) >> g.bit) & 1;
+    if (g.of >= 0) return (readRegister(g.of, latch) >> g.bit) & 1;
     if (g.does == CChip::Register::Does::Plain) return s.plain[static_cast<size_t>(r)];
     std::uint32_t v = 0;
+    const unsigned width = widthOf(g.does);
+    for (size_t k = 0; width > 1 && k < g.pins.size(); ++k) {   // the bits as they were written, unless pinMode() has changed the pin
+        const CState::Pin* const p = g.pins[k] < 0 ? nullptr : &s.pins[static_cast<size_t>(g.pins[k])];
+        const std::uint32_t is = (s.plain[static_cast<size_t>(r)] >> (width * k)) & ((1u << width) - 1);
+        const std::uint32_t now = p == nullptr || modeOf(g.does, is, *p) == p->mode ? is : bitsOf(g.does, *p);
+        v |= now << (width * k);
+    }
+    if (width > 1) return v;
     for (size_t k = 0; k < g.pins.size(); ++k) {
         if (g.pins[k] < 0) continue;
         const CState::Pin& p = s.pins[static_cast<size_t>(g.pins[k])];
         bool on = false;
         switch (g.does) {
-            case CChip::Register::Does::In: on = pins.level(g.pins[k]); break;
-            case CChip::Register::Does::Dir: on = p.mode == 1 || p.mode == 4; break;
-            case CChip::Register::Does::DirInv: on = !(p.mode == 1 || p.mode == 4); break;
-            case CChip::Register::Does::PullUp: on = p.mode == 2; break;
+            case Does::In: on = latch ? p.latch : pins.level(g.pins[k]); break;
+            case Does::DirSet: case Does::DirClear: case Does::Dir: on = p.mode == 1 || p.mode == 4; break;
+            case Does::DirInv: on = !(p.mode == 1 || p.mode == 4); break;
+            case Does::PullUp: on = p.mode == 2; break;
+            case Does::Pull: on = p.mode == 2 || p.mode == 3; break;
             default: on = p.latch; break;
         }
         if (on) v |= 1u << k;
@@ -92,7 +125,6 @@ std::uint32_t CWork::readRegister(int r) const {
 }
 
 void CWork::writeRegister(int r, std::uint32_t v) {
-    using Does = CChip::Register::Does;
     const CChip::Register& g = chip.registers[static_cast<size_t>(r)];
     if (g.of >= 0) {
         const std::uint32_t mask = 1u << g.bit;
@@ -109,16 +141,29 @@ void CWork::writeRegister(int r, std::uint32_t v) {
         s.plain[static_cast<size_t>(r)] = v;
         return;
     }
+    const unsigned width = widthOf(g.does);
+    if (width > 1) s.plain[static_cast<size_t>(r)] = v;
     for (size_t k = 0; k < g.pins.size(); ++k) {
         if (g.pins[k] < 0) continue;
         CState::Pin& p = s.pins[static_cast<size_t>(g.pins[k])];
         const bool on = ((v >> k) & 1) != 0;
         switch (g.does) {
-            case Does::Out: p.latch = on; break;
+            case Does::Out:
+                p.latch = on;
+                if (chip.latchTurns && (p.mode == 2 || p.mode == 3)) p.mode = on ? 2 : 3;
+                break;
+            case Does::SetClear:
+                p.latch = on || (p.latch && ((v >> (k + g.pins.size())) & 1) == 0);
+                if (chip.latchTurns && (p.mode == 2 || p.mode == 3)) p.mode = p.latch ? 2 : 3;
+                break;
+            case Does::Pull: p.mode = p.mode == 1 ? 1 : !on ? 0 : p.latch ? 2 : 3; break;
+            case Does::Mode2: case Does::Pull2: case Does::Mode4: p.mode = modeOf(g.does, (v >> (width * k)) & ((1u << width) - 1), p); break;
             case Does::In:
                 if (chip.latchPulls) p.latch = on ? !p.latch : p.latch;   // an AVR: a 1 written to PINB toggles
                 else p.latch = on;
                 break;
+            case Does::DirSet: p.mode = on ? 1 : p.mode; break;
+            case Does::DirClear: p.mode = on && p.mode == 1 ? 0 : p.mode; break;
             case Does::Dir: p.mode = on ? 1 : p.mode == 1 ? 0 : p.mode; break;
             case Does::DirInv: p.mode = !on ? 1 : p.mode == 1 ? 0 : p.mode; break;
             case Does::Set: p.latch = on || p.latch; break;

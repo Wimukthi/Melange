@@ -27,6 +27,11 @@ Digital::Digital(System& s) : quiet(static_cast<size_t>(s.nodeCount()), 0) {
         if (LogicDevice* const l = d->logic(); l != nullptr && l->supplyPins())
             l->supplyBy(connected(l->vdd()) && connected(l->vss()));
     for (const std::unique_ptr<Device>& d : s.devices) {
+        if (MicroDevice* const m = d->micro(); m != nullptr) {
+            m->owner = this;
+            m->index = static_cast<int>(micros_.size());
+            micros_.push_back(m);
+        }
         LogicDevice* const l = d->logic();
         if (l == nullptr) continue;
         l->owner = this;
@@ -85,6 +90,7 @@ void Digital::reset() {
     }
     state.mem.assign(static_cast<size_t>(mem), 0.0);
     state.fresh = true;
+    microReset();
 }
 
 double Digital::nodeAt(int n, double t) const {
@@ -160,6 +166,9 @@ double Digital::nextCorner(double t) const {
         const double end = o.since + std::fabs(target(o, static_cast<int>(k)) - o.from) / d.high * d.edge;
         if (end > t + 1e-6 * d.edge) best = std::min(best, end);
     }
+    for (const MicroState& m : state.micros)
+        for (const MicroState::Pin& p : m.pins)
+            if (p.since + MicroDevice::kEdge > t + 1e-6 * MicroDevice::kEdge) best = std::min(best, p.since + MicroDevice::kEdge);
     return best;
 }
 
@@ -203,9 +212,26 @@ double Digital::run(LogicState& s, double t1, bool stop) {
                 sleeper = k;
             }
         const double tc = next < crossings_.size() ? crossings_[next].t : kNever;
+        double tm = kNever;   // the first chip that changes its pins, once their programs have run until the next event
+        int mover = -1;
+        for (int k = 0; k < static_cast<int>(micros_.size()); ++k) {
+            microRun(s, k, std::min({ tc, at, tw, t1 }));
+            const MicroState& m = s.micros[static_cast<size_t>(k)];
+            if (m.pending && m.at < tm) tm = m.at, mover = k;
+        }
+        if (tm <= std::min({ tc, at, tw })) {
+            if (tm == kNever) return kNever;
+            const double near = 1e-2 / micros_[static_cast<size_t>(mover)]->chip().clock;
+            if (tm > t1 + near) return kNever;
+            if (stop && tm < t1 - near) return tm;
+            microApply(s, mover, t1, false);
+            continue;
+        }
         if (tc <= at && tc <= tw) {
             if (tc == kNever) return kNever;
-            flip(s, crossings_[next].input, tc);
+            const int input = crossings_[next].input, own = static_cast<int>(inDev_.size());
+            if (input < own) flip(s, input, tc);
+            else microFlip(s, input - own, tc);
             ++next;
             continue;
         }
@@ -235,7 +261,7 @@ double Digital::nextDrive(double limit) {
     for (const LogicState::Output& o : state.out)
         if (o.pending) soonest = std::min(soonest, o.at);
     for (const int k : timed_) soonest = std::min(soonest, state.wake[static_cast<size_t>(k)]);
-    if (soonest > limit) return kNever;
+    if (soonest > limit && micros_.empty()) return kNever;
     crossings_.clear();
     scratch_ = state;
     // Every bridge counts, also one right at the limit: run() lets those pass, and then the step ends there anyway.
@@ -251,6 +277,7 @@ bool Digital::settle(const std::vector<double>& x) {
         state.out[k].from = target(state.out[k], static_cast<int>(k));
         state.out[k].since = 0;
     }
+    microRest(x, 0);
     return changed;
 }
 
@@ -289,6 +316,7 @@ double Digital::commit(double t0, double t1, const std::vector<double>& x0, std:
             if (heard_[k] != 0) state.out[k].from = target(state.out[k], static_cast<int>(k));   // already there: no edge
         }
         state.fresh = false;
+        microRest(x1, t1);
         reread(t1);
         patch(x1, t1);
         return kNever;
@@ -303,6 +331,7 @@ double Digital::commit(double t0, double t1, const std::vector<double>& x0, std:
         const double part = a == b ? 0.0 : std::clamp((level - a) / (b - a), 0.0, 1.0);
         crossings_.push_back({ t0 + part * (t1 - t0), static_cast<int>(k) });
     }
+    microCross(t0, t1, x0, x1);
     std::sort(crossings_.begin(), crossings_.end(), [](const Crossing& p, const Crossing& q) { return p.t != q.t ? p.t < q.t : p.input < q.input; });
     scratch_ = state;
     x0_ = &x0;
@@ -315,6 +344,7 @@ double Digital::commit(double t0, double t1, const std::vector<double>& x0, std:
     std::swap(state, scratch_);
     patch(x1, t1);
     lastX_ = x1;
+    microTaken(t1, x1);
     return kNever;
 }
 

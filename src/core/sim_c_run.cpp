@@ -13,6 +13,8 @@ void CMachine::reset(CState& s, std::int64_t cycle) const {
     s.cycles = s.born = cycle;
     s.pins.resize(chip_.pins.size());
     s.plain.assign(chip_.registers.size(), 0);
+    for (size_t k = 0; k < s.plain.size(); ++k)
+        if (chip_.registers[k].does == CChip::Register::Does::Mode4) s.plain[k] = 0x44444444;
     s.adcBits = chip_.adcBits, s.pwmBits = chip_.pwmBits, s.pwmFreq = chip_.pwmFreq;
     for (CState::Pin& p : s.pins) p.latch = chip_.weakHigh;
     if (code_ != nullptr) {
@@ -32,7 +34,7 @@ bool CMachine::drives(CState& s) const {
         bool level = p.latch;
         if (p.wave != 0) level = p.high >= p.period || (p.high > 0 && (s.cycles - p.from) % p.period < p.high);
         CState::Pin::Drive d = CState::Pin::Open;
-        if (c.reset) d = CState::Pin::PullUp, level = true;
+        if (c.reset) d = c.resetHigh ? CState::Pin::PullDown : CState::Pin::PullUp, level = !c.resetHigh;
         else if (chip_.weakHigh) d = !level ? CState::Pin::Push : c.openDrain ? CState::Pin::Open : CState::Pin::PullUp;
         else if (c.inputOnly) d = CState::Pin::Open;
         else if (p.mode == 1) d = level && c.openDrain ? CState::Pin::Open : CState::Pin::Push;
@@ -293,7 +295,7 @@ bool CMachine::run(CState& s, std::int64_t until, const CPins& pins) const {
                 case COp::If: if (v[--top] != 0) s.pc += k.n - 1; break;
                 case COp::RegLoad:
                     s.cycles = cycles;
-                    v[top++] = w.readRegister(k.n);
+                    v[top++] = w.readRegister(k.n, k.type == CType::Bool);
                     break;
                 case COp::RegStore: w.writeRegister(k.n, static_cast<std::uint32_t>(v[top - 1])); break;
                 case COp::Call: case COp::CallAt: case COp::Return: case COp::Built: {

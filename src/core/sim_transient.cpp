@@ -99,6 +99,25 @@ int Simulator::partHandle(const std::string& id) const {
     return it->second;
 }
 
+std::vector<MicroStatus> Simulator::micros() const {
+    std::vector<MicroStatus> out;
+    if (!p->st.sys.digital) return out;
+    const sim::Digital& d = *p->st.sys.digital;
+    for (const sim::MicroDevice* m : d.micros()) {
+        const sim::MicroState& s = d.state.micros[static_cast<size_t>(m->index)];
+        MicroStatus k;
+        k.id = m->comp.id.substr(0, m->comp.id.rfind('.'));
+        k.chip = m->chip().name;
+        k.log = m->log();
+        k.error = s.c.error;
+        k.errorLine = s.c.errorLine;
+        k.held = s.held;
+        k.program = m->machine().code() != nullptr;
+        out.push_back(std::move(k));
+    }
+    return out;
+}
+
 double Simulator::current(const std::string& id) const { return currentAt(partHandle(id)); }
 
 double Simulator::currentAt(int handle) const {

@@ -27,14 +27,18 @@ struct CChip {
         std::string name;
         int number = -1;             ///< as pinMode() and the like name it
         int adc = -1;                ///< its analog input's channel, -1: none
-        bool pwm = false;            ///< analogWrite() makes PWM on it
+        bool pwm = false;            ///< analogWrite() makes PWM on it ...
+        double pwmFreq = 0;          ///< ... at this frequency, 0: the chip's usual one
         bool openDrain = false;      ///< it never drives high (an 8051's port 0, a PIC's RA4)
         bool inputOnly = false;
-        bool reset = false;          ///< low holds the chip in reset; it has a pull-up
+        bool reset = false;          ///< low holds the chip in reset; it has a pull-up ...
+        bool resetHigh = false;      ///< ... or high does, and it has a pull-down
     };
-    /// A port register: what its bits do to which pins (indices, -1: no pin), the lowest bit first.
+    /// A port register: what its bits do to which pins (indices, -1: no pin), the lowest bit first.  SetClear: set by the
+    /// low half, clear by the high one (an STM32's BSRR); Pull: on a pull, up or down as the pin's Out bit says (MSP430's
+    /// REN); Mode2, Pull2: two bits for each pin (MODER, PUPDR); Mode4: four (CRL, CRH).
     struct Register {
-        enum class Does { Out, Dir, DirInv, In, Set, Clear, Toggle, PullUp, Plain } does = Does::Plain;
+        enum class Does { Out, Dir, DirInv, DirSet, DirClear, In, Set, Clear, Toggle, PullUp, SetClear, Pull, Mode2, Pull2, Mode4, Plain } does = Does::Plain;
         std::vector<int> pins;
         int size = 1;                ///< bytes
         int bit = -1;                ///< a name for one bit of register `of`
@@ -45,6 +49,7 @@ struct CChip {
     double clock = 16e6, clockMax = 20e6;
     long ram = 2048, flash = 32768;
     double supplyMin = 1.8, supplyMax = 5.5;
+    double draws = 1e-3;             ///< its own supply current, as a conductance
     double op = 1, mem = 2, branch = 2, call = 8, mul = 2, div = 200, fadd = 110, fmul = 130, fdiv = 480, io = 1;   ///< cycles; op and mem for one word
     int digitalCycles = 56;          ///< of digitalWrite() and digitalRead()
     int adcBits = 10;
@@ -55,11 +60,13 @@ struct CChip {
     double rout = 25, pullup = 35e3, low = 0.3, high = 0.6;   ///< low, high: the input thresholds, shares of the supply
     int tx = -1, rx = -1;            ///< the pins of Serial
     bool weakHigh = false;           ///< an 8051: a high pin is only pulled up, so it is an input too; all are high at the start
+    bool latchTurns = false;         ///< an input's pull is up or down as its output bit says (MSP430, STM32F1)
     bool latchPulls = false;         ///< an AVR: writing 1 to an input switches its pull-up on
     std::vector<Pin> pins;
     std::map<std::string, int> registerAt;           ///< name -> registers
     std::vector<Register> registers;
     std::vector<std::pair<std::string, std::string>> defines;
+    std::string header;              ///< C lines that every program for it begins with
 
     int pinOf(const std::string& pinName) const;     ///< its index, -1
     int pinOf(int number) const;

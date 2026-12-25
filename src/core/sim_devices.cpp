@@ -3,6 +3,7 @@
 #include "sim_dev_delay.h"
 #include "sim_dev_vdmos.h"
 #include "sim_digital.h"
+#include "sim_micro.h"
 
 #include <memory>
 #include <string>
@@ -30,6 +31,7 @@ std::unique_ptr<Device> makeDevice(const Component& c) {
     if (t == "OpAmp") return std::make_unique<OpAmpDevice>(c);
     if (t == "Switch") return std::make_unique<SwitchDevice>(c);
     if (t == "Gate" || t == "Inverter" || t == "DFF" || t == "JKFF" || t == "Clock" || t == "PWM" || t == "MCU" || t == "Logic") return std::make_unique<LogicDevice>(c);
+    if (t == "Micro") return std::make_unique<MicroDevice>(c);
     throw CircuitError(c.id + ": there is no part type " + t);  // checkComponent has run before
 }
 

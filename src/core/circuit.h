@@ -158,6 +158,16 @@ struct Circuit {
 struct Solution { std::map<std::string, double> voltages, currents; };
 Solution solveDC(const Circuit& c);
 
+/// A microcontroller at work, for the screen.
+struct MicroStatus {
+    std::string id, chip;       ///< the part that has the program ("U1") and what it is ("ATmega328P")
+    std::string log;            ///< what it has sent by Serial and printf, the last 200,000 characters
+    std::string error;          ///< why its program stopped, and at which line; empty while it runs
+    int errorLine = 0;
+    bool held = false;          ///< in reset: no supply, or its reset pin is active
+    bool program = false;       ///< it has one
+};
+
 /// Live transient simulation, fixed step.  Starts at t = 0 from the components' `ic` values (no operating point first).
 /// Trapezoidal integration, backward Euler for the first step and for the step after any change.  Throws CircuitError.
 class Simulator {
@@ -176,6 +186,7 @@ public:
     double voltageAt(int handle) const;
     int partHandle(const std::string& id) const;
     double currentAt(int handle) const;
+    std::vector<MicroStatus> micros() const;                      ///< the microcontrollers, in the circuit's order
     void update(const Component& changed);                        ///< same id, type and nodes, new parameters; the state carries on
     void setTemperature(const std::string& id, double celsius);  ///< one part's own temperature (self-heating); throws CircuitError for an unknown id
     /// Transient noise: at every step each part's noise currents (thermal 4kT/R, shot 2qI, as the noise analysis has

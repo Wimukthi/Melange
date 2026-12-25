@@ -194,6 +194,8 @@ public:
     virtual const std::vector<int>* reads() const { return nullptr; }
     /// A gate or flip-flop: itself.  See sim_digital.h.
     virtual LogicDevice* logic() { return nullptr; }
+    /// A microcontroller: itself.  See sim_micro.h.
+    virtual class MicroDevice* micro() { return nullptr; }
 
     /// Its load is the same linear equation whatever l.x (no junction, limit, switch or expression): a circuit of only
     /// such parts is solved exactly by one Newton iteration.
