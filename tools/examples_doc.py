@@ -47,7 +47,7 @@ for folder in sorted(p for p in (root / 'examples').iterdir() if p.is_dir()):
         lines = f.read_text(encoding='utf-8').splitlines()
         title = text(next(l for l in lines if l.startswith('title ')))
         about = text(next(l for l in lines if l.startswith('description ')))
-        picture = f'images/examples/{f.stem}.png'
+        picture = f'images/examples/{f.stem.split('-', 1)[1]}.png'
         if not (root / 'docs' / picture).exists():
             print('no picture:', f.stem)
         circuits.append(f'### {title}\n\n![{title}]({picture})\n\n{about}\n\nFile: `{f.relative_to(root).as_posix()}`\n')

@@ -19,7 +19,7 @@ void drawSmall(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Ex
     const auto add = [&](double ax, double ay, double bx, double by) { x0 = std::min(x0, ax), y0 = std::min(y0, ay), x1 = std::max(x1, bx), y1 = std::max(y1, by); };
     for (const Part& p : e.schematic.parts) {
         const Box b = partBox(p);
-        add(b.x0 - 0.5, b.y0 - 1, b.x1 + 2.5, b.y1 + 0.5);   // and its name beside it
+        add(b.x0 - 1.5, b.y0 - 1, b.x1 + 3.5, b.y1 + 0.5);   // and its name beside it
     }
     for (const Wire& k : e.schematic.wires) add(std::min(k.a.x, k.b.x), std::min(k.a.y, k.b.y), std::max(k.a.x, k.b.x), std::max(k.a.y, k.b.y));
     if (x1 <= x0 || y1 <= y0) return;

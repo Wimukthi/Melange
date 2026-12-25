@@ -215,13 +215,13 @@ Schematic loadSchematic(const std::string& text);               ///< throws Circ
 
 /// The examples: .ohm files (examples/ in the source, sch_examples.cpp).  Each is ready to run: grounded, at least one probe,
 /// sensible dt and time base, tidy layout without overlapping parts.  The key is the file's name without ".ohm" and
-/// without a leading number ("01-rc-charge.ohm" is "rc-charge"); the group is its folder's name, likewise ("Basic");
+/// without a leading number ("01-rc-charge.ohm" is "rc-charge"); the group is its folder's name, likewise ("Filters");
 /// the name is the file's title and the description its description line.
 /// Keys that must exist: "rc-charge" "rlc-ringing" "half-wave" "bridge" "inverting-amp" "ce-amp" "astable" "buck" "sallen-key" "diode-clipper"
 struct Example { std::string key, name, description, group; Schematic schematic; };
 /// The examples in use: what addExamples added, in order.
 const std::vector<Example>& examples();
-/// An example from a file's text; relPath is its path below the examples folder with '/' ("01-Basic/01-rc-charge.ohm"),
+/// An example from a file's text; relPath is its path below the examples folder with '/' ("01-Coils and capacitors/01-rc-charge.ohm"),
 /// defaultGroup the group of a file that is in no folder.  Throws CircuitError when the text does not load.
 Example exampleFromText(const std::string& relPath, const std::string& text, const std::string& defaultGroup);
 /// The .ohm files in a folder and its folders, in path order; a file that cannot be read or does not load is a sentence in

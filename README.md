@@ -104,7 +104,7 @@ It is meant for everyone from someone building their first LED circuit to an eng
 |:---:|:---:|
 | ![AC sweep of a Sallen-Key filter](docs/images/results-ac.png) | ![The waveform editor for a voltage source](docs/images/waveform-editor.png) |
 | **Analyses** with a zoomable waveform viewer, cursors and trace math | **Waveform editor** with a live preview for every source |
-| ![An LM2596 step-down converter starting up](docs/images/examples/21-lm2596.png) | ![The New component window with an op-amp made from its datasheet](docs/images/component-values.png) |
+| ![An LM2596 step-down converter starting up](docs/images/examples/lm2596.png) | ![The New component window with an op-amp made from its datasheet](docs/images/component-values.png) |
 | **Switching supplies**: ripple, start-up and load steps | **Your own parts** from the figures of a datasheet, each one measured |
 | ![The examples browser](docs/images/examples-browser.png) | ![The drawing assistant suggesting the next part](docs/images/assist-next.png) |
 | **Examples browser**: more than 100 running circuits, found by area or by a word | **Drawing assistant**: suggests what comes next, without an AI |

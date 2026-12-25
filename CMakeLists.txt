@@ -43,7 +43,8 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/src/app/main.cpp)
   add_executable(Melange WIN32 ${SIM} ${SCH} ${APP})
   target_link_options(Melange PRIVATE /MANIFEST:NO)  # app.rc has the manifest; a second one from the linker would hide it
   target_link_libraries(Melange bcrypt winhttp d2d1 dwrite windowscodecs comctl32 comdlg32 dwmapi uxtheme ole32 shell32 shlwapi)
-  add_custom_command(TARGET Melange POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/examples $<TARGET_FILE_DIR:Melange>/examples
+  add_custom_command(TARGET Melange POST_BUILD COMMAND ${CMAKE_COMMAND} -E rm -rf $<TARGET_FILE_DIR:Melange>/examples
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/examples $<TARGET_FILE_DIR:Melange>/examples
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/schemes $<TARGET_FILE_DIR:Melange>/schemes
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/layouts $<TARGET_FILE_DIR:Melange>/layouts
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/kinds $<TARGET_FILE_DIR:Melange>/kinds

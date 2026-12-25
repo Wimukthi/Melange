@@ -17,7 +17,7 @@ files open as new circuits.
 documentation, reports and automated checks; every picture in these docs was made this way.
 
 ```powershell
-Melange.exe --screenshot out.png --file examples\01-Basic\06-ce-amp.ohm --size 1600x1000
+Melange.exe --screenshot out.png --file "examples\04-Amplifiers and audio\01-ce-amp.ohm" --size 1600x1000
 ```
 
 The output's ending decides what is written: **`.png`** is the whole window; **`.pdf`** or **`.svg`** is the circuit as a
@@ -56,7 +56,7 @@ The program exits with 0 on success. On any error it prints a message to stderr 
 
 ```powershell
 # An AC sweep of the Sallen-Key filter, as a picture of the plot
-Melange.exe --screenshot bode.svg --file examples\01-Basic\09-sallen-key.ohm --simulate ac
+Melange.exe --screenshot bode.svg --file "examples\06-Filters\07-sallen-key.ohm" --simulate ac
 
 # The class AB amplifier after 20 ms, at 150 % scaling, in the Paper scheme
 Melange.exe --screenshot amp.png --example class-ab-amp --run 0.02 --scale 1.5 --scheme Paper

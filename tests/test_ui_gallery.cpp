@@ -41,7 +41,7 @@ TEST(gallery_finds) {
     int sum = 0;
     const std::vector<GalleryArea> areas = galleryAreas("");
     for (size_t k = 1; k < areas.size(); ++k) { sum += areas[k].count; CHECK(areas[k].count == static_cast<int>(galleryFind(areas[k].group, "").size())); }
-    CHECK(areas.size() >= 15 && sum == areas[0].count && sum == static_cast<int>(examples().size()));
+    CHECK(areas.size() >= 14 && sum == areas[0].count && sum == static_cast<int>(examples().size()));
 }
 
 TEST(gallery_opens_with_keys) {

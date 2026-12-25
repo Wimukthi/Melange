@@ -96,7 +96,7 @@ talks.update({
 for scheme in ('Paper', 'Nord', 'Amber CRT', 'Solarized Light', 'Synthwave', 'Blueprint'):
     pictures['scheme-' + scheme.replace(' ', '-').lower()] = shot('astable', '1200x720', '--scheme', scheme)
 for f in sorted((root / 'examples').glob('*/*.ohm')):
-    if (images / 'examples' / (f.stem + '.png')).exists(): pictures['examples/' + f.stem] = ['--file', str(f), '--size', '1200x720']
+    if (images / 'examples' / (f.stem.split('-', 1)[1] + '.png')).exists(): pictures['examples/' + f.stem.split('-', 1)[1]] = ['--file', str(f), '--size', '1200x720']
 
 windows = {   # name: the arguments of --window-shot, and what is added to the picture's name
     'scope-afterglow': (['--file', str(own / 'beat.ohm'), '--afterglow', '3'], ''),

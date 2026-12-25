@@ -35,6 +35,13 @@ ChangesAssociations=yes
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 Name: "ohmfiles"; Description: "Open .ohm circuits with Melange"
 
+; The examples of 0.13.0 and before, now in folders by subject.
+[InstallDelete]
+Type: files; Name: "{app}\examples\01-Basic\??-*.ohm"
+Type: files; Name: "{app}\examples\02-Advanced\??-*.ohm"
+Type: dirifempty; Name: "{app}\examples\01-Basic"
+Type: dirifempty; Name: "{app}\examples\02-Advanced"
+
 [Files]
 Source: "{#BuildDir}\Melange.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\examples\*"; DestDir: "{app}\examples"; Flags: ignoreversion recursesubdirs createallsubdirs
