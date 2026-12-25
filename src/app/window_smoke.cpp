@@ -1,4 +1,4 @@
-// src/app/window_smoke.cpp - --smoke: the real window, hidden and never activated, 80 frames driven by a few
+// src/app/window_smoke.cpp - --smoke: the real window, hidden and never activated, 92 frames driven by a few
 // messages, the render target checked after each; a picture of the last state; any failure exits 1.
 #include "window.h"
 #include "app_internal.h"
@@ -91,7 +91,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
     };
 
     // 80 hidden frames; one scripted message each from frame 8 on, the target checked after each.
-    for (int frame = 0; frame < 80; ++frame) {
+    for (int frame = 0; frame < 92; ++frame) {
         if (timedOut()) return report(L"the 20 second limit ran out");
         bool scripted = false;
         switch (frame) {
@@ -214,6 +214,23 @@ int Window::smoke(const std::vector<std::wstring>& args) {
                 if (app().ui.editPart >= 0 || GetWindowTextLengthW(edit_) != 0) return report(L"the box for a key kept what was typed");
                 FrameDesk::aiProvider(app(), "");
                 FrameDesk::settingsDone(app());
+                break;
+            case 80:   // the examples browser, through the menu: two letters, and Enter opens what they find
+                PostMessageW(hwnd_, WM_COMMAND, kCmdExamples, 0);
+                scripted = true;
+                break;
+            case 83:
+                if (!app().ui.gallery.open || app().ui.gallery.found.size() != examples().size()) return report(L"the examples browser did not open");
+                for (const wchar_t c : { L'5', L'5', L'5' }) PostMessageW(hwnd_, WM_CHAR, c, 0);
+                scripted = true;
+                break;
+            case 86:
+                if (app().ui.gallery.text != "555" || app().ui.gallery.found.empty() || app().ui.gallery.found.size() > 20) return report(L"the examples browser does not search");
+                PostMessageW(hwnd_, WM_KEYDOWN, VK_ESCAPE, static_cast<LPARAM>(1) << 16);
+                scripted = true;
+                break;
+            case 88:
+                if (app().ui.gallery.open) return report(L"the examples browser did not close");
                 break;
             default:
                 break;

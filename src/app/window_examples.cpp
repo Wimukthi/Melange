@@ -1,9 +1,11 @@
 // src/app/window_examples.cpp - the examples as files: the examples folder beside the program (the build copies the
 // source's examples there) and the person's own, Documents\Melange\Examples, read at the start; a file there takes
-// the place of the program's example with its key.  The Examples menu has a submenu for each folder.
+// the place of the program's example with its key.  The Examples menu opens the
+// examples browser (gallery.h), at one of its areas too.
 #include "window.h"
 
 #include "beside.h"
+#include "gallery.h"
 #include "render_internal.h"  // wide()
 
 #include <shlobj.h>
@@ -29,23 +31,11 @@ void Window::loadExamples() {
 
 HMENU Window::examplesMenu() const {
     const HMENU ex = CreatePopupMenu();
-    const std::vector<Example>& list = examples();
-    std::vector<std::pair<std::string, HMENU>> groups;   // in the order they first come
-    const size_t most = std::min<size_t>(list.size(), kCmdExampleEnd - kCmdExample0);
-    for (size_t i = 0; i < most; ++i) {
-        const Example& e = list[i];
-        HMENU into = ex;
-        if (!e.group.empty()) {
-            auto it = std::find_if(groups.begin(), groups.end(), [&](const auto& g) { return g.first == e.group; });
-            if (it == groups.end()) {
-                groups.emplace_back(e.group, CreatePopupMenu());
-                it = groups.end() - 1;
-            }
-            into = it->second;
-        }
-        AppendMenuW(into, MF_STRING, kCmdExample0 + static_cast<int>(i), wide(e.name).c_str());
-    }
-    for (const auto& [name, menu] : groups) AppendMenuW(ex, MF_POPUP, reinterpret_cast<UINT_PTR>(menu), wide(name).c_str());
+    AppendMenuW(ex, MF_STRING, kCmdExamples, L"Browse the examples...\tCtrl+E");
+    AppendMenuW(ex, MF_SEPARATOR, 0, nullptr);
+    const std::vector<GalleryArea> areas = galleryAreas("");
+    const size_t most = std::min<size_t>(areas.size(), kCmdAreaEnd - kCmdArea0);
+    for (size_t i = 1; i < most; ++i) AppendMenuW(ex, MF_STRING, kCmdArea0 + static_cast<int>(i), (wide(areas[i].name) + L"\t" + std::to_wstring(areas[i].count)).c_str());
     return ex;
 }
 

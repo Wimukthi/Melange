@@ -164,7 +164,7 @@ theme.
 | **View** | Fit, the live scope, the Bode plot (AC sweep), the analyses, Pause, [the layouts](#layouts-and-two-monitors), each panel in its own window, Reset the panels |
 | **Simulate** | the same analyses as **+ Analysis**, run the shown one again (F5), Cancel, Real parts |
 | **AI** | [ask about the circuit, fix a problem, reach a goal, draw from words, write a formula or program](ai.md), set up the AI |
-| **Examples** | the example circuits by group, and your own in Documents\Melange\Examples |
+| **Examples** | the [examples browser](examples.md) (Ctrl+E), as a whole or at one of its areas; your own circuits in Documents\Melange\Examples are in it too |
 | **Help** | Keys (a list of the shortcuts), About Melange |
 
 ## Context menus

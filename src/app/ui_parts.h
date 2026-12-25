@@ -265,6 +265,19 @@ struct Finder {
     std::vector<FinderRow> rows;                ///< what the text finds
     int hot = -1, top = 0;                      ///< the highlighted row; the first one shown
 };
+/// An area of the examples (a folder) and how many of its circuits fit the text; the first is "All examples", group "".
+struct GalleryArea {
+    std::string group, name;
+    int count = 0;
+};
+/// The examples browser (Ctrl+E).  The App keeps it; gallery.h says where all is.
+struct Gallery {
+    bool open = false, drag = false;            ///< drag: its scroll bar follows the mouse
+    std::string group, text;                    ///< the area shown ("": all) and what is searched for
+    std::vector<GalleryArea> areas;
+    std::vector<int> found;                     ///< indices in examples()
+    int hot = -1, top = 0;                      ///< the chosen card; the first row shown
+};
 /// The text box being typed into, and the card beside it that says what to type (edit_card.cpp).
 struct EditHelp {
     struct Example { std::string text, meaning; };

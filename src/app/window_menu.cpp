@@ -23,7 +23,7 @@ namespace {
 const wchar_t* kKeysText =
     L"Place:  R C L V I D N P M O S      G ground      T probe      A net label      Q text      W wire\n"
     L"Ctrl+. fix what is marked      Ctrl+Space what can come next at the pin under the mouse\n"
-    L"Ctrl+F or / find a part, a model or a block      Double-click a source or a transistor: its dialog\n"
+    L"Ctrl+E examples      Ctrl+F or / find a part, a model or a block      Double-click a source or a transistor: its dialog\n"
     L"Y bus      Z port of a sheet      Enter into the selected sheet      Backspace out of it\n"
     L"F fit the view      Space pause the scope      Esc select or cancel\n"
     L"Arrow keys move the selection      Del delete      Ctrl+R rotate      Ctrl+M mirror\n"
@@ -313,9 +313,13 @@ void Window::menuCommand(int id) {
                 FrameDesk::run(app_, analysisChoices()[static_cast<size_t>(id - kCmdSim0)].cmd, 0, 0);
                 break;
             }
-            const std::vector<Example>& list = examples();
-            const int i = id - kCmdExample0;
-            if (i >= 0 && i < static_cast<int>(list.size())) app_.openExample(list[static_cast<size_t>(i)].key);
+            if (id == kCmdExamples) {
+                app_.openGallery("*");
+                break;
+            }
+            const std::vector<GalleryArea> areas = galleryAreas("");
+            const int i = id - kCmdArea0;
+            if (i >= 0 && i < static_cast<int>(areas.size())) app_.openGallery(areas[static_cast<size_t>(i)].group);
             break;
         }
     }

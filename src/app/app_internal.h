@@ -2,6 +2,7 @@
 // contract (app.h), so this holds the small pieces more than one of them needs.  Own header.
 #pragma once
 #include "app.h"
+#include "gallery.h"
 
 #include <cmath>
 #include <filesystem>
@@ -99,6 +100,12 @@ struct FrameDesk {
     static bool aiSetupPress(App& a, const Button& b);
     static void aiSetupNews(App& a, const AiNews& n);
     static bool aiTyped(App& a, const std::string& key, const std::string& text);
+    static void galleryTake(App& a, int card);  ///< app_gallery.cpp: opens that example
+    static void galleryText(App& a, const std::string& text);
+    static void galleryKey(App& a, int k, Mods m);
+    static void galleryPress(App& a, MouseButton b, float x, float y);
+    static bool galleryMove(App& a, float x, float y);         ///< true: its scroll bar is dragged
+    static void galleryWheel(App& a, float x, float y, int steps);
     static void settingsDone(App& a);           ///< closes the settings, back to where they were opened from
     /// app_ai.cpp: that AI asked for a component; the host tells how it goes.
     static bool formAi(App& a, const std::string& key);

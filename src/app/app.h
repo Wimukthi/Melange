@@ -1,4 +1,4 @@
-// src/app/app.h - all the program does with mouse, keys, menus and files, without a window (it and the tests pass events on).
+// src/app/app.h - all the program does with mouse, keys, menus and files, without a window (that passes events on).
 #pragma once
 #include <chrono>
 #include <map>
@@ -32,7 +32,7 @@ public:
     void resize(float w, float h);              ///< the first real size fits the view; later ones keep the canvas's middle
     void resizeSurface(Surface which, float w, float h);   ///< a detached panel's window has this client size now
     void detach(Surface which);                 ///< a panel into a window of its own, or back to its side (app_dock.cpp)
-    void dock(Surface p, Dock side);            ///< a panel to a side, or into a window of its own; the drawing keeps its middle
+    void dock(Surface p, Dock side);            ///< a panel to a side, or into a window of its own
     void dockHover(Surface p, float x, float y);   ///< p's window dragged to (x, y): the markers
     void dockDrop();                            ///< let go: docked at the marker there, else it floats
     void mouseDown(MouseButton b, float x, float y, Mods m);
@@ -83,6 +83,7 @@ public:
     void cancelAnalyses();                      ///< every running one; each ends as cancelled
     void openSettings(const std::string& page = "");   ///< at this page, or the one it was left at
     void openAbout();
+    void openGallery(const std::string& area);  ///< app_gallery.cpp
     void redraw() { dirtyPicture_ = true; }
     const std::string& path() const { return path_; }   ///< the document's file, "" for none
     std::string title() const;                  ///< "amp.ohm - Melange", a dot first when changed

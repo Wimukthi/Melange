@@ -10,11 +10,12 @@
 
 namespace ohm {
 
-bool App::dialogOpen() const { return ui.finder.open || ui.component.open || ui.settings.open || ui.aboutOpen || sourcePart(ui, ed) >= 0; }
+bool App::dialogOpen() const { return ui.finder.open || ui.gallery.open || ui.component.open || ui.settings.open || ui.aboutOpen || sourcePart(ui, ed) >= 0; }
 
 void App::closeDialogs() {
     if (ui.editPart >= 0) editCancelled();
     ui.finder = Finder{};
+    ui.gallery.open = ui.gallery.drag = false;
     ui.component.open = false;
     ui.component.drag = -1;
     ui.sourceOpen = false;
@@ -100,11 +101,11 @@ void App::finderTake(int index) {
 
 void App::character(unsigned c) {
     if (ui.editPart >= 0 || c < 32 || c == 127 || (c >= 0xD800 && c < 0xE000)) return;
-    if (!ui.finder.open) {
+    if (!ui.finder.open && !ui.gallery.open) {
         if (c == '/' && !dialogOpen() && !ui.menu.open && drag_ == DragKind::None) openFinder(-1);
         return;
     }
-    std::string& t = ui.finder.text;
+    std::string t = ui.gallery.open ? ui.gallery.text : ui.finder.text;
     if (t.size() > 60) return;
     if (c < 0x80) {
         t += static_cast<char>(c);
@@ -116,6 +117,9 @@ void App::character(unsigned c) {
         t += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
         t += static_cast<char>(0x80 | (c & 0x3F));
     }
+    dirtyPicture_ = true;
+    if (ui.gallery.open) return FrameDesk::galleryText(*this, t);
+    ui.finder.text = t;
     findAgain();
 }
 
@@ -132,6 +136,10 @@ bool App::dialogKey(int k, Mods m) {
     }
     if (k == kEscape) {
         FrameDesk::settingsDone(*this);
+        return true;
+    }
+    if (ui.gallery.open) {
+        FrameDesk::galleryKey(*this, k, m);
         return true;
     }
     if (!f.open) {   // the waveform editor: Enter is Done, undo and redo work
@@ -169,6 +177,11 @@ void App::dialogDown(MouseButton b, float x, float y) {
     if (ui.settings.open || ui.aboutOpen) {
         settingsPress(b, x, y);
         swallowDouble_ = !ui.settings.open && !ui.aboutOpen;   // Done twice must not reach what is under it
+        return;
+    }
+    if (ui.gallery.open) {
+        FrameDesk::galleryPress(*this, b, x, y);
+        swallowDouble_ = !ui.gallery.open;   // as for a row below
         return;
     }
     if (ui.finder.open) {
@@ -212,6 +225,7 @@ void App::dialogWheel(float x, float y, double notches) {
     dirtyPicture_ = true;
     if (ui.menu.open) return FrameDesk::menuWheel(*this, x, y, steps);
     if (FrameDesk::formWheel(*this, x, y, steps)) return;
+    if (ui.gallery.open) return FrameDesk::galleryWheel(*this, x, y, steps);
     if (ui.settings.open || ui.aboutOpen) {
         settingsWheel(x, y, steps);
         return;

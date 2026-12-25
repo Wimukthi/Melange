@@ -72,12 +72,16 @@ struct StyleCache {
         float w = 0, h = 0;
     };
     std::map<std::tuple<std::wstring, float, int>, Text> texts;
+    std::map<std::string, Microsoft::WRL::ComPtr<ID2D1Bitmap>> pictures;   ///< render_gallery.cpp: by key ...
+    uint32_t pictureLook = 0;                   ///< ... for these colours and size
+    float pictureW = 0, pictureH = 0;
     static constexpr size_t kMaxTexts = 2000;  ///< changing numbers add new texts: start again when full
 
     void forget() {
         brushes.clear();
         formats.clear();
         texts.clear();
+        pictures.clear();
     }
 
     /// The laid-out text, made on demand.  The layout is null when it cannot be made; the size is then an estimate.

@@ -164,6 +164,9 @@ bool App::key(int k, Mods m, bool repeat) {
             case 'F':
                 openFinder(-1);
                 return true;
+            case 'E':
+                openGallery("*");
+                return true;
             case 'A':
                 ed.selectAll();
                 dirtyPicture_ = true;

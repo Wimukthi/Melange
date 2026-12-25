@@ -6,6 +6,7 @@
 #include "component_geom.h"
 #include "screenshot_component.h"
 #include "picture.h"
+#include "gallery.h"
 #include "render_internal.h"
 #include "viewer.h"
 #include "overview.h"
@@ -18,6 +19,7 @@
 #include <wincodec.h>
 #include <wrl/client.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cwchar>
@@ -67,9 +69,9 @@ int runScreenshot(const std::vector<std::wstring>& args) {
     // The options of SPEC.md, parsed strictly.
     std::vector<std::wstring> sets;   // --set key=value: settings
     int mouseX = -1, mouseY = -1;
-    std::wstring outPath, component, find, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate, printer, topic, list;
+    std::wstring outPath, component, find, gallery, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate, printer, topic, list;
     bool plot = false;   // --tab or --simulate given: a vector picture is of the plot
-    bool add = false, haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false, finder = false, source = false, about = false;
+    bool add = false, haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false, finder = false, browser = false, source = false, about = false;
     double runSeconds = -1, scale = 1.0;
     int sizeW = 1600, sizeH = 1000;
     std::wstring err;
@@ -125,6 +127,9 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             need(printer);
         } else if (a == L"--cursors") {
             cursors = true;
+        } else if (a == L"--examples") {   // the examples browser, with this text
+            need(gallery);
+            browser = true;
         } else if (a == L"--find") {
             need(find);
             finder = true;
@@ -298,6 +303,15 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         ui.settings.open = !settings.empty();
         if (settings == L"Colours") ui.settings.hue = toHsv(theme::kCanvas).h;
         if (!component.empty()) showComponent(ui, ed, component);
+        if (browser) {
+            ui.gallery.open = true;
+            for (const wchar_t c : gallery) ui.gallery.text += static_cast<char>(c);
+            const std::vector<GalleryArea> all = galleryAreas("");
+            if (std::any_of(all.begin(), all.end(), [&](const GalleryArea& k) { return k.group == ui.gallery.text; })) std::swap(ui.gallery.group, ui.gallery.text);
+            ui.gallery.areas = galleryAreas(ui.gallery.text);
+            ui.gallery.found = galleryFind(ui.gallery.group, ui.gallery.text);
+            ui.gallery.hot = ui.gallery.found.empty() ? -1 : 0;
+        }
         if (finder) {
             ui.finder.open = true;
             for (const wchar_t c : find) ui.finder.text += static_cast<char>(c);

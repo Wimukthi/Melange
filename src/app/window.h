@@ -67,8 +67,9 @@ enum MenuCmd {
     kCmdLayout0 = 400,    ///< + its index: View > Layout
     kCmdAiSettings = 499,
     kCmdAi0 = 500,        ///< + its index in aiFeatures (ai_work.h)
-    kCmdExample0 = 1000,  ///< + its index in examples(); the last, so that there may be thousands
-    kCmdExampleEnd = 9000,
+    kCmdExamples = 600,   ///< the examples browser ...
+    kCmdArea0 = 601,      ///< ... at an area: + its index in galleryAreas
+    kCmdAreaEnd = 700,
 };
 
 class Window : public Host {

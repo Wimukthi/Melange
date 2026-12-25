@@ -106,6 +106,8 @@ It is meant for everyone from someone building their first LED circuit to an eng
 | **Analyses** with a zoomable waveform viewer, cursors and trace math | **Waveform editor** with a live preview for every source |
 | ![An LM2596 step-down converter starting up](docs/images/examples/21-lm2596.png) | ![The New component window with an op-amp made from its datasheet](docs/images/component-values.png) |
 | **Switching supplies**: ripple, start-up and load steps | **Your own parts** from the figures of a datasheet, each one measured |
+| ![The examples browser](docs/images/examples-browser.png) | ![The drawing assistant suggesting the next part](docs/images/assist-next.png) |
+| **Examples browser**: more than 100 running circuits, found by area or by a word | **Drawing assistant**: suggests what comes next, without an AI |
 | ![A microcontroller part running its program](docs/images/mcu.png) | ![The Settings dialog with seventeen colour schemes](docs/images/settings-schemes.png) |
 | **Microcontroller** part: blink, read a button, output PWM | **Seventeen colour schemes**, every colour changeable |
 | ![The drawing assistant explains and fixes an LED without a resistor](docs/images/assist-mark.png) | ![A 555 blinker made by typing its name](docs/images/assist-blinker.png) |
@@ -118,7 +120,7 @@ It is meant for everyone from someone building their first LED circuit to an eng
 1. Install Melange from a release (`MelangeSetup-<version>-x64.exe`, into Program Files) or
    [build it from source](docs/building.md).
 2. Start it. An example circuit opens and runs.
-3. Open more from the **Examples** menu, or press **Ctrl+N** and draw your own:
+3. Press **Ctrl+E** to browse more than 100 finished examples, or press **Ctrl+N** and draw your own:
    press **V** and click to place a source, **R** for a resistor, **G** for ground, **W** to draw wires,
    **T** for a probe. The scope shows the probe at once.
 

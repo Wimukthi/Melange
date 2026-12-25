@@ -12,8 +12,14 @@ HEAD = """# Examples
 [Documentation](README.md) › Examples
 
 {count} circuits from all areas of electronics. Every example is an ordinary `.ohm` file in the `examples` folder, opened
-from the **Examples** menu. Each one runs live as soon as it opens, and its description in the right panel says what to
-look at and what to change.
+from the examples browser: press **Ctrl+E**, or choose an area in the **Examples** menu. Each one runs live as soon as it
+opens, and its description in the right panel says what to look at and what to change.
+
+![The examples browser: areas on the left, a card with its drawing for each circuit](images/examples-browser.png)
+
+Type to search all of them at once, by title, by what they are about or by a part in them: `amplifier`, `555`, `2N3904`.
+The line below the cards says what the chosen circuit shows. The arrow keys choose, **Enter** or a click opens it, **Tab**
+goes to the next area and **Esc** closes the browser.
 
 To add your own, save `.ohm` files in `Documents\\Melange\\Examples`; they appear under *My examples*, or under a
 group of their own in a subfolder. A file with the same name as a built-in example takes its place.

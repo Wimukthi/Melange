@@ -44,6 +44,7 @@ struct UiState {
     std::string placeModel;                     ///< the library model or subcircuit the placed part takes ("" for none)
     int placePins = 5;                          ///< the pins of that subcircuit, for the ghost
     Finder finder;
+    Gallery gallery;
     ComponentForm component;                    ///< the component editor
     bool sourceOpen = false;                    ///< the waveform editor of the selected source (sourcePart) is open
     Tab tab = Tab::Scope;

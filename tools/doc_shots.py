@@ -37,6 +37,7 @@ pictures = {   # name: the arguments of --screenshot
     'component': shot('rc-charge', '1200x800', '--component', str(own / 'xreg.lib')),
     'component-buck': shot('rc-charge', '1200x800', '--component', str(own / 'my-buck.lib')),
     'component-lm3886': shot('rc-charge', '1200x800', '--component', str(root / 'lib' / 'LM3886.lib')),
+    'examples-browser': shot('ce-amp', '1500x940', '--examples', ''),
     'find-part': shot('ce-amp', '1500x900', '--find', '2N'),
     'waveform-editor': shot('rc-charge', '1500x900', '--select', 'V1', '--source'),
     'context-menu': shot('ce-amp', '1500x900', '--select', 'R1', '--menu'),

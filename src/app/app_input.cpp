@@ -181,6 +181,10 @@ void App::mouseMove(float x, float y, Mods m) {
         dragColour(x, y);
         return;
     }
+    if (FrameDesk::galleryMove(*this, x, y)) {
+        dirtyPicture_ = true;
+        return;
+    }
     if (ui.finder.open)
         if (const int at = finderRowAt(ui, x, y); at >= 0) ui.finder.hot = at;
     if (ui.menu.open) {
@@ -256,6 +260,10 @@ void App::mouseUp(MouseButton b, float x, float y, Mods m) {
     SecondGuard second(*this, x, y);
     ui.mouseX = x;
     ui.mouseY = y;
+    if (ui.gallery.drag) {
+        ui.gallery.drag = false;
+        return;
+    }
     if (colourDragged()) return;
     if (menuPress_) {   // the menu item under the mouse
         menuPress_ = false;

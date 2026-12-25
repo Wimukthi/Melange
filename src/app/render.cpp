@@ -1,5 +1,6 @@
 // src/app/render.cpp - the Renderer: panels, buttons, the properties and the status bar.  All drawing goes through ID2D1RenderTarget.
 #include "render_internal.h"
+#include "gallery.h"
 #include "../core/sch_analysis.h"
 
 #include "palette.h"
@@ -103,7 +104,7 @@ void Renderer::forget() { p->sc.forget(); }
 void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, Surface surface, const Rc* within = nullptr) {
     for (const Button& b : l.buttons) {
         if (surfaceAt(s, b.r.x0, b.r.y0) != surface || (within != nullptr && !within->has(b.r.x0 + 1, b.r.y0 + 1))) continue;
-        const bool hover = !s.menu.open && !s.finder.open && sourcePart(s, e) < 0 && s.mouseX >= 0 && s.mouseY >= 0 && b.r.has(s.mouseX, s.mouseY);
+        const bool hover = !s.menu.open && !s.finder.open && !s.gallery.open && sourcePart(s, e) < 0 && s.mouseX >= 0 && s.mouseY >= 0 && b.r.has(s.mouseX, s.mouseY);
         if (b.act == Act::Splitter) {
             const float cy = b.r.y0 + b.r.h() / 2;
             const float cx = (b.r.x0 + b.r.x1) / 2;
@@ -246,6 +247,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     }
     drawSource(rt, sc, s, e);
     if (s.finder.open) drawFinder(rt, sc, s);
+    if (s.gallery.open) drawGallery(rt, sc, s);
     drawComponentForm(rt, sc, s);
     if (s.settings.open) drawSettings(rt, sc, s);
     if (s.aboutOpen) drawAbout(rt, sc, s);

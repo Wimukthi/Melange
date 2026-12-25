@@ -18,6 +18,7 @@
 | Del | delete the selection |
 | Ctrl+R | rotate the selection, or the part being placed |
 | Ctrl+M | mirror the selection, or the part being placed |
+| Ctrl+E | browse the examples |
 | Ctrl+F or / | find a part or a ready-made block |
 | Ctrl+. | what is wrong with the marked part, and its fixes ([drawing assistant](assistant.md)) |
 | Ctrl+Space | what can come next at the pin under the mouse |

@@ -161,7 +161,7 @@ AssistGeom assistGeom(const UiState& s, const Editor& e) {
 }
 
 AssistGeom assistHover(const UiState& s, const Editor& e) {
-    if (s.assist.card.open() || s.still < kTipDelay || s.mode != Mode::Select || s.editPart >= 0 || s.menu.open || s.finder.open || s.component.open || s.settings.open || s.aboutOpen ||
+    if (s.assist.card.open() || s.still < kTipDelay || s.mode != Mode::Select || s.editPart >= 0 || s.menu.open || s.finder.open || s.gallery.open || s.component.open || s.settings.open || s.aboutOpen ||
         s.sourceOpen || s.view.probing || !dockGeom(s).canvas.has(s.mouseX, s.mouseY))
         return {};
     const AssistMark* m = nullptr;

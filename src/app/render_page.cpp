@@ -21,7 +21,7 @@ void drawPage(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiL
 }
 
 void drawPageItems(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Editor& e, const std::vector<PageItem>& items) {
-    const bool mouse = !s.menu.open && !s.finder.open && sourcePart(s, e) < 0;
+    const bool mouse = !s.menu.open && !s.finder.open && !s.gallery.open && sourcePart(s, e) < 0;
     for (const PageItem& it : items) {
         const Rc& r = it.r;
         const bool hover = mouse && it.enabled && r.has(s.mouseX, s.mouseY);
