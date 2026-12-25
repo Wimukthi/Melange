@@ -1,6 +1,6 @@
 // src/core/sim_digital_timed.cpp - the timed digital parts of sim_digital.h: a clock, a PWM output whose duty an
 // input voltage sets, a microcontroller that runs a small program (sim_mcu.h) at every tick of its clock, the logic
-// blocks of library chips, and how every digital output drives its node.
+// blocks of library chips, the gates and flip-flops, and how every digital output drives its node.
 #include "sim_digital.h"
 #include "sim_dev.h"
 
@@ -270,6 +270,71 @@ double LogicDevice::tick(double t, const std::uint8_t* in, const double* volts, 
         out[k] = level;
     }
     return next;
+}
+
+// ---------------------------------------------------------------------------------------------- the parts
+
+LogicDevice::LogicDevice(Component c) : Device(std::move(c)) {
+    if (comp.type == "Inverter") kind_ = Kind::Inverter;
+    if (comp.type == "DFF") kind_ = Kind::DFF;
+    if (comp.type == "JKFF") kind_ = Kind::JKFF;
+    if (comp.type == "Clock") kind_ = Kind::Clock;
+    if (comp.type == "PWM") kind_ = Kind::Pwm;
+    if (comp.type == "MCU") kind_ = Kind::Mcu;
+    if (comp.type == "Logic") kind_ = Kind::Logic;
+    outs_ = kind_ == Kind::DFF || kind_ == Kind::JKFF ? 2 : kind_ == Kind::Mcu ? 4 : kind_ == Kind::Logic ? logicOutputs(comp.expr, &supply_) : 1;
+    supplyType_ = kind_ != Kind::Logic;
+    const int ins[] = { 2, 1, 4, 5, 0, 1, 4, 0 };   // in the order of Kind
+    ins_ = ins[static_cast<int>(kind_)];
+}
+
+void LogicDevice::read() {
+    if (timed() || programmed()) {
+        readTimed();
+        return;
+    }
+    high = supply_ != 0 ? 1.0 : comp.get("high");   // supplied: a share of vdd - vss
+    delay = comp.get("delay");
+    edge = comp.get("edge");
+    g_ = 1.0 / comp.get("rout");
+    const double middle = comp.get("threshold") * high, half = comp.get("hyst") * high / 2;
+    up = middle + half;
+    down = middle - half;
+    mode_ = static_cast<int>(comp.get(outs_ == 2 ? "trigger" : "kind"));
+    first = outs_ == 2 && comp.get("first") != 0 ? 1 : 0;
+}
+
+void LogicDevice::evaluate(const std::uint8_t* in, int changed, std::uint8_t& reg, bool out[2]) const {
+    switch (kind_) {
+        case Kind::Gate: {
+            const bool a = in[0] != 0, b = in[1] != 0;
+            const bool v[] = { a && b, a || b, a != b };
+            out[0] = v[mode_ / 2] != (mode_ % 2 != 0);   // AND NAND OR NOR XOR XNOR
+            return;
+        }
+        case Kind::Inverter:
+            out[0] = (in[0] != 0) != (mode_ == 0);
+            return;
+        case Kind::DFF: {   // d clk set reset; trigger: rising, falling, high level
+            const bool clk = in[1] != 0;
+            const bool take = mode_ == 2 ? clk : changed == 1 && clk == (mode_ == 0);
+            if (in[2] != 0) reg = 1;
+            else if (in[3] != 0) reg = 0;
+            else if (take) reg = in[0];
+            break;
+        }
+        case Kind::JKFF: {   // j clk k set reset
+            const bool clk = in[1] != 0, take = changed == 1 && clk == (mode_ == 0);
+            if (in[3] != 0) reg = 1;
+            else if (in[4] != 0) reg = 0;
+            else if (take && in[0] != 0 && in[2] != 0) reg = reg == 0 ? 1 : 0;
+            else if (take && in[0] != 0) reg = 1;
+            else if (take && in[2] != 0) reg = 0;
+            break;
+        }
+    }
+    out[0] = reg != 0;
+    out[1] = reg == 0;
 }
 
 }  // namespace ohm::sim

@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
+#include <sstream>
 #include "check.h"
 #include "../src/core/analysis.h"
 #include "../src/core/library.h"
@@ -162,4 +163,37 @@ TEST(spice_write_every_part) {   // names that SPICE would not take, every type,
     Analysis bad = dc;
     bad.param = "value";
     THROWS(writeSpice(c, { bad }, "t"));
+}
+
+TEST(spice_write_program) {   // a microcontroller's program goes along as comments, and comes back as it was
+    std::ifstream in(std::string(MELANGE_SOURCE) + "/lib/Microcontrollers.lib", std::ios::binary);
+    std::stringstream text;
+    text << in.rdbuf();
+    const Library lib = readLibrary(text.str());
+    const Subcircuit* chip = lib.subckt("attiny85");
+    CHECK(chip != nullptr && !microCode(*chip).empty());
+    CHECK(microCode(*chip).rfind("chip ATtiny85", 0) == 0);
+    Circuit c;
+    c.subckts = { *chip };
+    Component x, v;
+    x.id = "U1", x.type = "X", x.subckt = chip->name;
+    x.expr = "// a; b\n  void setup() { pinMode(0, OUTPUT); }\n\nvoid loop() { digitalWrite(0, HIGH); delayMicroseconds(300); digitalWrite(0, LOW); delayMicroseconds(500); }";
+    for (const std::string& p : chip->pins) x.nodes.push_back(p == "gnd" ? "0" : p);
+    v.id = "V1", v.type = "V", v.nodes = { "vcc", "0" };
+    v.set("offset", 5);
+    c.components = { x, v };
+    const std::string deck = writeSpice(c, {}, "tiny");
+    CHECK(deck.find("*|  void setup()") != std::string::npos);
+    sameRun(c, readSpice(deck).circuit, tran(1e-5, 3e-3), "tiny");
+    // and from inside a component of one's own
+    const std::string own = writeSpiceSubckt(c, "blinker", { { "pb0", "out" }, { "0", "gnd" } }, "");
+    Circuit d;
+    d.subckts = { makeSubcircuit(own.substr(own.find(".subckt blinker"))) };
+    d.subckts[0].text = own;
+    for (const Subcircuit& s : readLibrary(own).subckts)
+        if (s.name == "blinker") d.subckts[0] = s;
+    Component b;
+    b.id = "U2", b.type = "X", b.subckt = "blinker", b.nodes = { "pb0", "0" };
+    d.components = { b };
+    sameRun(c, d, tran(1e-5, 3e-3), "blinker");
 }

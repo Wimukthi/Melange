@@ -110,7 +110,11 @@ bool isLogicOutput(const Subcircuit& def, const std::string& pin) {
         std::string word;
         std::vector<std::string> nets;
         if (!(words >> word) || word[0] != 'u') continue;
-        while (words >> word && word != "logic") nets.push_back(word);
+        while (words >> word && word != "logic" && word != "micro") nets.push_back(word);
+        if (word == "micro") {   // hardly anyone uses every pin of a microcontroller; its supply it needs, unless it makes that itself
+            const std::string p = lowerOf(pin), text = "\n" + lowerOf(def.text);
+            return nets.size() > 2 && p != nets.back() && (p != nets[nets.size() - 2] || text.find("\nv") != std::string::npos);
+        }
         size_t outputs = 0;
         while (words >> word)
             if (word.rfind("outputs=", 0) == 0) outputs = static_cast<size_t>(std::atoi(word.c_str() + 8));

@@ -36,6 +36,17 @@ std::vector<SpiceLogical> spiceLogicalLines(const std::string& text, std::string
     for (size_t i = 0; i < raw.size(); ++i) {
         std::string ln = raw[i];
         if (!ln.empty() && ln.back() == '\r') ln.pop_back();
+        if (spiceStartsWith(spiceLower(ln), "*.program ")) {   // a microcontroller's: the comment lines "*|..." below it, as one line
+            std::string program;
+            const std::string name = spiceTrim(ln.substr(10));
+            for (; i + 1 < raw.size() && spiceStartsWith(raw[i + 1], "*|"); ++i) {
+                std::string l = raw[i + 1].substr(2);
+                if (!l.empty() && l.back() == '\r') l.pop_back();
+                program += l + "\n";
+            }
+            if (titleDone && !inControl) logical.push_back({ static_cast<int>(i) + 1, ".program " + name + " " + spiceHex(program) });
+            continue;
+        }
         const size_t semi = ln.find(';');
         if (semi != std::string::npos) ln.erase(semi);
         ln = spiceTrim(ln);
@@ -62,6 +73,19 @@ std::vector<SpiceLogical> spiceLogicalLines(const std::string& text, std::string
     }
     spiceUseFunctions(logical);
     return logical;
+}
+
+std::string spiceHex(const std::string& s) {
+    std::string out;
+    for (const char c : s) out += "0123456789abcdef"[static_cast<unsigned char>(c) >> 4], out += "0123456789abcdef"[c & 15];
+    return out;
+}
+
+std::string spiceUnhex(const std::string& s) {
+    std::string out;
+    const auto digit = [](char c) { return c >= 'a' ? c - 'a' + 10 : c - '0'; };
+    for (size_t k = 0; k + 1 < s.size(); k += 2) out += static_cast<char>(digit(s[k]) * 16 + digit(s[k + 1]));
+    return out;
 }
 
 std::vector<std::string> spiceTokens(const std::string& low) {

@@ -29,4 +29,7 @@ std::vector<CToken> cRead(const std::string& text, int line, bool lines);
 /// The program's tokens with macros replaced and #if done, an End last.  Throws CStop.
 std::vector<CToken> cTokens(const std::string& text, const CChip& chip, std::vector<CProblem>& problems);
 
+/// What every program begins with: the names a compiler's own headers have.
+extern const char* const kCHeader;
+
 }  // namespace ohm::sim

@@ -57,6 +57,7 @@ struct SpiceDeckBuilder {
 
     std::string acSource;  ///< the part marked AC, "" when none is
     std::vector<std::string> programs;   ///< the programs of the logic blocks (U lines), which a U line names as program=#k
+    std::map<std::string, std::string> micros;   ///< .program lines: the instance ("x1", "x1.x2") and what its microcontroller runs
     std::string dir;       ///< the deck's folder, for PWL FILE=
     std::vector<size_t> pulseDefaults;   ///< the PULSE sources whose left-out TR TF PW PER come from the .tran (finish())
     double tnom = 27;      ///< .options tnom: the TNOM of every model that gives none
@@ -97,6 +98,10 @@ std::vector<SpiceLogical> spiceLogicalLines(const std::string& text, std::string
 /// Puts the functions of .func lines in where they are used and takes those lines out (sim_spice_func.cpp); a .func that is
 /// written wrong stays, for the reader to complain about.  spiceLogicalLines does it.
 void spiceUseFunctions(std::vector<SpiceLogical>& lines);
+/// A microcontroller's program as one word of a line, ".program x1 68656c6c6f": in a file it is a comment, "*.program X1"
+/// and its lines after it with "*|" before them.
+std::string spiceHex(const std::string& s);
+std::string spiceUnhex(const std::string& s);
 /// The tokens of a lower-case line; a parenthesised group ("sin(...)", "npn(...)") stays one token.
 std::vector<std::string> spiceTokens(const std::string& low);
 std::string spiceReadFile(const std::string& path, int line);              ///< throws "line N: cannot read"

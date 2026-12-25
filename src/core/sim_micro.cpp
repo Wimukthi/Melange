@@ -2,6 +2,7 @@
 #include "sim_micro.h"
 #include "sim_dev.h"
 #include "sim_digital.h"
+#include "sim_spice.h"
 
 #include <algorithm>
 #include <cmath>
@@ -13,6 +14,18 @@ void cutMicro(const std::string& expr, std::string& chip, std::string& program) 
     chip = expr.substr(0, cut);
     program = cut == std::string::npos ? std::string() : expr.substr(cut + 1);
 }
+
+}  // namespace ohm::sim
+
+std::string ohm::microCode(const Subcircuit& def) {
+    const std::string low = "\n" + spiceLower(def.text);
+    const size_t word = low.find(" micro code="), at = word == std::string::npos ? word : low.find("\n.code", word);
+    if (at == std::string::npos) return "";
+    const size_t from = low.find('\n', at + 1), to = low.find("\n.endcode", at);
+    return from == std::string::npos || to == std::string::npos ? "" : def.text.substr(from, to - from);   // low has one letter more in front
+}
+
+namespace ohm::sim {
 
 namespace {
 

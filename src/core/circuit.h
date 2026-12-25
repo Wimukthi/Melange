@@ -142,6 +142,9 @@ struct Subcircuit {
 /// The definition in a text: name, pins and parameters from its first .subckt line.  Throws CircuitError.
 Subcircuit makeSubcircuit(const std::string& text);
 
+/// The description of the microcontroller in it, for sim::readChip (sim_c.h); "" when it has none.
+std::string microCode(const Subcircuit& def);
+
 struct Circuit {
     std::vector<Component> components;
     std::vector<Subcircuit> subckts;        ///< the definitions the X parts name

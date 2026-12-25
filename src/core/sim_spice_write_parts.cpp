@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <set>
+#include <sstream>
 #include "library.h"
 #include "sim_spice.h"
 
@@ -239,6 +240,11 @@ std::string writeSpiceParts(const Circuit& c, const std::string& acSource, bool 
                 if (s.name == spiceLower(comp.subckt)) def = &s;
             line += " " + (def ? subcktTitle(*def) : comp.subckt);
             for (const auto& [name, value] : comp.params) line += " " + name + "=" + spiceFmt(value);
+            if (!comp.expr.empty()) {   // its program, a comment to others
+                line += "\n*.program " + parts[comp.id];
+                std::istringstream program(comp.expr);
+                for (std::string l; std::getline(program, l);) line += "\n*|" + l;
+            }
         } else {   // a semiconductor and its own model
             if (t == "NMOS" || t == "PMOS") line += " " + node(2);   // the bulk on the source
             const std::string model = unique(clean(comp.model.empty() ? "m_" + comp.id : comp.model), takenModels);

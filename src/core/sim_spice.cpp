@@ -4,6 +4,7 @@
 // not matter.  The element and dot lines are parsed in sim_spice_elements.cpp and
 // sim_spice_dot.cpp; the parsing helpers are here.
 #include "sim_spice.h"
+#include "sim_micro.h"
 
 #include <algorithm>
 #include <cctype>
@@ -256,6 +257,13 @@ SpiceDeck SpiceDeckBuilder::finish() {
         }
     }
 
+    if (!micros.empty())   // "u.x1.x2.u1" runs the program of x1, or else of x1.x2
+        for (Component& comp : deck.circuit.components)
+            for (size_t dot = comp.id.find('.', 2); comp.type == "Micro" && dot != std::string::npos; dot = comp.id.find('.', dot + 1))
+                if (const auto it = micros.find(comp.id.substr(2, dot - 2)); it != micros.end()) {
+                    comp.expr += sim::kMicroCut + it->second;
+                    break;
+                }
     for (size_t k = 0; k < deck.circuit.components.size(); ++k) {
         const std::string error = checkComponent(deck.circuit.components[k]);
         if (!error.empty()) fail(compLines[k], error);

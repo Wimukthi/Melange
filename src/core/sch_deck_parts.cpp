@@ -153,6 +153,7 @@ private:
             }
         Component c = m_.instance(def);
         if (amp) c.model = "opamp";
+        if (const auto p = r_.programs_.find(lower(item.ref)); p != r_.programs_.end() && !microCode(def).empty()) c.expr = p->second;
         for (const auto& [k, v] : numbers)
             if (const auto p = def.params.find(k); p != def.params.end() && p->second != v) c.params[k] = v;
         std::vector<Placed::Use> u;

@@ -93,6 +93,7 @@ private:
     std::vector<Item> items_;
     std::vector<std::string> lines_;        ///< the directives for the SPICE reader
     Definitions defs_;
+    std::map<std::string, std::string> programs_;   ///< of the microcontrollers, by the instance's name
     std::map<std::string, double> params_;  ///< the deck's .param values
     std::map<std::string, LibraryModel> bound_;   ///< a model taken from Melange's library, by its name in the deck
     std::map<std::string, std::string> models_;   ///< the models that LTspice's files gave: the names they have there

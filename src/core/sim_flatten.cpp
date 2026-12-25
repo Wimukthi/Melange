@@ -136,7 +136,8 @@ Circuit flatten(const Circuit& c) {
         if (comp.type == "Micro") {   // the program is the outermost X part's
             const size_t at = comp.id.find(kInst);
             const size_t i = at == std::string::npos ? xs.size() : static_cast<size_t>(std::atoi(comp.id.c_str() + at + sizeof kInst - 1));
-            if (i < xs.size()) comp.expr += kMicroCut + xs[i]->expr, programmed[i] = 1;
+            if (i < xs.size() && !xs[i]->expr.empty()) comp.expr = comp.expr.substr(0, comp.expr.find(kMicroCut)) + kMicroCut + xs[i]->expr;
+            if (i < xs.size()) programmed[i] = 1;
         }
         comp.id = rename(comp.id, xs);
         for (std::string& n : comp.nodes) n = rename(n, xs);

@@ -124,6 +124,8 @@ void Reader::directive(const std::string& text, int scope, kicad::At at) {
             const std::string tidy = spiceTidyModel(spiceTrim(l.text), ignored);
             lines_.push_back(tidy);
             defs_.text += tidy + "\n";
+        } else if (t[0] == ".program" && t.size() > 2) {
+            programs_[t[1]] = spiceUnhex(t[2]);
         } else if (t[0] == ".param" || t[0] == ".params") {
             for (const std::string& w : spicex::spiceParamWords(low)) {
                 lines_.push_back(".param " + w);

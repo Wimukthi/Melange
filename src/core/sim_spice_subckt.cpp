@@ -66,7 +66,7 @@ public:
         const Names top0;
         for (const SpiceLogical& l : top) {
             const std::string low = spiceTightEquals(spiceLower(l.text));
-            if (spiceStartsWith(low, ".param")) continue;
+            if (spiceStartsWith(low, ".param") || program(low, "")) continue;
             if (low[0] == '.') {   // a .meas PARAM= is an expression of measurements: only the parameters are replaced
                 const size_t param = spiceStartsWith(low, ".meas") ? low.find(" param=") : std::string::npos;
                 out.push_back({ l.number, braces(low.substr(0, param), global_, l.number) +
@@ -146,6 +146,14 @@ private:
             into[name] = top != nullptr && given != top->params.end() ? given->second : evalConst(v, in, number);
             if (top != nullptr) top->globalParams.insert(name);
         }
+    }
+
+    /// ".program x1 text": what the microcontroller in that instance runs.  False: another line.
+    bool program(const std::string& low, const std::string& inside) {
+        if (!spiceStartsWith(low, ".program ")) return false;
+        const std::vector<std::string> t = spiceTokens(low);
+        if (t.size() > 2) b_.micros[inside + t[1]] = spiceUnhex(t[2]);
+        return true;
     }
 
     /// .param lines, of which one may use what a later one sets.
@@ -274,7 +282,7 @@ private:
         }
         for (const SpiceLogical& l : d.body) {
             const std::string low = spiceLower(l.text);
-            if (spiceStartsWith(low, ".param")) continue;
+            if (spiceStartsWith(low, ".param") || program(low, inner.path + ".")) continue;
             if (spiceStartsWith(low, ".model")) {
                 std::vector<std::string> u = spiceTokens(braces(spiceTightEquals(low), scope, l.number));
                 if (u.size() > 1) u[1] = inner.model(u[1]);

@@ -6,6 +6,87 @@
 
 namespace ohm::sim {
 
+// The names every program knows, as a compiler's own headers have them.
+const char* const kCHeader = R"(
+#define HIGH 1
+#define LOW 0
+#define INPUT 0
+#define OUTPUT 1
+#define INPUT_PULLUP 2
+#define INPUT_PULLDOWN 3
+#define OUTPUT_OPEN_DRAIN 4
+#define CHANGE 1
+#define FALLING 2
+#define RISING 3
+#define LSBFIRST 0
+#define MSBFIRST 1
+#define DEC 10
+#define HEX 16
+#define OCT 8
+#define BIN 2
+#define true 1
+#define false 0
+#define NULL 0
+#define nullptr 0
+#define PROGMEM
+#define F(x) x
+#define PSTR(x) x
+#define PI 3.14159265358979
+#define HALF_PI 1.5707963267949
+#define TWO_PI 6.28318530717959
+#define M_PI 3.14159265358979
+#define DEG_TO_RAD 0.0174532925199433
+#define RAD_TO_DEG 57.2957795130823
+#define abs(x) ((x) > 0 ? (x) : -(x))
+#define min(a, b) ((a) < (b) ? (a) : (b))
+#define max(a, b) ((a) > (b) ? (a) : (b))
+#define constrain(x, a, b) ((x) < (a) ? (a) : ((x) > (b) ? (b) : (x)))
+#define sq(x) ((x) * (x))
+#define radians(x) ((x) * DEG_TO_RAD)
+#define degrees(x) ((x) * RAD_TO_DEG)
+#define _BV(n) (1 << (n))
+#define bit(n) (1UL << (n))
+#define bitRead(x, n) (((x) >> (n)) & 1)
+#define bitSet(x, n) ((x) |= (1UL << (n)))
+#define bitClear(x, n) ((x) &= ~(1UL << (n)))
+#define bitWrite(x, n, b) ((b) ? bitSet(x, n) : bitClear(x, n))
+#define bitToggle(x, n) ((x) ^= (1UL << (n)))
+#define lowByte(x) ((uint8_t) ((x) & 0xff))
+#define highByte(x) ((uint8_t) ((x) >> 8))
+#define bit_is_set(r, n) ((r) & (1 << (n)))
+#define bit_is_clear(r, n) (!((r) & (1 << (n))))
+#define loop_until_bit_is_set(r, n) do { } while (!((r) & (1 << (n))))
+#define loop_until_bit_is_clear(r, n) do { } while ((r) & (1 << (n)))
+#define digitalPinToInterrupt(p) (p)
+#define pgm_read_byte(p) (*(const uint8_t*) (p))
+#define pgm_read_word(p) (*(const uint16_t*) (p))
+#define pgm_read_dword(p) (*(const uint32_t*) (p))
+#define pgm_read_float(p) (*(const float*) (p))
+#define sei() interrupts()
+#define cli() noInterrupts()
+#define __enable_irq() interrupts()
+#define __disable_irq() noInterrupts()
+#define _delay_ms(x) delayMicroseconds((x) * 1000.0)
+#define _delay_us(x) delayMicroseconds(x)
+#define __delay_ms(x) delayMicroseconds((x) * 1000.0)
+#define __delay_us(x) delayMicroseconds(x)
+#define __delay_cycles(x) delayCycles(x)
+#define sleep_ms(x) delay(x)
+#define sleep_us(x) delayMicroseconds(x)
+#define HAL_Delay(x) delay(x)
+#define HAL_GetTick() millis()
+#define __NOP() delayCycles(1)
+#define yield() delayCycles(1)
+#define INT8_MAX 127
+#define UINT8_MAX 255
+#define INT16_MAX 32767
+#define INT16_MIN (-32767 - 1)
+#define UINT16_MAX 65535
+#define INT32_MAX 2147483647L
+#define INT32_MIN (-2147483647L - 1)
+#define UINT32_MAX 4294967295UL
+)";
+
 using Kind = CToken::Kind;
 
 void cStop(const CToken& t, const std::string& text) { throw CStop{ { t.line, t.column, text } }; }
