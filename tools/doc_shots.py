@@ -74,11 +74,12 @@ pictures = {   # name: the arguments of --screenshot
     'scope-xy': shot('xy.ohm', '1600x1000'),
 }
 # The menu AI's pages, with an answer from a file: ai_try draws them, and nothing is asked.
-def ai(circuit, key, *steps): return [str(own / circuit) if circuit.endswith('.ohm') else circuit, 'size:1500x950', *steps[:-1], 'answer:' + str(own / f'ai-{key}-answer.txt'), steps[-1]]
+def ai(circuit, key, *steps): return [str(own / circuit) if circuit.endswith('.ohm') else circuit, 'size:1500x950', 'answer:' + str(own / f'ai-{key}-answer.txt'), *steps]
 talks = {
     'ai-ask': ai('ce-amp', 'ask', 'open:ask', 'type:ai:ask|question=What does R3 do?', 'press:ai:send'),
     'ai-fix': ai('ai-fix-amp.ohm', 'fix', 'open:fix', 'type:ai:fix|say=It should give twice the input, but the output jumps between -15 V and 15 V', 'press:ai:fix|ask', 'press:ai:send'),
     'ai-goal': ai('astable', 'goal', 'open:goal', 'type:ai:goal|goal=blink once a second', 'press:ai:goal|find', 'press:ai:send'),
+    'ai-draw': ai('-', 'draw', 'open:draw', 'type:ai:draw|wish=a blinker with two transistors and an LED', 'press:ai:draw|go', 'press:ai:send', 'press:ai:draw|open', 'run:8'),
     'ai-write': ai('ai-write-lab.ohm', 'write', 'select:U1', 'open:write', 'type:ai:write|wish=a pulse of 100 ms at out2 each time the button at in1 is pressed', 'press:ai:write|go', 'press:ai:send'),
 }
 for scheme in ('Paper', 'Nord', 'Amber CRT', 'Solarized Light', 'Synthwave', 'Blueprint'):

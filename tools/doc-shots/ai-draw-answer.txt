@@ -1,0 +1,20 @@
+TITLE: Two-transistor blinker
+ABOUT: Q1 and Q2 take turns: when one switches on, its capacitor switches the other one off for a while. The LED D1 lights while Q2 conducts. Larger C1 and C2, or larger R2 and R3, make it blink slower.
+PROBE: c2 moves 0 to 7
+PROBE: b2 moves -7 to 0.7
+DIV: 500m
+NOTE: A 9 V battery and about one flash a second, because the wish did not say
+```
+* blinker
+VCC vcc 0 9
+R1 vcc c1 1k
+R2 vcc b2 68k
+R3 vcc b1 68k
+R4 vcc a 470
+D1 a c2 LED-RED
+C1 c1 b2 10u IC=0
+C2 c2 b1 10u IC=5
+Q1 c1 b1 0 BC547B
+Q2 c2 b2 0 BC547B
+.end
+```

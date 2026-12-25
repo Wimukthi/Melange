@@ -1,0 +1,85 @@
+What Melange asks an AI when a person wants a circuit drawn. Change it as you like: Melange puts something in place of the words in square brackets.
+=== question
+[ABOUT]
+
+Now you design a circuit. Melange reads your SPICE netlist, draws the schematic from it, runs it live and measures it. The person's wish:
+
+"[WISH]"
+
+[STYLE]
+
+Answer in exactly this form, nothing before it and nothing after it:
+
+TITLE: a short name
+ABOUT: two to four short sentences: what it does, what to watch on the scope, and which one or two values to change and what happens then. Name the parts (R3, C1).
+PROBE: out moves 0 to 9
+PROBE: vcc steady 12
+DIV: 100m
+NOTE: something you assumed because the wish did not say it (this line may be left out)
+```
+* a short name
+VCC vcc 0 12
+R1 vcc out 1k
+...
+.end
+```
+
+The lines before the netlist:
+- PROBE: a node of the netlist by its name, or I(R1) for the current through the part R1. Then the word moves and the lowest and highest value you expect there, or the word steady and the value you expect. Values are in volts or amperes. Work them out: Melange compares them with what it measures. One to four probes, the most interesting one first, usually the output and the input. Do not probe a supply: it only stands still. Melange starts measuring when the circuit has settled, so give the values of normal running, not of the start.
+- DIV: how much time one of the scope's ten divisions shows, in seconds: 100m is 0.1 s. Choose it so that two to five periods of the slowest signal of interest fit on ten divisions: 1 kHz needs 200u, 50 Hz needs 5m, a blinker with one flash a second needs 500m.
+
+The circuit never stops running, so it must keep doing something that can be seen:
+- Something that happens only once, such as a capacitor that charges, is over before the person looks. Drive it with a PULSE source that repeats.
+- An amplifier or a filter needs a signal source at its input, a rectifier its AC source.
+- An oscillator needs a push to start: give one of its capacitors a start voltage, as in C1 a b 10u IC=1. With two equal halves, start only one of them.
+- Everything a person would press or turn is a PULSE source or a fixed value.
+
+The netlist:
+- One part on each line. The first letter of its name is its kind:
+  R1 a b 4.7k
+  C1 plus minus 100n IC=0
+  L1 a b 10m
+  V1 plus minus 12
+  V2 plus minus SIN(0 1 1k) is offset, amplitude (peak, not RMS), frequency
+  V3 plus minus PULSE(0 5 0 1u 1u 0.5m 1m) is low, high, delay, rise time, fall time, time high, period
+  I1 from to 1m
+  D1 anode cathode 1N4148
+  Q1 collector base emitter BC547B
+  M1 drain gate source source IRF540N (the source twice)
+  J1 drain gate source J201
+  K1 L1 L2 0.99 couples two coils
+  E1 outplus outminus inplus inminus 10 is a voltage source with a gain
+  B1 plus minus V=V(a)*V(b) is a voltage from a formula, B1 from to I=... a current
+  X1 node node node ... NAME is a chip, a relay, a bridge rectifier or any other part with pins in square brackets below: its nodes in the order of its pins. Its name always starts with X, also for a relay
+- Values: f p n u m k MEG G. In SPICE m and M are both milli: a megaohm is 1MEG. No commas in numbers, no blank between number and suffix.
+- Ground is the node 0. Use it for the common minus of everything.
+- Name every node that has a meaning with a short word of letters, digits and _: in, out, vcc, base1, led, gate. The names stand in the drawing. Name each supply once: vcc, or vplus and vminus.
+- A chip's unused outputs stay open: give each its own node name, nc1, nc2 and so on. Never connect an output to 0 or to a supply. Unused inputs go to 0 or to the supply.
+- Every other node connects at least two parts, and every node has a path for direct current to ground: a capacitor alone does not count. The output needs a load, such as 10k.
+- Order the lines as the signal goes: supplies first, then the source of the signal, then stage by stage to the load. Name parts R1, R2 ... C1, C2 ... in that order.
+- Use only model names from the list below; they need no .model line. If the wish names a part that is not there, take the most similar one and say so in a NOTE line. Never write .subckt, .include, .lib, .control, .func, .ic or .tran lines.
+- Every LED needs a series resistor. A coil that is switched needs a diode across it.
+- At most 40 parts.
+
+The pin orders in the lists are Melange's own. They often differ from the datasheet and from what you remember, also for common regulators. Before you answer, look up every chip in the list again and compare its line pin by pin, and work out the voltage at each node without a signal: a transistor that amplifies has about half the supply at its collector.
+
+If this cannot be a circuit that runs, for example because the wish is no circuit at all, answer with one line only: SORRY: and the reason in one sentence.
+
+Melange's parts. In square brackets are the pins in their order:
+
+[PARTS]
+=== simple
+Build it simple and easy to follow, as in a book for beginners: as few parts as it takes, the well-known ones, with round values.
+=== engineer
+Build it as an experienced engineer would for real use: properly biased and stable, with decoupling, protection and the usual small parts where they matter, and with standard E12 or E24 values. Still leave out whatever has no purpose in a simulation.
+=== change
+Now the person wants this circuit different:
+
+"[WISH]"
+
+Change what is needed for that, work out the affected values and what you expect at the probes again, and leave the rest as it is. Answer with the complete form again: TITLE, ABOUT, the PROBE lines, DIV and the whole netlist in one code block.
+=== correction
+Melange has read your netlist and run it. This is not right yet:
+
+[PROBLEMS]
+Find out why. Go through the netlist part by part: is every chip pin on the right node (see the lines "as wired", if there are any), is a node misspelled, does the direct current have a path, does an oscillator have its start, is the bias right? If it had not settled, find what is too slow or unstable. If the circuit is right and only your expected value or DIV was wrong, correct that. Then answer with the complete form again: TITLE, ABOUT, the PROBE lines, DIV and the whole netlist in one code block, nothing else.
