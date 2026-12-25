@@ -145,5 +145,5 @@ What was built after Phase 5, with the version that first had it.
     on a click an AI explains more, or drafts a new rule that Melange tries on every example first.
 13. *(done 2026-12-26, 0.14.0)* **More examples, and a browser for them:** 75 circuits from LEDs to radio, held to textbook values by tests; LEDs that
     shine with their current; the examples browser (Ctrl+E) with areas, drawings and a search.
-14. *(done 2026-12-26, after 0.14.0)* **Real microcontrollers in C:** a C compiler of its own, 31 chips and boards as text files, a program
+14. *(done 2026-12-26, 0.15.0)* **Real microcontrollers in C:** a C compiler of its own, 31 chips and boards as text files, a program
     editor with completions, explanations, marks and a serial monitor, and fourteen examples.

@@ -39,6 +39,8 @@ Name: "ohmfiles"; Description: "Open .ohm circuits with Melange"
 [InstallDelete]
 Type: files; Name: "{app}\examples\01-Basic\??-*.ohm"
 Type: files; Name: "{app}\examples\02-Advanced\??-*.ohm"
+; Its number in 0.14.0; it is 15 now.
+Type: files; Name: "{app}\examples\13-Microcontroller and control\05-control-loop.ohm"
 Type: dirifempty; Name: "{app}\examples\01-Basic"
 Type: dirifempty; Name: "{app}\examples\02-Advanced"
 
