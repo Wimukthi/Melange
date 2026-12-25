@@ -9,7 +9,7 @@ if ($LASTEXITCODE -ne 0) { exit 1 }
 $vars = 'C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvars64.bat'
 cmd /c "call `"$vars`" >nul 2>&1 & cmake -S . -B `"$b`" -G Ninja -DCMAKE_BUILD_TYPE=Release >`"$b\configure.log`" 2>&1 & cmake --build `"$b`" -- -k 3 --quiet"
 if ($LASTEXITCODE -ne 0) { exit 1 }
-$jobs = foreach ($t in 'sparse', 'sim', 'analysis', 'sch', 'app', 'ui') {
+$jobs = foreach ($t in 'sparse', 'sim', 'analysis', 'sch', 'ui') {
     $p = Start-Process -FilePath "$b\${t}_tests.exe" -WorkingDirectory $root -PassThru -NoNewWindow -RedirectStandardOutput "$b\$t.out" -RedirectStandardError "$b\$t.err"
     [pscustomobject]@{ Name = $t; P = $p; H = $p.Handle }
 }
@@ -23,4 +23,10 @@ foreach ($j in $jobs) {
     if ($j.P.ExitCode -ne 0) { $bad++; Get-Content "$b\$($j.Name).out", "$b\$($j.Name).err" | Select-String 'FAIL|fail|error|exception' | Select-Object -First 30 }
     "{0}: exit {1}  {2}" -f $j.Name, $j.P.ExitCode, (Get-Content "$b\$($j.Name).out" -Tail 1)
 }
+# This one measures how long a frame takes, so nothing else may run beside it.
+$p = Start-Process -FilePath "$b\app_tests.exe" -WorkingDirectory $root -PassThru -NoNewWindow -RedirectStandardOutput "$b\app.out" -RedirectStandardError "$b\app.err"
+$h = $p.Handle
+$p.WaitForExit()
+if ($p.ExitCode -ne 0) { $bad++; Get-Content "$b\app.out", "$b\app.err" | Select-String 'FAIL|fail|error|exception' | Select-Object -First 30 }
+"app: exit {0}  {1}" -f $p.ExitCode, (Get-Content "$b\app.out" -Tail 1)
 exit $bad
