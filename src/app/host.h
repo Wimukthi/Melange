@@ -36,6 +36,7 @@ public:
     virtual int askAi(const AiAsk&) { return 0; }
     virtual void stopAi() {}
     virtual std::string saveComponent(const std::string&, const std::string&) { return "Cannot save a component here"; }
+    virtual std::string saveTip(const std::string&, const std::string&) { return "Cannot keep a tip here"; }   ///< a rule of the drawing assistant, by its name; "" done, else why not
     virtual void showText(const Rc&, const std::string&) {}
     virtual void hideEdit() = 0;
     virtual void typeEdit(const std::string&, bool) {}                  ///< text into the open edit box: in place of all of it, or at the caret

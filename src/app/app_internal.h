@@ -133,6 +133,8 @@ struct FrameDesk {
     static void assistMove(App& a, float x, float y);
     static void assistPulled(App& a, Schematic before, Pt from);
     static bool assistCommand(App& a, const std::string& cmd);
+    static Host& host(App& a) { return a.host_; }
+    static void assistRead(App& a);                           ///< the rules again: the person has a new one
     static void assistFind(App& a);                           ///< the blocks among the search's rows
     static void assistTakeBlock(App& a, const std::string& key, const std::string& typed);
     static bool assistPlace(App& a, Pt at);                   ///< true when a block was being placed

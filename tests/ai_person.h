@@ -16,16 +16,17 @@ inline bool has(const std::string& s, const std::string& t) { return s.find(t) !
 
 struct Fake : Host {
     std::vector<AiAsk> asked;                   ///< every question sent, oldest first
-    std::string box, copied; bool editing = false, key = true; int stops = 0;
+    std::string box, copied, tips; bool editing = false, key = true; int stops = 0;
     std::string askOpen() override { return {}; }
     std::string askSaveAs(const std::string&) override { return {}; }
     Answer askUnsaved(const std::string&) override { return Answer::Discard; }
     void showEdit(const Rc&, const std::string& t) override { editing = true; box = t; }
     void hideEdit() override { editing = false; }
+    std::string saveTip(const std::string&, const std::string& t) override { tips += t + "\n"; return {}; }
     bool copyText(const std::string& t) override { copied = t; return true; }
     std::string modelText(ModelFrom from, const std::string& name) override {
         const std::string lib = std::string(MELANGE_SOURCE) + "/lib/";
-        if (from == ModelFrom::Hints) return name.rfind("own", 0) == 0 ? std::string() : fileText(lib + (name == "blocks" ? "Blocks.txt" : "Hints.txt"));
+        if (from == ModelFrom::Hints) return name == "own" ? tips : name == "own blocks" ? std::string() : fileText(lib + (name == "blocks" ? "Blocks.txt" : "Hints.txt"));
         return from == ModelFrom::Words ? fileText(lib + "AI " + name + ".txt") : from == ModelFrom::Services ? fileText(lib + "AI services.txt") : std::string();
     }
     bool keyKept(const std::string&) override { return key; }

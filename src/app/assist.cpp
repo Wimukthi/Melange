@@ -191,6 +191,11 @@ void FrameDesk::assistFresh(App& a) {   // another document
     st.book = book;
 }
 
+void FrameDesk::assistRead(App& a) {
+    assistFresh(a);   // what was found points into the old rules
+    a.ui.assist.book = readBook(a, a.host_);
+}
+
 void FrameDesk::assistWait(App& a) {
     for (int round = 0; round < 8; ++round) {
         a.ui.assist.quiet = std::max(a.ui.assist.quiet, 100.0);

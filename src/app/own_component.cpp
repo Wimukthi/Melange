@@ -73,4 +73,15 @@ std::string keepComponent(const fs::path& folder, const std::string& name, const
     return {};
 }
 
+std::string keepTip(const fs::path& folder, const std::string& name, const std::string& text) {
+    const fs::path file = folder / (wide(name) + L".txt");
+    std::error_code ec;
+    fs::create_directories(folder, ec);
+    if (fs::exists(file, ec)) return "Your Hints folder has a tip called " + name + " already. Ask for another name.";
+    std::ofstream out(file, std::ios::binary);
+    out << text;
+    out.close();
+    return out ? std::string() : "Cannot write into Documents\\Melange\\Hints";
+}
+
 }  // namespace ohm

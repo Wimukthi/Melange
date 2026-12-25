@@ -33,6 +33,7 @@
 #                                          END ground           its other end: ground, or
 #                                          END join {net p}     joined to that net, or
 #                                          END probe            a probe there
+#                                          END gate ground      a pin by its name, for parts with more than two
 #
 # In a text, {r} is the part's name, {r.value|Ohm} a value with its unit, {x|%} percent, {x|x} a plain number,
 # {x|=} a value as you would type it, {net a} a pin on that net (for "do:" lines).

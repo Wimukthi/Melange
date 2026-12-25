@@ -5,6 +5,7 @@
 #include "ai_fix.h"
 #include "ai_goal.h"
 #include "ai_work.h"
+#include "ai_tip.h"
 #include "ai_write.h"
 
 namespace ohm {
@@ -16,6 +17,7 @@ struct AiRoom {
     AiGoalState goal;
     AiDrawState draw;
     AiWriteState write;
+    AiTipState tip;
 };
 
 }  // namespace ohm

@@ -127,6 +127,14 @@ std::string Window::saveComponent(const std::string& name, const std::string& te
     return {};
 }
 
+std::string Window::saveTip(const std::string& name, const std::string& text) {
+    const fs::path folder = ownFolder().parent_path() / L"Hints", file = folder / (wide(name) + L".txt");
+    if (const std::string wrong = keepTip(folder, name, text); !wrong.empty()) return wrong;
+    const std::u8string u = file.u8string();
+    app_.note(LogEntry::Kind::Info, "File", "The tip " + name + " is in " + std::string(u.begin(), u.end()));
+    return {};
+}
+
 void Window::showText(const Rc& r, const std::string& text) {
     if (text_ == nullptr) {
         text_ = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_CLIPSIBLINGS | WS_VSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_WANTRETURN, 0, 0, 0, 0, hwnd_, nullptr, instance_, nullptr);

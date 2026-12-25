@@ -12,5 +12,7 @@ std::string ownComponent(const std::filesystem::path& folder, const std::string&
 /// Writes NAME.lib, whole or not at all; one that was there stays as NAME.lib.old.  "" when done, else why not: also when
 /// the file there was not made by the editor.
 std::string keepComponent(const std::filesystem::path& folder, const std::string& name, const std::string& text);
+/// Writes a new rule of the drawing assistant as NAME.txt; one that is there stays as it is.  "" done, else why not.
+std::string keepTip(const std::filesystem::path& folder, const std::string& name, const std::string& text);
 
 }  // namespace ohm

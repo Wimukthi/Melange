@@ -50,6 +50,11 @@ public:
     }
 };
 
+/// Only where an AI is set up; the click opens its page, which asks before it sends anything.
+void askRow(Sheet_& c, const UiState& s) {
+    if (aiThere(s)) c.row({ AssistRow::Tone::Plain, "Ask the AI\xE2\x80\xA6", "", "hint:ask" });
+}
+
 void explain(Sheet_& c, const HintFound& f) {
     if (!f.why.empty()) c.text(f.why, 0);
     if (!f.formula.empty()) c.gap(3), c.text(f.formula, 4);
@@ -87,6 +92,7 @@ void markCard(Sheet_& c, const UiState& s, const AssistMark& m) {
     } else if (m.id.rfind("check|", 0) == 0) {
         c.row({ AssistRow::Tone::Plain, "Show it in the Messages tab", "", "hint:messages" });
     }
+    askRow(c, s);
     if (m.id.rfind("stress|", 0) == 0) c.text("Give it a stronger kind in the panel at the right, or let less current through it.", 0);
     c.row({ AssistRow::Tone::Plain, "Leave it as it is here", "", "hint:hide" });
     if (f != nullptr) c.row({ AssistRow::Tone::Plain, "Never show this tip", "", "hint:never" });
@@ -96,10 +102,12 @@ void aboutCard(Sheet_& c, const UiState& s, const std::string& part) {
     const HintFound* f = s.assist.aboutOf(part);
     c.g.title = f == nullptr ? part : f->rule->name;
     c.gap(21);
-    if (f == nullptr) return c.text("Melange has no rule for this part yet.", 0);
+    if (f == nullptr) return c.text("Melange has no rule for this part yet.", 0), askRow(c, s);
     c.text(*f->aboutPart(part), 0);
     c.gap(5);
     explain(c, *f);
+    c.gap(4);
+    askRow(c, s);
 }
 
 void nextCard(Sheet_& c, const UiState& s) {
@@ -108,12 +116,15 @@ void nextCard(Sheet_& c, const UiState& s) {
     c.gap(21);
     for (size_t k = 0; k < card.next.size(); ++k) c.row({ AssistRow::Tone::Plain, card.next[k].found.fixes[card.next[k].fix].title, "", "hint:next|" + std::to_string(k) });
     c.row({ AssistRow::Tone::Plain, "Search all parts\xE2\x80\xA6", "", "hint:find" });
+    askRow(c, s);
     const bool known = card.hot >= 0 && card.hot < static_cast<int>(card.next.size());
     if (known && (level(s) == HelpLevel::Learning || card.why) && !card.next[static_cast<size_t>(card.hot)].found.why.empty()) {
         const HintFound& f = card.next[static_cast<size_t>(card.hot)].found;
         c.gap(4);
         if (assistTimes(s, f.rule->key) >= kKnown && !card.why) c.text(f.formula.empty() ? f.why : f.formula, 1);   // it is known by now
         else explain(c, f);
+    } else if (known && !card.next[static_cast<size_t>(card.hot)].found.why.empty()) {
+        c.row({ AssistRow::Tone::Plain, "Why?", "", "hint:why" });
     }
     c.gap(3);
     c.text("Tab: take it   Up, Down: choose   Esc: none", 1);

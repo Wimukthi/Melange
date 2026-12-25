@@ -102,6 +102,7 @@ public:
     void typeEdit(const std::string& text, bool all) override;
     std::string modelText(ModelFrom from, const std::string& name) override;   ///< window_component.cpp
     std::string saveComponent(const std::string& name, const std::string& text) override;
+    std::string saveTip(const std::string& name, const std::string& text) override;
     bool copyText(const std::string& text) override;
     Datasheet askDatasheet() override;          ///< window_pdf.cpp
     bool keyKept(const std::string& host) override;   ///< window_ai.cpp

@@ -304,11 +304,22 @@ bool FrameDesk::assistCommand(App& a, const std::string& c) {
         if (const AssistMark* of = st.markOf(what)) openMark(a, AssistMark(*of));
     } else if (key == "why") {
         st.card.why = true;
-        choose(a, -1);
+        choose(a, st.card.what == AssistCard::What::Next ? st.card.hot : -1);
     } else if (key == "next") {
         if (k >= st.card.next.size()) return true;
         AssistNext n = std::move(st.card.next[k]);
         take(a, std::move(n.after), n.found.rule->key, "Added: " + n.found.fixes[n.fix].title);
+    } else if (key == "ask") {
+        const AssistCard card = st.card;
+        const HintFound* about = st.aboutOf(card.part);
+        std::string q = about == nullptr ? "What does " + card.part + " do in this circuit?" : "What does " + card.part + " do in this circuit? Melange says: " + *about->aboutPart(card.part) + ".";
+        if (card.what == AssistCard::What::Mark && m != nullptr) q = "Melange says: " + m->text + ". Why is that so here, and what is the best way to change it?";
+        if (card.what == AssistCard::What::Next) q = "I am drawing on from pin " + std::to_string(card.end.from.pin + 1) + " of " + card.end.from.part + ". What could come next there, and why?";
+        close(a.ui);
+        a.ui.wireStarted = false;
+        run(a, "ai:open|ask", 0, 0);
+        a.ui.room.ask.typed = q;
+        run(a, "ai:ask|typed", 0, 0);
     } else if (key == "find") {
         close(a.ui);
         a.ui.wireStarted = false;

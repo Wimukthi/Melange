@@ -10,7 +10,7 @@
 namespace ohm {
 
 const std::vector<AiFeature>& aiFeatures() {
-    static const std::vector<AiFeature> all = { askFeature(), fixFeature(), goalFeature(), drawFeature(), writeFeature() };
+    static const std::vector<AiFeature> all = { askFeature(), fixFeature(), goalFeature(), drawFeature(), writeFeature(), tipFeature() };
     return all;
 }
 
