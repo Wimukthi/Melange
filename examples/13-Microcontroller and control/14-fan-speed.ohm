@@ -1,0 +1,28 @@
+Melange 2
+title Speed of a fan
+description A fan of a computer gives two pulses for each turn (P1). They call a function of the program at once, whatever it is doing: an interrupt. Ten times a second the program works out the speed from the count, sends it by Serial and moves the pointer of a meter by PWM: P2 is the voltage there, and 3.3 V stand for 6000 turns a minute. U1 is a CH32V003, a 32-bit chip for ten cents. Change the frequency of V2 from 100 Hz to 150 Hz: that is 4500 turns a minute.
+dt 2e-05
+div 0.05
+part U1 X 14 0 0 expr=//\sCounts\sthe\spulses\sof\sa\sfan\swith\san\sinterrupt,\sand\sshows\sits\sspeed.\nconst\sint\sfan\s=\sPC1;\nconst\sint\smeter\s=\sPD2;\n\nvolatile\sunsigned\sint\spulses\s=\s0;\n\nvoid\sonPulse()\s{\n\s\spulses++;\n}\n\nvoid\ssetup()\s{\n\s\spinMode(fan,\sINPUT_PULLUP);\n\s\spinMode(meter,\sOUTPUT);\n\s\sattachInterrupt(fan,\sonPulse,\sFALLING);\n\s\sSerial.begin(9600);\n}\n\nvoid\sloop()\s{\n\s\sdelay(100);\n\s\snoInterrupts();\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s//\sso\sthat\sno\spulse\scomes\sin\sbetween\n\s\sunsigned\sint\scounted\s=\spulses;\n\s\spulses\s=\s0;\n\s\sinterrupts();\n\n\s\slong\srpm\s=\scounted\s*\s10L\s*\s60\s/\s2;\s\s\s\s\s//\stwo\spulses\sfor\seach\sturn\n\s\sSerial.print(rpm);\n\s\sSerial.println("\srpm");\n\s\sanalogWrite(meter,\sconstrain(rpm\s*\s255\s/\s6000,\s0,\s255));\n}\n subckt=CH32V003F4P6
+part V1 V -6 3 1 offset=3.3 wave=0
+part V2 V 26 13 1 amplitude=1.65 offset=1.65 duty=0.5 freq=100 wave=2
+part R1 R 26 -7 0 value=10000
+part C1 C 31 -4 1 ic=0 value=4.7e-06
+ground GND1 -6 5 0
+ground GND2 9 3 1
+ground GND3 26 15 0
+ground GND4 31 -2 0
+label NL1 -6 1 3 V33
+label NL2 9 7 2 V33
+probe P1 30 9 0
+probe P2 35 -7 0 vdiv=0.5
+wire 11 7 9 7
+wire 11 3 9 3
+wire 17 9 26 9
+wire 26 9 26 11
+wire 26 9 30 9
+wire 17 -7 24 -7
+wire 28 -7 35 -7
+wire 31 -7 31 -6
+subckt .subckt CH32V003F4P6 pd4 pd5 pd6 pd7 pa1 pa2 vss pd0 vdd pc0 pc1 pc2 pc3 pc4 pc5 pc6 pc7 pd1 pd2 pd3\n.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=PD4,PD5,PD6,PD7,PA1,PA2,VSS,PD0,VDD,PC0,PC1,PC2,PC3,PC4,PC5,PC6,PC7,PD1,PD2,PD3 numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20\nU1 pd4 pd5 pd6 pa1 pa2 pd0 pc0 pc1 pc2 pc3 pc4 pc5 pc6 pc7 pd1 pd2 pd3 pd7 vdd vss micro code=chip\n.code chip\nchip CH32V003F4P6 CH32\ncore int=4 pointer=4 double=8 word=4 op=1 mem=2 branch=3 call=10 mul=35 div=60 fadd=70 fmul=90 fdiv=250 io=2 digital=60\nclock 48meg most=48meg\nmemory ram=2048 flash=16384\nsupply least=2.7 most=5.5 current=5m at=3.3\npins rout=30 pullup=40k low=0.42 high=0.56 latchturns\nadc bits=10 time=4u\npwm bits=8 freq=1000\nserial tx=PD5 rx=PD6\npin PD4 number=52 adc=7 pwm\npin PD5 number=53 adc=5\npin PD6 number=54 adc=6\npin PA1 number=1 adc=1 pwm\npin PA2 number=2 adc=0\npin PD0 number=48\npin PC0 number=32 pwm\npin PC1 number=33\npin PC2 number=34\npin PC3 number=35 pwm\npin PC4 number=36 adc=2 pwm\npin PC5 number=37 pwm\npin PC6 number=38 pwm\npin PC7 number=39 pwm\npin PD1 number=49\npin PD2 number=50 adc=3 pwm\npin PD3 number=51 adc=4 pwm\npin PD7 reset\nport GPIOA->OUTDR out - PA1 PA2 - - - - - - - - - - - - -\nport GPIOA->INDR in - PA1 PA2 - - - - - - - - - - - - -\nport GPIOA->BSHR setclear - PA1 PA2 - - - - - - - - - - - - -\nport GPIOA->BCR clear - PA1 PA2 - - - - - - - - - - - - -\nport GPIOA->CFGLR mode4 - PA1 PA2 - - - - -\nport GPIOC->OUTDR out PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7 - - - - - - - -\nport GPIOC->INDR in PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7 - - - - - - - -\nport GPIOC->BSHR setclear PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7 - - - - - - - -\nport GPIOC->BCR clear PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7 - - - - - - - -\nport GPIOC->CFGLR mode4 PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7\nport GPIOD->OUTDR out PD0 PD1 PD2 PD3 PD4 PD5 PD6 - - - - - - - - -\nport GPIOD->INDR in PD0 PD1 PD2 PD3 PD4 PD5 PD6 - - - - - - - - -\nport GPIOD->BSHR setclear PD0 PD1 PD2 PD3 PD4 PD5 PD6 - - - - - - - - -\nport GPIOD->BCR clear PD0 PD1 PD2 PD3 PD4 PD5 PD6 - - - - - - - - -\nport GPIOD->CFGLR mode4 PD0 PD1 PD2 PD3 PD4 PD5 PD6 -\ndefine PD4 52\ndefine PD5 53\ndefine PD6 54\ndefine PA1 1\ndefine PA2 2\ndefine PD0 48\ndefine PC0 32\ndefine PC1 33\ndefine PC2 34\ndefine PC3 35\ndefine PC4 36\ndefine PC5 37\ndefine PC6 38\ndefine PC7 39\ndefine PD1 49\ndefine PD2 50\ndefine PD3 51\ndefine A0 2\ndefine A1 1\ndefine A2 36\ndefine A3 50\ndefine A4 51\ndefine A5 53\ndefine A6 54\ndefine A7 52\nkeep RCC->APB2PCENR 4\n.endcode\n.ends CH32V003F4P6\n
+end

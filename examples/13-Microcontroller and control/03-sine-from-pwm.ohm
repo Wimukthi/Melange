@@ -1,24 +1,29 @@
 Melange 2
 title A sine from a digital pin
-description A digital pin knows only on and off, yet it can sing. The program calculates a sine and sets the duty of a 20 kHz PWM with it (P1); the two RC filters leave only the average, a 1 kHz wave with a little of the PWM left on it (P2). Music from cheap toys is made this way. Change 1000 in the program to 500 for a tone an octave lower, or make C1 and C2 smaller to see more of the PWM shine through.
-dt 5.000000000000001e-07
-div 0.00019999999999999998
-part U1 MCU 0 0 0 delay=1e-08 high=5 hyst=0.1 pwmfreq=20000 rate=20000 expr=pwm1\s=\s0.5\s+\s0.4\s*\ssin(2\s*\spi\s*\s1000\s*\stime)
-part R1 R 10 -3 0 value=1000
-part C1 C 15 1 1 ic=1.1 value=4.7000000000000004e-08
-part R2 R 21 -3 0 value=10000
-part C2 C 26 1 1 ic=1.29 value=4.700000000000001e-09
-ground GND1 15 4 0
-ground GND2 26 4 0
-probe P1 6 -5 0
-probe P2 29 -3 0
-wire 4 -3 8 -3
-wire 12 -3 19 -3
-wire 15 -3 15 -1
-wire 23 -3 26 -3
-wire 26 -3 26 -1
-wire 15 3 15 4
-wire 26 3 26 4
-wire 6 -5 6 -3
-wire 26 -3 29 -3
+description A digital pin knows only on and off, yet it can sing. The program in U1, an ATtiny412, sets the duty of a 20 kHz PWM anew 20,000 times a second, from a table with one period of a sine (P1). The two RC filters leave only the average: a 1 kHz wave with a little of the PWM left on it (P2). Music from cheap toys is made this way. Change steps in the program to 40 for a tone an octave lower, or make C1 and C2 smaller to see more of the PWM shine through.
+dt 5e-07
+div 0.0002
+part U1 X 0 0 0 expr=//\sMakes\sa\ssine\swith\sPWM:\sa\stimer\ssets\sthe\snext\svalue\sof\sa\stable\s20,000\stimes\sa\ssecond.\nconst\sint\sout\s=\sPIN_PA3;\nconst\sint\ssteps\s=\s20;\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s//\s20,000\s/\s20\sis\s1000\stimes\sa\ssecond\n\nunsigned\schar\swave[steps];\nvolatile\sunsigned\schar\sat\s=\s0;\n\nvoid\snextValue()\s{\n\s\sanalogWrite(out,\swave[at]);\n\s\sif\s(++at\s==\ssteps)\sat\s=\s0;\n}\n\nvoid\ssetup()\s{\n\s\sfor\s(int\si\s=\s0;\si\s<\ssteps;\si++)\s{\n\s\s\s\swave[i]\s=\s128\s+\s102\s*\ssin(2\s*\sPI\s*\si\s/\ssteps);\n\s\s}\n\s\spinMode(out,\sOUTPUT);\n\s\sanalogWriteFrequency(20000);\n\s\severyMicros(50,\snextValue);\s\s\s\s\s\s\s\s\s\s\s\s//\scalls\snextValue()\seach\s50\smicroseconds\n}\n\nvoid\sloop()\s{\n}\n subckt=ATtiny412
+part V1 V -13 3 1 offset=5 wave=0
+part R1 R 11 -1 0 value=1000
+part C1 C 16 2 1 ic=0 value=4.7e-08
+part R2 R 22 -1 0 value=10000
+part C2 C 27 2 1 ic=0 value=4.7e-09
+ground GND1 -13 5 0
+ground GND2 6 -3 3
+ground GND3 16 4 0
+ground GND4 27 4 0
+label NL1 -13 1 3 V5
+label NL2 -5 -3 2 V5
+probe P1 8 4 0
+probe P2 31 -1 0
+wire -3 -3 -5 -3
+wire 3 -3 6 -3
+wire 3 -1 9 -1
+wire 13 -1 20 -1
+wire 16 -1 16 0
+wire 24 -1 31 -1
+wire 27 -1 27 0
+wire 8 -1 8 4
+subckt .subckt ATtiny412 vcc pa6 pa7 pa1 pa2 pa0 pa3 gnd params: clock=20meg\n.drawing shape=box place=L0,L1,L2,L3,R3,R2,R1,R0 labels=VCC,PA6,PA7,PA1,PA2,PA0,PA3,GND numbers=1,2,3,4,5,6,7,8\nU1 pa6 pa7 pa1 pa2 pa3 pa0 vcc gnd micro code=chip clock={clock}\n.code chip\nchip ATtiny412 AVR\ncore int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=2 div=200 fadd=110 fmul=130 fdiv=480 io=1 digital=40\nclock 20meg most=20meg\nmemory ram=256 flash=4096\nsupply least=1.8 most=5.5 current=9m at=5\npins rout=25 pullup=35k low=0.42 high=0.52\nadc bits=10 time=12u\npwm bits=8 freq=1000\nserial tx=PA1 rx=PA2\npin PA6 number=0 adc=6 pwm\npin PA7 number=1 adc=7 pwm\npin PA1 number=2 adc=1 pwm\npin PA2 number=3 adc=2 pwm\npin PA3 number=4 adc=3 pwm\npin PA0 number=5 reset\nport PORTA.OUT out - PA1 PA2 PA3 - - PA6 PA7\nport PORTA.DIR dir - PA1 PA2 PA3 - - PA6 PA7\nport PORTA.IN in - PA1 PA2 PA3 - - PA6 PA7\nport PORTA.OUTSET set - PA1 PA2 PA3 - - PA6 PA7\nport PORTA.OUTCLR clear - PA1 PA2 PA3 - - PA6 PA7\nport PORTA.OUTTGL toggle - PA1 PA2 PA3 - - PA6 PA7\nport PORTA.DIRSET dirset - PA1 PA2 PA3 - - PA6 PA7\nport PORTA.DIRCLR dirclear - PA1 PA2 PA3 - - PA6 PA7\ndefine PIN_PA6 0\ndefine PIN_PA7 1\ndefine PIN_PA1 2\ndefine PIN_PA2 3\ndefine PIN_PA3 4\ndefine PIN0_bm 1\ndefine PIN1_bm 2\ndefine PIN2_bm 4\ndefine PIN3_bm 8\ndefine PIN4_bm 16\ndefine PIN5_bm 32\ndefine PIN6_bm 64\ndefine PIN7_bm 128\ndefine PIN0_bp 0\ndefine PIN1_bp 1\ndefine PIN2_bp 2\ndefine PIN3_bp 3\ndefine PIN4_bp 4\ndefine PIN5_bp 5\ndefine PIN6_bp 6\ndefine PIN7_bp 7\ndefine A6 0\ndefine A7 1\ndefine A1 2\ndefine A2 3\ndefine A3 4\n.endcode\n.ends ATtiny412\n
 end

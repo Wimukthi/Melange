@@ -1,0 +1,82 @@
+Melange 2
+title Eight LEDs on three pins
+description When the pins run out, a shift register helps. shiftOut() sends a number bit by bit to the 74HC595: P1 is the data, P2 the clock, and a pulse on P3 shows all eight bits at once. The program counts in binary; P4 is the lowest bit. Double-click U1 and let it show something else: a running light, or a bar that grows. A second 74HC595 at QHS makes it sixteen LEDs, still on three pins.
+dt 2e-05
+div 0.05
+part U1 X 0 0 0 expr=//\sShows\sa\snumber\sin\sbinary\son\seight\sLEDs,\swith\sa\s74HC595\sshift\sregister.\nconst\sint\sdata\s=\s11,\sclock\s=\s12,\slatch\s=\s10;\n\nbyte\snumber\s=\s0;\n\nvoid\ssetup()\s{\n\s\spinMode(data,\sOUTPUT);\n\s\spinMode(clock,\sOUTPUT);\n\s\spinMode(latch,\sOUTPUT);\n}\n\nvoid\sloop()\s{\n\s\sdigitalWrite(latch,\sLOW);\n\s\sshiftOut(data,\sclock,\sMSBFIRST,\snumber);\n\s\sdigitalWrite(latch,\sHIGH);\s\s\s\s\s\s\s\s\s\s\s\s\s\s//\snow\sthe\sLEDs\sshow\sit\n\s\snumber++;\n\s\sdelay(100);\n}\n subckt=Arduino_Uno
+part X1 X 24 -5 0 subckt=74HC595
+part D8 D 34 11 1 bv=5 cjo=3e-11 ibv=1e-05 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5e-08 vj=0.7 model=LED-RED
+part R8 R 34 16 1 value=470
+part D7 D 42 11 1 bv=5 cjo=3e-11 ibv=1e-05 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5e-08 vj=0.7 model=LED-RED
+part R7 R 42 16 1 value=470
+part D6 D 50 11 1 bv=5 cjo=3e-11 ibv=1e-05 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5e-08 vj=0.7 model=LED-RED
+part R6 R 50 16 1 value=470
+part D5 D 58 11 1 bv=5 cjo=3e-11 ibv=1e-05 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5e-08 vj=0.7 model=LED-RED
+part R5 R 58 16 1 value=470
+part D4 D 66 11 1 bv=5 cjo=3e-11 ibv=1e-05 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5e-08 vj=0.7 model=LED-RED
+part R4 R 66 16 1 value=470
+part D3 D 74 11 1 bv=5 cjo=3e-11 ibv=1e-05 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5e-08 vj=0.7 model=LED-RED
+part R3 R 74 16 1 value=470
+part D2 D 82 11 1 bv=5 cjo=3e-11 ibv=1e-05 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5e-08 vj=0.7 model=LED-RED
+part R2 R 82 16 1 value=470
+part D1 D 90 11 1 bv=5 cjo=3e-11 ibv=1e-05 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5e-08 vj=0.7 model=LED-RED
+part R1 R 90 16 1 value=470
+ground GND1 -6 -7 1
+ground GND2 21 -1 1
+ground GND3 27 7 0
+ground GND4 34 18 0
+ground GND5 42 18 0
+ground GND6 50 18 0
+ground GND7 58 18 0
+ground GND8 66 18 0
+ground GND9 74 18 0
+ground GND10 82 18 0
+ground GND11 90 18 0
+label NL1 -7 -13 2 V5
+label NL2 21 -3 2 V5
+label NL3 27 3 0 V5
+probe P1 8 -14 0
+probe P2 15 -14 0
+probe P3 11 0 0
+probe P4 97 -15 0
+wire -4 -13 -7 -13
+wire -4 -7 -6 -7
+wire 4 -9 21 -9
+wire 4 -11 15 -11
+wire 15 -11 15 -7
+wire 15 -7 21 -7
+wire 4 -7 11 -7
+wire 11 -7 11 -5
+wire 11 -5 21 -5
+wire 27 5 27 7
+wire 27 -1 34 -1
+wire 34 -1 34 9
+wire 27 -3 42 -3
+wire 42 -3 42 9
+wire 27 -5 50 -5
+wire 50 -5 50 9
+wire 27 -7 58 -7
+wire 58 -7 58 9
+wire 27 -9 66 -9
+wire 66 -9 66 9
+wire 27 -11 74 -11
+wire 74 -11 74 9
+wire 27 -13 82 -13
+wire 82 -13 82 9
+wire 27 -15 90 -15
+wire 90 -15 90 9
+wire 34 13 34 14
+wire 42 13 42 14
+wire 50 13 50 14
+wire 58 13 58 14
+wire 66 13 66 14
+wire 74 13 74 14
+wire 82 13 82 14
+wire 90 13 90 14
+wire 8 -9 8 -14
+wire 15 -11 15 -14
+wire 11 -5 11 0
+wire 90 -15 97 -15
+subckt .subckt Arduino_Uno v5 v33 reset gnd a0 a1 a2 a3 a4 a5 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13\n.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=5V,3V3,RESET,GND,A0,A1,A2,A3,A4,A5,D0,D1,D2,D3,D4,D5,D6,D7,D8,D9,D10,D11,D12,D13\nU1 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13 a0 a1 a2 a3 a4 a5 reset v5 gnd micro code=chip\nVusb usb gnd 5\nRusb usb v5 0.2\nBreg b33 gnd V={min(3.3, max(0, v(v5,gnd) - 0.2))}\nRreg b33 v33 0.5\nRled led gnd 1k\nDled led2 gnd dled\nEled led2x gnd d13 gnd 1\nRl led2x led2 1k\n.model dled d(is=1e-18 n=1.8)\n.code chip\nchip Arduino_Uno AVR\ncore int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=2 div=200 fadd=110 fmul=130 fdiv=480 io=1 digital=56\nclock 16meg most=20meg\nmemory ram=2048 flash=32768\nsupply least=2.7 most=5.5 current=45m at=5\npins rout=25 pullup=35k low=0.42 high=0.52 latchpulls\nadc bits=10 time=104u channels\npwm bits=8 freq=490\nserial tx=D1 rx=D0\npin D0 number=0\npin D1 number=1\npin D2 number=2\npin D3 number=3 pwm\npin D4 number=4\npin D5 number=5 pwm=976\npin D6 number=6 pwm=976\npin D7 number=7\npin D8 number=8\npin D9 number=9 pwm\npin D10 number=10 pwm\npin D11 number=11 pwm\npin D12 number=12\npin D13 number=13\npin A0 number=14 adc=0\npin A1 number=15 adc=1\npin A2 number=16 adc=2\npin A3 number=17 adc=3\npin A4 number=18 adc=4\npin A5 number=19 adc=5\npin RESET reset\nport PORTB out D8 D9 D10 D11 D12 D13\nport DDRB dir D8 D9 D10 D11 D12 D13\nport PINB in D8 D9 D10 D11 D12 D13\ndefine PB0 0\ndefine DDB0 0\ndefine PORTB0 0\ndefine PINB0 0\ndefine PB1 1\ndefine DDB1 1\ndefine PORTB1 1\ndefine PINB1 1\ndefine PB2 2\ndefine DDB2 2\ndefine PORTB2 2\ndefine PINB2 2\ndefine PB3 3\ndefine DDB3 3\ndefine PORTB3 3\ndefine PINB3 3\ndefine PB4 4\ndefine DDB4 4\ndefine PORTB4 4\ndefine PINB4 4\ndefine PB5 5\ndefine DDB5 5\ndefine PORTB5 5\ndefine PINB5 5\ndefine PB6 6\ndefine DDB6 6\ndefine PORTB6 6\ndefine PINB6 6\ndefine PB7 7\ndefine DDB7 7\ndefine PORTB7 7\ndefine PINB7 7\nport PORTC out A0 A1 A2 A3 A4 A5\nport DDRC dir A0 A1 A2 A3 A4 A5\nport PINC in A0 A1 A2 A3 A4 A5\ndefine PC0 0\ndefine DDC0 0\ndefine PORTC0 0\ndefine PINC0 0\ndefine PC1 1\ndefine DDC1 1\ndefine PORTC1 1\ndefine PINC1 1\ndefine PC2 2\ndefine DDC2 2\ndefine PORTC2 2\ndefine PINC2 2\ndefine PC3 3\ndefine DDC3 3\ndefine PORTC3 3\ndefine PINC3 3\ndefine PC4 4\ndefine DDC4 4\ndefine PORTC4 4\ndefine PINC4 4\ndefine PC5 5\ndefine DDC5 5\ndefine PORTC5 5\ndefine PINC5 5\ndefine PC6 6\ndefine DDC6 6\ndefine PORTC6 6\ndefine PINC6 6\ndefine PC7 7\ndefine DDC7 7\ndefine PORTC7 7\ndefine PINC7 7\nport PORTD out D0 D1 D2 D3 D4 D5 D6 D7\nport DDRD dir D0 D1 D2 D3 D4 D5 D6 D7\nport PIND in D0 D1 D2 D3 D4 D5 D6 D7\ndefine PD0 0\ndefine DDD0 0\ndefine PORTD0 0\ndefine PIND0 0\ndefine PD1 1\ndefine DDD1 1\ndefine PORTD1 1\ndefine PIND1 1\ndefine PD2 2\ndefine DDD2 2\ndefine PORTD2 2\ndefine PIND2 2\ndefine PD3 3\ndefine DDD3 3\ndefine PORTD3 3\ndefine PIND3 3\ndefine PD4 4\ndefine DDD4 4\ndefine PORTD4 4\ndefine PIND4 4\ndefine PD5 5\ndefine DDD5 5\ndefine PORTD5 5\ndefine PIND5 5\ndefine PD6 6\ndefine DDD6 6\ndefine PORTD6 6\ndefine PIND6 6\ndefine PD7 7\ndefine DDD7 7\ndefine PORTD7 7\ndefine PIND7 7\ndefine A0 14\ndefine A1 15\ndefine A2 16\ndefine A3 17\ndefine A4 18\ndefine A5 19\ndefine LED_BUILTIN 13\ndefine SDA 18\ndefine SCL 19\ndefine SS 10\ndefine MOSI 11\ndefine MISO 12\ndefine SCK 13\n.endcode\n.ends Arduino_Uno\n
+subckt .subckt 74HC595 ser srclk rclk srclr oe qa qb qc qd qe qf qg qh qhs vdd vss\n.drawing left=5\nU1 qa qb qc qd qe qf qg qh qhs ser srclk rclk srclr oe vdd vss logic outputs=9 code=main delay=15n\nRq vdd vss 10meg\n.code main\nsupply vdd vss\nif (rise(rclk)) r = s\nif (rise(srclk)) s = mod(2 * s, 256) + ser\nif (!srclr) s = 0\nqa = bit(r, 0) && !oe\nqb = bit(r, 1) && !oe\nqc = bit(r, 2) && !oe\nqd = bit(r, 3) && !oe\nqe = bit(r, 4) && !oe\nqf = bit(r, 5) && !oe\nqg = bit(r, 6) && !oe\nqh = bit(r, 7) && !oe\nqhs = bit(s, 7)\n.endcode\n.ends 74HC595\n
+end

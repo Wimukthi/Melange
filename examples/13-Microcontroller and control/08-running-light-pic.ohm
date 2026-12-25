@@ -1,0 +1,43 @@
+Melange 2
+title Running light with a PIC
+description A PIC16F628A, programmed the way PIC people do it: with the registers TRISB, which says what is an output, and PORTB, whose eight bits are eight pins. One bit is set, and it is moved a place to the left each tenth of a second. P1 and P2 are the first and the last LED. Double-click U1 and let the light run back again too.
+dt 0.0001
+div 0.1
+part U1 X 0 0 0 expr=//\sA\slight\sthat\sruns\salong\sRB4\sto\sRB7,\swith\sthe\sregisters\sof\sthe\sPIC.\n#include\s<xc.h>\n#define\s_XTAL_FREQ\s4000000\n\nvoid\smain(void)\s{\n\s\sunsigned\schar\slight\s=\s0x10;\s\s\s\s\s\s//\sbit\s4\n\s\sTRISB\s=\s0x00;\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s//\sall\sof\sport\sB\sare\soutputs\n\s\swhile\s(1)\s{\n\s\s\s\sPORTB\s=\slight;\n\s\s\s\s__delay_ms(100);\n\s\s\s\slight\s<<=\s1;\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s//\sthe\snext\splace\n\s\s\s\sif\s(light\s==\s0)\slight\s=\s0x10;\s\s//\sit\shas\sgone\sout\sat\sthe\send\n\s\s}\n}\n subckt=PIC16F628A
+part V1 V -13 3 1 offset=5 wave=0
+part D1 D 10 12 1 bv=5 cjo=3e-11 ibv=1e-05 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5e-08 vj=0.7 model=LED-RED
+part R1 R 10 17 1 value=330
+part D2 D 18 12 1 bv=5 cjo=3e-11 ibv=1e-05 is=3.175e-19 m=0.4 n=2 rs=5 tnom=27 tt=5e-08 vj=0.7 model=LED-YELLOW
+part R2 R 18 17 1 value=330
+part D3 D 26 12 1 bv=5 cjo=3e-11 ibv=1e-05 is=1.777e-19 m=0.4 n=2 rs=6 tnom=27 tt=5e-08 vj=0.7 model=LED-GREEN
+part R3 R 26 17 1 value=330
+part D4 D 34 12 1 bv=6 cjo=3e-11 ibv=1e-05 is=3.175e-19 m=0.4 n=3 rs=10 tnom=27 tt=5e-08 vj=0.7 model=LED-BLUE
+part R4 R 34 17 1 value=180
+ground GND1 -13 5 0
+ground GND2 -5 0 1
+ground GND3 10 19 0
+ground GND4 18 19 0
+ground GND5 26 19 0
+ground GND6 34 19 0
+label NL1 -13 1 3 V5
+label NL2 5 0 0 V5
+probe P1 14 8 0
+probe P2 38 2 0
+wire -3 0 -5 0
+wire 3 0 5 0
+wire 3 8 10 8
+wire 10 8 10 10
+wire 3 6 18 6
+wire 18 6 18 10
+wire 3 4 26 4
+wire 26 4 26 10
+wire 3 2 34 2
+wire 34 2 34 10
+wire 10 14 10 15
+wire 18 14 18 15
+wire 26 14 26 15
+wire 34 14 34 15
+wire 10 8 14 8
+wire 34 2 38 2
+subckt .subckt PIC16F628A ra2 ra3 ra4 ra5 vss rb0 rb1 rb2 rb3 rb4 rb5 rb6 rb7 vdd ra6 ra7 ra0 ra1 params: clock=4meg\n.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=RA2,RA3,RA4,RA5,VSS,RB0,RB1,RB2,RB3,RB4,RB5,RB6,RB7,VDD,RA6,RA7,RA0,RA1 numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18\nU1 ra0 ra1 ra2 ra3 ra4 ra5 ra6 ra7 rb0 rb1 rb2 rb3 rb4 rb5 rb6 rb7 vdd vss micro code=chip clock={clock}\n.code chip\nchip PIC16F628A PIC\ncore int=2 pointer=2 double=4 word=1 op=8 mem=4 branch=12 call=16 mul=280 div=1200 fadd=1600 fmul=2600 fdiv=5000 io=4 digital=160\nclock 4meg most=20meg\nmemory ram=224 flash=2048\nsupply least=2 most=5.5 current=1m at=5\npins rout=40 pullup=20k low=0.28 high=0.36\npwm bits=8 freq=1000\nserial tx=RB2 rx=RB1\npin RA0 number=0\npin RA1 number=1\npin RA2 number=2\npin RA3 number=3\npin RA4 number=4 opendrain\npin RA5 number=5 input\npin RA6 number=6\npin RA7 number=7\npin RB0 number=8\npin RB1 number=9\npin RB2 number=10\npin RB3 number=11 pwm\npin RB4 number=12\npin RB5 number=13\npin RB6 number=14\npin RB7 number=15\nport PORTA in RA0 RA1 RA2 RA3 RA4 RA5 RA6 RA7\nport TRISA dirinv RA0 RA1 RA2 RA3 RA4 RA5 RA6 RA7\nbits PORTAbits.RA PORTA\nbits RA PORTA\nbits TRISAbits.TRISA TRISA\nbits TRISA TRISA\ndefine PIN_A0 0\ndefine PIN_A1 1\ndefine PIN_A2 2\ndefine PIN_A3 3\ndefine PIN_A4 4\ndefine PIN_A5 5\ndefine PIN_A6 6\ndefine PIN_A7 7\nport PORTB in RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7\nport TRISB dirinv RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7\nbits PORTBbits.RB PORTB\nbits RB PORTB\nbits TRISBbits.TRISB TRISB\nbits TRISB TRISB\ndefine PIN_B0 8\ndefine PIN_B1 9\ndefine PIN_B2 10\ndefine PIN_B3 11\ndefine PIN_B4 12\ndefine PIN_B5 13\ndefine PIN_B6 14\ndefine PIN_B7 15\nkeep CMCON 1\nkeep INTCON 1\nkeep OPTION_REG 1\n.endcode\n.ends PIC16F628A\n
+end

@@ -2,7 +2,7 @@
 
 [Documentation](README.md) › Examples
 
-109 circuits from all areas of electronics. Every example is an ordinary `.ohm` file in the `examples` folder, opened
+119 circuits from all areas of electronics. Every example is an ordinary `.ohm` file in the `examples` folder, opened
 from the examples browser: press **Ctrl+E**, or choose an area in the **Examples** menu. Each one runs live as soon as it
 opens, and its description in the right panel says what to look at and what to change.
 
@@ -27,7 +27,7 @@ group of their own in a subfolder. A file with the same name as a built-in examp
 - [Motors and switching](#motors-and-switching): 7
 - [Radio and signals](#radio-and-signals): 7
 - [Protection](#protection): 5
-- [Microcontroller and control](#microcontroller-and-control): 5
+- [Microcontroller and control](#microcontroller-and-control): 15
 
 ## Coils and capacitors
 
@@ -887,11 +887,11 @@ File: `examples/12-Protection/05-soft-start.ohm`
 
 ## Microcontroller and control
 
-### Microcontroller: blink, button and PWM
+### Arduino: blink, button and knob
 
-![Microcontroller: blink, button and PWM](images/examples/microcontroller.png)
+![Arduino: blink, button and knob](images/examples/microcontroller.png)
 
-U1 runs its program 10,000 times a second. out1 blinks at 500 Hz (P1); close S1 (double-click it) and it stays on. out2 is a PWM output whose duty follows the voltage at in4 from R1 and R2 (P2); R4 and C1 smooth it into a steady voltage (P3). Click U1 to read and change its program, or change R2 to turn the knob.
+An Arduino Uno with the three things most projects begin with. Double-click U1 to read its program, written in C: it blinks the LED on the board ten times a second (P1), keeps it on while the button S1 is closed (double-click S1), and sets the brightness of D1 with the knob X1, by PWM (P2). R2 and C1 smooth the PWM into a steady voltage (P3). Turn the knob: change the pos of X1. Then change a number in the program and press Upload.
 
 File: `examples/13-Microcontroller and control/01-microcontroller.ohm`
 
@@ -899,7 +899,7 @@ File: `examples/13-Microcontroller and control/01-microcontroller.ohm`
 
 ![One button: push on, push off](images/examples/push-on-push-off.png)
 
-What a microcontroller does best: logic that would take a handful of chips. The program in U1 looks for the moment the button goes down and turns the LED over: first push on, next push off. Read the program in the properties of U1, one step per line. V2 presses the button four times a second (P1), P2 is the output. Change the program: let the LED light only every third push.
+What a microcontroller does best: logic that would take a handful of chips. U1 is an ATtiny85, a whole computer with eight pins. Its program looks for the moment the button goes down and turns the LED over: first push on, next push off. V2 presses the button four times a second (P1); P2 is the output. Double-click U1 to read the program, then change it: let the LED light only at every third push.
 
 File: `examples/13-Microcontroller and control/02-push-on-push-off.ohm`
 
@@ -907,7 +907,7 @@ File: `examples/13-Microcontroller and control/02-push-on-push-off.ohm`
 
 ![A sine from a digital pin](images/examples/sine-from-pwm.png)
 
-A digital pin knows only on and off, yet it can sing. The program calculates a sine and sets the duty of a 20 kHz PWM with it (P1); the two RC filters leave only the average, a 1 kHz wave with a little of the PWM left on it (P2). Music from cheap toys is made this way. Change 1000 in the program to 500 for a tone an octave lower, or make C1 and C2 smaller to see more of the PWM shine through.
+A digital pin knows only on and off, yet it can sing. The program in U1, an ATtiny412, sets the duty of a 20 kHz PWM anew 20,000 times a second, from a table with one period of a sine (P1). The two RC filters leave only the average: a 1 kHz wave with a little of the PWM left on it (P2). Music from cheap toys is made this way. Change steps in the program to 40 for a tone an octave lower, or make C1 and C2 smaller to see more of the PWM shine through.
 
 File: `examples/13-Microcontroller and control/03-sine-from-pwm.ohm`
 
@@ -915,9 +915,89 @@ File: `examples/13-Microcontroller and control/03-sine-from-pwm.ohm`
 
 ![Heater held at 60 degrees](images/examples/heater-control.png)
 
-A 3D printer keeps its bed warm like this. B1, R1 and C1 are the bed: B1 is the power of the heater flowing in, R1 the loss to the room, C1 the heat it stores, with 1 V standing for 100 degrees (P1). The program compares that with 0.6 V, 60 degrees, and sets the duty of the heater (P2): proportional for speed, plus a sum that removes the last error. Twice a second B2 opens a window for a quarter of a second; watch the controller answer.
+A 3D printer keeps its bed warm like this. B1, R1 and C1 are the bed: B1 is the power of the heater flowing in, R1 the loss to the room, C1 the heat it stores, with 1 V standing for 100 degrees (P1). The program in U1, the chip of the Arduino Uno, compares that with 0.6 V, 60 degrees, and sets the duty of the heater (P2): proportional for speed, plus a sum that removes the last error. Twice a second B2 opens a window for a quarter of a second; watch the controller answer.
 
 File: `examples/13-Microcontroller and control/04-heater-control.ohm`
+
+### Traffic light
+
+![Traffic light](images/examples/traffic-light.png)
+
+Three LEDs and an Arduino Nano: the program walks through the four phases of a traffic light, a list of what is on and for how long. P1 is red, P2 yellow and P3 green. Real lights take half a minute; this one is in a hurry, so that you can see it on the scope. Double-click U1 and change the times in the list.
+
+File: `examples/13-Microcontroller and control/05-traffic-light.ohm`
+
+### Thermometer that sends text
+
+![Thermometer that sends text](images/examples/thermometer.png)
+
+The LM35 gives 10 mV for each degree (P1). An Arduino Uno measures it, works out the temperature and sends it as text by Serial. Double-click U1: the text appears below the program, on the tab Serial. The LED warns above 30 degrees (P2), and P3 is the text on its way as bits, at the pin D1. Warm the sensor up: change the tc of X1 from 25 to 35.
+
+File: `examples/13-Microcontroller and control/06-thermometer.ohm`
+
+### Night light that dims itself
+
+![Night light that dims itself](images/examples/night-light.png)
+
+The darker the room, the brighter the lamp. X1 is a light sensor whose resistance falls as light falls on it; with R1 it makes a voltage (P1) that the ATtiny85 measures. The program turns that around and sets the brightness of a white LED through M1 (P2 is the current of the LED). Change the lux of X1: 1 is candle light, 10 a dim room, 300 an office, where the lamp stays off.
+
+File: `examples/13-Microcontroller and control/07-night-light.ohm`
+
+### Running light with a PIC
+
+![Running light with a PIC](images/examples/running-light-pic.png)
+
+A PIC16F628A, programmed the way PIC people do it: with the registers TRISB, which says what is an output, and PORTB, whose eight bits are eight pins. One bit is set, and it is moved a place to the left each tenth of a second. P1 and P2 are the first and the last LED. Double-click U1 and let the light run back again too.
+
+File: `examples/13-Microcontroller and control/08-running-light-pic.ohm`
+
+### Waves from four pins
+
+![Waves from four pins](images/examples/waves-from-pins.png)
+
+Resistors turn numbers into voltages. The program in U1, an STM32 on a Blue Pill board, writes a number from 0 to 15 to four pins at once, with one register, and the ladder of R and 2R makes 16 steps of it (P1). The table in the program holds a sine; C1 rounds off the steps. Double-click U1, write other numbers into the table and draw a wave of your own.
+
+File: `examples/13-Microcontroller and control/09-waves-from-pins.ohm`
+
+### Eight LEDs on three pins
+
+![Eight LEDs on three pins](images/examples/shift-register.png)
+
+When the pins run out, a shift register helps. shiftOut() sends a number bit by bit to the 74HC595: P1 is the data, P2 the clock, and a pulse on P3 shows all eight bits at once. The program counts in binary; P4 is the lowest bit. Double-click U1 and let it show something else: a running light, or a bar that grows. A second 74HC595 at QHS makes it sixteen LEDs, still on three pins.
+
+File: `examples/13-Microcontroller and control/10-shift-register.ohm`
+
+### Two boards talk
+
+![Two boards talk](images/examples/two-boards-talk.png)
+
+An Arduino Uno and an ESP32 talk by a single wire. The Uno sends a letter each 50 ms, H or L, bit by bit at 9600 baud (P1); the ESP32 reads it and switches its LED (P3). The Uno works with 5 V and the ESP32 with 3.3 V, so R1 and R2 make the signal smaller (P2): without them the ESP32 would be damaged. Zoom in to 200 us a division to read the bits. Double-click U1 or U2 for their programs.
+
+File: `examples/13-Microcontroller and control/11-two-boards-talk.ohm`
+
+### Binary counter with an 8051
+
+![Binary counter with an 8051](images/examples/binary-counter-8051.png)
+
+The 8051 of 1980 is still built, here as an AT89S51. Its pins pull strongly to ground but only weakly to the supply, so the LEDs go from the supply to the pins, and a 0 lights them. The program counts, turns all bits over with ~ and writes them to the port P1. The probe P1 shows the fastest bit, P2 the slowest. Double-click U1 and let it count down.
+
+File: `examples/13-Microcontroller and control/12-binary-counter-8051.ohm`
+
+### Breathing light
+
+![Breathing light](images/examples/breathing-light.png)
+
+A Raspberry Pi Pico fades two LEDs into each other: while one gets brighter the other gets darker. The eye sees the average of a fast PWM, and it sees small steps of a dark light much better than those of a bright one, so the program squares the level. R3 with C1 and R4 with C2 show the average on the scope (P1 and P2). Double-click U1 and leave out the squaring to see the difference.
+
+File: `examples/13-Microcontroller and control/13-breathing-light.ohm`
+
+### Speed of a fan
+
+![Speed of a fan](images/examples/fan-speed.png)
+
+A fan of a computer gives two pulses for each turn (P1). They call a function of the program at once, whatever it is doing: an interrupt. Ten times a second the program works out the speed from the count, sends it by Serial and moves the pointer of a meter by PWM: P2 is the voltage there, and 3.3 V stand for 6000 turns a minute. U1 is a CH32V003, a 32-bit chip for ten cents. Change the frequency of V2 from 100 Hz to 150 Hz: that is 4500 turns a minute.
+
+File: `examples/13-Microcontroller and control/14-fan-speed.ohm`
 
 ### Control loop from transfer functions
 
@@ -925,4 +1005,4 @@ File: `examples/13-Microcontroller and control/04-heater-control.ohm`
 
 A loop drawn as its formulas. H2 is the thing to control, slow (1 ms) and late (0.2 ms): exp(-s*0.2m)/(1+s*1m). H1 compares it with the wanted value P1 and is a PI controller, 2+2000/s; P3 is what it orders. P2 follows without overshoot. Select H1 and try 7+7000/s, close to the limit, which rings, or 2 alone, which stops at two thirds. The AC sweep shows the closed loop.
 
-File: `examples/13-Microcontroller and control/05-control-loop.ohm`
+File: `examples/13-Microcontroller and control/15-control-loop.ohm`

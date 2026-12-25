@@ -1,0 +1,45 @@
+Melange 2
+title Binary counter with an 8051
+description The 8051 of 1980 is still built, here as an AT89S51. Its pins pull strongly to ground but only weakly to the supply, so the LEDs go from the supply to the pins, and a 0 lights them. The program counts, turns all bits over with ~ and writes them to the port P1. The probe P1 shows the fastest bit, P2 the slowest. Double-click U1 and let it count down.
+dt 0.0001
+div 0.2
+part U1 X 0 0 4 expr=//\sCounts\sin\sbinary\son\sfour\sLEDs\sat\sP1.\sA\spin\sthat\sis\s0\slights\sits\sLED.\n#include\s<reg51.h>\n\nvoid\smain(void)\s{\n\s\sunsigned\schar\sn\s=\s0;\n\s\swhile\s(1)\s{\n\s\s\s\sP1\s=\s~n;\n\s\s\s\sn++;\n\s\s\s\sdelay(100);\n\s\s}\n}\n subckt=AT89S51
+part V1 V -16 -12 1 offset=5 wave=0
+part R1 R 40 -26 1 value=470
+part D1 D 40 -31 1 bv=5 cjo=3e-11 ibv=1e-05 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5e-08 vj=0.7 model=LED-RED
+part R2 R 30 -26 1 value=470
+part D2 D 30 -31 1 bv=5 cjo=3e-11 ibv=1e-05 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5e-08 vj=0.7 model=LED-RED
+part R3 R 20 -26 1 value=470
+part D3 D 20 -31 1 bv=5 cjo=3e-11 ibv=1e-05 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5e-08 vj=0.7 model=LED-RED
+part R4 R 10 -26 1 value=470
+part D4 D 10 -31 1 bv=5 cjo=3e-11 ibv=1e-05 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5e-08 vj=0.7 model=LED-RED
+ground GND1 -16 -10 0
+ground GND2 6 19 3
+label NL1 -16 -14 3 V5
+label NL2 -6 -19 2 V5
+label NL3 -6 -1 2 V5
+label NL4 40 -33 3 V5
+label NL5 30 -33 3 V5
+label NL6 20 -33 3 V5
+label NL7 10 -33 3 V5
+probe P1 44 -19 0
+probe P2 10 -9 0
+wire -4 -19 -6 -19
+wire -4 -1 -6 -1
+wire 4 19 6 19
+wire 4 -19 40 -19
+wire 40 -19 40 -24
+wire 40 -29 40 -28
+wire 4 -17 30 -17
+wire 30 -17 30 -24
+wire 30 -29 30 -28
+wire 4 -15 20 -15
+wire 20 -15 20 -24
+wire 20 -29 20 -28
+wire 4 -13 10 -13
+wire 10 -13 10 -24
+wire 10 -29 10 -28
+wire 40 -19 44 -19
+wire 10 -13 10 -9
+subckt .subckt AT89S51 p1.0 p1.1 p1.2 p1.3 p1.4 p1.5 p1.6 p1.7 rst p3.0 p3.1 p3.2 p3.3 p3.4 p3.5 p3.6 p3.7 xtal2 xtal1 gnd p2.0 p2.1 p2.2 p2.3 p2.4 p2.5 p2.6 p2.7 psen ale ea p0.7 p0.6 p0.5 p0.4 p0.3 p0.2 p0.1 p0.0 vcc params: clock=12meg\n.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14,L15,L16,L17,L18,L19,R19,R18,R17,R16,R15,R14,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=P1.0,P1.1,P1.2,P1.3,P1.4,P1.5,P1.6,P1.7,RST,P3.0,P3.1,P3.2,P3.3,P3.4,P3.5,P3.6,P3.7,XTAL2,XTAL1,GND,P2.0,P2.1,P2.2,P2.3,P2.4,P2.5,P2.6,P2.7,PSEN,ALE,EA,P0.7,P0.6,P0.5,P0.4,P0.3,P0.2,P0.1,P0.0,VCC numbers=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40\nU1 p0.0 p0.1 p0.2 p0.3 p0.4 p0.5 p0.6 p0.7 p1.0 p1.1 p1.2 p1.3 p1.4 p1.5 p1.6 p1.7 p2.0 p2.1 p2.2 p2.3 p2.4 p2.5 p2.6 p2.7 p3.0 p3.1 p3.2 p3.3 p3.4 p3.5 p3.6 p3.7 rst vcc gnd micro code=chip clock={clock}\nRx1 xtal1 gnd 100meg\nRx2 xtal2 gnd 100meg\nRps psen vcc 60k\nRal ale vcc 60k\nRea ea vcc 1meg\n.code chip\nchip AT89S51 8051\ncore int=2 pointer=2 double=4 word=1 op=12 mem=12 branch=24 call=48 mul=48 div=1500 fadd=3000 fmul=4000 fdiv=12000 io=12 digital=300\nclock 12meg most=33meg\nmemory ram=128 flash=4096\nsupply least=4 most=5.5 current=12m at=5\npins rout=60 pullup=60k low=0.3 high=0.36 weakhigh\nserial tx=P3.1 rx=P3.0\npin P0.0 number=0 opendrain\npin P0.1 number=1 opendrain\npin P0.2 number=2 opendrain\npin P0.3 number=3 opendrain\npin P0.4 number=4 opendrain\npin P0.5 number=5 opendrain\npin P0.6 number=6 opendrain\npin P0.7 number=7 opendrain\npin P1.0 number=8\npin P1.1 number=9\npin P1.2 number=10\npin P1.3 number=11\npin P1.4 number=12\npin P1.5 number=13\npin P1.6 number=14\npin P1.7 number=15\npin P2.0 number=16\npin P2.1 number=17\npin P2.2 number=18\npin P2.3 number=19\npin P2.4 number=20\npin P2.5 number=21\npin P2.6 number=22\npin P2.7 number=23\npin P3.0 number=24\npin P3.1 number=25\npin P3.2 number=26\npin P3.3 number=27\npin P3.4 number=28\npin P3.5 number=29\npin P3.6 number=30\npin P3.7 number=31\npin RST resethigh\nport P0 in P0.0 P0.1 P0.2 P0.3 P0.4 P0.5 P0.6 P0.7\nbits P0_ P0\nport P1 in P1.0 P1.1 P1.2 P1.3 P1.4 P1.5 P1.6 P1.7\nbits P1_ P1\nport P2 in P2.0 P2.1 P2.2 P2.3 P2.4 P2.5 P2.6 P2.7\nbits P2_ P2\nport P3 in P3.0 P3.1 P3.2 P3.3 P3.4 P3.5 P3.6 P3.7\nbits P3_ P3\ndefine P00 0\ndefine P01 1\ndefine P02 2\ndefine P03 3\ndefine P04 4\ndefine P05 5\ndefine P06 6\ndefine P07 7\ndefine P10 8\ndefine P11 9\ndefine P12 10\ndefine P13 11\ndefine P14 12\ndefine P15 13\ndefine P16 14\ndefine P17 15\ndefine P20 16\ndefine P21 17\ndefine P22 18\ndefine P23 19\ndefine P24 20\ndefine P25 21\ndefine P26 22\ndefine P27 23\ndefine P30 24\ndefine P31 25\ndefine P32 26\ndefine P33 27\ndefine P34 28\ndefine P35 29\ndefine P36 30\ndefine P37 31\nheader #define __xdata\nheader #define __data\nheader #define __idata\nheader #define __code const\nheader #define code const\nheader #define xdata\nheader #define data_t uint8_t\n.endcode\n.ends AT89S51\n
+end

@@ -1,0 +1,43 @@
+Melange 2
+title Waves from four pins
+description Resistors turn numbers into voltages. The program in U1, an STM32 on a Blue Pill board, writes a number from 0 to 15 to four pins at once, with one register, and the ladder of R and 2R makes 16 steps of it (P1). The table in the program holds a sine; C1 rounds off the steps. Double-click U1, write other numbers into the table and draw a wave of your own.
+dt 1e-06
+div 0.0005
+part U1 X 0 0 0 expr=//\sWrites\sthe\snumbers\sof\sa\stable\sto\sthe\spins\sPA4\sto\sPA7:\sa\sresistor\sladder\smakes\sa\svoltage\sof\seach.\n#include\s"stm32f1xx.h"\n\nconst\suint8_t\swave[16]\s=\s{\s8,\s10,\s13,\s14,\s15,\s14,\s13,\s10,\s8,\s5,\s2,\s1,\s0,\s1,\s2,\s5\s};\n\nint\smain(void)\s{\n\s\sRCC->APB2ENR\s|=\sRCC_APB2ENR_IOPAEN;\s\s\s\s\s\s\s//\sport\sA\sgets\sits\sclock\n\s\sGPIOA->CRL\s=\s0x33330000;\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s//\sPA4\sto\sPA7\sare\sfast\soutputs\n\s\swhile\s(1)\s{\n\s\s\s\sfor\s(int\si\s=\s0;\si\s<\s16;\si++)\s{\n\s\s\s\s\s\sGPIOA->ODR\s=\swave[i]\s<<\s4;\s\s\s\s\s\s\s\s\s\s\s\s//\sfour\spins\sat\sonce\n\s\s\s\s\s\sdelayMicroseconds(62.5);\s\s\s\s\s\s\s\s\s\s\s\s\s\s//\s16\sof\sthem\stake\sa\smillisecond\n\s\s\s\s}\n\s\s}\n}\n subckt=Blue_Pill
+part R1 R 14 8 1 value=20000
+part R2 R 22 8 1 value=20000
+part R3 R 30 8 1 value=20000
+part R4 R 38 8 1 value=20000
+part R5 R 18 12 0 value=10000
+part R6 R 26 12 0 value=10000
+part R7 R 34 12 0 value=10000
+part R8 R 42 14 1 value=20000
+part C1 C 9 14 1 ic=0 value=1e-09
+ground GND1 -6 17 1
+ground GND2 42 16 0
+ground GND3 9 16 0
+probe P1 14 16 0
+wire -4 17 -6 17
+wire 4 3 14 3
+wire 14 3 14 6
+wire 4 1 22 1
+wire 22 1 22 6
+wire 4 -1 30 -1
+wire 30 -1 30 6
+wire 4 -3 38 -3
+wire 38 -3 38 6
+wire 14 10 14 12
+wire 14 12 16 12
+wire 20 12 22 12
+wire 22 10 22 12
+wire 22 12 24 12
+wire 28 12 30 12
+wire 30 10 30 12
+wire 30 12 32 12
+wire 36 12 38 12
+wire 38 10 38 12
+wire 38 12 42 12
+wire 9 12 14 12
+wire 14 12 14 16
+subckt .subckt Blue_Pill pb12 pb13 pb14 pb15 pa8 pa9 pa10 pa11 pa12 pa15 pb3 pb4 pb5 pb6 pb7 pb8 pb9 v5 gnd v33 reset pb11 pb10 pb1 pb0 pa7 pa6 pa5 pa4 pa3 pa2 pa1 pa0 pc15 pc14 pc13\n.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14,L15,L16,L17,L18,L19,R16,R15,R14,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1 labels=PB12,PB13,PB14,PB15,PA8,PA9,PA10,PA11,PA12,PA15,PB3,PB4,PB5,PB6,PB7,PB8,PB9,5V,GND,3V3,RESET,PB11,PB10,PB1,PB0,PA7,PA6,PA5,PA4,PA3,PA2,PA1,PA0,PC15,PC14,PC13\nU1 pc13 pc14 pc15 pa0 pa1 pa2 pa3 pa4 pa5 pa6 pa7 pa8 pa9 pa10 pa11 pa12 pa15 pb0 pb1 pb3 pb4 pb5 pb6 pb7 pb8 pb9 pb10 pb11 pb12 pb13 pb14 pb15 reset v33 gnd micro code=chip\nVusb usb gnd 5\nRusb usb v5 0.2\nBreg b33 gnd V={min(3.3, max(0, v(v5,gnd) - 0.2))}\nRreg b33 v33 0.3\n.code chip\nchip Blue_Pill STM32\ncore int=4 pointer=4 double=8 word=4 op=1 mem=2 branch=3 call=10 mul=1 div=8 fadd=45 fmul=45 fdiv=150 io=2 digital=50\nclock 72meg most=72meg\nmemory ram=20480 flash=65536\nsupply least=2 most=3.6 current=35m at=3.3\npins rout=30 pullup=40k low=0.42 high=0.56 latchturns\nadc bits=10 time=4u\npwm bits=8 freq=1000\nserial tx=PA9 rx=PA10\npin PC13 number=45\npin PC14 number=46\npin PC15 number=47\npin PA0 number=0 adc=0 pwm\npin PA1 number=1 adc=1 pwm\npin PA2 number=2 adc=2 pwm\npin PA3 number=3 adc=3 pwm\npin PA4 number=4 adc=4\npin PA5 number=5 adc=5\npin PA6 number=6 adc=6 pwm\npin PA7 number=7 adc=7 pwm\npin PA8 number=8 pwm\npin PA9 number=9 pwm\npin PA10 number=10 pwm\npin PA11 number=11 pwm\npin PA12 number=12\npin PA15 number=15\npin PB0 number=16 adc=8 pwm\npin PB1 number=17 adc=9 pwm\npin PB3 number=19\npin PB4 number=20\npin PB5 number=21\npin PB6 number=22 pwm\npin PB7 number=23 pwm\npin PB8 number=24 pwm\npin PB9 number=25 pwm\npin PB10 number=26\npin PB11 number=27\npin PB12 number=28\npin PB13 number=29\npin PB14 number=30\npin PB15 number=31\npin RESET reset\nport GPIOA->ODR out PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 - - PA15\nport GPIOA->IDR in PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 - - PA15\nport GPIOA->BSRR setclear PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 - - PA15\nport GPIOA->BRR clear PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA9 PA10 PA11 PA12 - - PA15\nport GPIOA->CRL mode4 PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7\nport GPIOA->CRH mode4 PA8 PA9 PA10 PA11 PA12 - - PA15\nport GPIOB->ODR out PB0 PB1 - PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15\nport GPIOB->IDR in PB0 PB1 - PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15\nport GPIOB->BSRR setclear PB0 PB1 - PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15\nport GPIOB->BRR clear PB0 PB1 - PB3 PB4 PB5 PB6 PB7 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15\nport GPIOB->CRL mode4 PB0 PB1 - PB3 PB4 PB5 PB6 PB7\nport GPIOB->CRH mode4 PB8 PB9 PB10 PB11 PB12 PB13 PB14 PB15\nport GPIOC->ODR out - - - - - - - - - - - - - PC13 PC14 PC15\nport GPIOC->IDR in - - - - - - - - - - - - - PC13 PC14 PC15\nport GPIOC->BSRR setclear - - - - - - - - - - - - - PC13 PC14 PC15\nport GPIOC->BRR clear - - - - - - - - - - - - - PC13 PC14 PC15\nport GPIOC->CRL mode4 - - - - - - - -\nport GPIOC->CRH mode4 - - - - - PC13 PC14 PC15\ndefine PC13 45\ndefine PC14 46\ndefine PC15 47\ndefine PA0 0\ndefine PA1 1\ndefine PA2 2\ndefine PA3 3\ndefine PA4 4\ndefine PA5 5\ndefine PA6 6\ndefine PA7 7\ndefine PA8 8\ndefine PA9 9\ndefine PA10 10\ndefine PA11 11\ndefine PA12 12\ndefine PA15 15\ndefine PB0 16\ndefine PB1 17\ndefine PB3 19\ndefine PB4 20\ndefine PB5 21\ndefine PB6 22\ndefine PB7 23\ndefine PB8 24\ndefine PB9 25\ndefine PB10 26\ndefine PB11 27\ndefine PB12 28\ndefine PB13 29\ndefine PB14 30\ndefine PB15 31\ndefine A0 0\ndefine A1 1\ndefine A2 2\ndefine A3 3\ndefine A4 4\ndefine A5 5\ndefine A6 6\ndefine A7 7\ndefine A8 16\ndefine A9 17\ndefine LED_BUILTIN 45\nkeep RCC->APB2ENR 4\nkeep RCC->APB1ENR 4\nkeep RCC->AHBENR 4\nkeep RCC->CR 4\nkeep RCC->CFGR 4\ndefine RCC_APB2ENR_AFIOEN 1\ndefine RCC_APB2ENR_IOPAEN 4\ndefine RCC_APB2ENR_IOPBEN 8\ndefine RCC_APB2ENR_IOPCEN 16\ndefine RCC_APB2ENR_IOPDEN 32\ndefine RCC_AHBENR_GPIOAEN 131072\ndefine RCC_AHBENR_GPIOBEN 262144\ndefine RCC_AHBENR_GPIOCEN 524288\ndefine RCC_AHBENR_GPIODEN 1048576\ndefine RCC_AHBENR_GPIOFEN 4194304\nheader #define HAL_GPIO_WritePin(port, pin, on) (port->BSRR = (on) ? (uint32_t) (pin) : (uint32_t) (pin) << 16)\nheader #define HAL_GPIO_TogglePin(port, pin) (port->ODR ^= (pin))\nheader #define HAL_GPIO_ReadPin(port, pin) ((port->IDR & (pin)) != 0)\ndefine GPIO_PIN_SET 1\ndefine GPIO_PIN_RESET 0\ndefine GPIO_PIN_0 1\ndefine GPIO_PIN_1 2\ndefine GPIO_PIN_2 4\ndefine GPIO_PIN_3 8\ndefine GPIO_PIN_4 16\ndefine GPIO_PIN_5 32\ndefine GPIO_PIN_6 64\ndefine GPIO_PIN_7 128\ndefine GPIO_PIN_8 256\ndefine GPIO_PIN_9 512\ndefine GPIO_PIN_10 1024\ndefine GPIO_PIN_11 2048\ndefine GPIO_PIN_12 4096\ndefine GPIO_PIN_13 8192\ndefine GPIO_PIN_14 16384\ndefine GPIO_PIN_15 32768\n.endcode\n.ends Blue_Pill\n
+end

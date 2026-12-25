@@ -1,0 +1,28 @@
+Melange 2
+title Thermometer that sends text
+description The LM35 gives 10 mV for each degree (P1). An Arduino Uno measures it, works out the temperature and sends it as text by Serial. Double-click U1: the text appears below the program, on the tab Serial. The LED warns above 30 degrees (P2), and P3 is the text on its way as bits, at the pin D1. Warm the sensor up: change the tc of X1 from 25 to 35.
+dt 1e-05
+div 0.05
+part U1 X 20 0 0 expr=//\sMeasures\sa\stemperature\swith\san\sLM35,\s10\smV\sfor\seach\sdegree,\sand\ssends\sit\sas\stext.\nconst\sint\ssensor\s=\sA0;\nconst\sint\slamp\s=\s8;\nconst\sfloat\shot\s=\s30.0;\n\nvoid\ssetup()\s{\n\s\spinMode(lamp,\sOUTPUT);\n\s\sSerial.begin(9600);\n\s\sSerial.println("Thermometer");\n}\n\nvoid\sloop()\s{\n\s\slong\ssum\s=\s0;\n\s\sfor\s(int\si\s=\s0;\si\s<\s16;\si++)\ssum\s+=\sanalogRead(sensor);\s\s\s//\sthe\smean\sof\s16\sis\ssteadier\n\s\sfloat\svolts\s=\ssum\s/\s16.0\s*\s5.0\s/\s1023;\n\s\sfloat\sdegrees\s=\svolts\s*\s100;\n\n\s\sSerial.print(degrees,\s1);\n\s\sSerial.println("\sC");\n\s\sdigitalWrite(lamp,\sdegrees\s>\shot);\n\s\sdelay(200);\n}\n subckt=Arduino_Uno
+part X1 X 7 -5 0 tc=25 subckt=LM35
+part R1 R 30 0 1 value=330
+part D1 D 30 5 1 bv=5 cjo=3e-11 ibv=1e-05 is=7.01e-18 m=0.4 n=2 rs=3 tnom=27 tt=5e-08 vj=0.7 model=LED-RED
+ground GND1 7 -2 0
+ground GND2 14 -7 1
+ground GND3 30 7 0
+probe P1 12 -1 0
+probe P2 34 -3 0
+probe P3 30 11 0
+wire 16 -13 7 -13
+wire 7 -13 7 -8
+wire 10 -5 16 -5
+wire 16 -7 14 -7
+wire 12 -5 12 -1
+wire 24 -3 30 -3
+wire 30 -3 34 -3
+wire 30 -3 30 -2
+wire 30 2 30 3
+wire 24 11 30 11
+subckt .subckt Arduino_Uno v5 v33 reset gnd a0 a1 a2 a3 a4 a5 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13\n.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=5V,3V3,RESET,GND,A0,A1,A2,A3,A4,A5,D0,D1,D2,D3,D4,D5,D6,D7,D8,D9,D10,D11,D12,D13\nU1 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13 a0 a1 a2 a3 a4 a5 reset v5 gnd micro code=chip\nVusb usb gnd 5\nRusb usb v5 0.2\nBreg b33 gnd V={min(3.3, max(0, v(v5,gnd) - 0.2))}\nRreg b33 v33 0.5\nRled led gnd 1k\nDled led2 gnd dled\nEled led2x gnd d13 gnd 1\nRl led2x led2 1k\n.model dled d(is=1e-18 n=1.8)\n.code chip\nchip Arduino_Uno AVR\ncore int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=2 div=200 fadd=110 fmul=130 fdiv=480 io=1 digital=56\nclock 16meg most=20meg\nmemory ram=2048 flash=32768\nsupply least=2.7 most=5.5 current=45m at=5\npins rout=25 pullup=35k low=0.42 high=0.52 latchpulls\nadc bits=10 time=104u channels\npwm bits=8 freq=490\nserial tx=D1 rx=D0\npin D0 number=0\npin D1 number=1\npin D2 number=2\npin D3 number=3 pwm\npin D4 number=4\npin D5 number=5 pwm=976\npin D6 number=6 pwm=976\npin D7 number=7\npin D8 number=8\npin D9 number=9 pwm\npin D10 number=10 pwm\npin D11 number=11 pwm\npin D12 number=12\npin D13 number=13\npin A0 number=14 adc=0\npin A1 number=15 adc=1\npin A2 number=16 adc=2\npin A3 number=17 adc=3\npin A4 number=18 adc=4\npin A5 number=19 adc=5\npin RESET reset\nport PORTB out D8 D9 D10 D11 D12 D13\nport DDRB dir D8 D9 D10 D11 D12 D13\nport PINB in D8 D9 D10 D11 D12 D13\ndefine PB0 0\ndefine DDB0 0\ndefine PORTB0 0\ndefine PINB0 0\ndefine PB1 1\ndefine DDB1 1\ndefine PORTB1 1\ndefine PINB1 1\ndefine PB2 2\ndefine DDB2 2\ndefine PORTB2 2\ndefine PINB2 2\ndefine PB3 3\ndefine DDB3 3\ndefine PORTB3 3\ndefine PINB3 3\ndefine PB4 4\ndefine DDB4 4\ndefine PORTB4 4\ndefine PINB4 4\ndefine PB5 5\ndefine DDB5 5\ndefine PORTB5 5\ndefine PINB5 5\ndefine PB6 6\ndefine DDB6 6\ndefine PORTB6 6\ndefine PINB6 6\ndefine PB7 7\ndefine DDB7 7\ndefine PORTB7 7\ndefine PINB7 7\nport PORTC out A0 A1 A2 A3 A4 A5\nport DDRC dir A0 A1 A2 A3 A4 A5\nport PINC in A0 A1 A2 A3 A4 A5\ndefine PC0 0\ndefine DDC0 0\ndefine PORTC0 0\ndefine PINC0 0\ndefine PC1 1\ndefine DDC1 1\ndefine PORTC1 1\ndefine PINC1 1\ndefine PC2 2\ndefine DDC2 2\ndefine PORTC2 2\ndefine PINC2 2\ndefine PC3 3\ndefine DDC3 3\ndefine PORTC3 3\ndefine PINC3 3\ndefine PC4 4\ndefine DDC4 4\ndefine PORTC4 4\ndefine PINC4 4\ndefine PC5 5\ndefine DDC5 5\ndefine PORTC5 5\ndefine PINC5 5\ndefine PC6 6\ndefine DDC6 6\ndefine PORTC6 6\ndefine PINC6 6\ndefine PC7 7\ndefine DDC7 7\ndefine PORTC7 7\ndefine PINC7 7\nport PORTD out D0 D1 D2 D3 D4 D5 D6 D7\nport DDRD dir D0 D1 D2 D3 D4 D5 D6 D7\nport PIND in D0 D1 D2 D3 D4 D5 D6 D7\ndefine PD0 0\ndefine DDD0 0\ndefine PORTD0 0\ndefine PIND0 0\ndefine PD1 1\ndefine DDD1 1\ndefine PORTD1 1\ndefine PIND1 1\ndefine PD2 2\ndefine DDD2 2\ndefine PORTD2 2\ndefine PIND2 2\ndefine PD3 3\ndefine DDD3 3\ndefine PORTD3 3\ndefine PIND3 3\ndefine PD4 4\ndefine DDD4 4\ndefine PORTD4 4\ndefine PIND4 4\ndefine PD5 5\ndefine DDD5 5\ndefine PORTD5 5\ndefine PIND5 5\ndefine PD6 6\ndefine DDD6 6\ndefine PORTD6 6\ndefine PIND6 6\ndefine PD7 7\ndefine DDD7 7\ndefine PORTD7 7\ndefine PIND7 7\ndefine A0 14\ndefine A1 15\ndefine A2 16\ndefine A3 17\ndefine A4 18\ndefine A5 19\ndefine LED_BUILTIN 13\ndefine SDA 18\ndefine SCL 19\ndefine SS 10\ndefine MOSI 11\ndefine MISO 12\ndefine SCK 13\n.endcode\n.ends Arduino_Uno\n
+subckt .subckt LM35 vs out com params: tc=25\n.drawing shape=box place=T0,R0,B0 labels=V+,OUT,GND\nB1 x com V={min(tc*10m,max(v(vs,com)-1.5,0))}\nR1 x out 1\nI1 vs com 60u\n.ends LM35\n
+end

@@ -97,7 +97,7 @@ TEST(ed_review_findings) {
     Engine g; Schematic s = examples()[0].schematic; for (double a : {0.9, 1.3, 2.6, 6.5, 30.0}) { for (auto& p : s.parts) if (p.comp.type == "V") p.comp.setWave({Wave::Type::Sine, 0, a, 0.5 / s.secondsPerDiv, 0, 0.5}); g.restart(s); g.simulate(s.secondsPerDiv * 30); for (auto& c : g.scope()) if (c.m.max - c.m.min > 1e-6) CHECK_MSG((c.m.max - c.m.min) / c.voltsPerDiv > 2.7, c.probe + " is drawn too small"); }
 }
 TEST(eng_fast_time_base) {      // slices shorter than a step used to be stored as 0 V, which drew a solid block
-    for (auto& x : examples()) for (double f : {1.0, 0.05}) { if (x.schematic.real) continue;   // Real mode is noisy: a flat trace does jitter
+    for (auto& x : examples()) for (double f : {1.0, 0.05}) { if (x.schematic.real || x.key == "thermometer") continue;   // Real mode is noisy: a flat trace does jitter; and serial bits do go to and fro
         Engine g; Schematic s = x.schematic; s.secondsPerDiv *= f; g.restart(s); g.simulate(s.secondsPerDiv * 40 + x.schematic.secondsPerDiv * 10); g.setSecondsPerDiv(s.secondsPerDiv * 0.5); g.simulate(s.secondsPerDiv * 20);
         for (auto& c : g.scope()) { int flips = 0; const double span = c.m.max - c.m.min; if (span < 1e-6) continue; for (size_t i = 2; i < c.points.size(); ++i) flips += std::abs(c.points[i].hi - c.points[i - 2].hi) < 0.02 * span && std::abs(c.points[i].hi - c.points[i - 1].hi) > 0.2 * span; CHECK_MSG(flips < 5, x.key + ": the trace jumps to and fro"); } }
 }

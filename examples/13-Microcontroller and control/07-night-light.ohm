@@ -1,0 +1,36 @@
+Melange 2
+title Night light that dims itself
+description The darker the room, the brighter the lamp. X1 is a light sensor whose resistance falls as light falls on it; with R1 it makes a voltage (P1) that the ATtiny85 measures. The program turns that around and sets the brightness of a white LED through M1 (P2 is the current of the LED). Change the lux of X1: 1 is candle light, 10 a dim room, 300 an office, where the lamp stays off.
+dt 2e-05
+div 0.001
+part U1 X 14 0 0 expr=//\sThe\sdarker\sit\sis,\sthe\sbrighter\sthe\slamp\sat\sPB0.\sThe\slight\ssensor\sis\sat\sPB2.\nconst\sint\ssensor\s=\sA1;\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s//\sthe\sanalog\sinput\s1\sis\sthe\spin\sPB2\nconst\sint\slamp\s=\sPB0;\nconst\sint\sbright\s=\s700;\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s\s//\sfrom\shere\son\sthe\slamp\sstays\soff\n\nvoid\ssetup()\s{\n\s\spinMode(lamp,\sOUTPUT);\n}\n\nvoid\sloop()\s{\n\s\sint\slight\s=\sanalogRead(sensor);\s\s\s\s\s\s\s\s//\s0\sis\sdark,\s1023\svery\sbright\n\s\sint\slevel\s=\s0;\n\s\sif\s(light\s<\sbright)\slevel\s=\smap(light,\s0,\sbright,\s255,\s0);\n\s\sanalogWrite(lamp,\slevel);\n\s\sdelay(5);\n}\n subckt=ATtiny85
+part V1 V -4 3 1 offset=5 wave=0
+part X1 X 25 -7 1 lux=10 subckt=LDR
+part R1 R 25 2 1 value=10000
+part M1 NVDMOS 36 10 0 a=1 bv=66 cgdmax=3.4e-11 cgdmin=5.56e-12 cgs=2.8e-11 cjo=3.5e-11 ibv=0.00025 is=2e-14 kp=0.08 lambda=0.01 m=0.5 rb=1 rd=0.4 rg=10 rs=0.1 tcvth=-0.004 tnom=27 trd1=0.005 trs1=0.003 tt=2e-08 vj=0.8 vth=2.1 model=2N7000
+part D1 D 37 5 1 bv=6 cjo=3e-11 ibv=1e-05 is=1.153e-18 m=0.4 n=3 rs=10 tnom=27 tt=5e-08 vj=0.7 model=LED-WHITE
+part R2 R 37 0 1 value=100
+ground GND1 -4 5 0
+ground GND2 11 5 0
+ground GND3 25 4 0
+ground GND4 37 12 0
+label NL1 -4 1 3 V5
+label NL2 17 -5 3 V5
+label NL3 25 -10 3 V5
+label NL4 37 -2 3 V5
+probe P1 29 -1 0
+probe P2 42 5 0 of=D1
+wire 11 3 11 5
+wire 17 -3 17 -5
+wire 17 -1 25 -1
+wire 25 -4 25 -1
+wire 25 -1 25 0
+wire 25 -1 29 -1
+wire 17 3 17 10
+wire 17 10 33 10
+wire 33 10 34 10
+wire 37 7 37 8
+wire 37 2 37 3
+subckt .subckt ATtiny85 pb5 pb3 pb4 gnd pb0 pb1 pb2 vcc params: clock=8meg\n.drawing shape=box place=L0,L1,L2,L3,R3,R2,R1,R0 labels=PB5,PB3,PB4,GND,PB0,PB1,PB2,VCC numbers=1,2,3,4,5,6,7,8\nU1 pb0 pb1 pb2 pb3 pb4 pb5 vcc gnd micro code=chip clock={clock}\n.code chip\nchip ATtiny85 AVR\ncore int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=36 div=200 fadd=110 fmul=700 fdiv=480 io=1 digital=48\nclock 8meg most=20meg\nmemory ram=512 flash=8192\nsupply least=1.8 most=5.5 current=5m at=5\npins rout=25 pullup=35k low=0.42 high=0.52 latchpulls\nadc bits=10 time=104u channels\npwm bits=8 freq=500\npin PB0 number=0 pwm\npin PB1 number=1 pwm\npin PB2 number=2 adc=1\npin PB3 number=3 adc=3\npin PB4 number=4 adc=2 pwm\npin PB5 number=5 adc=0 reset\nport PORTB out PB0 PB1 PB2 PB3 PB4 PB5\nport DDRB dir PB0 PB1 PB2 PB3 PB4 PB5\nport PINB in PB0 PB1 PB2 PB3 PB4 PB5\ndefine PB0 0\ndefine DDB0 0\ndefine PORTB0 0\ndefine PINB0 0\ndefine PB1 1\ndefine DDB1 1\ndefine PORTB1 1\ndefine PINB1 1\ndefine PB2 2\ndefine DDB2 2\ndefine PORTB2 2\ndefine PINB2 2\ndefine PB3 3\ndefine DDB3 3\ndefine PORTB3 3\ndefine PINB3 3\ndefine PB4 4\ndefine DDB4 4\ndefine PORTB4 4\ndefine PINB4 4\ndefine PB5 5\ndefine DDB5 5\ndefine PORTB5 5\ndefine PINB5 5\ndefine PB6 6\ndefine DDB6 6\ndefine PORTB6 6\ndefine PINB6 6\ndefine PB7 7\ndefine DDB7 7\ndefine PORTB7 7\ndefine PINB7 7\ndefine A0 0\ndefine A1 1\ndefine A2 2\ndefine A3 3\ndefine LED_BUILTIN 1\n.endcode\n.ends ATtiny85\n
+subckt .subckt LDR a b params: lux=10\nR1 a b {10k*exp(-0.7*ln(lux/10))}\n.ends LDR\n
+end

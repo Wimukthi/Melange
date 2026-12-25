@@ -133,3 +133,45 @@ TEST(known_unused_outputs) {   // the outputs of a logic chip may stay open, its
     const std::vector<std::string> w = buildNetlist(s).warnings;
     CHECK_MSG(!w.empty() && w[0].find("X9") != std::string::npos, w.empty() ? "no warning" : w[0]);
 }
+
+namespace {
+/// What the only microcontroller of an example has sent by Serial after so many seconds.
+std::string sentBy(const std::string& key, double seconds) {
+    const Schematic& s = drawing(key);
+    Simulator sim(buildNetlist(s).circuit, s.dt);
+    for (long k = std::lround(seconds / s.dt); k > 0; --k) sim.step();
+    CHECK_MSG(sim.micros().size() == 1 && sim.micros()[0].error.empty(), key);
+    return sim.micros().empty() ? "" : sim.micros()[0].log;
+}
+}  // namespace
+
+TEST(known_microcontrollers) {   // what the programs say: their delays, tables and numbers
+    NEAR(seen("microcontroller", "P1", 0, 0.52).hertz, 10, 0.05);                     // millis() % 100 < 50
+    const Seen lamp = seen("microcontroller", "P2", 0.02, 0.1);
+    NEAR(lamp.hertz, 490, 3); NEAR(lamp.above, std::floor(0.3 * 1023 / 4) / 255, 0.01);   // the knob at 0.3, divided by 4
+    const Seen flip = seen("push-on-push-off", "P2", 0.3, 1.2);
+    NEAR(flip.hertz, 2, 0.02);                                                        // half of the button's 4 Hz
+    NEAR(seen("sine-from-pwm", "P1", 0.002, 0.003).hertz, 20e3, 200);
+    const Seen sine = seen("sine-from-pwm", "P2", 0.003, 0.004);                      // 20 steps of 50 us
+    const double w1 = 2 * kPi * 1e3 * 47e-6, w2 = 2 * kPi * 1e3 * 47e-6, load = 2 * kPi * 1e3 * 1e3 * 4.7e-9;
+    const double gain = 1 / std::hypot(1 - w1 * w2, w1 + w2 + load);                  // two RC filters, the second loading the first
+    NEAR(sine.hertz, 1000, 10); NEAR(sine.peak(), 102.0 / 255 * 5 * gain, 0.12);
+    NEAR(seen("heater-control", "P1", 0.42, 0.07).mean, 0.6, 0.02);                   // the wanted value, before the window opens again
+    const Seen red = seen("traffic-light", "P1", 0.1, 4.9);
+    NEAR(red.above, (1.1 + 1.2 + 0.2) / 4.9, 0.01);                              // on from 0 to 1.2, 2.4 to 3.6 and 4.8 on
+    NEAR(seen("running-light-pic", "P2", 0, 1.3).hertz, 2.5, 0.02);                   // four places of 100 ms
+    NEAR(seen("binary-counter-8051", "P1", 0, 1.5).hertz, 5, 0.05);
+    NEAR(seen("shift-register", "P4", 0.05, 1.5).hertz, 5, 0.05);
+    const Seen night = seen("night-light", "P2", 0.02, 0.05);
+    NEAR(night.above, (255 - 255 * 511.0 / 700) / 255, 0.02);                         // 10 lux: the sensor is as large as R1
+    const Seen wave = seen("waves-from-pins", "P1", 0.002, 0.01);
+    NEAR(wave.hertz, 1000, 10); NEAR(wave.hi, 3.3 * 15 / 16, 0.05); NEAR(wave.lo, 0, 0.05);
+    const Seen talk = seen("two-boards-talk", "P3", 0.02, 0.5);
+    NEAR(talk.hertz, 10, 0.1);                                                        // a letter each 50 ms
+    NEAR(seen("two-boards-talk", "P2", 0, 0.1).hi, 5.0 * 2000 / 3000, 0.05);          // the divider
+    NEAR(seen("breathing-light", "P1", 0.255, 1.02).above, 1 - std::sqrt(0.5), 0.03);  // over the middle where the square of the level is
+    NEAR(seen("fan-speed", "P2", 0.5, 0.1).mean, 3.3 * 127 / 255, 0.02);              // 3000 of 6000 turns
+    CHECK_MSG(sentBy("fan-speed", 0.45).find("3000 rpm") != std::string::npos, sentBy("fan-speed", 0.45));
+    const std::string text = sentBy("thermometer", 0.5);
+    CHECK_MSG(text.rfind("Thermometer", 0) == 0 && (text.find("25.0 C") != std::string::npos || text.find("24.9 C") != std::string::npos), text);
+}
