@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "component_form.h"
+#include "ai_states.h"
 #include "editor.h"
 #include "engine.h"
 #include "engine_measure.h"
@@ -94,6 +95,7 @@ struct UiState {
     Settings prefs;                             ///< what the person has set
     SettingsDialog settings;
     AiSetup ai;
+    AiRoom room;                                ///< the menu AI
     bool aboutOpen = false;
     UpdateState update;
     Docks docks;                                ///< where the palette, the scope and the properties are

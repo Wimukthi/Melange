@@ -30,6 +30,21 @@ void Editor::load(Schematic s) {
     I.valueRev = 0;
 }
 
+void Editor::adopt(Schematic s) {
+    Impl& I = *p;
+    if (I.inMove) cancelMove();
+    const std::vector<std::string> ids = path();
+    I.preEdit = std::move(I.doc);
+    I.doc = std::move(s);
+    I.pushUndo();   // with the sheet that was shown
+    I.path.clear();
+    refreshBlocks(I.doc);
+    I.selParts.clear();
+    I.selWires.clear();
+    ++I.structureRev;
+    I.goTo(I.steps(ids));
+}
+
 /// Dirty means the document text differs from the last load() or markSaved(); comparing the text
 /// makes undo back to the saved state clean, and redo correct, without any bookkeeping per edit.
 bool Editor::dirty() const { return saveSchematic(whole()) != p->savedText; }

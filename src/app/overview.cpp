@@ -130,6 +130,16 @@ std::vector<OverviewRow> overviewRows(const UiState& s, const Editor& e, const E
         if (shown < s.checks.size()) add(OverviewRow::Kind::Row, L"All of them in Messages", L"", "messages");
     }
 
+    // What the AI can do here, once one is set up.
+    if (aiThere(s)) {
+        add(OverviewRow::Kind::Heading, L"Ask the AI");
+        for (const AiFeature& f : aiFeatures()) {
+            const std::string k = f.key;
+            const bool fits = parts == 0 ? k == "draw" : k == "ask" || k == "goal" || (k == "fix" && !s.checks.empty());
+            if (fits) add(OverviewRow::Kind::Row, wide(f.menu), L"", "ai:open|" + k);
+        }
+    }
+
     // The probes, with what they read now.
     if (probes > 0) {
         add(OverviewRow::Kind::Heading, L"Probes");

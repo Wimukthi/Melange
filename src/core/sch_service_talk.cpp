@@ -23,13 +23,37 @@ std::string shortened(std::string t, size_t most) {
 
 }  // namespace
 
-AiAsk aiAsk(const AiService& s, const std::string& question, const Datasheet& d, const std::string& answer, const std::string& correction) {
+namespace {
+
+AiAsk begun(const AiService& s) {
     AiAsk q;
     q.url = s.url;
     q.claude = s.claude();
     q.fallback = q.claude && s.model.fallback;
     q.model = s.model.name;
     q.keyHost = serviceHost(s.url);
+    return q;
+}
+
+/// The request around the turns.
+std::string around(const AiService& s, const AiAsk& q, const std::string& turns) {
+    if (q.claude)   // when its safety check declines by mistake, the service asks another model by itself
+        return std::string("\"max_tokens\":64000,\"stream\":true,") + (q.fallback ? "\"fallbacks\":\"default\"," : "") + turns;
+    return std::string("\"stream\":true,") + (s.model.priceIn > 0 ? "\"stream_options\":{\"include_usage\":true}," : "") + turns;
+}
+
+}  // namespace
+
+AiAsk aiAsk(const AiService& s, const std::vector<std::string>& talk) {
+    AiAsk q = begun(s);
+    std::string turns;
+    for (size_t k = 0; k < talk.size(); ++k) turns += (k > 0 ? "," : "") + turn(k % 2 == 0 ? "user" : "assistant", jsonString(talk[k]));
+    q.rest = around(s, q, "\"messages\":[" + turns + "]");
+    return q;
+}
+
+AiAsk aiAsk(const AiService& s, const std::string& question, const Datasheet& d, const std::string& answer, const std::string& correction) {
+    AiAsk q = begun(s);
     std::string first;
     if (!d.has()) {
         first = jsonString(question);
@@ -43,10 +67,7 @@ AiAsk aiAsk(const AiService& s, const std::string& question, const Datasheet& d,
     std::string turns = "\"messages\":[" + turn("user", first);
     if (!correction.empty()) turns += "," + turn("assistant", jsonString(answer)) + "," + turn("user", jsonString(correction));
     turns += "]";
-    if (q.claude)   // when its safety check declines by mistake, the service asks another model by itself
-        q.rest = std::string("\"max_tokens\":64000,\"stream\":true,") + (q.fallback ? "\"fallbacks\":\"default\"," : "") + turns;
-    else
-        q.rest = std::string("\"stream\":true,") + (s.model.priceIn > 0 ? "\"stream_options\":{\"include_usage\":true}," : "") + turns;
+    q.rest = around(s, q, turns);
     return q;
 }
 

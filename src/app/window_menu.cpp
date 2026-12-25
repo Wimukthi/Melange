@@ -173,6 +173,12 @@ void Window::buildMenu() {
     AppendMenuW(sim, MF_STRING, kCmdReal, L"Real parts");   // ticked while it is so
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(sim), L"&Simulate");
 
+    const HMENU ai = CreatePopupMenu();
+    for (size_t k = 0; k < aiFeatures().size(); ++k) AppendMenuW(ai, MF_STRING, kCmdAi0 + k, wide(aiFeatures()[k].menu).c_str());
+    AppendMenuW(ai, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(ai, MF_STRING, kCmdAiSettings, L"Set up the AI...");
+    AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(ai), L"&AI");
+
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(examplesMenu()), L"E&xamples");
 
     const HMENU help = CreatePopupMenu();
@@ -294,6 +300,14 @@ void Window::menuCommand(int id) {
             break;
         default: {
             if (layoutCommand(id)) break;
+            if (id == kCmdAiSettings) {
+                FrameDesk::run(app_, "ai:settings", 0, 0);
+                break;
+            }
+            if (id >= kCmdAi0 && id < kCmdAi0 + static_cast<int>(aiFeatures().size())) {
+                FrameDesk::run(app_, std::string("ai:open|") + aiFeatures()[static_cast<size_t>(id - kCmdAi0)].key, 0, 0);
+                break;
+            }
             if (id >= kCmdSim0 && id < kCmdSim0 + static_cast<int>(analysisChoices().size())) {
                 FrameDesk::run(app_, analysisChoices()[static_cast<size_t>(id - kCmdSim0)].cmd, 0, 0);
                 break;

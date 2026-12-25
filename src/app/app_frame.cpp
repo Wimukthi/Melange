@@ -181,7 +181,7 @@ bool FrameDesk::menuOf(App& a, const Button& b, float x, float y) {
 }
 
 bool FrameDesk::command(App& a, const std::string& c) {
-    if (pageCommand(a, c) || repeat(a, c)) return true;
+    if (pageCommand(a, c) || repeat(a, c) || aiCommand(a, c)) return true;
     if (c == "component") {
         if (a.ed.selectedParts().size() == 1) editComponent(a, a.ed.selectedParts()[0]);
         return true;

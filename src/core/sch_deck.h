@@ -17,6 +17,8 @@ void setLtspiceFiles(LtspiceFiles f);
 
 KicadImport importLtspice(const std::string& path, const Library& lib);   ///< throws CircuitError
 KicadImport importNetlist(const std::string& path, const Library& lib);
+/// The same of a text.  folder: where the files it names are; "": it is a stranger's, and no file is read for it.
+KicadImport importNetlistText(std::string text, const std::string& folder, const std::string& name, const Library& lib);
 
 namespace deck {
 

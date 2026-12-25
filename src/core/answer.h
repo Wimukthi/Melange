@@ -12,6 +12,9 @@ std::string aiQuestion(const std::string& file, const std::string& part, const s
 /// The follow-up that names what is wrong.
 std::string aiCorrection(const std::string& file, const std::vector<std::string>& problems);
 
+/// What stands under "=== name" in a file of words for an AI.
+std::string aiSection(const std::string& file, const std::string& name);
+
 struct AiAnswer {
     std::string error;                              ///< why it is not an answer, "" when it is one
     std::string kind, name, note, remark;

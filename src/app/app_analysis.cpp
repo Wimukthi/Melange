@@ -156,6 +156,7 @@ void App::runSpectrum() {
 }
 
 void App::infoPress(const std::string& key) {
+    if (FrameDesk::aiCommand(*this, key)) return;
     if (key.rfind("do:hist", 0) == 0) {   // the menu of figures, or one of them
         const SimRun* from = shownRun(ui, runs);
         const bool shown = from != nullptr && isSpread(from->data);

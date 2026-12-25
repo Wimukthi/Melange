@@ -51,6 +51,7 @@ public:
     bool renameSheet(const std::string& from, const std::string& to, std::string& error);   ///< every block of it follows
     Part blockGhost(const std::string& sheet) const;            ///< a block of that sheet, at 0, 0
     void load(Schematic s);                                     ///< new document: clears selection, undo history and the dirty flag
+    void adopt(Schematic s);                                    ///< this document in place of the one there, as one undo step; the same sheet stays shown when it is there
     bool dirty() const;                                         ///< differs from the last load() or markSaved(), also correct after undo and redo
     void markSaved();
     int structureRevision() const;                              ///< grows when parts, positions or wires change (the simulation must restart)

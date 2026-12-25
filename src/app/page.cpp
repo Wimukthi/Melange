@@ -79,11 +79,30 @@ void PageRows::heading(const std::string& t) {
     y += 24;
 }
 
-void PageRows::text(const std::string& utf8) {   // about 5.2 px a letter
-    const float room = std::max(20.0f, (x1 - x0) / 5.25f);
+void PageRows::text(const std::string& utf8) { wrap(utf8, PageItem::Kind::Text); }
+
+void PageRows::said(const std::string& utf8, bool mine) {
+    for (size_t at = 0; at < utf8.size();) {
+        const size_t end = std::min(utf8.find('\n', at), utf8.size());
+        std::string line = utf8.substr(at, end - at), plain;
+        at = end + 1;
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+        const size_t from = line.find_first_not_of(" #");
+        if (from == std::string::npos) continue;
+        line.erase(0, from);
+        if (line.rfind("- ", 0) == 0 || line.rfind("* ", 0) == 0) line = "\xE2\x80\xA2 " + line.substr(2);
+        for (size_t k = 0; k < line.size(); ++k)   // the marks of bold and code
+            if (line.compare(k, 2, "**") == 0) ++k;
+            else if (line[k] != '`') plain += line[k];
+        if (!plain.empty()) wrap(plain, mine ? PageItem::Kind::Mine : PageItem::Kind::Said);
+    }
+}
+
+void PageRows::wrap(const std::string& utf8, PageItem::Kind kind) {   // about 5.2 px a letter
+    const float room = std::max(20.0f, (x1 - x0) / (kind == PageItem::Kind::Text ? 5.25f : 5.6f));
     std::string line;
     const auto put = [&]() {
-        add(PageItem::Kind::Text, line, { x0, y, x1, y + 16 });
+        add(kind, line, { x0, y, x1, y + 16 });
         y += 16;
         line.clear();
     };
@@ -166,6 +185,7 @@ void PageRows::act(const std::string& t, const std::string& note, const std::str
 
 std::string pageTopic(const UiState& s, const Editor& e) {
     const std::string& t = s.topic;
+    if (starts(t, "ai:") && e.selectedParts().empty() && e.selectedWires().empty()) return t;
     if (t.empty() || !e.selectedParts().empty() || !e.selectedWires().empty()) return "";
     if (starts(t, "trace:")) {
         if (!tabShown(s, Tab::Results) || !viewerShown(s.view)) return "";
@@ -200,7 +220,7 @@ Page pageOf(const UiState& s, const Editor& e, const Engine& g, Rc panel, bool v
         for (const TraceBox& b : traceBoxes(s.view))
             if (b.name == name) p.out.back().colour = b.index;
         tracePage(p, name, s);
-    } else if (!scopePage(p, topic, s, e, g, values)) {
+    } else if (!aiPage(p, topic, s, e, g) && !scopePage(p, topic, s, e, g, values)) {
         return page;
     }
     // What is in sight: whole items between the title and the panel's own button; a line at the end says there is more.

@@ -139,6 +139,7 @@ void App::sync() {
 
 void App::waitForJobs() {
     for (const FormCheck& c : ui.component.checks) c.job.wait();
+    FrameDesk::aiWait(*this);
     for (int k = 0; k < 2; ++k) {   // twice: the first may start a sweep that follows the circuit
         for (const RunJob& r : runJobs_) r.job.wait();
         if (takeRuns()) dirtyPicture_ = true;
@@ -161,6 +162,7 @@ bool App::tick(double wall) {
         measureTick(*this);
         stressTick(*this);
         FrameDesk::formTick(*this);
+        FrameDesk::aiTick(*this);
         if (eng.running() && eng.error().empty()) {
             ui.animation += wall;
             redraw = true;
@@ -219,6 +221,7 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     ui.wireStarted = false;
     ui.wireHorizontalFirst = true;
     closeDialogs();
+    FrameDesk::aiFresh(*this);
     ui.message.clear();
     ui.messageIsError = false;
     messageAge = 0;
@@ -269,7 +272,7 @@ void App::press(const Button& b, float, float) {
             } else if (b.key.rfind("p:", 0) == 0) {
                 for (size_t k = 0; k < ed.doc().parts.size(); ++k)
                     if (ed.doc().parts[k].type == Part::Type::Probe && ed.doc().parts[k].comp.id == b.key.substr(2)) ed.selectPart(static_cast<int>(k));
-            } else if (b.key.rfind("do:", 0) == 0) {
+            } else if (b.key.rfind("do:", 0) == 0 || b.key.rfind("ai:", 0) == 0) {
                 infoPress(b.key);
             } else if (b.key.rfind("a:", 0) == 0) {
                 command(Act::TabResults);

@@ -14,7 +14,7 @@
 namespace ohm {
 
 struct PageItem {
-    enum class Kind { Title, Close, Heading, Text, Label, Chip, Box, Do };
+    enum class Kind { Title, Close, Heading, Text, Label, Chip, Box, Do, Said, Mine };   ///< Said: an answer's line; Mine: the person's own words
     Kind kind = Kind::Text;
     std::string text, note;         ///< Do: the note says what it is for, under the text
     std::string cmd, tip;
@@ -62,6 +62,7 @@ struct PageRows {
     float x0 = 0, x1 = 0, y = 0;
     void heading(const std::string& text);
     void text(const std::string& utf8);                                 ///< wrapped to the width
+    void said(const std::string& utf8, bool mine = false);             ///< an AI's text, line by line, or what the person asked it
     void choices(const std::string& label, const std::vector<PageChoice>& c);
     /// A label, a value with - and + at its sides (the wheel does the same) that can be typed into, and an extra chip.
     void stepper(const std::string& label, const std::string& value, const std::string& edit, const std::string& less, const std::string& more,
@@ -69,10 +70,14 @@ struct PageRows {
     void box(const std::string& label, const std::string& value, const std::string& edit, const std::string& tip, bool enabled);   ///< a text to type
     void act(const std::string& text, const std::string& note, const std::string& cmd, bool enabled = true);
     PageItem& add(PageItem::Kind kind, const std::string& text, Rc r);
+    void wrap(const std::string& utf8, PageItem::Kind kind);
 };
 
 /// The live scope's topics (page_scope.cpp); false: not one of them.
 bool scopePage(PageRows& p, const std::string& topic, const UiState& s, const Editor& e, const Engine& g, bool values);
+
+/// The menu AI's topics, "ai:KEY" (ai_features.cpp); false: not one of them.
+bool aiPage(PageRows& p, const std::string& topic, const UiState& s, const Editor& e, const Engine& g);
 
 /// The page's drawing (render_page.cpp) is declared in render_internal.h.
 

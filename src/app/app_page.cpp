@@ -134,6 +134,7 @@ bool FrameDesk::pageCommand(App& a, const std::string& c) {
 void FrameDesk::edit(App& a, const std::string& what) {   // a box of the page, typed into
     for (const PageItem& it : pageOf(a.ui, a.ed, a.eng, layoutUi(a.ui, a.ed, a.eng).props, true).items) {
         if (it.cmd != "page:edit|" + what) continue;
+        if (aiBox(a, what, it.r)) return;
         if (what == "formula" || what == "newformula") {
             const std::string name = what == "formula" ? a.ui.topic.substr(5) : "";
             a.openEdit(kMathEdit, "live:" + name, it.r, name.empty() ? "" : it.text, scopeMathHelp(mathSources(a.ui, a.ed.probeIds(), name)));
@@ -171,6 +172,7 @@ void FrameDesk::edit(App& a, const std::string& what) {   // a box of the page, 
 
 void FrameDesk::typed(App& a, const std::string& key, std::string text) {
     a.dirtyPicture_ = true;
+    if (aiBoxTyped(a, key.substr(5), text)) return;
     if (const size_t k = text.find("/div"); k != std::string::npos) text.resize(k);
     if (text.empty()) return;
     const std::string what = key.substr(5);

@@ -66,6 +66,8 @@ enum MenuCmd {
     kCmdExample0 = 200,
     kCmdSim0 = 300,       ///< + its index in analysisChoices (analyses.h)
     kCmdLayout0 = 400,    ///< + its index: View > Layout
+    kCmdAiSettings = 499,
+    kCmdAi0 = 500,        ///< + its index in aiFeatures (ai_work.h)
 };
 
 class Window : public Host {
@@ -214,6 +216,7 @@ private:
 /// The title bar dark or light, as the colours are.
 void darkTitle(HWND w);
 Datasheet readDatasheet(const std::wstring& path);
+AiNews askAiHere(const AiAsk& q);                ///< asks and waits: for the tool that tries the AI's features (tests/ai_try.cpp)
 int askAiNow(const std::vector<std::wstring>& args);
 int lookForUpdatesNow(const std::wstring& repository, const std::wstring& file);
 /// UTF-16 to UTF-8.

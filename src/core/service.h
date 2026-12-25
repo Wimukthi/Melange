@@ -63,6 +63,8 @@ struct AiAsk {
 };
 /// The question, with a datasheet if there is one.  `answer` and `correction`: a second round, after its first answer.
 AiAsk aiAsk(const AiService& s, const std::string& question, const Datasheet& d = {}, const std::string& answer = "", const std::string& correction = "");
+/// A talk: the person's words, the answer, the person's ... of which the last is the question.
+AiAsk aiAsk(const AiService& s, const std::vector<std::string>& turns);
 AiAsk askModels(const AiService& s);
 std::string askBody(const AiAsk& q, const std::string& model);
 

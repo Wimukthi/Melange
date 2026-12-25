@@ -29,6 +29,7 @@ void FrameDesk::aiSend(App& a, bool correction) {
     const std::string question = aiQuestion(file, f.d.name, f.answered ? "" : f.d.kind);
     if (file.empty() || question.empty()) return a.say("The question's text is missing: lib\\AI question.txt beside Melange.exe", true);
     if (const std::string wrong = missing(a.ui); !wrong.empty()) return a.say(wrong, true);
+    if (a.ui.room.work.run != 0) return a.say("The AI is still answering something else: wait for it, or stop it on its page", true);
     t.error.clear();
     t.seconds = 0;
     t.letters = 0;
@@ -90,8 +91,9 @@ void FrameDesk::aiNews(App& a, const AiNews& n) {
     ComponentForm& f = a.ui.component;
     AiDesk& t = f.ai;
     if (n.run != 0 && n.run == a.ui.ai.run) return aiSetupNews(a, n);
+    if (aiWorkNews(a, n)) return;
     if (n.run == 0 || n.run != t.run) {   // the form it was for is gone
-        if (t.run == 0 && a.ui.ai.run == 0) a.host_.stopAi();
+        if (t.run == 0 && a.ui.ai.run == 0 && a.ui.room.work.run == 0) a.host_.stopAi();
         return;
     }
     a.dirtyPicture_ = true;

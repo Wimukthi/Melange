@@ -106,6 +106,7 @@ bool FrameDesk::aiSetupPress(App& a, const Button& b) {
         std::string wrong = serviceMissing(s, t.keyKept);
         if (list && s.model.name.empty() && !s.url.empty() && (t.keyKept || !s.keyNeeded)) wrong = serviceUrlError(s.url);   // that is what the list is for
         if (a.ui.component.ai.run != 0) wrong = "The AI is still reading a datasheet: wait for it, or stop it there";
+        if (a.ui.room.work.run != 0) wrong = "The AI is still answering a question: wait for it, or stop it there";
         if (!wrong.empty()) return says(a, wrong + ".", true), true;
         says(a, "", false);
         t.listing = list;

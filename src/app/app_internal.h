@@ -104,6 +104,21 @@ struct FrameDesk {
     static bool formAi(App& a, const std::string& key);
     static void aiSend(App& a, bool correction);
     static void aiNews(App& a, const AiNews& n);
+    /// ai_features.cpp, ai_work.h: the menu AI.
+    static bool aiCommand(App& a, const std::string& cmd);     ///< "ai:open|ask", "ai:send", "ai:ask|..."
+    static bool aiBox(App& a, const std::string& what, const Rc& at);
+    static bool aiBoxTyped(App& a, const std::string& what, const std::string& text);
+    static bool aiWorkNews(App& a, const AiNews& n);
+    static bool aiStartWork(App& a, const char* feature, std::vector<std::string> turns);
+    static void aiSendWork(App& a);
+    static void aiTick(App& a);
+    static void aiFresh(App& a);
+    static void aiWait(App& a);
+    static void aiAdoptWork(App& a, Schematic s, const std::string& said);
+    static Job<AiTrial> aiTryWork(App& a, Schematic s);
+    static std::string aiFile(App& a, const std::string& name);
+    static void aiFileMissing(App& a, const std::string& name);
+    static void aiCopy(App& a, const std::string& text);       ///< onto the clipboard
     static bool formDrawing(App& a, const std::string& key);   ///< app_drawn.cpp: a component from a drawing
     static void componentOfSelection(App& a);
     static void formValue(App& a, const std::string& key, const std::string& text);

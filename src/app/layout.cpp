@@ -203,6 +203,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
                     : r.key == "do:reseed" ? "Draws the values by chance again; the same circuit file always gives the same builds"
                     : r.key == "do:fit" ? "Show the whole sweep and every value"
                     : r.key == "do:csv" ? "Save what the plot shows as a table for a spreadsheet"
+                    : r.key.rfind("ai:", 0) == 0 ? "Opens the AI's page here; nothing is sent before you say so"
                     : r.key[0] == 'm' ? "Show where it is" : r.key[0] == 'p' ? "Select this probe" : "Show this analysis";
             l.buttons.push_back(b);
         }

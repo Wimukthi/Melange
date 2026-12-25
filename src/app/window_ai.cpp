@@ -223,6 +223,22 @@ bool Window::aiMessage(UINT msg, LPARAM lp) {
     return true;
 }
 
+AiNews askAiHere(const AiAsk& q) {
+    const HWND window = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, nullptr, nullptr);
+    auto talk = std::make_shared<Talk>();
+    talk->run = 1;
+    std::thread worker(ask, window, talk, q);
+    AiNews last;
+    while (!last.done) {
+        MsgWaitForMultipleObjects(0, nullptr, FALSE, 50, QS_ALLINPUT);
+        for (MSG m; !last.done && PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE);)
+            if (m.message == kAiNews) last = *std::unique_ptr<AiNews>(reinterpret_cast<AiNews*>(m.lParam));
+    }
+    worker.join();
+    DestroyWindow(window);
+    return last;
+}
+
 /// --ask-ai FILE.pdf MODEL|-|list ADDRESS OUT.txt [SECONDS [KEY]]: the question sent to a server on this computer and what
 /// comes back, for tests of the network and the key store.  SECONDS: stopped after them (0 not); KEY: kept, used, forgotten.
 int askAiNow(const std::vector<std::wstring>& args) {

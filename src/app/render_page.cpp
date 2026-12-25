@@ -47,6 +47,13 @@ void drawPageItems(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
             case PageItem::Kind::Text:
                 drawText(rt, sc, wide(it.text), r.x0, r.y0, theme::kDim, theme::kFontSmall, r.w() + 6);
                 break;
+            case PageItem::Kind::Said:
+                drawText(rt, sc, wide(it.text), r.x0, r.y0, theme::kText, theme::kFontSmall, r.w() + 6);
+                break;
+            case PageItem::Kind::Mine:   // a bar at the left, as beside a quotation
+                rt.FillRectangle({ r.x0, r.y0, r.x0 + 2, r.y1 }, sc.brush(rt, theme::kAccent));
+                drawText(rt, sc, wide(it.text), r.x0 + 7, r.y0, theme::mix(theme::kText, theme::kAccent, 0.35f), theme::kFontSmall, r.w());
+                break;
             case PageItem::Kind::Label:
                 drawText(rt, sc, wide(it.text), r.x0, r.y0 + 2, theme::mix(theme::kDim, theme::kText, 0.55f), theme::kFontSmall, r.w());
                 break;

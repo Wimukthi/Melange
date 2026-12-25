@@ -18,7 +18,6 @@ void replaceAll(std::string& s, const std::string& from, const std::string& to) 
     for (size_t at = 0; (at = s.find(from, at)) != std::string::npos; at += to.size()) s.replace(at, from.size(), to);
 }
 
-/// What stands under "=== name" in the file.
 std::string section(const std::string& file, const std::string& name) {
     std::istringstream in(file);
     std::string out;
@@ -268,5 +267,7 @@ void numberPins(ComponentDraft& d, const std::vector<std::pair<std::string, std:
         if (!all.empty()) d.drawing.pins[k].number = all;
     }
 }
+
+std::string aiSection(const std::string& file, const std::string& name) { return section(file, name); }
 
 }  // namespace ohm
