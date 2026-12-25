@@ -5,12 +5,12 @@
 **Draw a circuit, press Run, and watch it work.**
 
 A native Windows circuit simulator with a live oscilloscope, a SPICE-class engine checked against ngspice,
-mixed analog and digital simulation, and a library of about 700 real parts, in one small program.
+mixed analog and digital simulation, and a library of more than 750 real parts, in one small program.
 
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)
 ![Direct2D](https://img.shields.io/badge/graphics-Direct2D-5C2D91)
-![Version 0.11.0](https://img.shields.io/badge/version-0.11.0-2EA44F)
+![Version 0.12.0](https://img.shields.io/badge/version-0.12.0-2EA44F)
 
 ![Melange running a class AB power amplifier, with the live scope below and the circuit overview on the right](docs/images/hero.png)
 
@@ -46,6 +46,7 @@ It is meant for everyone from someone building their first LED circuit to an eng
 
 ### A real engine
 - SPICE models: Gummel-Poon BJTs, level 1 and VDMOS power MOSFETs, JFETs, diodes with breakdown and charge storage
+- Transmission lines, and filters or controllers given as a formula H(s)
 - Operating point, transient, AC, DC sweep, noise, transfer function, sensitivity
 - Trapezoidal and Gear-2 integration with error-controlled time steps
 - **Repeat it** in any analysis: once, for several values of a part or temperatures with the curves overlaid, or for many real builds
@@ -64,6 +65,10 @@ It is meant for everyone from someone building their first LED circuit to an eng
 - Counters, shift registers, multiplexers, ADCs and DACs as library chips
 - Logic that takes its levels from its own supply pins (12 V CMOS works)
 
+### Power supplies
+- Buck, boost and isolated converters that switch cycle by cycle: LM2596, MT3608, UC3843, TL494, MC34063 and more
+- Building blocks for any other chip: enter its reference, frequency and current limit
+
 </td>
 <td valign="top">
 
@@ -71,7 +76,11 @@ It is meant for everyone from someone building their first LED circuit to an eng
 - Opens **KiCad** schematics, **LTspice** drawings and **SPICE** netlists
 - Exports SPICE netlists that ngspice runs
 - Exports circuits and plots as **PDF** or **SVG**, and prints them
-- Parts, examples and colour schemes are plain files you can add to
+- Parts, examples, layouts and colour schemes are plain files you can add to
+
+### Your own parts
+- Fill in a few figures from the datasheet: Melange writes the model and measures it against them
+- Or paste the maker's SPICE model, make a part from a drawing, or let an AI read the datasheet
 
 </td>
 </tr>
@@ -83,6 +92,8 @@ It is meant for everyone from someone building their first LED circuit to an eng
 |:---:|:---:|
 | ![AC sweep of a Sallen-Key filter](docs/images/results-ac.png) | ![The waveform editor for a voltage source](docs/images/waveform-editor.png) |
 | **Analyses** with a zoomable waveform viewer, cursors and trace math | **Waveform editor** with a live preview for every source |
+| ![An LM2596 step-down converter starting up](docs/images/examples/21-lm2596.png) | ![The New component window with an op-amp made from its datasheet](docs/images/component-values.png) |
+| **Switching supplies**: ripple, start-up and load steps | **Your own parts** from the figures of a datasheet, each one measured |
 | ![A microcontroller part running its program](docs/images/mcu.png) | ![The Settings dialog with seventeen colour schemes](docs/images/settings-schemes.png) |
 | **Microcontroller** part: blink, read a button, output PWM | **Seventeen colour schemes**, every colour changeable |
 
@@ -102,12 +113,12 @@ The [Getting started](docs/getting-started.md) guide walks through a first circu
 | Guide | What is in it |
 |---|---|
 | [Getting started](docs/getting-started.md) | Install, your first circuit, reading the scope |
-| [A tour of the window](docs/tour.md) | Toolbar, palette, drawing, properties, scope, menus, panels |
+| [A tour of the window](docs/tour.md) | Toolbar, palette, drawing, properties, scope, menus, panels, layouts for one or two monitors |
 | [Drawing circuits](docs/drawing.md) | Placing, wiring, net labels, buses, sheets, notes, part search |
 | [Live simulation](docs/live-simulation.md) | Run, scope, Bode plot, editing values while it runs |
 | [Analyses](docs/analyses.md) | OP, transient, AC, DC, noise, TF, sensitivity; the waveform viewer |
 | [Digital parts and the microcontroller](docs/digital.md) | Gates, flip-flops, clocks, PWM, MCU programs, logic chips |
-| [Parts and libraries](docs/parts.md) | Every part type, the library files, adding your own models |
+| [Parts and libraries](docs/parts.md) | Every part type, the library files, switching supplies, adding your own models |
 | [Making your own component](docs/components.md) | A part that is not in the library, from its datasheet, by hand or with an AI, or from its maker's SPICE model |
 | [Real parts](docs/real-parts.md) | Real mode: ESR, ESL, leakage, winding and source resistance, ratings and burnt parts, self-heating, noise, nonlinear parts, real builds on the scope, from a file |
 | [Import and export](docs/import-export.md) | KiCad, LTspice, SPICE; PDF, SVG, printing |
@@ -126,6 +137,7 @@ The [Getting started](docs/getting-started.md) guide walks through a first circu
 
 ## Status
 
-Melange is at version 0.11.0. Phases 0 to 5 of the [roadmap](ROADMAP.md) are done: the engine, accuracy work,
-SPICE interoperability, the analyses, the professional interface and mixed-signal simulation. The full technical
+Melange is at version 0.12.0. Phases 0 to 5 of the [roadmap](ROADMAP.md) are done: the engine, accuracy work,
+SPICE interoperability, the analyses, the professional interface and mixed-signal simulation. So are Real mode, the
+bench-style scope, sweeps and Monte Carlo, the component editor and switching supplies, built since. The full technical
 specification is in [SPEC.md](SPEC.md).
