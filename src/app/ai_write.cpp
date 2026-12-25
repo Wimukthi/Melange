@@ -142,7 +142,9 @@ void tried(App& a) {
     if (now.seconds < 0.98 * w.watch) w.numbers.push_back("It got no further than " + formatValue(now.seconds) + "s in the time a trial has.");
     std::vector<std::string> own, others;
     std::string same;   // the probes that read as before, in one line
-    for (const AiReading& r : now.readings) {
+    std::vector<AiReading> readings = now.readings;   // the trial's own first
+    std::stable_partition(readings.begin(), readings.end(), [&](const AiReading& r) { return std::any_of(w.spots.begin(), w.spots.end(), [&](const auto& x) { return x.first == r.probe; }); });
+    for (const AiReading& r : readings) {
         AiReading shown = r;
         const auto spot = std::find_if(w.spots.begin(), w.spots.end(), [&](const auto& x) { return x.first == r.probe; });
         const auto text = [&](AiReading x) {
@@ -158,7 +160,11 @@ void tried(App& a) {
                 else if (spot == w.spots.end()) same += (same.empty() ? "" : ", ") + r.probe, t.clear();
                 else t += ", as before";
             }
-        if (!t.empty()) (spot == w.spots.end() ? others : own).push_back(t);
+        if (t.empty()) continue;
+        const size_t colon = t.find(": ");   // a probe of the circuit on that very pin: one line for both
+        const auto twin = spot != w.spots.end() ? own.end() : std::find_if(own.begin(), own.end(), [&](const std::string& o) { return o.substr(std::min(o.find(": "), o.size())) == t.substr(std::min(colon, t.size())); });
+        if (twin != own.end()) twin->insert(twin->find(": "), ", " + r.probe);
+        else (spot == w.spots.end() ? others : own).push_back(t);
     }
     if (others.size() > 10) others.resize(10);
     if (!same.empty()) others.push_back("As before: " + same + ".");

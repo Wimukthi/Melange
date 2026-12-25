@@ -129,7 +129,8 @@ AiWritten aiWritten(const std::string& answer) {
     const auto keep = [&] {
         while (!block.empty() && std::isspace(static_cast<unsigned char>(block.back())) != 0) block.pop_back();
         while (!block.empty() && block[0] == '\n') block.erase(0, 1);
-        if (!trimmed(block).empty() && w.texts.size() < kMostBlocks) w.texts.push_back(block);
+        if (begins(trimmed(block), "CANNOT", rest)) w.cannot = cut(rest, kMostSaid);   // some models fence that too
+        else if (!trimmed(block).empty() && w.texts.size() < kMostBlocks) w.texts.push_back(block);
         block.clear();
     };
     for (std::string raw; std::getline(in, raw);) {

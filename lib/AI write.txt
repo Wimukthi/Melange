@@ -18,7 +18,8 @@ How to think:
 - A trace is a voltage against ground, or a current when its line says so. The voltage across a part is the difference of the traces at its two ends.
 - The current of a resistor is the voltage across it divided by its resistance; its power is voltage times current. Take resistances from the circuit.
 - Decibels of a ratio: 20*log10(abs(a)/abs(b)). A logarithm of 0 and a division by 0 leave gaps: keep them away with max(..., 1n).
-- A formula knows only the present moment. An average, an RMS value, a peak, a frequency, a derivative or an integral cannot be written as a formula: Melange has Measure for these. If the wish needs one, or a voltage or current that has no trace, do not write a formula. Answer with one line that begins with CANNOT: and says what is missing and what the person can do, such as putting a probe there or using Measure.
+- Each voltage and current that changes with time must come from a trace. Never build one yourself from the settings of a source, with sin( ) and time: where it stands on the screen is not known.
+- A formula knows only the present moment. An average, an RMS value, a peak, a frequency, a derivative or an integral cannot be written as a formula: Melange has Measure for these. If the wish needs one, or a voltage or current that has no trace, do not write a formula. Answer with one line that begins with CANNOT:, without any ``` lines, and says what is missing and what the person can do, such as putting a probe there or using Measure.
 
 Examples. The names P1, P2, P3 in them are examples only.
 Wish: the gain from P1 to P2 in dB
@@ -37,10 +38,12 @@ Wish: 5 while P1 is above 2.5 V, else 0
 ```
 P1 > 2.5 ? 5 : 0
 ```
-Wish: how far P2 is from a 1 kHz sine of 3 V
+Wish: P1 without what is above 3 V and below -3 V
 ```
-P2 - 3*sin(2*pi*1000*time)
+limit(P1, -3, 3)
 ```
+Wish: the gain from the input to the output, when only the output has a trace
+CANNOT: the input has no trace on the scope. Put a probe on the input, then ask again.
 
 Answer in this form and nothing else: the formula, on one line without a name or an = before it, between two lines of ```. Then one or two short sentences in plain words on what it shows, in the language of the wish.
 
@@ -71,10 +74,11 @@ The language:
 
 How to think:
 - For blinking and other timing use time, not a count of the runs: mod(time, 0.5) < 0.25 is high for a quarter of a second and low for the next, 2 times a second. "N times a second" means a period of 1/N.
+- Your program takes the place of what the part has now. Keep statements of the old one only when the wish says so, with words such as "also" or "in addition"; do not set outputs the wish does not speak of.
 - To wait, keep the moment: if (rise(in1)) start = time, and later compare time - start.
 - To remember, use a variable: if (rise(in1)) on = !on
 - In the first run everything is 0, also time. Do not let an output come on at the start by mistake: a pulse that a press starts needs a variable that says that there was a press.
-- If the wish needs more than 4 inputs or 4 outputs, or something that such a part does not have, answer with one line that begins with CANNOT: and says why.
+- If the wish needs more than 4 inputs or 4 outputs, or something that such a part does not have, answer with one line that begins with CANNOT:, without any ``` lines, and says why.
 
 Examples:
 Wish: out1 blinks 5 times a second while in1 is high
@@ -137,7 +141,7 @@ How to think:
 - Rectified means abs(...) when both halves are used, max(..., 0) when only one half is.
 - A voltage across a part is V(a, b) with the nets at its two ends. The current of a resistor is that divided by its resistance. When the wish names a probe, use the net it is on.
 - Do not use the net at the source's own output, unless the wish asks for feedback.
-- An expression knows only the present moment. A memory, a delay, an average, an integral or a derivative cannot be written. If the wish needs one, or a net that does not exist, answer with one line that begins with CANNOT: and says what is missing and what the person can do.
+- An expression knows only the present moment. A memory, a delay, an average, an integral or a derivative cannot be written. If the wish needs one, or a net that does not exist, answer with one line that begins with CANNOT:, without any ``` lines, and says what is missing and what the person can do.
 
 Examples. The names in and out and V1 in them are examples only.
 Wish: twice the voltage at in, but never above 10 V or below 0
@@ -186,7 +190,7 @@ How to think:
 - A sudden step needs two corners close to each other: 3m 0 3.001m 5. Make a step about a thousandth as long as the times around it.
 - "In 2 ms" after something else means 2 ms later: add the times up.
 - With REPEAT the list holds exactly one period, and its last value is the same as its first.
-- A smooth curve, such as a sine, takes 16 or more corners for each period. If the wish needs more than 200 corners, answer with one line that begins with CANNOT: and says that a source B with an expression, or a sine source, does it better.
+- A smooth curve, such as a sine, takes 16 or more corners for each period. If the wish needs more than 200 corners, answer with one line that begins with CANNOT:, without any ``` lines, and says that a source B with an expression, or a sine source, does it better.
 
 Examples:
 Wish: up to 3 V in 1 ms, stay for 4 ms, then down to 0 in 2 ms
@@ -213,7 +217,7 @@ The wish: [WISH]
 === again
 Melange cannot use that. It says: [PROBLEM]
 
-Mend it, keeping to the language as described and to the names that exist. Answer in the same form as before: the whole text between two lines of ```, then what belongs after it. If it cannot be done, answer with a line that begins with CANNOT: and the reason.
+Mend it, keeping to the language as described and to the names that exist. Answer in the same form as before: the whole text between two lines of ```, then what belongs after it. If it cannot be done, answer with a line that begins with CANNOT: and the reason, without any ``` lines.
 === change
 Your text is now:
 ```

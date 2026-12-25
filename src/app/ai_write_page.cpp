@@ -50,6 +50,14 @@ void code(PageRows& p, const std::string& text) {
     p.y += 6;
 }
 
+/// As much of a sentence as its box holds.
+std::string beginning(const PageRows& p, const std::string& s) {
+    size_t n = static_cast<size_t>(std::max(12.0f, (p.x1 - p.x0 - 24) / 6.4f));
+    if (s.size() <= n) return s;
+    while (n > 0 && (static_cast<unsigned char>(s[n]) & 0xC0) == 0x80) --n;
+    return s.substr(0, n) + "\xE2\x80\xA6";
+}
+
 }  // namespace
 
 std::string aiWriteFor(const AiWriteState& w, const Editor& e) {
@@ -96,7 +104,7 @@ void aiWritePage(PageRows& p, const UiState& s, const Editor& e, const Engine&) 
     } else if (!ids.empty()) {
         p.text("For " + part + ".");
     }
-    p.box("What it should do", w.wish.empty() ? "Click here and say it" : w.wish, "ai:write|wish", "Click, then type: examples to pick from appear beside it", true);
+    p.box("What it should do", w.wish.empty() ? "Click here and say it" : beginning(p, w.wish), "ai:write|wish", "Click, then type: examples to pick from appear beside it", true);
     p.act(w.text.empty() ? "Write it" : "Write it anew", "asks the AI, up to " + std::to_string(kWriteQuestions) + " times", "ai:write|go", !w.wish.empty());
     if (aiStatus(p, s, "write")) return;
     if (!w.cannot.empty()) {
@@ -119,7 +127,7 @@ void aiWritePage(PageRows& p, const UiState& s, const Editor& e, const Engine&) 
         else p.act("Use it", w.kind == Kind::Formula ? "a new trace on the scope" : "into " + part + "; Ctrl+Z takes it back", "ai:write|use");
     }
     p.act("Copy it", "the text, to paste elsewhere", "ai:write|copy");
-    p.box("Not quite right?", w.change.empty() ? "Click here and say what to change" : w.change, "ai:write|change", "Click, then type what should be different", true);
+    p.box("Not quite right?", w.change.empty() ? "Click here to say what to change" : beginning(p, w.change), "ai:write|change", "Click, then type what should be different", true);
     p.act("Change it", "asks the AI with your words", "ai:write|again", !w.change.empty());
 }
 
