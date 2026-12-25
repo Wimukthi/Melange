@@ -1,5 +1,6 @@
 // src/app/editor_edit.cpp - place, wires, delete, move, rotate, copy and paste.
 #include "editor_internal.h"
+#include "../core/sch_code.h"
 
 #include <algorithm>
 #include <climits>
@@ -112,6 +113,7 @@ int Editor::place(Part::Type type, const std::string& typeName, Pt at, int rot, 
                 part.comp.nodes = s.pins;
                 part.left = drawnLeft(s);
                 part.drawing = drawingOf(s);
+                part.comp.expr = starterProgram(s);   // a microcontroller blinks at once
                 if (drawnAsAmp(s)) part.comp.model = "opamp";
             }
             if (typeName == "V" || typeName == "I") {

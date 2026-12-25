@@ -167,6 +167,7 @@ std::vector<Field> Editor::fields(int part) const {
     const TypeInfo* ti = findType(c.type);
     if (ti == nullptr) return out;
     if (c.type == "X") {   // the parameters of its definition
+        if (!programOf(part).empty()) out.push_back(makeField("program", "Program", "", programOf(part), false));
         if (const Subcircuit* s = findSubckt(p->doc, c))
             for (const auto& [name, def] : s->params) {
                 const auto it = c.params.find(name);

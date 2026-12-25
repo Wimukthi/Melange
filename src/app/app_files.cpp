@@ -148,6 +148,7 @@ bool App::load(const std::string& path) {
 }
 
 bool App::save() {
+    CodeDesk::settle(*this);   // what is in the program editor is saved too
     std::string target = path_;
     if (target.empty()) {
         target = host_.askSaveAs(suggestName(name_));

@@ -2,6 +2,7 @@
 // the library (its parameters become the model's), a subcircuit part takes a definition of the library (it comes into
 // the document).  Typing names one; the mouse wheel steps through the library's ones of that kind.
 #include "editor_internal.h"
+#include "../core/sch_code.h"
 
 #include <cctype>
 
@@ -89,6 +90,8 @@ bool setModel(Schematic& doc, const Library& lib, int part, const std::string& t
         doc.parts[static_cast<size_t>(part)].left = drawnLeft(def);
         doc.parts[static_cast<size_t>(part)].drawing = drawingOf(def);
         x.params.clear();
+        if (microCode(def).empty()) x.expr.clear();   // a program is for microcontrollers; another one of them keeps it
+        else if (x.expr.empty()) x.expr = starterProgram(def);
         change = Change::Structure;
         return true;
     }

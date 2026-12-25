@@ -3,9 +3,11 @@
 #include <chrono>
 #include <cmath>
 #include <filesystem>
+#include <map>
 #include <fstream>
 #include <sstream>
 #include "../src/core/library.h"
+#include "../src/core/sch_code.h"
 #include "../src/core/sim_c.h"
 #include "check.h"
 using namespace ohm;
@@ -165,4 +167,29 @@ TEST(micro_says_what_is_wrong) {
     Circuit f = board("atmega328p", ""); f.components[0].set("clock", 40e6);
     THROWS(Simulator(f, 1e-5));
     f.components[0].set("clock", 1e6); f.components[0].expr = "void setup() { Serial.print(F_CPU); }\nvoid loop() { }"; Simulator q(f, 1e-5); until(q, 2e-3); EQ(log(q), "1000000");
+}
+
+TEST(micro_samples_fit) {   // every program to begin with runs on some chips, the general ones on all that have the pins
+    std::vector<std::string> warnings;
+    readCodeSamples({ std::string(MELANGE_SOURCE) + "/lib/Code" }, warnings);
+    CHECK(warnings.empty() && codeSamples().size() >= 18);
+    std::map<std::string, int> fits;
+    for (const Subcircuit& s : chips().subckts) {
+        const sim::CChip chip = sim::readChip(microCode(s));
+        CHECK_MSG(!starterProgram(s).empty(), s.name);
+        for (const CodeSample& k : codeSamples()) {
+            const std::string text = fittedSample(k, chip);
+            const sim::CResult r = sim::compileC(text, chip);
+            const bool ok = !text.empty() && r.code != nullptr;
+            fits[k.name] += ok;
+            if (!ok && ((s.name == "stm32f103c8t6" && k.name.find("STM32F1") != std::string::npos) || (s.name == "raspberry_pi_pico" && k.name.find("SDK") != std::string::npos) || (!text.empty() && k.name.find("register") == std::string::npos && k.name.find("SDK") == std::string::npos)))
+                CHECK_MSG(false, s.name + ", " + k.name + ", line " + std::to_string(r.problems[0].line) + ": " + r.problems[0].text);
+            for (const sim::CProblem& p : r.problems)
+                if (ok) CHECK_MSG(false, s.name + ", " + k.name + " warns in line " + std::to_string(p.line) + ": " + p.text);
+        }
+    }
+    for (const CodeSample& k : codeSamples()) {
+        CHECK_MSG(fits[k.name] > 0 && !k.about.empty(), k.name);
+        std::printf("  %s: %d chips\n", k.name.c_str(), fits[k.name]);
+    }
 }

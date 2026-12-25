@@ -3,6 +3,7 @@
 #pragma once
 #include <string>
 #include <vector>
+#include "code_editor.h"
 #include "component_form.h"
 #include "ai_states.h"
 #include "assist.h"
@@ -46,6 +47,7 @@ struct UiState {
     Finder finder;
     Gallery gallery;
     ComponentForm component;                    ///< the component editor
+    CodeEditor code;                            ///< the program editor, a window of its own
     bool sourceOpen = false;                    ///< the waveform editor of the selected source (sourcePart) is open
     Tab tab = Tab::Scope;
     std::vector<LogEntry> checks;               ///< what is wrong with the circuit now

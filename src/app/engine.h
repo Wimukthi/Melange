@@ -108,6 +108,9 @@ public:
     /// division where that is shorter, so that a blinking LED is seen to blink at a fast time base too.  0 for others.
     double averageCurrent(const std::string& part) const;
 
+    /// The microcontrollers of the sheet shown, by the names it has for them, and what they have sent (engine_light.cpp).
+    std::vector<MicroStatus> micros() const;
+
     /// Real mode: the rated parts of the sheet shown with their stress (engine_stress.cpp); empty in Ideal mode.
     std::vector<PartStress> stress() const;
     const PartStress* stressOf(const std::string& part) const;  ///< nullptr when it has no rating

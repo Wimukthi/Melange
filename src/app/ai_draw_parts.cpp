@@ -54,11 +54,13 @@ std::string drawParts(const Library& lib, size_t most) {
         for (const LibraryModel& m : lib.models)
             if (m.type == type) put(rows, known, m.type == "D" ? "D lines, anode then cathode: " + headOf(lib.note(m.name), "Diode") : says, "", m.name);
     const size_t chips = rows.size();
-    for (const Subcircuit& s : lib.subckts) {
-        std::string pins;
-        for (const std::string& p : s.pins) pins += (pins.empty() ? "" : " ") + p;
-        put(rows, known, headOf(lib.note(s.name), "Chip"), pins, subcktTitle(s));
-    }
+    for (const bool micro : { false, true })   // microcontrollers last: their long lists of pins would crowd out the rest
+        for (const Subcircuit& s : lib.subckts) {
+            if (microCode(s).empty() == micro) continue;
+            std::string pins;
+            for (const std::string& p : s.pins) pins += (pins.empty() ? "" : " ") + p;
+            put(rows, known, headOf(lib.note(s.name), "Chip"), pins, subcktTitle(s));
+        }
     std::string out;
     size_t left = 0;
     bool told = false;

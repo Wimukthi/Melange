@@ -43,6 +43,7 @@ void App::pressField(const std::string& key) {
         openFinder(t.part);
         return;
     }
+    if (t.part >= 0 && key == "program" && CodeDesk::open(*this, t.part)) return redraw();
     for (const Field& f : panelFields(ui, ed)) {
         if (f.key != key) continue;
         if (!f.choice) {

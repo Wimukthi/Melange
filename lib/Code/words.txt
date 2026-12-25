@@ -1,0 +1,60 @@
+# The words of C that the program editor explains and completes, one a line:
+#   word ~ what is put in, ^ where the caret goes then ~ what it does
+# Documents\Melange\Code\words.txt can add more, and change these.
+if ~ if (^) {\n}~ Does the lines in { } only when the condition in ( ) is true
+else ~ else {\n  ^\n}~ What to do when the if before it was not true
+for ~ for (int i = 0; i < ^; i++) {\n}~ Repeats the lines in { }, here with i counting 0, 1, 2 ...
+while ~ while (^) {\n}~ Repeats the lines in { } as long as the condition is true
+do ~ do {\n  ^\n} while ();~ Does the lines once, then again as long as the condition is true
+switch ~ switch (^) {\n  case 0:\n    break;\n}~ Goes to the case that has this value
+case ~ case ^:~ A value of a switch: the lines after it are done until break
+default ~ default:~ What a switch does when no case has the value
+break ~ break;~ Leaves the loop or the switch at once
+continue ~ continue;~ Goes on with the loop's next round
+return ~ return ^;~ Ends the function, and gives this value to whoever called it
+goto ~ goto ^;~ Jumps to a label in the same function
+int ~ int ~ A whole number, -32768 to 32767 on an 8-bit chip
+unsigned ~ unsigned ~ Before a type: no negative numbers, but twice as large ones
+long ~ long ~ A large whole number, up to 2147483647
+short ~ short ~ A whole number of 16 bits
+char ~ char ~ A character, or a number from -128 to 127
+float ~ float ~ A number with a fraction, exact to about 7 digits
+double ~ double ~ A number with a fraction; on an 8-bit chip the same as float
+bool ~ bool ~ true or false
+byte ~ byte ~ A number from 0 to 255
+void ~ void ~ Nothing: a function that gives no value back
+const ~ const ~ A value that never changes: a good place for pin numbers
+volatile ~ volatile ~ For a variable that an interrupt changes: it is read anew every time
+static ~ static ~ A variable of a function that keeps its value until the next call
+struct ~ struct ^ {\n};~ Several values under one name
+enum ~ enum { ^ };~ Names for the numbers 0, 1, 2 ...
+typedef ~ typedef ^;~ Another name for a type
+sizeof ~ sizeof(^)~ How many bytes a type or a variable takes
+true ~ true~ Yes: 1
+false ~ false~ No: 0
+HIGH ~ HIGH~ The level of a pin near the supply voltage
+LOW ~ LOW~ The level of a pin near 0 V
+INPUT ~ INPUT~ For pinMode(): the pin listens
+OUTPUT ~ OUTPUT~ For pinMode(): the pin drives
+INPUT_PULLUP ~ INPUT_PULLUP~ For pinMode(): the pin listens, and a resistor inside holds it high while nothing pulls it low
+LED_BUILTIN ~ LED_BUILTIN~ The pin of the LED on the board
+setup ~ void setup() {\n  ^\n}~ Runs once at the start, in programs written as for Arduino
+loop ~ void loop() {\n  ^\n}~ Runs again and again after setup()
+main ~ int main(void) {\n  while (1) {\n    ^\n  }\n}~ Where a C program without setup() and loop() begins
+define ~ define ^~ After a #: a name that stands for this text wherever it is
+include ~ include <^>~ After a #: the usual headers are known and may be named; nothing is read from them
+uint8_t ~ uint8_t ~ A whole number of 8 bits, 0 to 255
+int8_t ~ int8_t ~ A whole number of 8 bits, -128 to 127
+uint16_t ~ uint16_t ~ A whole number of 16 bits, 0 to 65535
+int16_t ~ int16_t ~ A whole number of 16 bits, -32768 to 32767
+uint32_t ~ uint32_t ~ A whole number of 32 bits, 0 to 4294967295
+int32_t ~ int32_t ~ A whole number of 32 bits
+constrain ~ constrain(^, 0, 255)~ The value, but not below the second and not above the third
+min ~ min(^, )~ The smaller of two values
+max ~ max(^, )~ The larger of two values
+abs ~ abs(^)~ The value without its sign
+bitRead ~ bitRead(^, 0)~ One bit of a number
+bitSet ~ bitSet(^, 0);~ Makes one bit of a variable 1
+bitClear ~ bitClear(^, 0);~ Makes one bit of a variable 0
+Serial ~ Serial.^~ The serial port: Serial.begin(115200) in setup(), then Serial.println(value)
+ISR ~ ISR(^) {\n}~ An interrupt function of an AVR, by the name of its vector

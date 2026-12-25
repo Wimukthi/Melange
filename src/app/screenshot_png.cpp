@@ -35,6 +35,13 @@ int report(const std::wstring& message) {
 }  // namespace
 
 int savePng(const UiState& ui, const UiLayout& l, const Editor& ed, const Engine& g, const std::vector<SimRun>& runs, int sizeW, int sizeH, double scale, const std::wstring& outPath) {
+    return savePicture(sizeW, sizeH, scale, outPath, [&](ID2D1RenderTarget& rt) {
+        Renderer renderer;
+        return renderer.draw(rt, ui, l, ed, g, runs);
+    });
+}
+
+int savePicture(int sizeW, int sizeH, double scale, const std::wstring& outPath, const std::function<bool(ID2D1RenderTarget&)>& draw) {
     // The WIC bitmap at the physical size, the software target at the scaled DPI.
     const uint32_t pixW = static_cast<uint32_t>(std::lround(sizeW * scale));
     const uint32_t pixH = static_cast<uint32_t>(std::lround(sizeH * scale));
@@ -55,8 +62,7 @@ int savePng(const UiState& ui, const UiLayout& l, const Editor& ed, const Engine
     HR(d2d->CreateWicBitmapRenderTarget(bitmap.Get(), rtProps, &rt));
     rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE);
 
-    Renderer renderer;
-    if (!renderer.draw(*rt.Get(), ui, l, ed, g, runs)) return report(L"drawing failed");
+    if (!draw(*rt.Get())) return report(L"drawing failed");
 
     // Encode the bitmap as a PNG.
     ComPtr<IStream> stream;

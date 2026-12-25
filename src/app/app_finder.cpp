@@ -262,6 +262,7 @@ bool App::editPartAt(float x, float y) {
         openSource();
         return true;
     }
+    if (!ed.programOf(h.index).empty()) return ed.selectPart(h.index), CodeDesk::open(*this, h.index);
     if (!ed::hasModel(p.comp)) return false;
     openFinder(h.index);
     return true;

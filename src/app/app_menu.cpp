@@ -76,6 +76,7 @@ std::vector<MenuItem> sheetMenuItems(const Editor& ed, Vec at, bool canPlot) {
             const std::string main = mainField(ed, parts[0]);
             if (p.type == Part::Type::Component && (p.comp.type == "V" || p.comp.type == "I")) m.push_back(item("Edit waveform\xE2\x80\xA6", "source"));
             if (p.type == Part::Type::Component && (p.comp.type == "MCU" || p.comp.type == "B")) m.push_back(item("Write it for me\xE2\x80\xA6", "ai:open|write"));
+            if (!ed.programOf(parts[0]).empty()) m.push_back(item("Edit the program\xE2\x80\xA6", "program"));
             if (isBlock(p)) m.push_back(item("Open the sheet", "opensheet", "Enter")), m.push_back(item("Make a component of it\xE2\x80\xA6", "componentof"));
             if (main == "sheet") m.push_back(item("Rename the sheet", "edit"));
             else if (main == "model") {
@@ -204,6 +205,8 @@ void App::runMenu(int index) {
         }
     } else if (c == "model") {
         if (ed.selectedParts().size() == 1) openFinder(ed.selectedParts()[0]);
+    } else if (c == "program") {
+        if (ed.selectedParts().size() == 1) CodeDesk::open(*this, ed.selectedParts()[0]);
     } else if (c == "source") {
         openSource();
     } else if (c == "opensheet") {

@@ -67,6 +67,8 @@ bool parseSize(const std::wstring& s, int& w, int& h) {
 
 int runScreenshot(const std::vector<std::wstring>& args) {
     // The options of SPEC.md, parsed strictly.
+    std::wstring codeOf;
+    std::vector<std::wstring> codeDo;
     std::vector<std::wstring> sets;   // --set key=value: settings
     int mouseX = -1, mouseY = -1;
     std::wstring outPath, component, find, gallery, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate, printer, topic, list;
@@ -137,6 +139,10 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             need(settings);
         } else if (a == L"--component") {   // the component editor with the model of this file ("new": empty, "drawing": from its last sheet, "ask...")
             need(component);
+        } else if (a == L"--code") {   // the program editor on this microcontroller; --code-do: what is done in it
+            need(codeOf);
+        } else if (a == L"--code-do") {
+            need(codeDo.emplace_back());
         } else if (a == L"--about") {
             about = true;
         } else if (a == L"--scheme") {
@@ -206,6 +212,11 @@ int runScreenshot(const std::vector<std::wstring>& args) {
     if (FAILED(com) && com != RPC_E_CHANGED_MODE) return report(L"COM could not start");
 
     const int code = [&]() -> int {
+        if (!codeOf.empty()) {
+            std::vector<std::string> steps;
+            for (const std::wstring& w : codeDo) steps.push_back(narrow(w));
+            return showCode(sch, narrow(codeOf), steps, runSeconds, mouseX, mouseY, sizeW, sizeH, scale, outPath);
+        }
         Editor ed;
         ed.load(sch);
 

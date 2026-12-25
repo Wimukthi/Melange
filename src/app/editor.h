@@ -109,6 +109,10 @@ public:
     /// Numbers are typed in display units (ParamDef::display); choices and flags also accept an option name or "0"/"1".
     /// The result must pass checkComponent.
     bool setField(int part, const std::string& key, const std::string& text, std::string& error);
+    /// The C program of a microcontroller, right or wrong: the simulation says what is wrong with it.
+    /// programOf: what its field shows ("42 lines", "none yet"); "" for any other part.
+    std::string programOf(int part) const;
+    bool setProgram(int part, const std::string& text, std::string& error);
     /// What a choice field's list offers, as setField and setAnalysisField take it, and the one of a part's now (editor_options.cpp).
     std::vector<std::string> fieldOptions(int part, const std::string& key) const;
     std::string fieldOption(int part, const std::string& key) const;

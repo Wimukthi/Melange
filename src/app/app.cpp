@@ -67,7 +67,7 @@ void App::resize(float w, float h) {
         sized_ = true;
         fitView(ui, ed, eng);
     } else {
-        // The middle of the canvas keeps the grid point it had.
+        // The canvas keeps its middle.
         const Rc c = layoutUi(ui, ed, eng).canvas;
         const Vec mid{(static_cast<double>(oldCanvas.x0 + oldCanvas.x1) / 2 - ui.originX) / ui.zoom,
                       (static_cast<double>(oldCanvas.y0 + oldCanvas.y1) / 2 - ui.originY) / ui.zoom};
@@ -198,6 +198,7 @@ void App::say(const std::string& text, bool error) {
 }
 
 bool App::askFirst() {
+    CodeDesk::settle(*this);
     if (!ed.dirty()) return true;
     const Host::Answer answer = host_.askUnsaved(name_.empty() ? "Untitled" : name_);
     if (answer == Host::Answer::Save) return save();
@@ -205,6 +206,7 @@ bool App::askFirst() {
 }
 
 void App::setDocument(Schematic s, const std::string& path, const std::string& name) {
+    ui.code.open = false;
     ed.load(std::move(s));
     path_ = path;
     name_ = name;

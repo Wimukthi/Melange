@@ -149,6 +149,8 @@ struct FrameDesk {
     static bool menuKey(App& a, int k);
     static void menuWheel(App& a, float x, float y, int steps);
     static Host& host(App& a) { return a.host_; }
+    static void follow(App& a) { a.sync(), a.redraw(); }       ///< after the Editor was changed
+    static void goTo(App& a, const std::vector<std::string>& ids) { a.goSheet(ids); }
     static void assistRead(App& a);                           ///< the rules again: the person has a new one
     static void assistFind(App& a);                           ///< the blocks among the search's rows
     static void assistTakeBlock(App& a, const std::string& key, const std::string& typed);

@@ -272,6 +272,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
     if (!offscreen.draw(*rt.Get(), app().ui, app().layout(), app().ed, app().eng, app().runs))
         return report(L"drawing failed");
     if (!writePng(out, *wic.Get(), bitmap.Get(), w, h, static_cast<double>(dpi))) return report(L"cannot write " + out);
+    if (const wchar_t* wrong = smokeCode(); wrong != nullptr) return report(wrong);
     return 0;
 }
 

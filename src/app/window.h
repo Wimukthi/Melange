@@ -189,6 +189,14 @@ private:
     LRESULT floatMessage(int k, HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
     void syncFloats();                 ///< opens and closes the panels' windows as app_.ui says
     void paintFloat(int k);
+    // The program editor's window (window_code.cpp).
+    std::shared_ptr<struct CodeWindow> code_;
+    static LRESULT CALLBACK codeProc(HWND, UINT, WPARAM, LPARAM);
+    LRESULT codeMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
+    void codeFrame(double wall);       ///< opens and closes it as app_.ui.code says, moves it on and draws what changed
+    void paintCode();
+    const wchar_t* smokeCode();        ///< a part of --smoke: its window opened, typed into and closed; what went wrong, or null
+    void loadCode();                   ///< the programs to begin with: lib\Code and Documents\Melange\Code
     HWND surfaceWindow(Surface which) const;   ///< the window a surface is drawn in
     SavedLayout saved_;                ///< the layout read at the start, the places of the panels' windows
     void takeLayout(const std::string& text);   ///< before the main window exists

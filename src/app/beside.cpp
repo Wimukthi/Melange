@@ -1,6 +1,7 @@
 // src/app/beside.cpp - see beside.h.
 #include "beside.h"
 
+#include "../core/sch_code.h"
 #include "../core/kind.h"
 #include "../core/library.h"
 #include "../core/sch_deck.h"
@@ -75,6 +76,7 @@ void readProgramFiles() {
     addExamples(readExampleFolder(besideProgram("examples"), "", warnings));
     setStandardLibrary(readLibraryFolders({ besideProgram("lib") }));
     setComponentKinds(readKindFolders({ besideProgram("kinds") }, warnings));
+    readCodeSamples({ besideProgram("lib/Code") }, warnings);
 }
 
 }  // namespace ohm

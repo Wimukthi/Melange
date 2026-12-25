@@ -2465,6 +2465,16 @@ define A9 17
 keep RCC->AHBENR 4
 keep RCC->APB1ENR 4
 keep RCC->APB2ENR 4
+define RCC_APB2ENR_AFIOEN 1
+define RCC_APB2ENR_IOPAEN 4
+define RCC_APB2ENR_IOPBEN 8
+define RCC_APB2ENR_IOPCEN 16
+define RCC_APB2ENR_IOPDEN 32
+define RCC_AHBENR_GPIOAEN 131072
+define RCC_AHBENR_GPIOBEN 262144
+define RCC_AHBENR_GPIOCEN 524288
+define RCC_AHBENR_GPIODEN 1048576
+define RCC_AHBENR_GPIOFEN 4194304
 header #define HAL_GPIO_WritePin(port, pin, on) (port->BSRR = (on) ? (uint32_t) (pin) : (uint32_t) (pin) << 16)
 header #define HAL_GPIO_TogglePin(port, pin) (port->ODR ^= (pin))
 header #define HAL_GPIO_ReadPin(port, pin) ((port->IDR & (pin)) != 0)
@@ -2625,6 +2635,16 @@ keep RCC->APB1ENR 4
 keep RCC->AHBENR 4
 keep RCC->CR 4
 keep RCC->CFGR 4
+define RCC_APB2ENR_AFIOEN 1
+define RCC_APB2ENR_IOPAEN 4
+define RCC_APB2ENR_IOPBEN 8
+define RCC_APB2ENR_IOPCEN 16
+define RCC_APB2ENR_IOPDEN 32
+define RCC_AHBENR_GPIOAEN 131072
+define RCC_AHBENR_GPIOBEN 262144
+define RCC_AHBENR_GPIOCEN 524288
+define RCC_AHBENR_GPIODEN 1048576
+define RCC_AHBENR_GPIOFEN 4194304
 header #define HAL_GPIO_WritePin(port, pin, on) (port->BSRR = (on) ? (uint32_t) (pin) : (uint32_t) (pin) << 16)
 header #define HAL_GPIO_TogglePin(port, pin) (port->ODR ^= (pin))
 header #define HAL_GPIO_ReadPin(port, pin) ((port->IDR & (pin)) != 0)
@@ -2765,6 +2785,16 @@ keep RCC->APB1ENR 4
 keep RCC->AHBENR 4
 keep RCC->CR 4
 keep RCC->CFGR 4
+define RCC_APB2ENR_AFIOEN 1
+define RCC_APB2ENR_IOPAEN 4
+define RCC_APB2ENR_IOPBEN 8
+define RCC_APB2ENR_IOPCEN 16
+define RCC_APB2ENR_IOPDEN 32
+define RCC_AHBENR_GPIOAEN 131072
+define RCC_AHBENR_GPIOBEN 262144
+define RCC_AHBENR_GPIOCEN 524288
+define RCC_AHBENR_GPIODEN 1048576
+define RCC_AHBENR_GPIOFEN 4194304
 header #define HAL_GPIO_WritePin(port, pin, on) (port->BSRR = (on) ? (uint32_t) (pin) : (uint32_t) (pin) << 16)
 header #define HAL_GPIO_TogglePin(port, pin) (port->ODR ^= (pin))
 header #define HAL_GPIO_ReadPin(port, pin) ((port->IDR & (pin)) != 0)
@@ -2909,6 +2939,15 @@ define LED_BUILTIN 45
 keep RCC->AHB1ENR 4
 keep RCC->APB1ENR 4
 keep RCC->APB2ENR 4
+define RCC_APB2ENR_AFIOEN 1
+define RCC_APB2ENR_IOPAEN 4
+define RCC_APB2ENR_IOPBEN 8
+define RCC_APB2ENR_IOPCEN 16
+define RCC_APB2ENR_IOPDEN 32
+define RCC_AHB1ENR_GPIOAEN 1
+define RCC_AHB1ENR_GPIOBEN 2
+define RCC_AHB1ENR_GPIOCEN 4
+define RCC_AHB1ENR_GPIODEN 8
 header #define HAL_GPIO_WritePin(port, pin, on) (port->BSRR = (on) ? (uint32_t) (pin) : (uint32_t) (pin) << 16)
 header #define HAL_GPIO_TogglePin(port, pin) (port->ODR ^= (pin))
 header #define HAL_GPIO_ReadPin(port, pin) ((port->IDR & (pin)) != 0)
@@ -3017,6 +3056,10 @@ define A8 16
 keep RCC->IOPENR 4
 keep RCC->APBENR1 4
 keep RCC->APBENR2 4
+define RCC_IOPENR_GPIOAEN 1
+define RCC_IOPENR_GPIOBEN 2
+define RCC_IOPENR_GPIOCEN 4
+define RCC_IOPENR_GPIODEN 8
 header #define HAL_GPIO_WritePin(port, pin, on) (port->BSRR = (on) ? (uint32_t) (pin) : (uint32_t) (pin) << 16)
 header #define HAL_GPIO_TogglePin(port, pin) (port->ODR ^= (pin))
 header #define HAL_GPIO_ReadPin(port, pin) ((port->IDR & (pin)) != 0)
@@ -3206,6 +3249,7 @@ define LED_BUILTIN 25
 define PICO_DEFAULT_LED_PIN 25
 define GPIO_OUT 1
 define GPIO_IN 0
+header #define uint unsigned int
 header #define gpio_init(pin) pinMode(pin, INPUT)
 header #define gpio_set_dir(pin, out) pinMode(pin, (out) ? OUTPUT : INPUT)
 header #define gpio_put(pin, on) digitalWrite(pin, on)

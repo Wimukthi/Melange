@@ -95,6 +95,7 @@ Window::Window(HINSTANCE instance, bool visible) : instance_(instance), app_(*th
     keepLayout_ = visible;   // the shown window starts as it was left (the tests never read that)
     loadSettings();
     loadLibraries();
+    loadCode();
     loadExamples();
     loadLayouts();
     if (!registerClass(instance)) return;

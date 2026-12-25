@@ -80,7 +80,7 @@ void drawFieldRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, const 
         value = prettyField(f);
         if (s.editPart == (t.part >= 0 ? t.part : kAnalysisEdit) && s.editKey == b.key) look = BoxLook::Editing;
         else if (f.choice) look = BoxLook::Choice;
-        else if (f.key == "model" && t.part >= 0) look = BoxLook::Dialog;
+        else if ((f.key == "model" || f.key == "program") && t.part >= 0) look = BoxLook::Dialog;
         break;
     }
     const Rc box = valueBox(b.r);

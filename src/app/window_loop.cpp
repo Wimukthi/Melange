@@ -77,12 +77,14 @@ int Window::run(const std::string& file) {
         if (rest > 0 && app_.eng.running() && app_.eng.error().empty()) {
             if (app_.tick(0)) paint();
             else waitFor(rest);
+            codeFrame(0);
             setTitle();
             continue;
         }
         const double wall = now - last;
         last = now;
         // A frame drawn while the display is off never arrives: draw again until one does.
+        codeFrame(wall);
         const bool lost = target_ != nullptr && (target_->CheckWindowState() & D2D1_WINDOW_STATE_OCCLUDED) != 0;
         const bool again = lost && now - lastPaint >= 0.5;
         if (app_.tick(wall) || again) {

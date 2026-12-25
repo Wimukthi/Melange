@@ -33,4 +33,16 @@ double Engine::averageCurrent(const std::string& part) const {
     return 0;
 }
 
+std::vector<MicroStatus> Engine::micros() const {
+    const Hold hold(*this);
+    std::vector<MicroStatus> out;
+    if (p->sim == nullptr) return out;
+    for (MicroStatus& m : p->sim->micros()) {
+        if (m.id.rfind(p->prefix, 0) != 0) continue;   // on another sheet
+        m.id.erase(0, p->prefix.size());
+        out.push_back(std::move(m));
+    }
+    return out;
+}
+
 }  // namespace ohm
