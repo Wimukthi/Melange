@@ -43,7 +43,7 @@ TEST(ui_finder_matches) {
     for (const FinderRow& r : finderRows(standardLibrary(), nullptr, "mosfet bulk")) bulk = bulk || r.type == "NMOS4";
     CHECK(bulk);   // the types that are not in the palette
     const size_t all = finderRows(standardLibrary(), nullptr, "  ").size();
-    CHECK(all == partTypes().size() + 6 + standardLibrary().models.size() + standardLibrary().subckts.size());
+    CHECK(all == partTypes().size() - 3 + 6 + standardLibrary().models.size() + standardLibrary().subckts.size());
 }
 
 TEST(ui_finder_places) {

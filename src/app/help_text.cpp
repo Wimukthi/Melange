@@ -117,6 +117,7 @@ std::string placeTip(Act act, const std::string& kind) {
         case Act::PlaceProbe: return "Probe: shows the voltage of a point on the scope";
         case Act::PlaceLabel: return "Net label: labels of the same name are connected without a wire";
         case Act::PlaceNote: return "Text: a remark on the drawing";
+        case Act::FindPart: return "More microcontrollers: every chip and board you can program in C";
         case Act::NewComponent: return "New part: make a component of your own from its SPICE model";
         case Act::PlaceSheet: return "Sheet: a block with a circuit of its own inside";
         case Act::PlacePort: return "Port: a pin of the block, placed inside its sheet";
@@ -154,7 +155,8 @@ std::string placeTip(Act act, const std::string& kind) {
         { "JKFF", "JK flip-flop: set, reset or toggle at each clock edge" },
         { "Clock", "Clock: a digital square wave that drives counters and flip-flops" },
         { "PWM", "PWM generator: pulses whose width follows the input voltage" },
-        { "MCU", "Microcontroller: a small program you type decides its outputs" },
+        { "MCU", "Simple microcontroller: a few statements you type decide its outputs" },
+        { "Micro", "Arduino Uno: a microcontroller board that runs the C program you write" },
         { "X", "Subcircuit: a chip or a module from the library" },
     };
     const auto it = kTips.find(kind);

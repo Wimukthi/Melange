@@ -15,6 +15,7 @@ namespace ohm {
 
 namespace {
 
+constexpr size_t kMostProgram = 12000;         ///< of a microcontroller's program
 constexpr size_t kMostLetters = 60000;          ///< of a circuit's description
 
 std::string low(std::string s) {
@@ -59,6 +60,7 @@ void listParts(Editor& e, const Schematic& whole, const Netlist& net, std::ostri
         for (const Field& f : e.fields(static_cast<int>(k)))
             if (f.key != "id" && !(p.type == Part::Type::Probe && f.key != "of" && f.key != "model")) out << " " << f.key << " (" << f.label << ") = " << f.text << (f.unit.empty() ? "" : " " + f.unit) << ",";
         out << "\n";
+        if (!e.programOf(static_cast<int>(k)).empty() && !p.comp.expr.empty()) out << "The program of " << id << ", in C:\n" << p.comp.expr.substr(0, kMostProgram) << "\nEnd of the program of " << id << ".\n";
         if (isBlock(p) && below.size() < 40) {
             below.push_back(e.path());
             below.back().push_back(p.comp.id);
@@ -225,6 +227,7 @@ AiTrial aiTry(const Schematic& s, const std::atomic<bool>* cancel, int divs) {
     t.error = g.error();
     t.warnings = g.warnings();
     t.seconds = g.time();
+    t.micros = g.micros();
     if (t.error.empty())
         for (const Curve& c : g.scope()) {
             const auto of = g.netlist().probeParts.find(c.probe);

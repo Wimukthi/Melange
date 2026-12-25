@@ -17,7 +17,7 @@ struct KindWords { const char *chip, *tip, *none, *what, *used; };
 const KindWords& wordsOf(Kind k) {
     static const KindWords all[] = {
         { "Formula", "A new trace on the scope, worked out from the others", "The scope has no trace yet. Put a probe on a wire first: Probe in the toolbar.", "The formula", "It is on the scope as a new trace." },
-        { "Program", "What a microcontroller (MCU) does", "There is no microcontroller on this sheet. Place one first: Micro (MCU) in the parts at the left, or Ctrl+F and type MCU.", "The program", "It is in the part, and the circuit runs with it." },
+        { "Program", "The C program of a microcontroller", "There is no microcontroller on this sheet. Place one first: Arduino Uno in the parts at the left, or More micros beside it.", "The program", "It is in the chip, and the circuit runs with it. Double-click the chip to read and change it." },
         { "Expression", "What a behavioural source B gives", "There is no source B on this sheet. Place one first: Ctrl+F and type B.", "The expression", "It is in the part, and the circuit runs with it." },
         { "Waveform", "The corners (PWL) of what a source V or I gives", "There is no voltage or current source on this sheet. Place one first, from the parts at the left.", "The waveform", "It is in the source, and the circuit runs with it." } };
     return all[static_cast<int>(k)];
@@ -148,7 +148,7 @@ bool aiWriteBox(const App& a, const std::string& what, EditHelp& h, std::string&
     const std::string p = ids.empty() ? "P1" : ids[0], q = ids.size() > 1 ? ids[1] : p;
     if (w.kind == Kind::Formula && p != q) h.examples = { { "the difference of " + p + " and " + q, "The voltage between two points" }, { "how much larger " + q + " is than " + p + " in dB", "The gain" }, { "the power in R1", "From its resistance, or its current" }, { p + " without its negative half", "" } };
     else if (w.kind == Kind::Formula) h.examples = { { "the power " + p + " makes in 8 ohm", "" }, { p + " without its sign", "" }, { p + " in dB against 1 V", "" }, { "1 while " + p + " is above 2 V, else 0", "" } };
-    else if (w.kind == Kind::Program) h.examples = { { "blink out1 twice a second while in1 is high", "" }, { "dim out1 with the voltage at in1: 0 to 5 V", "PWM" }, { "count the presses at in1 and show them in binary on out1 to out3", "" }, { "switch out1 on 2 ms after in1 goes high, and off at once", "A delay" } };
+    else if (w.kind == Kind::Program) h.examples = { { "blink the LED twice a second while the button is pressed", "" }, { "the knob sets how bright the LED is", "PWM" }, { "count the presses and send the number by Serial", "" }, { "switch the motor on 2 s after the button is pressed, and off at once", "A delay" } };
     else if (w.kind == Kind::Expression) h.examples = { { "a rectified 50 Hz sine of 10 V that fades within 100 ms", "" }, { "5 V when the net in is above 2 V, else 0", "A comparator" }, { "a sawtooth from 0 to 3 V, 1000 times a second", "" }, { "twice the input, but never above 12 V", "An amplifier" } };
     else h.examples = { { "ramp to 5 V in 2 ms, hold 3 ms, then drop to 0", "" }, { "three pulses of 1 ms and 5 V, 2 ms apart", "" }, { "a staircase of 1 V steps, one each ms, up to 5 V", "" }, { "up and down between 0 and 3 V in 4 ms, again and again", "It repeats" } };
     return true;

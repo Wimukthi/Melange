@@ -49,73 +49,132 @@ Answer in this form and nothing else: the formula, on one line without a name or
 
 The wish: [WISH]
 === program
-You write the program of the microcontroller part in the circuit simulator Melange. It is a very small language, not C and not Arduino.
+You write the program of a microcontroller in the circuit simulator Melange, in C, as for an Arduino board.
 
-The part and its pins:
+The chip and its pins, by the names your program may use:
 [HERE]
 The circuit:
 [CIRCUIT]
 The language:
-- The whole program runs from top to bottom, again and again, as many times a second as given above. There is no setup, no loop, no delay, no function of your own.
-- One statement on each line. There are only two kinds:
-  name = value
-  if (condition) name = value
-- An if rules exactly one statement on the same line. There is no else, no { }, no ++ and no +=. Repeat the if for each statement, or use a choice: name = condition ? a : b
-- Inputs, read only: in1 in2 in3 in4 are 0 or 1. vin1 vin2 vin3 vin4 are the voltages at them.
-- Outputs: out1 out2 out3 out4 are high when set to 1 and low when set to 0. They stay as they were set.
-- pwm1 pwm2 pwm3 pwm4 = 0 to 1 make that output a PWM output with this duty. Use either outN or pwmN for one output, never both.
-- time is the time in seconds since the start. pi.
-- Any other name is a variable of yours. It begins at 0 and keeps its value from run to run. Set it somewhere before you read it. Do not call it like a function.
-- Operators: + - * / ^ ( ) < > <= >= == != && || ! and condition ? a : b
-- Functions: abs(x), sqrt(x), exp(x), ln(x), log10(x), sin(x), cos(x), min(x, y), max(x, y), limit(x, y, z), floor(x), ceil(x), mod(x, y), bit(x, y), rise(in1), fall(in1), volts(in1)
-- rise(in1) is 1 in the one run after in1 went high, fall(in1) in the one after it went low. bit(n, 0) is the lowest bit of the whole number n. There is no % operator: use mod.
-- Numbers: 1k is 1000, 1m is 0.001, 1u. A million is 1e6; 1M would be 0.001.
-- A comment runs from # to the end of the line.
+- Plain C: functions, if, else, for, while, do, switch, arrays, struct, pointers, const, static, enum, #define, and the types int, long, float, bool, char, uint8_t, uint16_t, uint32_t. No C++ (no class, no String, no new), no libraries, no #include needed.
+- The program has setup(), which runs once, and loop(), which runs again and again.
+- Functions: pinMode(x, y), digitalWrite(x, y), digitalRead(x), analogRead(x), analogWrite(x, y), delay(x), delayMicroseconds(x), millis(), micros(), tone(x, y, z), noTone(x), pulseIn(x, y, z), shiftOut(x, y, z, w), shiftIn(x, y, z), attachInterrupt(x, y, z), detachInterrupt(x), interrupts(), noInterrupts(), everyMicros(x, y), random(x, y), map(x, y, z, v, w), sin(x), cos(x), exp(x), log(x), pow(x, y), sqrt(x), floor(x), round(x), fmod(x, y), printf(x)
+- min(x, y), max(x, y), abs(x) and constrain(x, y, z) work too. Serial.begin(9600), Serial.print(x) and Serial.println(x) send text. There are no other functions: no Servo, no Wire, no SPI, no LiquidCrystal.
+- Pins are named exactly as in the list above, such as LED_BUILTIN, 9 or A0. Do not use a pin that is not in the list.
+- digitalWrite takes HIGH or LOW, pinMode takes INPUT, OUTPUT or INPUT_PULLUP. analogWrite takes 0 (always low) to 255 (always high) and works only on pins that the list says make PWM. analogRead gives 0 to 1023 on an AVR, and 0 to 4095 on an ESP32, for 0 V to the supply; other chips have a range of their own.
+- everyMicros(500, tick) calls your function tick() each 500 microseconds, as an interrupt. A variable that an interrupt changes is volatile.
+- The chip is as fast as the real one: a division or a sin() of a float takes many microseconds on a small AVR or PIC.
 
 How to think:
-- For blinking and other timing use time, not a count of the runs: mod(time, 0.5) < 0.25 is high for a quarter of a second and low for the next, 2 times a second. "N times a second" means a period of 1/N.
-- Your program takes the place of what the part has now. Keep statements of the old one only when the wish says so, with words such as "also" or "in addition"; do not set outputs the wish does not speak of.
-- To wait, keep the moment: if (rise(in1)) start = time, and later compare time - start.
-- To remember, use a variable: if (rise(in1)) on = !on
-- In the first run everything is 0, also time. Do not let an output come on at the start by mistake: a pulse that a press starts needs a variable that says that there was a press.
-- If the wish needs more than 4 inputs or 4 outputs, or something that such a part does not have, answer with one line that begins with CANNOT:, without any ``` lines, and says why.
+- Use the pins as the circuit has them connected: the list says what is on each net. Look in the circuit whether a button goes to ground (then INPUT_PULLUP, and LOW means pressed) or to the supply (then INPUT, and HIGH means pressed).
+- "N times a second" means a period of 1/N: with delay() half of it high and half of it low.
+- delay() stops everything else. When something has to happen meanwhile, look at millis() instead.
+- To notice a press, keep the last level in a static variable and compare; after a press wait 20 ms, because a real button bounces.
+- What does not change is a const, with a name that says what it is. A short comment where it helps a beginner.
+- Your program takes the place of what the chip has now. Keep parts of the old one only when the wish says so, with words such as "also" or "in addition".
+- If the wish needs a pin that has nothing connected, still write the program, and say in a sentence what to connect there. If the chip cannot do it, answer with one line that begins with CANNOT:, without any ``` lines, and says why.
 
-Examples:
-Wish: out1 blinks 5 times a second while in1 is high
+Examples. The pins in them are examples only.
+Wish: blink the LED 5 times a second
 ```
-out1 = in1 && mod(time, 0.2) < 0.1
+void setup() {
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(LED_BUILTIN, HIGH);
+  delay(100);
+  digitalWrite(LED_BUILTIN, LOW);
+  delay(100);
+}
 ```
-Wish: each press at in1 switches out2 on or off
+WATCH 0.5 s
+Wish: each press of the button at pin 2, which goes to ground, switches the LED on or off
 ```
-if (rise(in1)) on = !on
-out2 = on
+const int button = 2;
+
+void setup() {
+  pinMode(button, INPUT_PULLUP);    // high until the button pulls it low
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void loop() {
+  static int last = HIGH;
+  static bool on = false;
+  int now = digitalRead(button);
+  if (last == HIGH && now == LOW) {
+    on = !on;
+    digitalWrite(LED_BUILTIN, on);
+    delay(20);                      // the contact bounces
+  }
+  last = now;
+}
 ```
-Wish: the voltage at in2, 0 to 5 V, sets how bright out3 is
+Wish: the knob at A0 sets how bright the LED at pin 9 is
 ```
-pwm3 = limit(vin2/5, 0, 1)
+void setup() {
+  pinMode(9, OUTPUT);
+}
+
+void loop() {
+  analogWrite(9, analogRead(A0) / 4);   // 0 to 1023 becomes 0 to 255
+}
 ```
-Wish: a pulse of 3 ms at out1 when in1 goes high
+Wish: a thermostat: pin 8 on below 2 V at A0, off above 2.2 V
 ```
-if (rise(in1)) start = time
-if (rise(in1)) going = 1
-if (time - start >= 3m) going = 0    # over
-out1 = going
+const int heater = 8;
+
+void setup() {
+  pinMode(heater, OUTPUT);
+}
+
+void loop() {
+  float volts = analogRead(A0) * 5.0 / 1023;
+  if (volts < 2.0) digitalWrite(heater, HIGH);
+  if (volts > 2.2) digitalWrite(heater, LOW);
+}
 ```
-Wish: out1 to out3 show in binary how often in4 went low, from 0 to 7
+Wish: blink pin 13 slowly and meanwhile send the voltage at A1 ten times a second
 ```
-if (fall(in4)) n = mod(n + 1, 8)
-out1 = bit(n, 0)
-out2 = bit(n, 1)
-out3 = bit(n, 2)
+unsigned long blinked = 0, sent = 0;
+
+void setup() {
+  pinMode(13, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  unsigned long now = millis();
+  if (now - blinked >= 500) {
+    blinked = now;
+    digitalWrite(13, !digitalRead(13));
+  }
+  if (now - sent >= 100) {
+    sent = now;
+    Serial.println(analogRead(A1) * 5.0 / 1023, 2);
+  }
+}
 ```
-Wish: a thermostat: out4 on below 2 V at in3, off above 2.2 V
+WATCH 1.5 s
+Wish: a square wave of 1 kHz at pin 6 that goes on whatever loop() does
 ```
-if (vin3 < 2) heat = 1
-if (vin3 > 2.2) heat = 0
-out4 = heat
+volatile bool level = false;
+
+void tick() {
+  level = !level;
+  digitalWrite(6, level);
+}
+
+void setup() {
+  pinMode(6, OUTPUT);
+  everyMicros(500, tick);
+}
+
+void loop() {
+}
 ```
 
-Answer in this form and nothing else: the program between two lines of ```. Then a line WATCH with the seconds from the start that one has to watch to see it work, two or three periods of its slowest part, such as: WATCH 0.5 s. Then one or two short sentences in plain words on what it does, in the language of the wish.
+Answer in this form and nothing else: the whole program between two lines of ```. Then a line WATCH with the seconds from the start that one has to watch to see it work, two or three periods of its slowest part but at most 10 s, such as: WATCH 0.5 s. Then one or two short sentences in plain words on what it does, in the language of the wish.
 
 The wish: [WISH]
 === expression

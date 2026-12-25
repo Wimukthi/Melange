@@ -26,7 +26,7 @@ void App::closeDialogs() {
     dirtyPicture_ = true;
 }
 
-void App::openFinder(int part) {
+void App::openFinder(int part, const std::string& text) {
     if (part >= 0 && (part >= static_cast<int>(ed.doc().parts.size()) || !ed::hasModel(ed.doc().parts[static_cast<size_t>(part)].comp))) return;
     closeDialogs();
     captureLost();   // no drag goes on under it
@@ -34,6 +34,7 @@ void App::openFinder(int part) {
     ui.mode = Mode::Select;
     ui.wireStarted = false;
     ui.finder.open = true;
+    ui.finder.text = text;
     if (part >= 0) {
         ed.selectPart(part);
         ui.finder.part = ed.doc().parts[static_cast<size_t>(part)].comp.id;

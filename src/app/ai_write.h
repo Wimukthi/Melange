@@ -1,5 +1,5 @@
 // src/app/ai_write.h - the menu AI's "Write it for me" (ai_work.h): from a wish in words the AI writes a formula of the
-// live scope, a microcontroller's program, a B source's expression or a source's PWL points.  Melange reads it with its
+// live scope, a microcontroller's program in C, a B source's expression or a source's PWL points.  Melange reads it with its
 // own parsers and tries it on a copy of the circuit before a person sees it.  ai_write.cpp: the questions and the trials;
 // ai_write_page.cpp: the page; ai_write_text.cpp: what an answer holds, and its check;
 // ai_write_place.cpp: the place it goes to.
@@ -47,17 +47,16 @@ AiWritten aiWritten(const std::string& answer);
 /// after "i:" the parts whose current can be read.
 using AiNames = std::vector<std::pair<std::string, std::string>>;
 /// Reads the text with the parser it is for and brings it into the form it is kept in; "" or a sentence saying what is wrong.
-std::string aiWriteProblem(AiWriteKind k, std::string& text, const AiNames& names);
-
-/// A program as its box holds it: one line, the statements apart by ';', no comments.
-std::string aiWriteOneLine(const std::string& text);
+/// chip: Program: the description of the microcontroller (AiPlace::chip).
+std::string aiWriteProblem(AiWriteKind k, std::string& text, const AiNames& names, const std::string& chip = {});
 
 /// Where the text goes, for the AI and for the check.
 struct AiPlace {
     AiNames names;
     std::string about;                          ///< the traces, the pins or the nets in words
     std::string problem;                        ///< there is no such place
-    std::vector<std::string> open;              ///< Program: the inputs that are connected to nothing
+    std::string chip;                           ///< Program: the microcontroller's description (circuit.h's microCode)
+    std::vector<std::pair<size_t, std::string>> pins;   ///< ... its pins with something on them, and what they are called: "D13"
 };
 AiPlace aiPlace(const App& a, AiWriteKind k, const std::string& part);
 
@@ -67,8 +66,8 @@ std::vector<std::string> aiWriteParts(const Editor& e, AiWriteKind k);
 Part* aiWritePart(Schematic& s, const std::string& full, std::vector<Part>** list = nullptr);
 /// The document with the text in that part; false: the part is gone.
 bool aiWriteInto(Schematic& s, AiWriteKind k, const std::string& full, const std::string& text, bool repeat);
-/// ... prepared for a trial: probes at the part's pins (AiWriteState::spots), and a time base that shows the first `seconds`.
-void aiWriteTrial(Schematic& s, AiWriteKind k, const std::string& full, const std::string& text, double seconds, std::vector<std::pair<std::string, std::string>>& spots);
+/// ... prepared for a trial: probes at the part's pins (AiWriteState::spots; pins: AiPlace's), and a time base that shows the first `seconds`.
+void aiWriteTrial(Schematic& s, AiWriteKind k, const std::string& full, const std::vector<std::pair<size_t, std::string>>& pins, double seconds, std::vector<std::pair<std::string, std::string>>& spots);
 /// The seconds to look at: what the waveform lasts, what the AI said, or what the scope shows.
 double aiWriteWatch(const AiWriteState& w, double shown);
 

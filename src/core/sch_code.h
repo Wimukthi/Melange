@@ -25,6 +25,8 @@ void readCodeSamples(const std::vector<std::string>& folders, std::vector<std::s
 std::string fittedSample(const CodeSample& s, const sim::CChip& chip);
 /// How a program names the chip's pin: "LED_BUILTIN", "A0", "PA5", "13".
 std::string codePinName(const sim::CChip& chip, int pin);
+/// ... and how analogRead() does: "A0", "PA5", "0"; "" for a pin that cannot.
+std::string codeAnalogName(const sim::CChip& chip, int pin);
 /// The definition of a part that is a microcontroller, in its document; null for any other part.
 const Subcircuit* microOf(const Schematic& doc, const Component& c);
 /// What a chip runs when it is placed: the first program that fits it, "" without one.

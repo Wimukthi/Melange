@@ -79,10 +79,7 @@ public:
             }
         if (found < 0) return "";
         used_.insert(found);
-        if (word != "ANALOG") return codePinName(c_, found);
-        const int adc = c_.pins[static_cast<size_t>(found)].adc;
-        const std::string a = "A" + std::to_string(adc);
-        return !defined(c_, a).empty() ? a : c_.adcChannelFirst ? std::to_string(adc) : codePinName(c_, found);
+        return word == "ANALOG" ? codeAnalogName(c_, found) : codePinName(c_, found);
     }
 private:
     const sim::CChip& c_;
@@ -143,6 +140,13 @@ std::string codePinName(const sim::CChip& chip, int pin) {
     if (chip.family == "PIC" && plain[0] == 'R')
         if (defined(chip, "PIN_" + plain.substr(1)) == number) return "PIN_" + plain.substr(1);
     return number;
+}
+
+std::string codeAnalogName(const sim::CChip& chip, int pin) {
+    const int adc = chip.pins[static_cast<size_t>(pin)].adc;
+    if (adc < 0) return "";
+    const std::string a = "A" + std::to_string(adc);
+    return !defined(chip, a).empty() ? a : chip.adcChannelFirst ? std::to_string(adc) : codePinName(chip, pin);
 }
 
 std::string fittedSample(const CodeSample& s, const sim::CChip& chip) {

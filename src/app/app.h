@@ -224,7 +224,7 @@ private:
     // The part search and the waveform editor (app_finder.cpp).
     bool dialogOpen() const;
     void closeDialogs();
-    void openFinder(int part);                  ///< -1: the part search; a part: the picker of its model
+    void openFinder(int part, const std::string& text = {});   ///< -1: search; a part: its model
     int finderPart() const;
     void findAgain();
     void showHot();

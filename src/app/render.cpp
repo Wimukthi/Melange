@@ -112,7 +112,7 @@ void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const 
             else if (hover) rt.DrawLine({cx, cy - 16}, {cx, cy + 16}, sc.brush(rt, theme::kDim), 2.0f);
         } else if (b.act == Act::PanelGrip) {
             drawGrip(rt, sc, b, hover);
-        } else if (isPaletteAct(b.act) || b.act == Act::PaletteGroup) {   // cut off where the palette scrolls
+        } else if (isPaletteAct(b.act) || (b.act == Act::FindPart && !b.model.empty()) || b.act == Act::PaletteGroup) {   // cut off where the palette scrolls
             const Rc& pl = l.paletteList;
             rt.PushAxisAlignedClip(D2D1::RectF(pl.x0, pl.y0, pl.x1, pl.y1), D2D1_ANTIALIAS_MODE_ALIASED);
             if (b.act == Act::PaletteGroup) drawPaletteHeading(rt, sc, b, hover && pl.has(s.mouseX, s.mouseY));

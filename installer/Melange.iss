@@ -48,7 +48,7 @@ Source: "..\examples\*"; DestDir: "{app}\examples"; Flags: ignoreversion recurse
 Source: "..\schemes\*"; DestDir: "{app}\schemes"; Flags: ignoreversion
 Source: "..\layouts\*"; DestDir: "{app}\layouts"; Flags: ignoreversion
 Source: "..\kinds\*"; DestDir: "{app}\kinds"; Flags: ignoreversion
-Source: "..\lib\*"; DestDir: "{app}\lib"; Flags: ignoreversion
+Source: "..\lib\*"; DestDir: "{app}\lib"; Flags: ignoreversion recursesubdirs
 
 [Icons]
 Name: "{autoprograms}\Melange"; Filename: "{app}\Melange.exe"

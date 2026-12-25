@@ -1,13 +1,13 @@
 Melange 2
 title A bench for wishes: a microcontroller, a source B, a source V
-description V3 is a button pressed twice a second, at in1 of U1; V2 is a knob turned up and down, at in2. B1 reads the net sig and drives R4.
+description V3 is a button pressed twice a second, at D2 of the Arduino U1; V2 is a knob turned up and down, at A0. B1 reads the net sig and drives R4.
 dt 1e-05
 div 0.02
 part V3 V 6 0 1 wave=2 offset=2.5 amplitude=2.5 freq=2
 part V2 V 10 0 1 wave=3 offset=2.5 amplitude=2.5 freq=5
-part U1 MCU 24 0 0 rate=10000 pwmfreq=1000 expr=out1\s=\sin1
-part R1 R 32 0 1 value=1000
-part R2 R 36 0 1 value=1000
+part U1 X 24 -20 0 expr=//\sThe\sLED\son\sthe\sboard\sfollows\sthe\sbutton.\nvoid\ssetup()\s{\n\s\spinMode(2,\sINPUT);\n\s\spinMode(LED_BUILTIN,\sOUTPUT);\n}\n\nvoid\sloop()\s{\n\s\sdigitalWrite(LED_BUILTIN,\sdigitalRead(2));\n}\n subckt=Arduino_Uno
+part R1 R 34 -31 1 value=1000
+part R2 R 34 -23 1 value=1000
 part V4 V 0 14 1 wave=1 offset=0 amplitude=3 freq=50
 part R3 R 6 14 1 value=220
 part B1 B 14 14 1 expr=V(sig)
@@ -16,8 +16,9 @@ part V5 V 28 14 1 wave=0 offset=1
 part R5 R 34 14 1 value=100
 ground G2 6 2 0
 ground G3 10 2 0
-ground G4 32 2 0
-ground G5 36 2 0
+ground G4 34 -29 0
+ground G5 34 -21 0
+ground G12 20 -27 1
 ground G6 0 16 0
 ground G7 6 16 0
 ground G8 14 16 0
@@ -25,20 +26,19 @@ ground G9 20 16 0
 ground G10 28 16 0
 ground G11 34 16 0
 label L1 6 -3 0 btn
-label L2 20 -3 0 btn
+label L2 28 -11 0 btn
 label L3 10 -2 0 knob
-label L4 20 -1 0 knob
+label L4 20 -25 2 knob
 label L5 0 12 0 sig
 label L6 6 12 0 sig
 probe P1 0 12 0
 probe P2 20 12 0
 probe P3 34 12 0
-probe P4 28 -3 0
+probe P4 31 -33 0
 wire 6 -2 6 -3
-wire 28 -3 32 -3
-wire 32 -3 32 -2
-wire 28 -1 36 -1
-wire 36 -1 36 -2
+wire 28 -33 34 -33
+wire 28 -25 34 -25
 wire 14 12 20 12
 wire 28 12 34 12
+subckt .subckt Arduino_Uno v5 v33 reset gnd a0 a1 a2 a3 a4 a5 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13\n.drawing shape=box place=L0,L1,L2,L3,L4,L5,L6,L7,L8,L9,R13,R12,R11,R10,R9,R8,R7,R6,R5,R4,R3,R2,R1,R0 labels=5V,3V3,RESET,GND,A0,A1,A2,A3,A4,A5,D0,D1,D2,D3,D4,D5,D6,D7,D8,D9,D10,D11,D12,D13\nU1 d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13 a0 a1 a2 a3 a4 a5 reset v5 gnd micro code=chip\nVusb usb gnd 5\nRusb usb v5 0.2\nBreg b33 gnd V={min(3.3, max(0, v(v5,gnd) - 0.2))}\nRreg b33 v33 0.5\nRled led gnd 1k\nDled led2 gnd dled\nEled led2x gnd d13 gnd 1\nRl led2x led2 1k\n.model dled d(is=1e-18 n=1.8)\n.code chip\nchip Arduino_Uno AVR\ncore int=2 pointer=2 double=4 word=1 op=1 mem=2 branch=2 call=8 mul=2 div=200 fadd=110 fmul=130 fdiv=480 io=1 digital=56\nclock 16meg most=20meg\nmemory ram=2048 flash=32768\nsupply least=2.7 most=5.5 current=45m at=5\npins rout=25 pullup=35k low=0.42 high=0.52 latchpulls\nadc bits=10 time=104u channels\npwm bits=8 freq=490\nserial tx=D1 rx=D0\npin D0 number=0\npin D1 number=1\npin D2 number=2\npin D3 number=3 pwm\npin D4 number=4\npin D5 number=5 pwm=976\npin D6 number=6 pwm=976\npin D7 number=7\npin D8 number=8\npin D9 number=9 pwm\npin D10 number=10 pwm\npin D11 number=11 pwm\npin D12 number=12\npin D13 number=13\npin A0 number=14 adc=0\npin A1 number=15 adc=1\npin A2 number=16 adc=2\npin A3 number=17 adc=3\npin A4 number=18 adc=4\npin A5 number=19 adc=5\npin RESET reset\nport PORTB out D8 D9 D10 D11 D12 D13\nport DDRB dir D8 D9 D10 D11 D12 D13\nport PINB in D8 D9 D10 D11 D12 D13\ndefine PB0 0\ndefine DDB0 0\ndefine PORTB0 0\ndefine PINB0 0\ndefine PB1 1\ndefine DDB1 1\ndefine PORTB1 1\ndefine PINB1 1\ndefine PB2 2\ndefine DDB2 2\ndefine PORTB2 2\ndefine PINB2 2\ndefine PB3 3\ndefine DDB3 3\ndefine PORTB3 3\ndefine PINB3 3\ndefine PB4 4\ndefine DDB4 4\ndefine PORTB4 4\ndefine PINB4 4\ndefine PB5 5\ndefine DDB5 5\ndefine PORTB5 5\ndefine PINB5 5\ndefine PB6 6\ndefine DDB6 6\ndefine PORTB6 6\ndefine PINB6 6\ndefine PB7 7\ndefine DDB7 7\ndefine PORTB7 7\ndefine PINB7 7\nport PORTC out A0 A1 A2 A3 A4 A5\nport DDRC dir A0 A1 A2 A3 A4 A5\nport PINC in A0 A1 A2 A3 A4 A5\ndefine PC0 0\ndefine DDC0 0\ndefine PORTC0 0\ndefine PINC0 0\ndefine PC1 1\ndefine DDC1 1\ndefine PORTC1 1\ndefine PINC1 1\ndefine PC2 2\ndefine DDC2 2\ndefine PORTC2 2\ndefine PINC2 2\ndefine PC3 3\ndefine DDC3 3\ndefine PORTC3 3\ndefine PINC3 3\ndefine PC4 4\ndefine DDC4 4\ndefine PORTC4 4\ndefine PINC4 4\ndefine PC5 5\ndefine DDC5 5\ndefine PORTC5 5\ndefine PINC5 5\ndefine PC6 6\ndefine DDC6 6\ndefine PORTC6 6\ndefine PINC6 6\ndefine PC7 7\ndefine DDC7 7\ndefine PORTC7 7\ndefine PINC7 7\nport PORTD out D0 D1 D2 D3 D4 D5 D6 D7\nport DDRD dir D0 D1 D2 D3 D4 D5 D6 D7\nport PIND in D0 D1 D2 D3 D4 D5 D6 D7\ndefine PD0 0\ndefine DDD0 0\ndefine PORTD0 0\ndefine PIND0 0\ndefine PD1 1\ndefine DDD1 1\ndefine PORTD1 1\ndefine PIND1 1\ndefine PD2 2\ndefine DDD2 2\ndefine PORTD2 2\ndefine PIND2 2\ndefine PD3 3\ndefine DDD3 3\ndefine PORTD3 3\ndefine PIND3 3\ndefine PD4 4\ndefine DDD4 4\ndefine PORTD4 4\ndefine PIND4 4\ndefine PD5 5\ndefine DDD5 5\ndefine PORTD5 5\ndefine PIND5 5\ndefine PD6 6\ndefine DDD6 6\ndefine PORTD6 6\ndefine PIND6 6\ndefine PD7 7\ndefine DDD7 7\ndefine PORTD7 7\ndefine PIND7 7\ndefine A0 14\ndefine A1 15\ndefine A2 16\ndefine A3 17\ndefine A4 18\ndefine A5 19\ndefine LED_BUILTIN 13\ndefine SDA 18\ndefine SCL 19\ndefine SS 10\ndefine MOSI 11\ndefine MISO 12\ndefine SCK 13\n.endcode\n.ends Arduino_Uno\n
 end

@@ -3,7 +3,9 @@
 #include "ai_write.h"
 
 #include "app.h"
+#include "formula.h"
 #include "scope_math.h"
+#include "../core/sch_code.h"
 
 #include <algorithm>
 #include <map>
@@ -13,7 +15,7 @@ namespace ohm {
 
 namespace {
 
-constexpr size_t kMostNets = 80;
+constexpr size_t kMostNets = 80, kMostSpots = 12;
 
 std::vector<std::string> pathOf(const std::string& full) {
     std::vector<std::string> ids;
@@ -22,8 +24,8 @@ std::vector<std::string> pathOf(const std::string& full) {
     return ids;
 }
 
-bool takes(const Component& c, AiWriteKind k) {
-    return k == AiWriteKind::Program ? c.type == "MCU" : k == AiWriteKind::Expression ? c.type == "B" : k == AiWriteKind::Waveform && (c.type == "V" || c.type == "I");
+bool takes(const Schematic& s, const Component& c, AiWriteKind k) {
+    return k == AiWriteKind::Program ? microOf(s, c) != nullptr : k == AiWriteKind::Expression ? c.type == "B" : k == AiWriteKind::Waveform && (c.type == "V" || c.type == "I");
 }
 
 }  // namespace
@@ -31,7 +33,7 @@ bool takes(const Component& c, AiWriteKind k) {
 std::vector<std::string> aiWriteParts(const Editor& e, AiWriteKind k) {
     std::vector<std::string> out;
     for (const Part& p : e.doc().parts)
-        if (p.type == Part::Type::Component && takes(p.comp, k)) out.push_back(e.prefix() + p.comp.id);
+        if (p.type == Part::Type::Component && takes(e.doc(), p.comp, k)) out.push_back(e.prefix() + p.comp.id);
     return out;
 }
 
@@ -58,13 +60,13 @@ Part* aiWritePart(Schematic& s, const std::string& full, std::vector<Part>** lis
 
 bool aiWriteInto(Schematic& s, AiWriteKind k, const std::string& full, const std::string& text, bool repeat) {
     Part* p = aiWritePart(s, full);
-    if (p == nullptr || !takes(p->comp, k)) return false;
-    p->comp.expr = k == AiWriteKind::Program ? aiWriteOneLine(text) : text;
+    if (p == nullptr || !takes(s, p->comp, k)) return false;
+    p->comp.expr = text;
     if (k == AiWriteKind::Waveform) p->comp.set("wave", static_cast<double>(Wave::Type::Pwl)).set("repeat", repeat ? 1 : 0).set("td", 0);
     return true;
 }
 
-void aiWriteTrial(Schematic& s, AiWriteKind k, const std::string& full, const std::string& text, double seconds, std::vector<std::pair<std::string, std::string>>& spots) {
+void aiWriteTrial(Schematic& s, AiWriteKind k, const std::string& full, const std::vector<std::pair<size_t, std::string>>& pins, double seconds, std::vector<std::pair<std::string, std::string>>& spots) {
     s.secondsPerDiv = seconds / 10;
     s.dt = std::min(s.dt, seconds / 2000);
     s.trigger = ScopeTrigger{};
@@ -75,22 +77,19 @@ void aiWriteTrial(Schematic& s, AiWriteKind k, const std::string& full, const st
     if (p == nullptr) return;
     const Part of = *p;
     const std::string prefix = full.substr(0, full.size() - of.comp.id.size());
-    const std::vector<Pt> pins = pinPositions(of);
+    const std::vector<Pt> at = pinPositions(of);
     const auto probe = [&](size_t pin, const std::string& name, bool current) {
-        if (pin >= pins.size()) return;
+        if (pin >= at.size()) return;
         Part q;
         q.type = Part::Type::Probe;
         q.comp.id = "write_try_" + std::to_string(spots.size() + 1);
-        q.pos = pins[pin];
+        q.pos = at[pin];
         if (current) q.comp.model = of.comp.id;
         spots.push_back({ prefix + q.comp.id, name });
         list->push_back(q);
     };
     if (k == AiWriteKind::Program) {
-        for (size_t n = 0; n < 4; ++n) {
-            const std::string pin = std::to_string(n + 1);
-            if (text.find("out" + pin) != std::string::npos || text.find("pwm" + pin) != std::string::npos) probe(n, full + " out" + pin, false);
-        }
+        for (size_t n = 0; n < pins.size() && n < kMostSpots; ++n) probe(pins[n].first, full + " " + pins[n].second, false);
     } else if (of.comp.type == "I" || (of.comp.type == "B" && of.comp.get("output") != 0)) {
         probe(0, "Current of " + full, true);
     } else {
@@ -132,7 +131,47 @@ void tracesOf(const App& a, AiPlace& out) {
     if (ids.empty()) out.problem = "The scope has no trace to work with. Put a probe on the circuit first: Probe in the toolbar, then click a wire.";
 }
 
+std::vector<std::string> pinsOf(const Schematic& s, const Component& c) {
+    if (c.type != "X") {
+        const TypeInfo* t = findType(c.type);
+        return t != nullptr ? t->pins : std::vector<std::string>{};
+    }
+    for (const Subcircuit& d : s.subckts)
+        if (sameName(d.name, c.subckt)) return d.pins;
+    return {};
+}
+
 struct NetSeen { std::string name, on; int pins = 0; };
+
+/// The microcontroller and its pins in words: those with something on them, and what else it has.
+void chipOf(const Subcircuit& def, const Component& part, const std::vector<std::string>& at, std::map<std::string, NetSeen>& nets, AiPlace& out, std::ostringstream& o) {
+    out.chip = microCode(def);
+    const sim::CChip chip = sim::readChip(out.chip);
+    const auto set = part.params.find("clock"), usual = def.params.find("clock");
+    const double clock = set != part.params.end() ? set->second : usual != def.params.end() ? usual->second : chip.clock;
+    o << part.id << ": " << chip.name << " (" << chip.family << ") at " << spaced(formatValue(clock, "Hz")) << ", with " << chip.ram << " bytes of RAM.\n";
+    std::string others;
+    for (size_t n = 0; n < at.size() && n < def.pins.size(); ++n) {
+        int k = -1;
+        for (size_t i = 0; i < chip.pins.size(); ++i)
+            if (sameName(chip.pins[i].name, def.pins[n])) k = static_cast<int>(i);
+        if (k < 0 || chip.pins[static_cast<size_t>(k)].number < 0) continue;   // a supply, or its reset
+        const sim::CChip::Pin& p = chip.pins[static_cast<size_t>(k)];
+        const std::string name = codePinName(chip, k), analog = codeAnalogName(chip, k);
+        std::string can = p.inputOnly ? "an input only" : "";
+        if (p.openDrain) can += (can.empty() ? "" : ", ") + std::string("it only pulls low");
+        if (!analog.empty()) can += (can.empty() ? "" : ", ") + ("analogRead(" + analog + ")");
+        if (p.pwm) can += (can.empty() ? "" : ", ") + ("analogWrite(" + name + ", x) makes PWM");
+        const std::string said = name + (name == p.name ? "" : " (the pin " + p.name + ")") + (can.empty() ? "" : " [" + can + "]");
+        if (nets[at[n]].pins < 2) {
+            others += (others.empty() ? "" : "; ") + said;
+            continue;
+        }
+        o << said << ": on the net with " << nets[at[n]].on << "\n";
+        out.pins.push_back({ n, p.name });
+    }
+    if (!others.empty()) o << "Connected to nothing: " << others << "\n";
+}
 
 }  // namespace
 
@@ -142,7 +181,7 @@ AiPlace aiPlace(const App& a, AiWriteKind k, const std::string& full) {
     Schematic whole = a.ed.whole();
     std::vector<Part>* list = nullptr;
     const Part* part = aiWritePart(whole, full, &list);
-    if (part == nullptr || !takes(part->comp, k)) {
+    if (part == nullptr || !takes(whole, part->comp, k)) {
         out.problem = (full.empty() ? std::string("The part") : full) + " is not in the circuit any more.";
         return out;
     }
@@ -169,8 +208,8 @@ AiPlace aiPlace(const App& a, AiWriteKind k, const std::string& full) {
             if (probe && p.comp.model.empty()) out.names.push_back({ p.comp.id, node });
             if (p.type == Part::Type::Component) ++s.pins;
             if (p.type != Part::Type::Component && !probe) continue;
-            const TypeInfo* t = p.type == Part::Type::Component ? findType(p.comp.type) : nullptr;
-            if (s.on.size() < 200 && !(probe && !p.comp.model.empty())) s.on += (s.on.empty() ? "" : ", ") + std::string(probe ? "probe " : "") + p.comp.id + (t != nullptr && n < t->pins.size() ? " " + t->pins[n] : "");
+            const std::vector<std::string> names = p.type == Part::Type::Component ? pinsOf(whole, p.comp) : std::vector<std::string>{};
+            if (s.on.size() < 200 && !(probe && !p.comp.model.empty())) s.on += (s.on.empty() ? "" : ", ") + std::string(probe ? "probe " : "") + p.comp.id + (n < names.size() ? " " + names[n] : "");
         }
     }
     for (auto& [alias, node] : out.names) node = nets[node].name;
@@ -179,14 +218,7 @@ AiPlace aiPlace(const App& a, AiWriteKind k, const std::string& full) {
     out.names.push_back({ "0", "0" });
     std::ostringstream o;
     if (k == AiWriteKind::Program) {
-        const std::vector<std::string>& at = net.pinNodes[full];
-        const TypeInfo* t = findType("MCU");
-        for (size_t n = 0; n < at.size() && n < 8; ++n) {
-            const bool open = nets[at[n]].pins < 2;
-            o << t->pins[n] << (open ? std::string(": connected to nothing") : ": on the net with " + nets[at[n]].on) << (n >= 4 && open ? ", so it always reads 0\n" : "\n");
-            if (n >= 4 && open) out.open.push_back(t->pins[n]);
-        }
-        o << "Runs per second: " << formatValue(part->comp.get("rate")) << "\nPWM frequency: " << formatValue(part->comp.get("pwmfreq")) << "Hz\n";
+        chipOf(*microOf(whole, part->comp), part->comp, net.pinNodes[full], nets, out, o);
     } else if (k == AiWriteKind::Expression) {
         size_t told = 0;
         for (const auto& [node, s] : nets)
@@ -198,7 +230,7 @@ AiPlace aiPlace(const App& a, AiWriteKind k, const std::string& full) {
             }
     }
     if (k != AiWriteKind::Program) o << part->comp.id << (part->comp.type == "I" || (part->comp.type == "B" && part->comp.get("output") != 0) ? " gives a current, in amperes" : " gives a voltage, in volts") << ", from its + pin to its - pin.\n";
-    if (!part->comp.expr.empty()) o << "What it has now: " << part->comp.expr << "\n";
+    if (!part->comp.expr.empty()) o << "What it has now:" << (k == AiWriteKind::Program ? "\n" : " ") << part->comp.expr << "\n";
     out.about = o.str();
     return out;
 }

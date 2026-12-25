@@ -29,7 +29,7 @@ const std::map<std::string, const char*>& shortNames() {
     static const std::map<std::string, const char*> names = {
         {"V", "Voltage"}, {"I", "Current"}, {"NPN", "NPN"}, {"PNP", "PNP"}, {"NMOS", "NMOS"}, {"PMOS", "PMOS"}, {"NJFET", "N-JFET"}, {"PJFET", "P-JFET"}, {"E", "VCVS (E)"}, {"G", "VCCS (G)"},
         {"F", "CCCS (F)"}, {"H", "CCVS (H)"}, {"K", "Coupling (K)"}, {"B", "Behavioural"}, {"T", "Transm. line"}, {"Laplace", "Laplace H(s)"}, {"OpAmp", "Op-amp"}, {"Gate", "Logic gate"},
-        {"DFF", "D flip-flop"}, {"JKFF", "JK flip-flop"}, {"MCU", "Micro (MCU)"}, {"X", "Subcircuit"}};
+        {"DFF", "D flip-flop"}, {"JKFF", "JK flip-flop"}, {"X", "Subcircuit"}};
     return names;
 }
 const std::map<std::string, const char*>& keys() {
@@ -67,6 +67,9 @@ std::string joined(const std::vector<std::string>& items) {
     return out;
 }
 
+/// A model with a cell of its own.
+bool hasCell(const std::string& model) { return model == kLedModel || model == kMicroModel; }
+
 bool isOn(const PaletteEntry& pe, const UiState& s) {
     const bool sheet = s.placeModel.rfind("sheet:", 0) == 0;
     const bool placing = s.mode == Mode::Place;
@@ -74,7 +77,7 @@ bool isOn(const PaletteEntry& pe, const UiState& s) {
         case Act::Select: return s.mode == Mode::Select;
         case Act::Wire: return s.mode == Mode::Wire && !s.wireBus;
         case Act::WireBus: return s.mode == Mode::Wire && s.wireBus;
-        case Act::PlaceKind: return placing && s.placeType == Part::Type::Component && s.placeKind == pe.kind && !sheet && (s.placeModel == kLedModel) == !pe.model.empty();
+        case Act::PlaceKind: return placing && s.placeType == Part::Type::Component && s.placeKind == pe.kind && !sheet && (hasCell(s.placeModel) ? s.placeModel == pe.model : pe.model.empty());
         case Act::PlaceSheet: return placing && s.placeType == Part::Type::Component && sheet;
         case Act::PlacePort: return placing && s.placeType == Part::Type::Label && s.placeModel == "port";
         case Act::PlaceGround: return placing && s.placeType == Part::Type::Ground;
@@ -102,6 +105,8 @@ const std::vector<PaletteGroup>& paletteGroups() {
             g[static_cast<size_t>(groupOf(ti))].entries.push_back(
                 {Act::PlaceKind, ti.name, name == shortNames().end() ? ti.title.c_str() : name->second, key == keys().end() ? "" : key->second});
         }
+        g[5].entries.push_back({Act::PlaceKind, "X", "Arduino Uno", "", kMicroModel});
+        g[5].entries.push_back({Act::FindPart, "X", "More micros\xE2\x80\xA6", "", "microcontroller"});
         g[4].entries.push_back({Act::NewComponent, "X", "New part\xE2\x80\xA6", ""});   // the component editor
         return g;
     }();
@@ -121,7 +126,7 @@ void togglePaletteGroup(Settings& prefs, const std::string& title) {
     prefs.paletteFolded = joined(f);
 }
 
-std::string recentName(const std::string& kind, const std::string& model) { return model == kLedModel ? kind + ":" + model : kind; }
+std::string recentName(const std::string& kind, const std::string& model) { return hasCell(model) ? kind + ":" + model : kind; }
 
 void notePlaced(Settings& prefs, const std::string& kind) {
     if (kind.empty() || kind.find(';') != std::string::npos) return;
@@ -187,7 +192,7 @@ void layoutPalette(UiLayout& l, const UiState& s) {
                 b.model = pe.model;
                 b.label = d.columns == 3 ? "" : pe.name;   // icons only: the status bar names it
                 b.key = b.shortcut = pe.key;
-                b.tip = placeTip(pe.act, pe.model.empty() ? pe.kind : "LED");
+                b.tip = placeTip(pe.act, pe.model.empty() ? pe.kind : pe.model == kLedModel ? "LED" : "Micro");
                 if (b.label.empty() && b.tip.rfind(pe.name, 0) != 0) b.tip = std::string(pe.name) + ": " + b.tip;
                 b.on = isOn(pe, s);
                 l.buttons.push_back(b);
@@ -235,7 +240,7 @@ void drawPaletteCell(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, boo
     } else if (b.act == Act::PlaceLabel || b.act == Act::PlaceNote) {
         drawAnnotation(rt, sc, b.act == Act::PlaceLabel ? Part::Type::Label : Part::Type::Note, b.act == Act::PlaceLabel ? "net" : "Abc", cx - 12 * shrink, cy, 0, 15 * shrink,
                        inkColor);
-    } else if (b.act == Act::NewComponent) {   // a dashed chip with a plus
+    } else if (b.act == Act::NewComponent || b.act == Act::FindPart) {   // a chip with a plus, or with three dots
         const float r = 9 * shrink;
         ID2D1SolidColorBrush* ink = sc.brush(rt, inkColor);
         rt.DrawRectangle(D2D1::RectF(cx - r - 3, cy - r, cx + r + 3, cy + r), ink, 1.4f);
@@ -243,16 +248,21 @@ void drawPaletteCell(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, boo
             rt.DrawLine({cx - r - 7, cy + dy * r}, {cx - r - 3, cy + dy * r}, ink, 1.4f);
             rt.DrawLine({cx + r + 3, cy + dy * r}, {cx + r + 7, cy + dy * r}, ink, 1.4f);
         }
-        rt.DrawLine({cx - 4, cy}, {cx + 4, cy}, ink, 1.8f);
-        rt.DrawLine({cx, cy - 4}, {cx, cy + 4}, ink, 1.8f);
+        if (b.act == Act::FindPart) {
+            for (const float dx : {-6.0f, 0.0f, 6.0f}) rt.FillEllipse(D2D1::Ellipse({cx + dx * shrink, cy}, 1.7f, 1.7f), ink);
+        } else {
+            rt.DrawLine({cx - 4, cy}, {cx + 4, cy}, ink, 1.8f);
+            rt.DrawLine({cx, cy - 4}, {cx, cy + 4}, ink, 1.8f);
+        }
     } else {
         SymbolSpec d;
         d.cx = cx;
         d.cy = cy;
-        const bool tall = b.kind == "DFF" || b.kind == "JKFF" || b.kind == "Clock" || b.kind == "PWM" || b.kind == "MCU";   // a compact cell has no room for their height
-        d.scale = (b.kind == "MCU" ? 2.9 : 5.5) * (tight && tall ? 0.6f : shrink);
-        d.type = b.kind;
-        d.led = !b.model.empty();
+        const bool micro = b.model == kMicroModel;
+        const bool tall = b.kind == "DFF" || b.kind == "JKFF" || b.kind == "Clock" || b.kind == "PWM" || micro;   // a compact cell has no room for their height
+        d.scale = (micro ? 2.9 : 5.5) * (tight && tall ? 0.6f : shrink);
+        d.type = micro ? "MCU" : b.kind;
+        d.led = b.model == kLedModel;
         d.probe = b.act == Act::PlaceProbe;
         d.ground = b.act == Act::PlaceGround;
         d.ink = sc.brush(rt, inkColor);

@@ -333,9 +333,8 @@ void App::press(const Button& b, float, float) {
             goSheet(ids);
             break;
         }
-        case Act::PlaceLabel:
-        case Act::PlaceNote:
-            command(b.act);
+        case Act::FindPart:
+            openFinder(-1, b.model);
             break;
         case Act::Splitter:
         case Act::PanelGrip:

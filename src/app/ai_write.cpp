@@ -91,7 +91,7 @@ void answer(App& a, const std::string& text) {
     std::string problem = "there is no text between ``` lines in the answer";
     for (const std::string& offered : r.texts) {   // the first that reads
         std::string t = offered;
-        const std::string wrong = aiWriteProblem(w.kind, t, place.names);
+        const std::string wrong = aiWriteProblem(w.kind, t, place.names, place.chip);
         if (!w.text.empty() && !wrong.empty()) continue;
         w.text = t;
         problem = wrong;
@@ -109,16 +109,20 @@ void answer(App& a, const std::string& text) {
     Schematic was = a.ed.whole(), now = was;
     if (!aiWriteInto(now, w.kind, w.part, w.text, w.repeat)) return;
     const double seconds = aiWriteWatch(w, a.eng.secondsPerDiv() * 10);
-    aiWriteTrial(was, w.kind, w.part, w.text, seconds, w.spots);
-    aiWriteTrial(now, w.kind, w.part, w.text, seconds, w.spots);
+    aiWriteTrial(was, w.kind, w.part, place.pins, seconds, w.spots);
+    aiWriteTrial(now, w.kind, w.part, place.pins, seconds, w.spots);
     w.numbers = { "In its first " + spaced(formatValue(seconds, "s")) + ", on a copy of the circuit:" };
-    if (w.kind == Kind::Program)
-        for (const std::string& pin : place.open)
-            if (w.text.find(pin) != std::string::npos) w.numbers.push_back(pin + " is connected to nothing, so it reads 0.");
     w.watch = seconds;
     w.before = aiTryLater(a, std::move(was), 10);
     w.after = aiTryLater(a, std::move(now), 10);
     w.trying = true;
+}
+
+/// The beginning of what a program has sent, on one line.
+std::string sent(const std::string& log) {
+    std::string t;
+    for (const char c : log.substr(0, 160)) t += static_cast<unsigned char>(c) < 32 ? ' ' : c;
+    return log.size() > 160 ? t + "..." : t;
 }
 
 /// The trials are done: their numbers, or what is wrong goes back to the AI.
@@ -128,10 +132,15 @@ void tried(App& a) {
     a.redraw();
     const AiTrial none, &was = w.before.ok() ? w.before.result() : none, &now = w.after.ok() ? w.after.result() : none;
     const std::string wrong = w.after.ok() ? now.error : "the trial did not end well: " + w.after.error();
-    if (!wrong.empty() && w.before.ok() && was.error.empty()) {
+    std::string problem = !wrong.empty() && w.before.ok() && was.error.empty() ? "in the circuit it stops the simulation: " + wrong : "";
+    MicroStatus chip;   // what became of a program
+    for (const MicroStatus& m : now.micros)
+        if (w.kind == Kind::Program && m.id == w.part) chip = m;
+    if (problem.empty() && !chip.error.empty()) problem = "when it runs, the program stops: " + chip.error;
+    if (!problem.empty()) {
         const std::string said = w.turns.back();
         w.turns.pop_back();
-        return again(a, said, "in the circuit it stops the simulation: " + wrong);
+        return again(a, said, problem);
     }
     w.ready = true;
     w.change.clear();
@@ -140,6 +149,8 @@ void tried(App& a) {
         return;
     }
     if (now.seconds < 0.98 * w.watch) w.numbers.push_back("It got no further than " + spaced(formatValue(now.seconds, "s")) + " in the time a trial has.");
+    if (chip.held) w.numbers.push_back("It does not run: it has no supply, or its reset pin is held. Connect its supply pins and its ground.");
+    if (!chip.log.empty()) w.numbers.push_back("It sends by Serial: " + sent(chip.log));
     std::vector<std::string> own, others;
     std::string same;   // the probes that read as before, in one line
     std::vector<AiReading> readings = now.readings;   // the trial's own first
@@ -157,7 +168,7 @@ void tried(App& a) {
             if (b.probe == r.probe) {
                 const std::string old = text(b);
                 if (old != t) t += ". Before: " + old.substr(std::min(old.find(": ") + 2, old.size()));
-                else if (spot == w.spots.end()) same += (same.empty() ? "" : ", ") + r.probe, t.clear();
+                else if (spot == w.spots.end() || w.kind == Kind::Program) same += (same.empty() ? "" : ", ") + (spot == w.spots.end() ? r.probe : spot->second), t.clear();
                 else t += ", as before";
             }
         if (t.empty()) continue;

@@ -3,13 +3,16 @@
 #include "ai_person.h"
 #include "../src/core/answer.h"
 #include "../src/core/sim_expr.h"
-#include "../src/core/sim_mcu.h"
+#include "../src/core/sim_c.h"
+#include <set>
 using namespace aitest;
 using Kind = AiWriteKind;
 
 namespace {
 const std::string kRoot = MELANGE_SOURCE;
 const AiNames kNames = { { "P1", "P1" }, { "P2", "P2" }, { "P3", "P3" }, { "in", "in" }, { "out", "out" }, { "gnd", "0" }, { "i:V1", "V1" } };
+const std::string kSteady = "void setup() { pinMode(13, OUTPUT); }\nvoid loop() { digitalWrite(13, HIGH); }";   // the least a program can be
+std::string unoChip() { for (const Subcircuit& s : standardLibrary().subckts) if (s.name == "arduino_uno") return microCode(s); return ""; }
 std::string fenced(const std::string& t, const std::string& after = "It does that.") { return "```\n" + t + "\n```\n" + after; }
 struct Lab : Person {
     Lab() { CHECK_MSG(a.load(kRoot + "/tools/doc-shots/ai-write-lab.ohm"), a.ui.message); FrameDesk::aiReady(a); ticks(60); CHECK_MSG(a.eng.error().empty(), a.eng.error()); }
@@ -28,16 +31,18 @@ TEST(ai_write_words_teach_only_what_reads) {
         const std::string s = aiSection(file, sections[k]); CHECK_MSG(has(s, "[WISH]") && has(s, "[HERE]") && has(s, "[CIRCUIT]"), sections[k]);
         const std::string examples = s.substr(s.find("\nExamples")); const size_t end = examples.find("\nAnswer in this form"); CHECK(end != std::string::npos);
         const AiWritten w = aiWritten(examples.substr(0, end)); CHECK_MSG(w.texts.size() >= least[k], sections[k]);
-        for (std::string t : w.texts) { const std::string wrong = aiWriteProblem(static_cast<Kind>(k), t, kNames); CHECK_MSG(wrong.empty(), t + " -> " + wrong); }
+        for (std::string t : w.texts) { const std::string wrong = aiWriteProblem(static_cast<Kind>(k), t, kNames, unoChip()); CHECK_MSG(wrong.empty(), t + " -> " + wrong); }
     }
     // The functions it names are there, with that many values.
+    std::set<std::string> c; for (int k = 0; k < static_cast<int>(sim::CLib::count); ++k) c.insert(sim::cLibrary(static_cast<sim::CLib>(k)).name);
     for (int k = 0; k < 3; ++k) {
         const std::string s = aiSection(file, sections[k]); const size_t at = s.find("- Functions: ") + 13; std::string list = s.substr(at, s.find('\n', at) - at) + ","; int n = 0;
         for (size_t from = 0; from < list.size();) {
             const size_t close = list.find(')', from); if (close == std::string::npos) break;
             std::string f = list.substr(from, close + 1 - from); from = close + 3; ++n;
-            const size_t open = f.find('('); std::string args = replaced(replaced(replaced(f.substr(open), "x", "1"), "y", "2"), "z", "3"); f = f.substr(0, open) + args;
-            try { if (k == 1) sim::McuProgram("out1 = " + f); else sim::Expression e(f); } catch (const CircuitError& e) { CHECK_MSG(false, f + ": " + e.what()); }
+            const size_t open = f.find('('); if (k == 1) { CHECK_MSG(c.count(f.substr(0, open)) == 1, f); continue; }
+            std::string args = replaced(replaced(replaced(f.substr(open), "x", "1"), "y", "2"), "z", "3"); f = f.substr(0, open) + args;
+            try { sim::Expression e(f); } catch (const CircuitError& e) { CHECK_MSG(false, f + ": " + e.what()); }
         }
         CHECK(n > 15);
     }
@@ -52,13 +57,14 @@ TEST(ai_write_answers_taken_apart) {
     std::string many; for (int k = 0; k < 500; ++k) many += "```\nx\n```\n"; CHECK(aiWritten(many).texts.size() <= 8); CHECK(aiWritten(std::string(500000, 'a')).says.size() < 1000);
 }
 TEST(ai_write_checks) {
-    const auto wrong = [](Kind k, std::string t) { return aiWriteProblem(k, t, kNames); };
+    const auto wrong = [](Kind k, std::string t) { return aiWriteProblem(k, t, kNames, unoChip()); };
     std::string t = "M1 = P1 - P2;"; CHECK(aiWriteProblem(Kind::Formula, t, kNames).empty()); EQ(t, "P1 - P2");
     t = "V(out) = v(IN)\n * 2 + i(v1) + V(GND)"; CHECK_MSG(aiWriteProblem(Kind::Expression, t, kNames).empty(), t); EQ(t, "V(in)  * 2 + I(V1) + V(0)");
     t = "P1 == P2 ? 1 : 0"; CHECK(aiWriteProblem(Kind::Formula, t, kNames).empty() && t == "P1 == P2 ? 1 : 0");
     CHECK(has(wrong(Kind::Formula, "P9 * 2"), "p9") && has(wrong(Kind::Expression, "V(nowhere)"), "no net nowhere") && has(wrong(Kind::Expression, "I(R7)"), "R7") && !wrong(Kind::Expression, "integral(V(in))").empty());
-    CHECK(has(wrong(Kind::Formula, "P1 / 1M"), "thousandth") && has(wrong(Kind::Program, "out1 = mod(time, 2.5M) < 1"), "2.5M") && wrong(Kind::Formula, "P1 / 1Meg").empty() && wrong(Kind::Formula, "P1 / 1MEG").empty());
-    CHECK(has(wrong(Kind::Program, "x = 1"), "no output") && has(wrong(Kind::Program, "if (out1 == 1) x = 1"), "no output") && !wrong(Kind::Program, "void loop() { digitalWrite(1, HIGH); }").empty() && !wrong(Kind::Program, "out1 = y").empty());
+    CHECK(has(wrong(Kind::Formula, "P1 / 1M"), "thousandth") && wrong(Kind::Formula, "P1 / 1Meg").empty() && wrong(Kind::Formula, "P1 / 1MEG").empty());
+    CHECK(wrong(Kind::Program, kSteady).empty() && has(wrong(Kind::Program, "void setup() {}\nvoid loop() {\n  digitalWrit(1, HIGH);\n}"), "line 3: ") && !wrong(Kind::Program, "out1 = in1").empty() && !wrong(Kind::Program, "// " + std::string(21000, 'x')).empty());
+    t = "\n  " + kSteady + "\n\n"; CHECK(aiWriteProblem(Kind::Program, t, kNames, unoChip()).empty()); EQ(t, kSteady + "\n");
     CHECK(!wrong(Kind::Waveform, "0 0 1m").empty() && !wrong(Kind::Waveform, "0 5").empty() && !wrong(Kind::Waveform, "1m 0 0 5").empty() && !wrong(Kind::Waveform, "sin(1)").empty() && wrong(Kind::Waveform, "(0, 0), (1m, 5)").empty());
     for (const Kind k : { Kind::Formula, Kind::Program, Kind::Expression, Kind::Waveform }) for (const std::string s : { std::string(), std::string("(((("), std::string(5000, '('), std::string("\xFF\xFE)\n"), std::string("v("), std::string("i(,)"), std::string("1e999*x") }) CHECK(!wrong(k, s).empty());
 }
@@ -86,15 +92,18 @@ TEST(ai_write_stop_and_cannot) {
     Lab p; p.open("write"); p.wish("the RMS of P1"); CHECK(p.press("ai:stop") && p.work().run == 0 && p.h.stops == 1 && has(p.page(), "Stopped"));
     p.press("ai:write|go"); p.send(); p.answer("CANNOT: a formula knows no average. Use Measure."); CHECK(p.h.asked.size() == 2 && has(p.page(), "cannot be done") && has(p.page(), "Use Measure") && p.item("ai:write|use") == nullptr);
     p.press("ai:write|go"); p.send(); p.answer("", "The key was not accepted."); CHECK(has(p.page(), "not accepted"));
-    p.openFor("U1"); p.wish("x"); AiNews n; n.run = p.work().run; n.done = true; n.text = fenced("out1 = 1"); FrameDesk::aiNews(p.a, n);   // the trial is stopped
+    p.openFor("U1"); p.wish("x"); AiNews n; n.run = p.work().run; n.done = true; n.text = fenced(kSteady); FrameDesk::aiNews(p.a, n);   // the trial is stopped
     CHECK(p.w().trying && p.press("ai:write|stop") && !p.w().trying); p.a.waitForJobs(); p.ticks(3); CHECK(!p.w().ready && has(p.page(), "stopped"));
 }
 TEST(ai_write_a_program) {
     Lab p; const std::string before = saveSchematic(p.a.ed.whole()); p.openFor("U1"); CHECK(p.w().kind == Kind::Program && p.w().part == "U1" && has(p.page(), "For U1"));
-    const std::string q = p.wish("blink out1 twice a second while in1 is high"); CHECK_MSG(has(q, "in1: on the net with") && has(q, "in3: connected to nothing") && has(q, "Runs per second: 10k") && has(q, "What it has now: out1 = in1"), q);
-    p.answer(fenced("# blinks\nif (in1) n = 1\nif (!in1) n = 0   // off\n\nout1 = n && mod(time, 0.1) < 0.05;", "WATCH 0.5 s\nIt blinks."));
-    const std::string page = replaced(p.page(), "\n", " "); CHECK_MSG(has(page, "In its first 500 ms") || has(page, "In its first 500ms"), page); CHECK_MSG(has(page, "U1 out1, P4: 0 V to 4.762 V") && has(page, "10 Hz") && has(page, "Before: ") && has(page, "As before: P1, P2, P3.") && has(page, "# blinks") && has(page, "It blinks."), page);
-    EQ(saveSchematic(p.a.ed.whole()), before); CHECK(p.press("ai:write|use")); EQ(p.part("U1")->comp.expr, "if (in1) n = 1; if (!in1) n = 0; out1 = n && mod(time, 0.1) < 0.05"); CHECK(p.a.ed.doc().parts.size() == loadSchematic(before).parts.size() && p.a.eng.error().empty());
+    const std::string q = p.wish("blink the LED ten times a second while the button is pressed");
+    CHECK_MSG(has(q, "U1: Arduino_Uno (AVR) at 16 MHz") && has(q, "2 (the pin D2): on the net with V3 a") && has(q, "LED_BUILTIN (the pin D13): on the net with U1 d13, R1 a, probe P4") && has(q, "A0 [analogRead(A0)]: on the net with V2") && has(q, "9 (the pin D9) [analogWrite(9, x) makes PWM]") && has(q, "Connected to nothing: ") && has(q, "digitalWrite(LED_BUILTIN, digitalRead(2));"), q);
+    const std::string blink = "// blinks\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(13, OUTPUT);\n  Serial.println(\"ready\");\n}\nvoid loop() {\n  digitalWrite(13, digitalRead(2) && millis() % 100 < 50);\n}";
+    p.answer(fenced(blink, "WATCH 0.5 s\nIt blinks."));
+    const std::string page = replaced(p.page(), "\n", " "); CHECK_MSG(has(page, "In its first 500 ms") || has(page, "In its first 500ms"), page);
+    CHECK_MSG(has(page, "U1 D13, P4: 0 V to 4.") && has(page, "10 Hz") && has(page, "Before: ") && has(page, "As before: ") && has(page, "It sends by Serial: ready") && has(page, "// blinks") && has(page, "It blinks."), page);
+    EQ(saveSchematic(p.a.ed.whole()), before); CHECK(p.press("ai:write|use")); EQ(p.part("U1")->comp.expr, blink + "\n"); CHECK(p.a.ed.doc().parts.size() == loadSchematic(before).parts.size() && p.a.eng.error().empty());
     p.a.command(Act::Undo); EQ(saveSchematic(p.a.ed.whole()), before);
 }
 TEST(ai_write_an_expression) {
@@ -113,8 +122,8 @@ TEST(ai_write_choices_and_other_documents) {
     p.a.newFile(); CHECK(p.work().run == 0 && p.w().wish.empty()); for (int k = 0; k < 4; ++k) { p.open("write"); p.press("ai:write|kind|" + std::to_string(k)); CHECK(has(p.page(), "first") && p.item("ai:write|go") == nullptr); FrameDesk::run(p.a, "ai:write|go", 0, 0); }
     FrameDesk::run(p.a, "ai:write|kind|9", 0, 0); FrameDesk::run(p.a, "ai:write|use", 0, 0); FrameDesk::run(p.a, "ai:write|again", 0, 0); FrameDesk::run(p.a, "ai:write|", 0, 0); CHECK(p.h.asked.empty() || p.h.asked.size() == 1);
     // The part goes away while the AI thinks, and before it is used.
-    Lab o; o.openFor("U1"); o.wish("x"); o.a.ed.selectPart(2); o.a.ed.deleteSelection(); o.answer(fenced("out1 = 1")); CHECK(has(o.page(), "not in the circuit"));
-    Lab u; u.openFor("U1"); u.wish("x"); u.answer(fenced("out1 = 1")); u.a.ed.selectPart(2); u.a.ed.deleteSelection(); const std::string left = saveSchematic(u.a.ed.whole()); u.press("ai:write|use"); EQ(saveSchematic(u.a.ed.whole()), left);
+    Lab o; o.openFor("U1"); o.wish("x"); o.a.ed.selectPart(2); o.a.ed.deleteSelection(); o.answer(fenced(kSteady)); CHECK(has(o.page(), "not in the circuit"));
+    Lab u; u.openFor("U1"); u.wish("x"); u.answer(fenced(kSteady)); u.a.ed.selectPart(2); u.a.ed.deleteSelection(); const std::string left = saveSchematic(u.a.ed.whole()); u.press("ai:write|use"); EQ(saveSchematic(u.a.ed.whole()), left);
 }
 TEST(ai_write_inside_a_sheet) {   // names and the undo step of a part in a block
     Lab p; Schematic s = p.a.ed.whole(); Sheet sh; sh.name = "inner"; Part b = *p.part("B1"), r = *p.part("R4"), g1 = *p.part("G8"), g2 = *p.part("G9"), l = *p.part("L5"); l.pos = { 20, 12 }; l.comp.expr = "own"; b.comp.expr = "1"; sh.parts = { b, r, g1, g2, l }; sh.wires = { { { 14, 12 }, { 20, 12 } } };
@@ -127,7 +136,12 @@ TEST(ai_write_from_a_right_click) {
     CHECK(offers("U1") && offers("B1") && !offers("R3")); CHECK(offers("B1")); FrameDesk::run(p.a, "ai:open|write", 0, 0); CHECK(p.w().kind == Kind::Expression && p.w().part == "B1" && pageTopic(p.a.ui, p.a.ed) == "ai:write");
 }
 TEST(ai_write_code_rows) {   // blanks at the front stay, long lines go on, nothing is lost
-    Lab p; p.openFor("U1"); p.wish("x"); p.answer(fenced("out1 = in1\n    out2 = in1 && in2 && in3 && in4 && mod(time, 0.5) < 0.25 && vin1 > 2.5 && vin2 < 1.25")); std::string all; int rows = 0; bool blanks = false;
-    for (const PageItem& it : p.items()) if (it.kind == PageItem::Kind::Code) ++rows, all += it.text, blanks = blanks || it.text.rfind("    out2", 0) == 0;
-    CHECK(rows >= 3 && blanks); EQ(replaced(all, " ", ""), "out1=in1out2=in1&&in2&&in3&&in4&&mod(time,0.5)<0.25&&vin1>2.5&&vin2<1.25");
+    const std::string code = "void setup() { pinMode(13, OUTPUT); }\nvoid loop() {\n    digitalWrite(13, digitalRead(2) && digitalRead(3) && digitalRead(4) && millis() % 500 < 250 && analogRead(A0) > 512);\n}";
+    Lab p; p.openFor("U1"); p.wish("x"); p.answer(fenced(code)); std::string all; int rows = 0; bool blanks = false;
+    for (const PageItem& it : p.items()) if (it.kind == PageItem::Kind::Code) ++rows, all += it.text, blanks = blanks || it.text.rfind("    digitalWrite", 0) == 0;
+    CHECK(rows >= 6 && blanks); EQ(replaced(all, " ", ""), replaced(replaced(code, " ", ""), "\n", ""));
+}
+TEST(ai_write_a_program_that_stops) {   // what stops the program goes back to the AI, as what does not compile does
+    Lab p; p.openFor("U1"); p.wish("x"); p.answer(fenced("void setup() { digitalWrit(13, HIGH); }\nvoid loop() {}")); CHECK(p.h.asked.size() == 2 && has(p.h.asked[1].rest, "line 1: "));
+    p.answer(fenced("int a[4];\nvoid setup() {}\nvoid loop() { static long i = 0; i += 1000; a[i] = 1; }")); CHECK_MSG(p.h.asked.size() == 3 && has(p.h.asked[2].rest, "the program stops: "), p.page());
 }

@@ -157,7 +157,20 @@ TEST(ui_palette_groups) {   // headings fold their groups, Advanced starts folde
     for (const PaletteGroup& g : paletteGroups()) for (const PaletteEntry& e : g.entries) n += e.act == Act::PlaceKind;
     size_t want = 0;
     for (const TypeInfo& t : partTypes()) want += t.palette;
-    CHECK(n == want + 1);   // and the LED, a diode with its model
+    CHECK(n == want + 2);   // and the LED and the Arduino, each a type with its model
+    p.a.resize(1600, 1400);
+    p.a.wheel(40, pal.y0 + 100, 100, {});
+    const auto cell = [&](const char* label) { const UiLayout l = p.a.layout(); for (const Button& b : l.buttons) if (b.label.rfind(label, 0) == 0) return b; return Button{}; };
+    const Button uno = cell("Arduino"), more = cell("More micros");
+    p.click(uno.r.x0 + 5, uno.r.y0 + 5);
+    CHECK(cell("Arduino").on && !cell("Subcircuit").on);
+    const Rc c = p.a.layout().canvas;
+    p.click((c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2);
+    EQ(p.a.ui.prefs.recentParts, "X:Arduino_Uno");
+    CHECK(!p.a.ed.programOf(static_cast<int>(p.a.ed.doc().parts.size()) - 1).empty());
+    p.click(more.r.x0 + 5, more.r.y0 + 5 + (cell("More micros").r.y0 - more.r.y0));   // every chip, and nothing else
+    CHECK(p.a.ui.finder.open && p.a.ui.finder.rows.size() > 30);
+    for (const FinderRow& row : p.a.ui.finder.rows) CHECK_MSG(row.type == kNewComponentRow || row.type == "X", row.label);
 }
 
 TEST(ui_label_place) {   // the first free spot, with a margin; else the one that covers least

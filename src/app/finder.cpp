@@ -30,7 +30,7 @@ const char* wordsFor(const std::string& type) {
         { "T", "transmission line coax cable delay reflection impedance tline ltra" }, { "Laplace", "transfer function filter pole zero integrator control pid hs delay" },
         { "OpAmp", "operational amplifier opamp comparator" }, { "Switch", "button contact" }, { "Gate", "and nand or nor xor xnor digital logic" }, { "Inverter", "not gate buffer schmitt digital logic" },
         { "DFF", "flipflop latch register counter digital logic" }, { "JKFF", "flipflop toggle counter digital logic" }, { "Clock", "oscillator square wave pulse timer digital" },
-        { "PWM", "pulse width modulation duty motor dimmer digital" }, { "MCU", "microcontroller arduino program code chip processor digital" }, { "X", "subckt library block" } };
+        { "PWM", "pulse width modulation duty motor dimmer digital" }, { "X", "subckt library block" } };
     const auto it = k.find(type);
     return it == k.end() ? "" : it->second;
 }
@@ -72,7 +72,8 @@ std::vector<FinderRow> finderRows(const Library& lib, const Component* picker, c
     std::vector<FinderRow> all;
     const std::string want = picker == nullptr ? std::string() : ed::modelKind(*picker);
     if (picker == nullptr) {
-        for (const TypeInfo& ti : partTypes()) all.push_back(row(Part::Type::Component, ti.name, ti.title, "Part", wordsFor(ti.name)));
+        for (const TypeInfo& ti : partTypes())   // not the insides of a library chip, nor the simple MCU of older files
+            if (ti.name != "Micro" && ti.name != "Logic" && ti.name != "MCU") all.push_back(row(Part::Type::Component, ti.name, ti.title, "Part", wordsFor(ti.name)));
         all.push_back(row(Part::Type::Ground, "", "Ground", "Marker", "gnd earth 0 reference"));
         all.push_back(row(Part::Type::Probe, "", "Probe", "Marker", "scope trace measure"));
         all.push_back(row(Part::Type::Label, "", "Net label", "Marker", "name port flag wire"));
@@ -101,7 +102,7 @@ std::vector<FinderRow> finderRows(const Library& lib, const Component* picker, c
         std::string detail = "Subcircuit, " + std::to_string(s.pins.size()) + (s.pins.size() == 1 ? " pin:" : " pins:");
         for (const std::string& p : s.pins) detail += " " + p;
         const std::string& note = lib.note(s.name);
-        FinderRow r = row(Part::Type::Component, "X", subcktTitle(s), note.empty() ? detail : note, "subckt library " + detail);
+        FinderRow r = row(Part::Type::Component, "X", subcktTitle(s), note.empty() ? detail : note, (microCode(s).empty() ? "subckt library " : "subckt library microcontroller mcu micro arduino program code c processor digital ") + detail);
         r.model = subcktTitle(s);
         r.pins = static_cast<int>(s.pins.size());
         all.push_back(r);

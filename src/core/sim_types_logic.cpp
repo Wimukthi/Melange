@@ -83,9 +83,9 @@ std::vector<TypeInfo> logicTypes() {
                                     pd("td", "Starts after", "s", 0, Rule::NonNegative, Wheel::Percent) }))),
         digital(type("PWM", "PWM generator", "U", { "out", "in", "vdd", "vss" }, "freq",
                      outputParams({ pd("freq", "Frequency", "Hz", 1000, Rule::Positive, Wheel::Percent) }))),
-        withExpressionText(digital(type("MCU", "Microcontroller", "U", { "out1", "out2", "out3", "out4", "in1", "in2", "in3", "in4", "vdd", "vss" }, "",
+        logicBlock(withExpressionText(digital(type("MCU", "Microcontroller", "U", { "out1", "out2", "out3", "out4", "in1", "in2", "in3", "in4", "vdd", "vss" }, "",
                      logicParams({ pd("rate", "Program runs per second", "Hz", 100000, Rule::Positive, Wheel::Percent),
-                                   pd("pwmfreq", "PWM frequency", "Hz", 1000, Rule::Positive, Wheel::Percent) })))),
+                                   pd("pwmfreq", "PWM frequency", "Hz", 1000, Rule::Positive, Wheel::Percent) }))))),
         logicBlock(withExpressionText(type("Micro", "Microcontroller", "U", {}, "", { pd("clock", "Clock", "Hz", 0, Rule::NonNegative, Wheel::Percent) }))),
         logicBlock(withExpressionText(digital(type("Logic", "Logic block", "U", {}, "", logicParams({}))))),
     };

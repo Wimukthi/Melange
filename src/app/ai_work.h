@@ -105,6 +105,7 @@ struct AiTrial {
     std::vector<std::string> warnings;
     std::vector<AiReading> readings;
     double seconds = 0;                         ///< of circuit time
+    std::vector<MicroStatus> micros;            ///< the microcontrollers at its end
 };
 AiTrial aiTry(const Schematic& s, const std::atomic<bool>* cancel, int divs = 40);
 Job<AiTrial> aiTryLater(App& a, Schematic s, int divs = 40);   ///< in the background

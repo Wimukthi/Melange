@@ -3,7 +3,7 @@
 
 #include "formula.h"
 #include "scope_math.h"
-#include "../core/sim_mcu.h"
+#include "../core/sim_c.h"
 
 #include <algorithm>
 #include <cctype>
@@ -15,7 +15,7 @@ namespace ohm {
 
 namespace {
 
-constexpr size_t kMostText = 4000, kMostSaid = 700, kMostBlocks = 8;
+constexpr size_t kMostText = 4000, kMostProgram = 20000, kMostSaid = 700, kMostBlocks = 8;
 
 bool wordChar(char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_'; }
 
@@ -108,19 +108,6 @@ std::string known(const std::string& t, const AiNames& names, std::string& wrong
 
 }  // namespace
 
-/// A program as its box holds it: one line, the statements apart by ';', no comments.
-std::string aiWriteOneLine(const std::string& text) {
-    std::string out;
-    std::istringstream in(text);
-    for (std::string line; std::getline(in, line);) {
-        line = line.substr(0, std::min(line.find('#'), line.find("//")));
-        line = trimmed(line);
-        while (!line.empty() && (line.back() == ';' || line.back() == ' ')) line.pop_back();
-        if (!line.empty()) out += (out.empty() ? "" : "; ") + line;
-    }
-    return out;
-}
-
 AiWritten aiWritten(const std::string& answer) {
     AiWritten w;
     std::istringstream in(answer.substr(0, 40000));
@@ -169,8 +156,9 @@ AiWritten aiWritten(const std::string& answer) {
     return w;
 }
 
-std::string aiWriteProblem(AiWriteKind k, std::string& text, const AiNames& names) {
-    if (text.size() > kMostText) return "it is longer than " + std::to_string(kMostText) + " letters";
+std::string aiWriteProblem(AiWriteKind k, std::string& text, const AiNames& names, const std::string& chip) {
+    const size_t most = k == AiWriteKind::Program ? kMostProgram : kMostText;
+    if (text.size() > most) return "it is longer than " + std::to_string(most) + " letters";
     try {
         if (k == AiWriteKind::Waveform) {
             const std::vector<std::pair<double, double>> p = parsePwl(text);
@@ -183,17 +171,13 @@ std::string aiWriteProblem(AiWriteKind k, std::string& text, const AiNames& name
             return {};
         }
         if (k == AiWriteKind::Program) {
-            const sim::McuProgram program(text), kept(aiWriteOneLine(text));   // the second as its box holds it
-            if (const std::string wrong = millionProblem(aiWriteOneLine(text)); !wrong.empty()) return wrong;
-            for (int n = 1; n <= 4; ++n)
-                for (const char* pin : { "out", "pwm" }) {
-                    const std::string name = pin + std::to_string(n), all = "; " + aiWriteOneLine(text);
-                    for (size_t at = all.find(name); at != std::string::npos; at = all.find(name, at + 1)) {
-                        const size_t eq = all.find_first_not_of(' ', at + name.size());
-                        if (!wordChar(all[at - 1]) && eq != std::string::npos && all[eq] == '=' && all.compare(eq, 2, "==") != 0) return {};
-                    }
-                }
-            return "the program sets no output: out1 to out4, or pwm1 to pwm4";
+            const sim::CResult made = sim::compileC(text, sim::readChip(chip));
+            if (made.code != nullptr) return text = trimmed(text) + "\n", std::string();
+            std::string wrong;
+            int told = 0;
+            for (const sim::CProblem& p : made.problems)
+                if (!p.warning && told++ < 5) wrong += (wrong.empty() ? "line " : "; line ") + std::to_string(p.line) + ": " + p.text;
+            return wrong.empty() ? "it is not a C program" : wrong;
         }
         text = oneValue(text);
         if (text.size() > 1000) return "it is longer than 1000 letters";

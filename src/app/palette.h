@@ -18,10 +18,12 @@ struct PaletteEntry {
     std::string kind;
     const char* name;
     const char* key;
-    std::string model = {};             ///< the library model it places the part with (the LED); "": none
+    std::string model = {};             ///< the library model it places the part with (the LED, the Arduino), or FindPart's words; "": none
 };
 /// The model the palette's LED places; its Model field has the other colours.
 inline constexpr const char* kLedModel = "LED-RED";
+/// The palette's microcontroller; the cell beside it lists all of them.
+inline constexpr const char* kMicroModel = "Arduino_Uno";
 struct PaletteGroup {
     const char* title;
     std::vector<PaletteEntry> entries;
