@@ -238,6 +238,15 @@ void readComponent(ComponentDraft& d) {
     }
     d.type = "X";
     d.pins = lib.subckts[0].pins;
+    int depth = 0;   // what the text uses without having it came from Melange's library
+    for (const SpiceLogical& l : spiceLogicalLines(lib.subckts[0].text, nullptr)) {
+        const std::vector<std::string> t = spiceTokens(l.text);
+        if (t.empty()) continue;
+        const std::string word = spiceLower(t[0]);
+        if (word == ".ends") --depth;
+        if (word != ".subckt" || t.size() < 2 || ++depth != 2) continue;
+        if (spiceLower(d.text).find(".subckt " + spiceLower(t[1])) == std::string::npos) d.warnings.push_back(t[1] + " is taken from Melange's library");
+    }
     if (d.pins == before && d.drawing.pins.size() == d.pins.size()) return;   // the person's drawing still fits
     std::string all;
     for (const std::string& l : main.lines) all += l + "\n";

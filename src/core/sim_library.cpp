@@ -203,6 +203,7 @@ Library readLibrary(const std::string& text, const std::string& dir, const Libra
         if (const std::vector<std::string> t = spiceTokens(spiceLower(blocks[i][0].text)); t.size() > 1) blockOf.emplace(t[1], i);
     for (std::vector<SpiceLogical> block : blocks) {
         std::string body;
+        std::vector<SpiceLogical> whole;   // those read before: they have what they use inside already
         std::set<std::string> inside;   // the definitions of this library that it uses come along inside it, for the same reason
         for (const SpiceLogical& l : block)
             if (const std::vector<std::string> t = spiceTokens(spiceLower(l.text)); t.size() > 1 && t[0] == ".subckt") inside.insert(t[1]);
@@ -210,11 +211,16 @@ Library readLibrary(const std::string& text, const std::string& dir, const Libra
             const std::vector<std::string> t = spiceTokens(spiceLower(block[i].text));
             const std::string used = t.empty() || t[0][0] != 'x' ? std::string() : subcktOf(t);
             if (used.empty() || !inside.insert(used).second) continue;
-            std::vector<SpiceLogical> other;
-            if (const auto it = blockOf.find(used); it != blockOf.end()) other = blocks[it->second];
-            else if (const Subcircuit* s = others != nullptr ? others->subckt(used) : nullptr) other = spiceLogicalLines(s->text, nullptr);
-            block.insert(block.end() - 1, other.begin(), other.end());
+            const Subcircuit* read = others != nullptr ? others->subckt(used) : nullptr;
+            if (read == nullptr) read = theStandard().subckt(used);
+            if (const auto it = blockOf.find(used); it != blockOf.end()) {
+                block.insert(block.end() - 1, blocks[it->second].begin(), blocks[it->second].end());
+            } else if (read != nullptr) {
+                const std::vector<SpiceLogical> l = spiceLogicalLines(read->text, nullptr);
+                whole.insert(whole.end(), l.begin(), l.end());
+            }
         }
+        block.insert(block.end() - 1, whole.begin(), whole.end());
         for (const SpiceLogical& l : block) body += l.text + "\n";
         std::string models;   // the top-level models it names come along, so that it stands alone
         for (const SpiceLogical& l : block)

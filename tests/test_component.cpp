@@ -6,6 +6,7 @@
 #include "../src/core/component.h"
 #include "../src/core/analysis.h"
 #include "../src/core/sch_file.h"
+#include "../src/core/spice.h"
 #include "check.h"
 using namespace ohm;
 namespace {
@@ -51,6 +52,18 @@ TEST(component_keeps_what_was_made) {
     CHECK(d.name == "MINE" && sides(d.drawing) == was);
     d.chosen = 1; d.name.clear(); readComponent(d);
     CHECK(d.name == "SECOND" && d.pins.size() == 2 && d.drawing.pins.size() == 2);
+}
+TEST(component_uses_the_library) {   // a chip in one line, made of a block that comes with Melange
+    const Library was = standardLibrary();
+    setStandardLibrary(readLibrary("* a block\n.subckt CORE a b params: r=1k\nR1 a b {r}\n.ends\n.subckt BLOCK a b params: r=1k\nX1 a b CORE params: r={2*r}\n.ends\n"));
+    ComponentDraft d = read(".subckt MYCHIP a b\nX1 a b BLOCK params: r=3k\n.ends\n");
+    EQ(d.error, ""); CHECK(d.ready() && d.warnings.size() == 1);
+    if (!d.warnings.empty()) EQ(d.warnings[0], "BLOCK is taken from Melange's library");
+    const Library own = readLibrary(writeComponent(d));   // the person's folder is read by itself
+    CHECK(own.warnings.empty() && own.subckt("MYCHIP") != nullptr);
+    if (own.subckt("MYCHIP") != nullptr) NEAR(-1 / solveDC(readSpice("t\nV1 a 0 1\n" + own.subckt("MYCHIP")->text + "\nX1 a 0 MYCHIP\n.end\n").circuit).currents.at("v1"), 6e3, 1e-2);
+    CHECK(read(".subckt MYCHIP a b\nX1 a b NOTTHERE\n.ends\n").error.find("notthere") != std::string::npos);
+    setStandardLibrary(was);
 }
 TEST(component_model_line) {
     ComponentDraft d = read("* Small NPN\n.MODEL MYQ NPN(IS=1e-14 BF=250\n+ VAF=80)\n");
