@@ -5,6 +5,7 @@
 #include "page.h"
 
 #include <algorithm>
+#include <iterator>
 
 namespace ohm {
 
@@ -41,9 +42,21 @@ void table(PageRows& p, const AiGoalState& g, const GoalTry& t) {
     }
 }
 
-void changes(PageRows& p, const GoalTry& t) {
+/// Settings that are the part itself, not a value one picks: a transistor's gain, an op-amp's limits.
+bool comesWithPart(const AiGoalState& g, const std::string& id) {
+    static const char* const types[] = { "D", "NPN", "PNP", "NMOS", "PMOS", "NMOS4", "PMOS4", "NJFET", "PJFET", "NVDMOS", "PVDMOS", "OpAmp" };
+    for (const Part& p : g.base.parts)
+        if (p.comp.id == id && p.type == Part::Type::Component) return std::any_of(std::begin(types), std::end(types), [&](const char* t) { return p.comp.type == t; });
+    return false;
+}
+
+void changes(PageRows& p, const AiGoalState& g, const GoalTry& t) {
     for (const AiChange& c : t.changes)
         p.said(c.part + (c.field == "value" || c.label.empty() ? "" : " " + c.label) + ": " + shorter(c.was, 40) + " \xE2\x86\x92 " + shorter(c.value, 200));
+    std::string other;
+    for (const AiChange& c : t.changes)
+        if (comesWithPart(g, c.part) && (" " + other + ",").find(" " + c.part + ",") == std::string::npos) other += (other.empty() ? "" : ", ") + c.part;
+    if (!other.empty()) p.text("Note: this makes " + other + " another part than now. To keep it, click it below and look again.");
 }
 
 bool canRound(const AiGoalState& g) {
@@ -75,7 +88,7 @@ void result(PageRows& p, const AiGoalState& g) {
     }
     if (!drawn) {
         p.heading(g.used ? "In the circuit now" : "The values");
-        changes(p, t);
+        changes(p, g, t);
         if (g.used) p.text("Ctrl+Z takes them back.");
         else if (g.edited) p.act("Measure again", "the circuit was changed since", "ai:goal|again");
         else p.act(all ? "Use these values" : "Use them all the same", "into the circuit, one undo step", "ai:goal|use");

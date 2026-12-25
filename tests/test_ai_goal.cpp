@@ -51,6 +51,10 @@ TEST(ai_goal_cannot_and_needs) {
     CHECK(p.press("ai:goal|allow|V2") && has(p.send(), "may change: V2")); p.answer("CHECK P1 mean = 3.3 within 5%\nSET V2 duty = 30\nWHY Shorter pulses."); CHECK_MSG(p.g().best.run.count() == 1 && p.press("ai:goal|use"), p.page()); NEAR(p.part("V2")->comp.get("duty"), 0.3, 1e-9);
     Goal q("inverting-amp", "gain of 2"); (void)q.find(); q.answer("CHECK P1 gain at 1k = 2"); CHECK(has(q.page(), "It already does this") && q.item("ai:goal|use") == nullptr && q.h.asked.size() == 1);
 }
+TEST(ai_goal_another_part) {
+    Goal p("inverting-amp", "gain of 20"); (void)p.find(); p.answer("CHECK P1 gain at 1k = 20\nSET R2 value = 200k\nSET U1 vmax = 30\nSET U1 vmin = -30"); CHECK_MSG(has(p.flat(), "this makes U1 another part"), p.page());
+    Goal q("inverting-amp", "gain of 20"); (void)q.find(); q.answer("CHECK P1 gain at 1k = 20\nSET R2 value = 200k"); CHECK(q.h.asked.size() == 2 && has(q.flat(), "clipped") && has(q.h.asked[1].rest, "clipped"));   // 1 V in, 15 V at most out
+}
 TEST(ai_goal_wishes_and_parts) {
     Goal p; CHECK(p.press("ai:goal|part|C1") && has(p.find(), "may change: R1\\n")); p.answer("CHECK P1 cutoff = 2k\nSET C1 value = 1n\nSET R1 value = 16.93"); CHECK(p.g().best.run.all() && p.g().best.changes.size() == 1);
     CHECK(p.type("ai:goal|wish", "with a larger resistor") && has(p.send(), "with a larger resistor") && has(p.h.asked.back().rest, "SET R1 value = 16.93")); CHECK(p.press("ai:stop")); p.ticks(2); CHECK(!p.g().searching && !p.g().busy());

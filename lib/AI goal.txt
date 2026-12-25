@@ -35,14 +35,14 @@ CHECK first P1 overshoot < 10
 
 SET lines: the new values, one for each setting that changes, with the part's and the setting's name from the list above.
 SET R1 value = 4.7k
-Only parts that may change. The settings of transistors, diodes, op-amps and chips (beta, threshold, output limits) say which part was bought: leave them alone unless nothing else can do it, and then say so in WHY. Keep changes few and values sensible: resistors 100 Ohm to 1 MOhm where possible, capacitors 10 pF to 1000 uF. Do not round the values: give 3 digits (7.96k).
+Only parts that may change. The settings of transistors, diodes, op-amps and chips (beta, threshold, output limits) say which part was bought: leave them alone unless nothing else can do it, and then say so in WHY. Never raise an op-amp's output limits (vmax, vmin): that would be another supply. Keep changes few and values sensible: resistors 100 Ohm to 1 MOhm where possible, capacitors 10 pF to 1000 uF. Do not round the values: give 3 digits (7.96k).
 
 WHY line: one short sentence for the person: what you changed and why that does it.
 WHY The cutoff is 1/(2 pi R C), so a smaller R1 raises it.
 
 If the circuit cannot do it whatever the values are, still write the CHECK lines and the SET lines that come closest, and add:
 CANNOT one short sentence that says why not
-Sometimes the right way is to change a part that must stay as it is, such as the duty cycle of the source that drives a switching supply's transistor, or a signal that is too large for the gain. Then do not work around it by spoiling another part (a lossy transistor, a strange load). Write the CHECK lines, no SET lines, and name that part and why:
+Sometimes the right way is to change a part that must stay as it is, such as the duty cycle of the source that drives a switching supply's transistor, or an input signal so large that the output would clip (its peak times the gain is more than the output limits). Then do not work around it by spoiling another part (a lossy transistor, a strange load). Write the CHECK lines, no SET lines, and name that part and why:
 NEED V2
 CANNOT The output follows the duty cycle of V2, and V2 must stay as it is.
 === again
