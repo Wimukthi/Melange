@@ -90,8 +90,10 @@ TEST(spread_from_the_panel) {
     CHECK(p.button(Act::Overview, "do:reseed"));
     p.settle();
     CHECK(p.run()->data.steps[0].find(sig)->re[5] != before);
-    CHECK(p.button(Act::Field, "tolPick") && p.field("tolPick") == "Bell curve" && p.field("tolL") == "-");   // no inductor here
-    CHECK(p.button(Act::Field, "tolPick"));
+    const auto pick = [&](size_t k) { if (p.button(Act::Field, "tolPick") && p.a.ui.menu.items.size() == 3) p.click(menuGeom(p.a.ui).rows[k]); };
+    pick(1);
+    CHECK(p.field("tolPick") == "Bell curve" && p.field("tolL") == "-");   // no inductor here
+    pick(2);
     p.settle();
     CHECK(p.run()->data.spread == Dataset::Spread::Corners && p.field("tolBuilds") == "-" && p.run()->error.empty());
     CHECK(p.button(Act::Field, "tolC"));

@@ -155,7 +155,7 @@ void App::plotMenu(float x, float, int pane) {
     m.items.push_back(separator());
     m.items.push_back(item("Logarithmic x", "logx", "", true, v.logX));
     m.items.push_back(item("Logarithmic y", "logy", "", p.part != YPart::Phase, p.logY));
-    if (v.complex) m.items.push_back(item(std::string("Show the next part (now ") + partName(p.part) + ")", "part"));
+    if (v.complex) m.items.push_back(item("What it shows\xE2\x80\xA6", "part", partName(p.part)));
     m.items.push_back(separator());
     m.items.push_back(item("Add pane", "addpane", "", v.panes.size() < 6));
     m.items.push_back(item("Remove this pane", "removepane", "", v.panes.size() > 1));

@@ -64,7 +64,7 @@ std::vector<OverviewRow> overviewRows(const UiState& s, const Editor& e, const E
         if (t.part >= 0) {
             const Part& p = doc.parts[static_cast<size_t>(t.part)];
             if (p.type == Part::Type::Component && (p.comp.type == "V" || p.comp.type == "I")) y += 38;   // Edit waveform
-            partInfo(list, p, doc, g);
+            partInfo(list, p, doc, e.library(), g);
         } else {
             analysisInfo(list, s, doc.analyses[static_cast<size_t>(t.analysis)], t.analysis);
         }

@@ -74,6 +74,8 @@ void Engine::restart(const Schematic& s) {
     I.view = {};
     I.probes.clear();
     I.ghosts.clear();
+    I.lights.clear();
+    I.lightSteps = 0;
     I.realKinds.clear();
     I.components.clear();
     I.compIndex.clear();
@@ -104,6 +106,7 @@ void Engine::restart(const Schematic& s) {
             I.probes.push_back(std::move(pr));
         }
         I.rateParts();
+        I.findLights();
         I.makeGhosts(s);
         I.sample();  // the initial state belongs to the first slice too
     } catch (const CircuitError& e) {

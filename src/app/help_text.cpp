@@ -129,6 +129,7 @@ std::string placeTip(Act act, const std::string& kind) {
         { "V", "Voltage source: a battery, a supply or a signal generator" },
         { "I", "Current source: a fixed current whatever the voltage" },
         { "D", "Diode: current flows one way only; Zeners and LEDs too" },
+        { "LED", "LED: a diode that lights up with its current; give it a resistor" },
         { "NPN", "NPN transistor: a small base current switches a large one" },
         { "PNP", "PNP transistor: as NPN, with the opposite polarity" },
         { "NMOS", "N-channel MOSFET: a switch the gate voltage closes" },

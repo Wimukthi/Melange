@@ -247,19 +247,9 @@ void FrameDesk::formDo(App& a, const std::string& key) {
         readComponent(d);
         formSays(a);
     } else if (key == "which") {
-        a.ui.menu = ContextMenu{};
-        for (const Button& b : componentGeom(a.ui).buttons)
-            if (b.key == "which") a.ui.menu.x = b.r.x0, a.ui.menu.y = b.r.y1;
-        const int from = std::max(0, d.chosen - 10);
-        for (int k = from; k < std::min(from + 22, static_cast<int>(d.choices.size())); ++k) {
-            MenuItem it;
-            it.label = d.choices[static_cast<size_t>(k)];
-            it.cmd = "form:pick:" + std::to_string(k);
-            it.checked = k == d.chosen;
-            a.ui.menu.items.push_back(it);
-        }
-        a.ui.menu.hot = -1;
-        a.ui.menu.open = true;
+        std::vector<std::pair<std::string, std::string>> items;
+        for (size_t k = 0; k < d.choices.size(); ++k) items.push_back({ d.choices[k], "pick:" + std::to_string(k) });
+        listBelow(a.ui, key, items, d.chosen >= 0 && static_cast<size_t>(d.chosen) < d.choices.size() ? d.choices[static_cast<size_t>(d.chosen)] : "");
     } else if (key == "box") {
         if (d.drawing.shape == ChipDrawing::Shape::Amp) d.drawing.shape = ChipDrawing::Shape::Box;
     } else if (key == "amp") {

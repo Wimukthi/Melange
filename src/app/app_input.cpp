@@ -138,7 +138,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
             if (ed.place(ui.placeType, ui.placeKind, snapPt(g), ui.placeRot, ui.placeModel) < 0)
                 say(ui.placeModel.empty() ? "The library has no subcircuit" : "A sheet cannot hold itself", true);
             else if (ui.placeType == Part::Type::Component && ui.placeModel.rfind("sheet:", 0) != 0)
-                notePlaced(ui.prefs, ui.placeKind);   // the palette's Recent group
+                notePlaced(ui.prefs, recentName(ui.placeKind, ui.placeModel));   // the palette's Recent group
             if (ui.placeModel == "sheet:" || ui.prefs.placeOnce != 0) ui.mode = Mode::Select;   // one new sheet at a time
             sync();
             dirtyPicture_ = true;
@@ -184,8 +184,10 @@ void App::mouseMove(float x, float y, Mods m) {
     if (ui.finder.open)
         if (const int at = finderRowAt(ui, x, y); at >= 0) ui.finder.hot = at;
     if (ui.menu.open) {
-        ui.menu.hot = menuItemAt(ui, x, y);
-        dirtyPicture_ = true;
+        if (const int at = menuItemAt(ui, x, y); at >= 0 || ui.menu.under.w() <= 0) {   // a list keeps its highlight beside it
+            dirtyPicture_ = dirtyPicture_ || at != ui.menu.hot;
+            ui.menu.hot = at;
+        }
         if (drag_ == DragKind::None) return;
     }
     if (drag_ == DragKind::None) {

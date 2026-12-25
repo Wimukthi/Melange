@@ -116,6 +116,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
         }
         const PartStress* st = sch.real && q.type == Part::Type::Component ? g.stressOf(q.comp.id) : nullptr;   // ratings and heat
         if (st) drawStress(rt, sc, s, q, *st, false);
+        lightUp(rt, sc, s, q, e.library(), &g, d);
         if (st && st->burnt) d.ink = sc.brush(rt, 0xFF6B625Cu);
         if (isBlock(q)) drawBlock(rt, sc, s, q, selected ? theme::kAccent : theme::kPart, width);
         else drawSymbol(rt, d);
@@ -275,6 +276,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
                 d.type = s.placeKind;
                 d.closed = false;
                 d.pins = s.placePins;   // X
+                d.led = s.placeKind == "D" && ledLight(s.placeModel, e.library().note(s.placeModel), e.library().leds).led;
                 if (s.placeKind == "X") {
                     const Subcircuit* def = e.library().subckt(s.placeModel.empty() ? "TL072" : s.placeModel);
                     d.variant = def != nullptr && isOpAmp(def->pins) ? 1 : 0;

@@ -22,7 +22,7 @@ struct Field {
     std::string key, label;         ///< "id" "Name", then the ParamDef name and label: "value" "Resistance", "wave" "Waveform", "closed" "State"
     std::string unit;               ///< "Ohm", "V", "Hz", "%" ...
     std::string text;               ///< formatted for display, e.g. "4.7k", "Sine", "Closed"
-    bool choice = false;            ///< clicking steps through the options instead of typing
+    bool choice = false;            ///< a list of options (Editor::fieldOptions) instead of typing
 };
 
 class Editor {
@@ -109,6 +109,10 @@ public:
     /// Numbers are typed in display units (ParamDef::display); choices and flags also accept an option name or "0"/"1".
     /// The result must pass checkComponent.
     bool setField(int part, const std::string& key, const std::string& text, std::string& error);
+    /// What a choice field's list offers, as setField and setAnalysisField take it, and the one of a part's now (editor_options.cpp).
+    std::vector<std::string> fieldOptions(int part, const std::string& key) const;
+    std::string fieldOption(int part, const std::string& key) const;
+    std::vector<std::string> analysisOptions(int i, const std::string& key) const;
     void stepField(int part, const std::string& key, int steps);///< mouse wheel, by the ParamDef's Wheel rule
     void setReal(bool on);                                      ///< Real mode on or off (Schematic::real); one undo step
     bool real() const;

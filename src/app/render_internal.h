@@ -244,6 +244,9 @@ void drawValueBox(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r, const std:
 /// how to start, on an empty sheet (render_help.cpp).
 void drawEditCard(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 void drawTip(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, Surface surface);
+/// An LED (led.h): its arrows, and with the circuit's engine its light, the colour of its triangle and a glow around it
+/// that is drawn at once, below the symbol (render_light.cpp).  Nothing for other parts.
+void lightUp(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Part& q, const Library& lib, const Engine* g, SymbolSpec& d);
 /// The symbol of a part of the document where it is (render_assist.cpp); the caller gives it its ink.
 SymbolSpec partSymbol(const UiState& s, const Part& q);
 /// The drawing assistant: marks, light bulbs, ghosts and its card.

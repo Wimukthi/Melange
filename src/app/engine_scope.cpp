@@ -53,7 +53,8 @@ void measureCurve(Curve& curve, double t0, double perDiv) {
         }
         if (v1 < mid - hyst) armed = true;
     }
-    if (count >= 2 && last > first) {
+    // Of a level that stands still but for the last digits of the arithmetic there is none.
+    if (count >= 2 && last > first && vspan > 1e-6 * std::max(std::abs(lo), std::abs(hi))) {
         curve.m.freq = static_cast<double>(count - 1) / (last - first);
         curve.m.hasFreq = true;
     }

@@ -76,7 +76,10 @@ TEST(ui_viewer_defaults) {   // a transient: the probes in one linear pane; AC: 
     Person q; q.a.openExample("sallen-key"); q.a.simulate(Analysis::Type::AC); q.a.waitForJobs();
     const Viewer& w = q.a.ui.view;
     CHECK(w.panes.size() == 2 && w.logX && w.complex && w.panes[0].part == YPart::Db && w.panes[1].part == YPart::Phase);
-    CHECK(q.find(Act::ViewPart) != nullptr && q.find(Act::ViewPart)->label == "Shows dB");
+    CHECK(q.find(Act::ViewPart) != nullptr && q.find(Act::ViewPart)->label == "Shows dB \xE2\x96\xBE");
+    CHECK(q.press(Act::ViewPart) && q.a.ui.menu.open && q.a.ui.menu.items.size() == 5 && q.a.ui.menu.items[0].checked && w.panes[0].part == YPart::Db);
+    { const Rc r = menuGeom(q.a.ui).rows[2]; q.click(r.x0 + 30, r.y0 + 8); }
+    CHECK(!q.a.ui.menu.open && w.panes[static_cast<size_t>(w.active)].part == YPart::Mag);
     q.a.simulate(Analysis::Type::OP); q.a.waitForJobs();   // a table: no viewer
     CHECK(!viewerShown(q.a.ui.view) && q.find(Act::ViewFit) == nullptr);
 }

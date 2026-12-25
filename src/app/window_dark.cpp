@@ -6,6 +6,7 @@
 #include "window.h"
 
 #include "theme.h"
+#include "window_menu_paint.h"
 
 #include <uxtheme.h>
 #include <vssym32.h>
@@ -47,12 +48,8 @@ struct UahDrawMenuItem {
     UahMenuItem umi;
 };
 
-COLORREF cref(uint32_t argb) { return RGB((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF); }
-
 /// The bar's colours: the toolbar's panel, a lighter hover, the accent when open.
 COLORREF barColour() { return cref(theme::kPanel); }
-/// The drop-down menus' background: the context menus' raised panel.
-uint32_t menuColour() { return theme::mix(theme::kPanel, theme::kText, 0.05); }
 
 /// The area of the bar in window coordinates (the bar messages draw on the window DC).
 RECT barRect(HWND hwnd) {
@@ -83,70 +80,6 @@ void paintBarLine(HWND hwnd) {
     FillRect(dc, &line, b);
     DeleteObject(b);
     ReleaseDC(hwnd, dc);
-}
-
-/// The thin frame Windows 11 draws around a drop-down (and its shadow's edge) in the menus' line colour instead of the
-/// light grey of the system theme: DWMWA_BORDER_COLOR (34) on the menu's window.  Older Windows ignore it.
-void darkFrame(HWND menu) {
-    const COLORREF c = cref(theme::mix(theme::kLine, theme::kText, 0.08));
-    DwmSetWindowAttribute(menu, 34, &c, sizeof(c));
-}
-
-/// Paints a drop-down's frame (the window outside its client area) on dc: the menus' background with a thin line at
-/// the edge, where Windows would draw its light-theme frame.
-void paintMenuFrame(HWND menu, HDC dc) {
-    RECT win = {}, client = {};
-    GetWindowRect(menu, &win);
-    GetClientRect(menu, &client);
-    MapWindowPoints(menu, nullptr, reinterpret_cast<POINT*>(&client), 2);
-    OffsetRect(&client, -win.left, -win.top);
-    OffsetRect(&win, -win.left, -win.top);
-    ExcludeClipRect(dc, client.left, client.top, client.right, client.bottom);
-    const HBRUSH bg = CreateSolidBrush(cref(menuColour()));
-    FillRect(dc, &win, bg);
-    DeleteObject(bg);
-    const HBRUSH line = CreateSolidBrush(cref(theme::mix(theme::kLine, theme::kText, 0.08)));
-    FrameRect(dc, &win, line);
-    DeleteObject(line);
-}
-
-/// The subclass of a drop-down window: its frame painted dark, also into PrintWindow's pictures.
-LRESULT CALLBACK menuFrameProc(HWND w, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR) {
-    switch (msg) {
-        case WM_NCPAINT: {
-            const HDC dc = GetWindowDC(w);
-            paintMenuFrame(w, dc);
-            ReleaseDC(w, dc);
-            return 0;
-        }
-        case WM_PRINT: {
-            const LRESULT r = DefSubclassProc(w, msg, wp, lp & ~static_cast<LPARAM>(PRF_NONCLIENT));
-            if ((lp & PRF_NONCLIENT) != 0) {
-                const HDC dc = reinterpret_cast<HDC>(wp);
-                const int saved = SaveDC(dc);
-                paintMenuFrame(w, dc);
-                RestoreDC(dc, saved);
-            }
-            return r;
-        }
-        case WM_NCDESTROY:
-            RemoveWindowSubclass(w, menuFrameProc, id);
-            break;
-        default:
-            break;
-    }
-    return DefSubclassProc(w, msg, wp, lp);
-}
-
-/// Every drop-down window of this thread: they exist, still hidden, when WM_INITMENUPOPUP comes.
-BOOL CALLBACK darkFrameOf(HWND w, LPARAM) {
-    wchar_t cls[16] = {};
-    if (GetClassNameW(w, cls, 16) > 0 && std::wstring(cls) == L"#32768") {
-        darkFrame(w);
-        SetWindowSubclass(w, menuFrameProc, 1, 0);   // the same id again changes nothing
-        if (IsWindowVisible(w)) RedrawWindow(w, nullptr, nullptr, RDW_FRAME | RDW_INVALIDATE);
-    }
-    return TRUE;
 }
 
 }  // namespace
@@ -221,7 +154,8 @@ bool Window::darkMenuMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT&
             else if (hot) bg = cref(theme::mix(theme::kPanel, theme::kText, 0.12));
             const HBRUSH b = CreateSolidBrush(bg);
             RECT r = it->dis.rcItem;
-            FillRect(it->um.dc, &r, b);
+            const MenuBuffer dc(it->um.dc, r);
+            FillRect(dc, &r, b);
             DeleteObject(b);
             if (menuTheme_ == nullptr) menuTheme_ = OpenThemeData(hwnd, L"Menu");
             DWORD flags = DT_CENTER | DT_SINGLELINE | DT_VCENTER;
@@ -231,11 +165,11 @@ bool Window::darkMenuMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT&
                 DTTOPTS opts = { sizeof(opts) };
                 opts.dwFlags = DTT_TEXTCOLOR;
                 opts.crText = ink;
-                DrawThemeTextEx(menuTheme_, it->um.dc, MENU_BARITEM, MBI_NORMAL, text, -1, flags, &r, &opts);
+                DrawThemeTextEx(menuTheme_, dc, MENU_BARITEM, MBI_NORMAL, text, -1, flags, &r, &opts);
             } else {
-                SetBkMode(it->um.dc, TRANSPARENT);
-                SetTextColor(it->um.dc, ink);
-                DrawTextW(it->um.dc, text, -1, &r, flags);
+                SetBkMode(dc, TRANSPARENT);
+                SetTextColor(dc, ink);
+                DrawTextW(dc, text, -1, &r, flags);
             }
             result = 0;
             return true;
@@ -270,8 +204,8 @@ bool Window::darkMenuMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT&
             if (dis->CtlType != ODT_MENU || index == 0 || index > menuTexts_.size()) return false;
             const std::wstring& t = menuTexts_[index - 1];
             const float k = static_cast<float>(GetDpiForWindow(hwnd)) / 96.0f;
-            const HDC dc = dis->hDC;
             RECT r = dis->rcItem;
+            const MenuBuffer dc(dis->hDC, r);
             FillRect(dc, &r, menuBrush_);
             if (t.empty()) {   // a separator: a thin line across
                 const int y = (r.top + r.bottom) / 2;
@@ -325,7 +259,7 @@ bool Window::darkMenuMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT&
                 LineTo(dc, ax - s / 2, ay + s + 1);
                 SelectObject(dc, oldPen);
                 DeleteObject(pen);
-                ExcludeClipRect(dc, r.left, r.top, r.right, r.bottom);
+                ExcludeClipRect(dis->hDC, r.left, r.top, r.right, r.bottom);
             }
             result = TRUE;
             return true;
@@ -352,11 +286,11 @@ bool Window::darkMenuMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT&
             CheckMenuItem(m, kCmdUndockScope, MF_BYCOMMAND | (app_.ui.docks.floating(Surface::Scope) ? MF_CHECKED : MF_UNCHECKED));
             CheckMenuItem(m, kCmdUndockProps, MF_BYCOMMAND | (app_.ui.docks.floating(Surface::Props) ? MF_CHECKED : MF_UNCHECKED));
             CheckMenuItem(m, kCmdUndockPalette, MF_BYCOMMAND | (app_.ui.docks.floating(Surface::Palette) ? MF_CHECKED : MF_UNCHECKED));
-            EnumThreadWindows(GetCurrentThreadId(), darkFrameOf, 0);
+            darkMenuFrames();
             return false;
         }
         case WM_ENTERIDLE:   // a menu is up: lParam is its window (a frame not yet coloured above is done now)
-            if (wp == MSGF_MENU && lp != 0) darkFrameOf(reinterpret_cast<HWND>(lp), 0);
+            if (wp == MSGF_MENU && lp != 0) darkMenuFrame(reinterpret_cast<HWND>(lp));
             return false;
         case WM_THEMECHANGED:
             if (menuTheme_ != nullptr) {

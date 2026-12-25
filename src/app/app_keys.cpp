@@ -56,19 +56,7 @@ bool App::key(int k, Mods m, bool repeat) {
         return false;
     }
     if (ui.menu.open) {
-        dirtyPicture_ = true;
-        if (k == kEscape) {
-            ui.menu.open = false;
-            return true;
-        }
-        if (k == kUp || k == kDown) {
-            ui.menu.hot = menuStep(ui.menu, ui.menu.hot, k == kDown ? 1 : -1);
-            return true;
-        }
-        if (k == kEnter) {
-            runMenu(ui.menu.hot);
-            return true;
-        }
+        if (FrameDesk::menuKey(*this, k)) return true;
         ui.menu.open = false;   // any other key closes the menu and does what it always does
     }
     if (k == kMenu) {   // the menu key or Shift+F10: at the mouse, else at the selection, else the middle of the sheet

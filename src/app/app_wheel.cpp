@@ -15,9 +15,11 @@ void App::wheel(float x, float y, double notches, Mods m) {
         dialogWheel(x, y, notches);
         return;
     }
-    if (ui.menu.open) {   // the wheel closes the menu and does nothing else
-        ui.menu.open = false;
-        dirtyPicture_ = true;
+    if (ui.menu.open) {   // a long list scrolls; else, beside the menu, the wheel closes it and does nothing more
+        wheelRest_ += notches;
+        const int steps = static_cast<int>(std::lround(wheelRest_));
+        wheelRest_ -= steps;
+        if (steps != 0) FrameDesk::menuWheel(*this, x, y, steps);
         return;
     }
     const UiLayout l = layoutUi(ui, ed, eng);

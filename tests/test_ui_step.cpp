@@ -76,7 +76,7 @@ TEST(step_from_a_part) {
     p.a.editDone("V(P1)*2");
     for (const Dataset& one : p.run()->data.steps) CHECK(one.find("V(P1)*2") != nullptr);
     // a range starts from the list's ends
-    CHECK(p.button(Act::Field, "stepValues"));
+    CHECK(p.button(Act::Field, "stepValues") && p.menuRow("Even steps"));
     p.settle();
     CHECK(p.field("stepFrom") == "1k" && p.field("stepTo") == "10k" && p.field("stepRuns") == "2" && p.run()->error.empty());
     CHECK(p.button(Act::Page, "rep:once"));

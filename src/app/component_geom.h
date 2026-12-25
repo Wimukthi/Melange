@@ -33,6 +33,7 @@ void askGeom(const UiState& s, ComponentGeom& g, float x0, float x1, float y, fl
 Button dialogButton(const Rc& r, const char* kind, const std::string& key, const std::string& label, const std::string& tip = "", bool on = false, bool enabled = true);
 /// A list below a rectangle, or a button of the component editor (app_kind.cpp): its entries, each with its command after `before`.
 void listAt(UiState& ui, const Rc& above, const std::vector<std::pair<std::string, std::string>>& items, const std::string& now, const std::string& before);
+void listField(UiState& ui, const Editor& ed, const Engine& eng, const std::string& key);   ///< under the box of a field of the panel or the waveform editor
 void listBelow(UiState& ui, const std::string& key, const std::vector<std::pair<std::string, std::string>>& items, const std::string& now);
 /// The model anew from the values; its values measured, on the pool or at once (null).
 void makeFromValues(ComponentForm& f);

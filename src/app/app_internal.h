@@ -133,6 +133,14 @@ struct FrameDesk {
     static void assistMove(App& a, float x, float y);
     static void assistPulled(App& a, Schematic before, Pt from);
     static bool assistCommand(App& a, const std::string& cmd);
+    /// app_lists.cpp: the lists under boxes; their commands ("pick:KEY|TEXT", "pickset:KEY|N", "pickshown:N"); the keys
+    /// (false: not one of a menu's) and the wheel of any open menu.
+    static void listField(App& a, const std::string& key);
+    static void listSetting(App& a, const Button& b);
+    static void listShown(App& a);
+    static bool listCommand(App& a, const std::string& cmd);
+    static bool menuKey(App& a, int k);
+    static void menuWheel(App& a, float x, float y, int steps);
     static Host& host(App& a) { return a.host_; }
     static void assistRead(App& a);                           ///< the rules again: the person has a new one
     static void assistFind(App& a);                           ///< the blocks among the search's rows

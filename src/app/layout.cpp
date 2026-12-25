@@ -161,7 +161,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
             b.key = f.key;
             b.label = f.label;
             l.buttons.push_back(b);
-            l.buttons.back().tip = f.choice ? "Click to change it (or turn the mouse wheel over it)" : fieldHint(f.key, f.unit, type);
+            l.buttons.back().tip = f.choice ? "Click for the list of choices (or turn the mouse wheel over it)" : fieldHint(f.key, f.unit, type);
         }
         if (const PanelTarget t = panelTarget(s, e); t.part >= 0) {
             const Part& q = e.doc().parts[static_cast<size_t>(t.part)];

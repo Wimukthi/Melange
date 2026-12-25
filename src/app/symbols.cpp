@@ -129,8 +129,14 @@ void currentSource(const Ctx& c) {
 void diode(const Ctx& c) {
     c.line(-2, 0, -0.6, 0);
     c.line(0.6, 0, 2, 0);
-    c.fillTri(c.pt(0.6, 0), c.pt(-0.6, -0.7), c.pt(-0.6, 0.7));
+    c.fillTri(c.pt(0.6, 0), c.pt(-0.6, -0.7), c.pt(-0.6, 0.7), c.d.lit);
+    if (c.d.lit != nullptr) c.strokeTri(c.pt(0.6, 0), c.pt(-0.6, -0.7), c.pt(-0.6, 0.7));
     c.line(0.6, -0.7, 0.6, 0.7);
+    if (!c.d.led) return;
+    for (const double x : {0.0, 0.45}) {   // the light leaving
+        c.line(x, -0.62, x + 0.42, -1.12);
+        c.arrowTip(x + 0.55, -1.27, 0.42, -0.5, 0.4);
+    }
 }
 
 /// NPN, PNP: circle, base bar, collector and emitter with the arrow lying on the emitter line.

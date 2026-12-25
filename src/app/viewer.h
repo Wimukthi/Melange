@@ -18,6 +18,7 @@ struct Axis {
 
 /// "dB", "phase", "mag", "re", "im"; "" for Value.
 const char* partName(YPart p);
+inline constexpr YPart kShownParts[5] = { YPart::Db, YPart::Phase, YPart::Mag, YPart::Re, YPart::Im };   ///< as lists offer them
 /// The trace's name: "V(out)", or of a complex signal (`complex`: the signal's own im is not empty) "V(out) dB".
 std::string traceName(const std::string& signal, YPart p, bool complex);
 /// The unit of a trace: "dB", "\xC2\xB0" (degrees) or the signal's own.

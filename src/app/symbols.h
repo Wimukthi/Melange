@@ -24,6 +24,8 @@ struct SymbolSpec {
     int pins = 2;                       ///< X: its pin count; the box grows with it (schematic.h places the pins)
     int left = -1;                      ///< X: its pins on the left (Part::left); -1: the first half
     const ChipDrawing* chip = nullptr;  ///< X: its own drawing, instead of the three above
+    bool led = false;                   ///< D: an LED, with its two arrows
+    ID2D1Brush* lit = nullptr;          ///< an LED that shines: what its triangle is filled with
     ID2D1Brush* ink = nullptr;          ///< strokes and fills
     float width = 2;
 };

@@ -72,8 +72,8 @@ struct Ctx {
         for (size_t i = 0; i + 1 < sp.size(); ++i) rt->DrawLine(sp[i], sp[i + 1], ink, d.width);
     }
 
-    /// A filled triangle through three screen points.
-    void fillTri(const D2D1_POINT_2F& a, const D2D1_POINT_2F& b, const D2D1_POINT_2F& c) const {
+    /// A filled triangle through three screen points; `with` another brush than the ink.
+    void fillTri(const D2D1_POINT_2F& a, const D2D1_POINT_2F& b, const D2D1_POINT_2F& c, ID2D1Brush* with = nullptr) const {
         if (!fac) return;
         ComPtr<ID2D1PathGeometry> geo;
         if (FAILED(fac->CreatePathGeometry(&geo))) return;
@@ -85,7 +85,7 @@ struct Ctx {
         sink->AddLine(c);
         sink->EndFigure(D2D1_FIGURE_END_CLOSED);
         sink->Close();
-        rt->FillGeometry(geo.Get(), ink);
+        rt->FillGeometry(geo.Get(), with != nullptr ? with : ink);
     }
 
     /// The outline of a closed triangle through three screen points.

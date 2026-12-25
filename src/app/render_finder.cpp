@@ -45,6 +45,7 @@ void rowSymbol(ID2D1RenderTarget& rt, StyleCache& sc, const FinderRow& r, const 
     d.scale = r.type == "X" ? 3.0 : 4.6;
     d.type = r.type;
     d.pins = std::max(r.pins, 2);
+    d.led = r.type == "D" && ledLight(r.model, r.detail, standardLibrary().leds).led;
     d.probe = r.what == Part::Type::Probe;
     d.ground = r.what == Part::Type::Ground;
     d.ink = sc.brush(rt, ink);

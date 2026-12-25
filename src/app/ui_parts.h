@@ -132,6 +132,8 @@ struct ContextMenu {
     Vec at;                                     ///< sheet menus: the grid point clicked
     int pane = -1;                              ///< plot menus: the pane clicked
     double atX = 0;                             ///< plot menus: the x value clicked
+    Rc under;                                   ///< a list's box: the list is at least as wide and opens below or above it
+    int top = 0;                                ///< the first item shown, of a list too long for its window
 };
 
 /// The surfaces the picture is drawn on: the main window, and the scope, the properties and the part palette when each

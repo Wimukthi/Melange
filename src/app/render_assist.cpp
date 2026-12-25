@@ -51,7 +51,7 @@ void bulb(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r, uint32_t colour, b
     rt.DrawLine({ cx - 2, cy + 6 }, { cx + 2, cy + 6 }, ink, 1.4f);
 }
 
-void drawGhost(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const AssistGhost& g, Pt by = {}) {
+void drawGhost(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Library& lib, const AssistGhost& g, Pt by = {}) {
     const uint32_t colour = theme::mix(theme::kCanvas, theme::kAccent, 0.75);
     ID2D1SolidColorBrush* ink = sc.brush(rt, colour);
     for (const Wire& w : g.wires) rt.DrawLine({ s.sx(w.a.x + by.x), s.sy(w.a.y + by.y) }, { s.sx(w.b.x + by.x), s.sy(w.b.y + by.y) }, ink, 2);
@@ -68,6 +68,7 @@ void drawGhost(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const As
         }
         SymbolSpec d = partSymbol(s, p);
         d.ink = ink;
+        lightUp(rt, sc, s, p, lib, nullptr, d);
         drawSymbol(rt, d);
         if (p.type != Part::Type::Component) continue;
         const Box b = partBox(p);
@@ -112,10 +113,10 @@ void drawAssist(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const E
             const Rc r = assistBulb(s, p);
             bulb(rt, sc, r, colourOf(m.level), st.card.mark == m.id || r.has(s.mouseX, s.mouseY));
         }
-    drawGhost(rt, sc, s, st.ghost);
+    drawGhost(rt, sc, s, e.library(), st.ghost);
     if (s.mode == Mode::Place && s.placeModel == kPlaceBlock && s.mouseX >= 0) {
         const Vec at = s.toGrid(s.mouseX, s.mouseY);
-        drawGhost(rt, sc, s, { st.block.parts, st.block.wires }, { static_cast<int>(std::lround(at.x)), static_cast<int>(std::lround(at.y)) });
+        drawGhost(rt, sc, s, e.library(), { st.block.parts, st.block.wires }, { static_cast<int>(std::lround(at.x)), static_cast<int>(std::lround(at.y)) });
     }
     if (st.card.open()) {
         const AssistMark* m = st.card.what == AssistCard::What::Mark ? st.mark(st.card.mark) : nullptr;

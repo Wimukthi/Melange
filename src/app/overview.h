@@ -32,7 +32,7 @@ struct RowList {
 /// The rows under an analysis's fields: what to do, the shown run's figures (UiState::facts), what it is for.
 void analysisInfo(RowList& l, const UiState& s, const Analysis& a, int index);
 /// The rows under a part's fields: what it does now, its pins, what it is, the keys.
-void partInfo(RowList& l, const Part& p, const Schematic& doc, const Engine& g);
+void partInfo(RowList& l, const Part& p, const Schematic& doc, const Library& lib, const Engine& g);
 /// panel_spread.cpp: a probe's figures over the builds within the tolerances, and a histogram's.
 void factsOfBuilds(std::vector<std::pair<std::string, std::string>>& out, const std::string& name, const std::vector<struct SpreadFigure>& figures, const Dataset& d);
 void factsOfHistogram(std::vector<std::pair<std::string, std::string>>& out, const Dataset& d);

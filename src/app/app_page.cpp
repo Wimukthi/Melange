@@ -110,14 +110,12 @@ bool FrameDesk::pageCommand(App& a, const std::string& c) {
         ui.cursors.volts = true;
         open(a, "cursors");
     } else if (key == "part") {   // of an analysis's trace: what its plot shows
-        static const YPart parts[] = { YPart::Db, YPart::Phase, YPart::Mag, YPart::Re, YPart::Im };
-        const YPart want = parts[std::clamp(std::atoi(val.c_str()), 0, 4)];
         const std::string name = starts(ui.topic, "trace:") ? ui.topic.substr(6) : "";
         for (size_t k = 0; k < ui.view.panes.size(); ++k) {
             const std::vector<std::string>& in = ui.view.panes[k].signals;
             if (std::find(in.begin(), in.end(), name) == in.end()) continue;
             ui.view.active = static_cast<int>(k);
-            for (int n = 0; n < 5 && ui.view.panes[k].part != want; ++n) a.viewCommand(Act::ViewPart, "");
+            a.viewCommand(Act::ViewPart, val);
             break;
         }
     } else if (key == "viewcursors") {

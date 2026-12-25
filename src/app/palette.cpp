@@ -74,7 +74,7 @@ bool isOn(const PaletteEntry& pe, const UiState& s) {
         case Act::Select: return s.mode == Mode::Select;
         case Act::Wire: return s.mode == Mode::Wire && !s.wireBus;
         case Act::WireBus: return s.mode == Mode::Wire && s.wireBus;
-        case Act::PlaceKind: return placing && s.placeType == Part::Type::Component && s.placeKind == pe.kind && !sheet;
+        case Act::PlaceKind: return placing && s.placeType == Part::Type::Component && s.placeKind == pe.kind && !sheet && (s.placeModel == kLedModel) == !pe.model.empty();
         case Act::PlaceSheet: return placing && s.placeType == Part::Type::Component && sheet;
         case Act::PlacePort: return placing && s.placeType == Part::Type::Label && s.placeModel == "port";
         case Act::PlaceGround: return placing && s.placeType == Part::Type::Ground;
@@ -96,6 +96,7 @@ const std::vector<PaletteGroup>& paletteGroups() {
                         {Act::PlaceProbe, "", "Probe", "T"},     {Act::PlaceNote, "", "Text", "Q"},  {Act::PlaceSheet, "X", "Sheet", ""}};
         for (const TypeInfo& ti : partTypes()) {
             if (!ti.palette) continue;
+            if (ti.name == "NPN") g[3].entries.push_back({Act::PlaceKind, "D", "LED", "", kLedModel});   // after the diode
             const auto name = shortNames().find(ti.name);
             const auto key = keys().find(ti.name);
             g[static_cast<size_t>(groupOf(ti))].entries.push_back(
@@ -120,6 +121,8 @@ void togglePaletteGroup(Settings& prefs, const std::string& title) {
     prefs.paletteFolded = joined(f);
 }
 
+std::string recentName(const std::string& kind, const std::string& model) { return model == kLedModel ? kind + ":" + model : kind; }
+
 void notePlaced(Settings& prefs, const std::string& kind) {
     if (kind.empty() || kind.find(';') != std::string::npos) return;
     std::vector<std::string> r = listOf(prefs.recentParts);
@@ -135,7 +138,7 @@ PaletteGroup recentGroup(const Settings& prefs) {
         const PaletteEntry* found = nullptr;   // as its group shows it, with its name and key
         for (const PaletteGroup& other : paletteGroups())
             for (const PaletteEntry& e : other.entries)
-                if (e.act == Act::PlaceKind && e.kind == kind) found = &e;
+                if (e.act == Act::PlaceKind && recentName(e.kind, e.model) == kind) found = &e;
         if (found != nullptr) g.entries.push_back(*found);
         else if (const TypeInfo* t = findType(kind)) g.entries.push_back({Act::PlaceKind, t->name, t->title.c_str(), ""});   // one from Find part
         if (g.entries.size() == kRecentParts) break;
@@ -181,9 +184,10 @@ void layoutPalette(UiLayout& l, const UiState& s) {
                 b.r = {x0, y0, x0 + cellW, y0 + d.cell};
                 b.act = pe.act;
                 b.kind = pe.kind;
+                b.model = pe.model;
                 b.label = d.columns == 3 ? "" : pe.name;   // icons only: the status bar names it
                 b.key = b.shortcut = pe.key;
-                b.tip = placeTip(pe.act, pe.kind);
+                b.tip = placeTip(pe.act, pe.model.empty() ? pe.kind : "LED");
                 if (b.label.empty() && b.tip.rfind(pe.name, 0) != 0) b.tip = std::string(pe.name) + ": " + b.tip;
                 b.on = isOn(pe, s);
                 l.buttons.push_back(b);
@@ -248,6 +252,7 @@ void drawPaletteCell(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, boo
         const bool tall = b.kind == "DFF" || b.kind == "JKFF" || b.kind == "Clock" || b.kind == "PWM" || b.kind == "MCU";   // a compact cell has no room for their height
         d.scale = (b.kind == "MCU" ? 2.9 : 5.5) * (tight && tall ? 0.6f : shrink);
         d.type = b.kind;
+        d.led = !b.model.empty();
         d.probe = b.act == Act::PlaceProbe;
         d.ground = b.act == Act::PlaceGround;
         d.ink = sc.brush(rt, inkColor);

@@ -314,6 +314,7 @@ void App::press(const Button& b, float, float) {
             break;
         case Act::PlaceKind:
             enterPlace(*this, Part::Type::Component, b.kind);
+            ui.placeModel = b.model;
             dirtyPicture_ = true;
             break;
         case Act::PlaceGround:

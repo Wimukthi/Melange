@@ -215,7 +215,8 @@ void analysisInfo(RowList& l, const UiState& s, const Analysis& a, int index) {
     l.text("Rest the mouse on a setting to see what it means.");
 }
 
-void partInfo(RowList& l, const Part& p, const Schematic& doc, const Engine& g) {
+void partInfo(RowList& l, const Part& p, const Schematic& doc, const Library& lib, const Engine& g) {
+    const LedLight led = p.type == Part::Type::Component ? ledLight(p.comp, lib) : LedLight{};
     const bool comp = p.type == Part::Type::Component;
     if (comp && !isBlock(p)) {
         const std::vector<Pt> pins = pinPositions(p);
@@ -233,6 +234,12 @@ void partInfo(RowList& l, const Part& p, const Schematic& doc, const Engine& g) 
             if ((p.comp.type == "C" || p.comp.type == "L") && value != p.comp.params.end()) {
                 const double x = p.comp.type == "C" ? v : i;
                 l.add(Kind::Key, L"Stored", num(value->second * x * x / 2, "J"));
+            }
+            if (led.led) {
+                const double part = led.at(g.averageCurrent(p.comp.id)) * 100;
+                l.add(Kind::Key, L"Light", (part > 0 && part < 1 ? L"under 1" : std::to_wstring(static_cast<int>(std::lround(part)))) +
+                                               std::wstring(L" % of that at ") + num(led.full, "A"));
+                if (led.unseen) l.add(Kind::Text, L"The eye does not see this light; a phone's camera does.");
             }
         } else if (p.comp.type != "K" && p.comp.type != "X") {
             l.add(Kind::Key, L"Current", num(showA(i), "A"));
@@ -260,7 +267,7 @@ void partInfo(RowList& l, const Part& p, const Schematic& doc, const Engine& g) 
                              : p.type == Part::Type::Ground ? placeTip(Act::PlaceGround, "")
                              : p.type == Part::Type::Probe ? placeTip(Act::PlaceProbe, "")
                              : p.type == Part::Type::Label ? placeTip(Act::PlaceLabel, "")
-                             : p.type == Part::Type::Note ? placeTip(Act::PlaceNote, "") : placeTip(Act::PlaceKind, p.comp.type);
+                             : p.type == Part::Type::Note ? placeTip(Act::PlaceNote, "") : placeTip(Act::PlaceKind, led.led ? "LED" : p.comp.type);
     if (!what.empty()) {
         l.add(Kind::Heading, L"What it is");
         l.text(what);

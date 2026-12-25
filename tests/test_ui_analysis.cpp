@@ -64,7 +64,9 @@ TEST(ui_analysis_settings) {   // the properties edit the chosen analysis while 
     CHECK(p.a.ed.doc().analyses[0].sweep.stop == 1e5 && !p.h.editing);
     CHECK(p.press(Act::Field, "points")); p.a.editDone("0");   // refused: a red message, the old value stays
     CHECK(p.a.ui.messageIsError && p.a.ed.doc().analyses[0].sweep.points == 20);
-    CHECK(p.press(Act::Field, "scale") && p.a.ed.doc().analyses[0].sweep.scale == Sweep::Scale::Octave);   // a choice steps
+    CHECK(p.press(Act::Field, "scale") && p.a.ui.menu.open && p.a.ui.menu.items.size() == 3);   // a choice opens its list
+    { const Rc r = menuGeom(p.a.ui).rows[2]; p.click(r.x0 + 30, r.y0 + 8); }
+    CHECK(!p.a.ui.menu.open && p.a.ed.doc().analyses[0].sweep.scale == Sweep::Scale::Octave);
     const Button* pts = p.find(Act::Field, "points");
     CHECK(pts != nullptr);
     if (pts != nullptr) {

@@ -156,6 +156,8 @@ void App::settingsPress(MouseButton b, float x, float y) {
             const SettingDef* d = settingDef(bt.key);
             if (d == nullptr || d->kind == SettingDef::Kind::Number || d->kind == SettingDef::Kind::Text) {
                 editSetting(bt);
+            } else if (d->kind == SettingDef::Kind::Choice) {
+                FrameDesk::listSetting(*this, bt);
             } else {
                 stepSetting(ui.prefs, bt.key, 1);
                 settingsApplied(true);

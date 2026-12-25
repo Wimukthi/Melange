@@ -2,6 +2,8 @@
 // column, the labels, the shortcuts on the right in the dim colour, the highlighted row in a soft accent.
 #include "render_internal.h"
 
+#include <algorithm>
+
 namespace ohm {
 
 void drawMenu(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
@@ -20,6 +22,7 @@ void drawMenu(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     for (size_t i = 0; i < g.rows.size(); ++i) {
         const MenuItem& it = s.menu.items[i];
         const Rc& r = g.rows[i];
+        if (r.h() <= 0) continue;   // beyond the box
         if (it.label.empty()) {
             const float y = (r.y0 + r.y1) / 2;
             rt.DrawLine({r.x0 + 8, y}, {r.x1 - 8, y}, sc.brush(rt, theme::kLine), 1.0f);
@@ -43,6 +46,12 @@ void drawMenu(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
         if (sw > 0)
             drawText(rt, sc, wide(it.shortcut), r.x1 - 10 - sw, (r.y0 + r.y1) / 2 - sh / 2,
                      it.enabled ? (hot ? theme::mix(theme::kText, theme::bright(), 0.5) : theme::kDim) : ink, theme::kFontSmall, sw + 2);
+    }
+    if (g.above || g.below) {   // where in the whole list the box is
+        const float n = static_cast<float>(g.rows.size()), all = b.h() - 12;
+        const float shown = static_cast<float>(std::count_if(g.rows.begin(), g.rows.end(), [](const Rc& r) { return r.h() > 0; }));
+        const float y = b.y0 + 6 + all * static_cast<float>(std::clamp(s.menu.top, 0, g.last)) / n;
+        rt.FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(b.x1 - 6, y, b.x1 - 3, y + all * shown / n), 1.5f, 1.5f), sc.brush(rt, theme::kDim));
     }
 }
 

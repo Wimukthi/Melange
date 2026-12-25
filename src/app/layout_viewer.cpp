@@ -31,7 +31,7 @@ std::vector<Button> viewerTools(const UiState& s) {
     add(out, 50, Act::ViewLogY, "Log Y", "A logarithmic y axis for the chosen pane", p.logY);
     if (v.complex) {
         const YPart part = p.part == YPart::Value ? YPart::Db : p.part;
-        add(out, 92, Act::ViewPart, std::string("Shows ") + partName(part), "What the chosen pane shows: click for dB, phase, magnitude, real or imaginary part in turn");
+        add(out, 104, Act::ViewPart, std::string("Shows ") + partName(part) + " \xE2\x96\xBE", "What the chosen pane shows: dB, phase, magnitude, real or imaginary part");
     }
     add(out, 54, Act::AddPane, "+ Pane", "Another plot below with a scale of its own: what you then add goes there", false, v.panes.size() < 6);
     add(out, 54, Act::RemovePane, "- Pane", "Remove the chosen pane", false, v.panes.size() > 1);

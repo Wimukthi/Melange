@@ -122,8 +122,8 @@ void App::character(unsigned c) {
 bool App::dialogKey(int k, Mods m) {
     Finder& f = ui.finder;
     dirtyPicture_ = true;
-    if (ui.menu.open) {   // the component editor's list of the parts in a text
-        if (k == kEscape) ui.menu.open = false;
+    if (ui.menu.open) {   // the list under one of its boxes
+        (void)FrameDesk::menuKey(*this, k);
         return true;
     }
     if (ui.component.open && m.ctrl && k == 'V') {
@@ -210,6 +210,7 @@ void App::dialogWheel(float x, float y, double notches) {
     wheelRest_ -= steps;
     if (steps == 0) return;
     dirtyPicture_ = true;
+    if (ui.menu.open) return FrameDesk::menuWheel(*this, x, y, steps);
     if (FrameDesk::formWheel(*this, x, y, steps)) return;
     if (ui.settings.open || ui.aboutOpen) {
         settingsWheel(x, y, steps);

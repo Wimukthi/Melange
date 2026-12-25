@@ -67,7 +67,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
     // The options of SPEC.md, parsed strictly.
     std::vector<std::wstring> sets;   // --set key=value: settings
     int mouseX = -1, mouseY = -1;
-    std::wstring outPath, component, find, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate, printer, topic;
+    std::wstring outPath, component, find, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate, printer, topic, list;
     bool plot = false;   // --tab or --simulate given: a vector picture is of the plot
     bool add = false, haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false, finder = false, source = false, about = false;
     double runSeconds = -1, scale = 1.0;
@@ -146,6 +146,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             need(topic);
         } else if (a == L"--add") {   // + Add's menu
             add = true;
+        } else if (a == L"--list") {   // the list under this box of the right panel
+            need(list);
         } else if (a == L"--menu") {   // the --select part's menu (else the sheet's)
             menu = true;
         } else if (a == L"--select") {
@@ -279,6 +281,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             }
 
         ui.sourceOpen = source;
+        if (!list.empty()) listField(ui, ed, g, narrow(list));
         wchar_t exe[2048] = {};
         GetModuleFileNameW(nullptr, exe, 2048);
         const std::u8string folder = (std::filesystem::path(exe).parent_path() / L"schemes").u8string();

@@ -1,0 +1,24 @@
+* LED light.txt - how the LEDs of the libraries shine, for the drawing: an LED lights up with the current through it.
+*
+* A diode is an LED when its library note (the * line above its .model) or its name has the word LED.  Its colour is
+* the first line below whose words are in that note or name; "any" is for the rest.  A line is
+*     words = colour          the colour as RRGGBB
+*     words = colour unseen   the eye does not see this light: it is drawn faintly, and the right panel says so
+*
+* The current of its full light is the one its note gives, as in "3.2 V at 350 mA", and usual-current without one.
+* A colour of your own: copy this file to Documents\Melange\Libraries and add a line; yours are looked at first.
+usual-current = 20 mA
+infrared = A0203A unseen
+ultraviolet = 9B5CFF
+yellow-green = A6F01E
+pure green = 1FE07A
+red = FF3426
+orange = FF8A1C
+amber = FFB01E
+yellow = FFD92B
+green = 7CF03A
+blue = 3D7BFF
+warm white = FFE2B0
+white = F2F6FF
+pink = FF6FB5
+any = FF5A3C

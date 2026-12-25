@@ -18,7 +18,10 @@ struct PaletteEntry {
     std::string kind;
     const char* name;
     const char* key;
+    std::string model = {};             ///< the library model it places the part with (the LED); "": none
 };
+/// The model the palette's LED places; its Model field has the other colours.
+inline constexpr const char* kLedModel = "LED-RED";
 struct PaletteGroup {
     const char* title;
     std::vector<PaletteEntry> entries;
@@ -35,7 +38,9 @@ const std::vector<PaletteGroup>& paletteGroups();
 bool paletteFolded(const Settings& prefs, const std::string& title);
 void togglePaletteGroup(Settings& prefs, const std::string& title);
 
-/// A part of this type was placed: it goes to the front of Settings::recentParts, kept to kRecentParts.
+/// The name of an entry in Settings::recentParts: its type, and ":" and its model when it has one.
+std::string recentName(const std::string& kind, const std::string& model);
+/// A part of this name was placed: it goes to the front of Settings::recentParts, kept to kRecentParts.
 void notePlaced(Settings& prefs, const std::string& kind);
 /// The Recent group above the others, from Settings::recentParts (types it no longer knows left out); no entries when
 /// nothing has been placed yet, and then the palette leaves it out.

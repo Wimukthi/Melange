@@ -47,12 +47,8 @@ void App::pressField(const std::string& key) {
         if (f.key != key) continue;
         if (!f.choice) {
             startEdit(t.part >= 0 ? t.part : kAnalysisEdit, key);
-        } else if (t.part >= 0) {
-            ed.stepField(t.part, key, 1);   // a choice field steps instead of typing
-            sync();
         } else {
-            std::string error;
-            if (!ed.setAnalysisField(t.analysis, key, "", error)) say(error, true);
+            FrameDesk::listField(*this, key);
         }
         dirtyPicture_ = true;
         return;

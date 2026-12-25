@@ -110,6 +110,8 @@ void Library::add(const Library& other) {
     }
     for (const auto& [name, text] : other.notes) notes[name] = text;
     importNames.insert(importNames.begin(), other.importNames.begin(), other.importNames.end());
+    leds.lines.insert(leds.lines.begin(), other.leds.lines.begin(), other.leds.lines.end());
+    if (other.leds.usual > 0) leds.usual = other.leds.usual;
     for (const RealKind& k : other.realKinds) {
         auto it = std::find_if(realKinds.begin(), realKinds.end(), [&](const RealKind& o) { return o.type == k.type && o.name == k.name; });
         if (it != realKinds.end()) *it = k;
@@ -264,6 +266,11 @@ std::vector<std::string> importLines(const std::string& text) {
     }
     return out;
 }
+/// Whether the file has this name, whatever its case.
+bool isText(const std::filesystem::path& p, const char* name) {
+    const std::u8string u = p.filename().u8string();   // any letters: string() throws on what the code page lacks
+    return lowerOf(std::string(u.begin(), u.end())) == name;
+}
 }  // namespace
 
 Library readLibraryFolders(const std::vector<std::string>& folders) {
@@ -275,7 +282,7 @@ Library readLibraryFolders(const std::vector<std::string>& folders) {
         std::vector<std::filesystem::path> files;
         for (const auto& e : std::filesystem::directory_iterator(dir, ec)) {
             const std::string ext = lowerOf(e.path().extension().string());
-            if (e.is_regular_file(ec) && (ext == ".lib" || ext == ".mod" || ext == ".sub" || ext == ".ini" || lowerOf(e.path().filename().string()) == "import names.txt")) files.push_back(e.path());
+            if (e.is_regular_file(ec) && (ext == ".lib" || ext == ".mod" || ext == ".sub" || ext == ".ini" || isText(e.path(), "import names.txt") || isText(e.path(), "led light.txt"))) files.push_back(e.path());
         }
         std::sort(files.begin(), files.end());
         for (const std::filesystem::path& f : files) {
@@ -284,6 +291,7 @@ Library readLibraryFolders(const std::vector<std::string>& folders) {
             Library one;
             try {
                 if (lowerOf(f.extension().string()) == ".ini") one.realKinds = readRealKinds(spiceReadFile(path, 0), one.warnings);
+                else if (isText(f, "led light.txt")) one.leds = readLedColours(spiceReadFile(path, 0), one.warnings);
                 else if (lowerOf(f.extension().string()) == ".txt") one.importNames = importLines(spiceReadFile(path, 0));
                 else one = readLibrary(spiceReadFile(path, 0), folder, &all);
             } catch (const CircuitError& e) {

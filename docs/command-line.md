@@ -34,6 +34,7 @@ vector picture, or the plot when `--tab` or `--simulate` is given.
 | `--simulate op\|tran\|ac\|dc\|noise\|tf\|sens` | run that analysis and show its tab; `spectrum` the FFT of a transient; with `:N` after it, for Monte Carlo, the histogram of the probes' figure N, from 0 |
 | `--cursors` | turn the waveform viewer's cursors on |
 | `--select ID` | select a part |
+| `--list KEY` | open the list of choices under this box of the right panel, for example `--select V1 --list wave` |
 | `--menu` | open the context menu of the selected part (or of the empty sheet) |
 | `--add` | open the + Add menu of the view shown |
 | `--topic NAME` | the settings the right panel shows: `ch:P1`, `time`, `trig`, `cursors`, `math` (a new one), `math:M1`, `meas`, `refs`, `screen` or `trace:V(P1)` |

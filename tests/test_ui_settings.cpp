@@ -98,7 +98,9 @@ TEST(ui_settings_dialog) {
     p.press("set", "hex"); p.a.editDone("000000"); CHECK(p.press("act", "resetcolour") && theme::kCanvas == 0xFF336699u);
     // Rows: a toggle flips, a choice goes round, a number is typed or turned with the wheel.
     p.press("page", "2");
-    CHECK(p.press("set", "dots") && p.a.ui.prefs.dots == 0 && p.press("set", "grid") && p.a.ui.prefs.grid == 1);
+    CHECK(p.press("set", "dots") && p.a.ui.prefs.dots == 0 && p.press("set", "grid") && p.a.ui.menu.open && p.a.ui.prefs.grid == 0 && p.a.ui.menu.items[0].checked);
+    { const Rc r = menuGeom(p.a.ui).rows[1]; p.click(r.x0 + 30, r.y0 + 8); }
+    CHECK(!p.a.ui.menu.open && p.a.ui.settings.open && p.a.ui.prefs.grid == 1);
     CHECK(p.press("set", "wireWidth")); p.a.editDone("4"); CHECK(p.a.ui.prefs.wireWidth == 4);
     p.press("set", "wireWidth"); p.a.editDone("400"); CHECK(p.a.ui.prefs.wireWidth == 4);
     for (const Button& b : settingsGeom(p.a.ui).buttons) if (b.key == "wireWidth") p.a.wheel(b.r.x0 + 20, b.r.y0 + 10, -1, {});
@@ -155,7 +157,7 @@ TEST(ui_palette_groups) {   // headings fold their groups, Advanced starts folde
     for (const PaletteGroup& g : paletteGroups()) for (const PaletteEntry& e : g.entries) n += e.act == Act::PlaceKind;
     size_t want = 0;
     for (const TypeInfo& t : partTypes()) want += t.palette;
-    CHECK(n == want);
+    CHECK(n == want + 1);   // and the LED, a diode with its model
 }
 
 TEST(ui_label_place) {   // the first free spot, with a margin; else the one that covers least

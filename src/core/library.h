@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include "circuit.h"
+#include "led.h"
 #include "real.h"
 
 namespace ohm {
@@ -22,6 +23,7 @@ struct Library {
     std::map<std::string, std::string> notes;   ///< lower-case name -> what the part is: the * line before its .model or .subckt
     std::vector<RealKind> realKinds;        ///< the real parts of the .ini files (real.h), in file order
     std::vector<std::string> importNames;   ///< the lines of the "Import names.txt" files, the last folder's first (sch_kicad_names.cpp)
+    LedColours leds;                        ///< the lines of the "LED light.txt" files, the last folder's first (led.h)
     std::vector<std::string> warnings;      ///< what could not be read, one sentence each; everything else is kept
 
     const LibraryModel* model(const std::string& name) const;   ///< by name, whatever its case; null when there is none

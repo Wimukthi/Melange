@@ -58,22 +58,56 @@ MenuGeom menuGeom(const UiState& s) {
     // A check column, the labels, a gap and the shortcuts: about 7 px a character at the menu's 13 px font.
     float w = 30 + 7.0f * static_cast<float>(label) + 16;
     if (shortcut > 0) w += 24 + 6.5f * static_cast<float>(shortcut);
-    w = std::max(w, 170.0f);
+    w = std::max(w, m.under.w() > 0 ? m.under.w() : 170.0f);
     // Below and right of the click; above or left of it when there is no room, and never outside its window.
     const Rc a = surfaceRect(s, surfaceAt(s, m.x, m.y));
-    float x = m.x + 2, y = m.y + 2;
-    if (x + w > a.x1 - 2) x = m.x - w - 2;
-    if (y + h > a.y1 - 2) y = m.y - h - 2;
+    float x = m.x + 2, y = m.y + 2, room = a.h() - 4;
+    if (m.under.w() > 0) {   // a list: on its box's left edge, on the side with room; too long for either, it scrolls
+        const float below = a.y1 - 2 - m.under.y1, above = m.under.y0 - a.y0 - 2;
+        const bool up = h > below && above > below;
+        room = std::max(up ? above : below, 3 * kRowH);
+        x = m.under.x0;
+        y = up ? m.under.y0 - std::min(h, room) : m.under.y1;
+    } else {
+        if (x + w > a.x1 - 2) x = m.x - w - 2;
+        if (y + h > a.y1 - 2) y = m.y - h - 2;
+    }
+    const auto high = [](const MenuItem& it) { return it.label.empty() ? kSepH : kRowH; };
+    const int n = static_cast<int>(m.items.size());
+    int top = 0;
+    if (h > room) {
+        float rest = room - 2 * kPad;
+        g.last = n;
+        while (g.last > 0 && rest >= high(m.items[static_cast<size_t>(g.last - 1)])) rest -= high(m.items[static_cast<size_t>(--g.last)]);
+        g.last = std::min(g.last, n - 1);
+        top = std::clamp(m.top, 0, g.last);
+        h = room;
+    }
     x = std::clamp(x, a.x0 + 2, std::max(a.x0 + 2, a.x1 - w - 2));
     y = std::clamp(y, a.y0 + 2, std::max(a.y0 + 2, a.y1 - h - 2));
     g.box = {x, y, x + w, y + h};
-    float top = y + kPad;
-    for (const MenuItem& it : m.items) {
-        const float rh = it.label.empty() ? kSepH : kRowH;
-        g.rows.push_back({x + kPad, top, x + w - kPad, top + rh});
-        top += rh;
+    float at = y + kPad;
+    for (int k = 0; k < n; ++k) {
+        const float rh = high(m.items[static_cast<size_t>(k)]);
+        if (k < top) {
+            g.above = true;
+            g.rows.push_back({});
+        } else if (g.below || at + rh > y + h - kPad + 0.5f) {
+            g.below = true;
+            g.rows.push_back({});
+        } else {
+            g.rows.push_back({x + kPad, at, x + w - kPad, at + rh});
+            at += rh;
+        }
     }
     return g;
+}
+
+void menuReveal(UiState& s, int item) {
+    ContextMenu& m = s.menu;
+    if (item < 0 || item >= static_cast<int>(m.items.size())) return;
+    if (item < m.top) m.top = item;
+    for (MenuGeom g = menuGeom(s); g.rows.size() > static_cast<size_t>(item) && g.rows[static_cast<size_t>(item)].h() <= 0 && m.top < g.last; g = menuGeom(s)) ++m.top;
 }
 
 int menuItemAt(const UiState& s, float x, float y) {

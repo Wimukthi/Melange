@@ -208,10 +208,11 @@ void App::viewCommand(Act a, const std::string& key) {
             if (p.logY && !(p.y0 > 0)) p.autoY = true;
             break;
         case Act::ViewPart: {
-            static const YPart order[] = { YPart::Db, YPart::Phase, YPart::Mag, YPart::Re, YPart::Im };
-            size_t k = 0;
-            while (k < 5 && order[k] != p.part) ++k;
-            p.part = order[(k + 1) % 5];
+            if (key.empty()) {
+                FrameDesk::listShown(*this);
+                return;
+            }
+            p.part = kShownParts[std::clamp(std::atoi(key.c_str()), 0, 4)];
             p.autoY = true;
             if (p.part == YPart::Phase || p.part == YPart::Re || p.part == YPart::Im) p.logY = false;
             break;

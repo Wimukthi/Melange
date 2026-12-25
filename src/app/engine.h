@@ -104,6 +104,10 @@ public:
     double pinVoltage(const std::string& part, int pin) const;  ///< 0 when unknown
     double current(const std::string& part) const;              ///< 0 when unknown
 
+    /// A diode's average current, as the eye averages an LED's light: over 25 ms of circuit time, or over a third of a
+    /// division where that is shorter, so that a blinking LED is seen to blink at a fast time base too.  0 for others.
+    double averageCurrent(const std::string& part) const;
+
     /// Real mode: the rated parts of the sheet shown with their stress (engine_stress.cpp); empty in Ideal mode.
     std::vector<PartStress> stress() const;
     const PartStress* stressOf(const std::string& part) const;  ///< nullptr when it has no rating

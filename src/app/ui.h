@@ -114,6 +114,7 @@ struct Button {
     Rc r;
     Act act = Act::None;
     std::string kind;                           ///< PlaceKind: a TypeInfo name
+    std::string model;                          ///< PlaceKind: the library model it comes with ("": none)
     std::string key;                            ///< Field: the field's key; PickAnalysis: the analysis's index
     std::string label, shortcut, tip;
     bool on = false, enabled = true;
@@ -187,7 +188,8 @@ std::string formatLayout(const SavedLayout& l);
 bool parseLayout(const std::string& text, SavedLayout& l);   ///< false: not a layout of this program; l is then unchanged
 
 /// Where the open context menu is: its box and one row per item (a separator's is thin), inside the window.
-struct MenuGeom { Rc box; std::vector<Rc> rows; };
+/// above, below: there are items beyond the box (their rows are empty rectangles); last: the furthest ContextMenu::top.
+struct MenuGeom { Rc box; std::vector<Rc> rows; bool above = false, below = false; int last = 0; };
 MenuGeom menuGeom(const UiState& s);
 int menuItemAt(const UiState& s, float x, float y);   ///< the enabled item under (x, y), -1 for none
 /// The menu of the sheet at grid point `at` in Select mode (app_menu.cpp): the selection's when `at` is on it, else the
@@ -195,6 +197,7 @@ int menuItemAt(const UiState& s, float x, float y);   ///< the enabled item unde
 std::vector<MenuItem> sheetMenuItems(const Editor& e, Vec at, bool canPlot);
 /// The next enabled item after `from` going `step` (+1 down, -1 up), wrapping; -1 when none is enabled.
 int menuStep(const ContextMenu& m, int from, int step);
+void menuReveal(UiState& s, int item);              ///< scrolls the open menu so that this item is shown
 
 /// What the part search finds for a text: rows whose name or words hold every word of it, the best matches first.  With
 /// `picker`, only the models (or subcircuits) that component can take.

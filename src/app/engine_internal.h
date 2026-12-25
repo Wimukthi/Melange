@@ -96,6 +96,22 @@ struct Engine::Impl {
     };
     std::vector<Rated> rated;
     std::vector<PartStress> events;          // since takeStressEvents()
+    /// The diodes, whose average current an LED's light follows (engine_light.cpp).
+    struct Light {
+        std::string id;                      // the simulator's
+        int handle = 0;
+        double sum = 0, average = 0;         // over the steps of the slice being filled; as averageCurrent gives it
+    };
+    std::vector<Light> lights;
+    int lightSteps = 0;                      // steps in the slice being filled
+    void findLights();                       // restart
+    void shine() {                           // after each step
+        if (lights.empty()) return;
+        ++lightSteps;
+        for (Light& l : lights) l.sum += sim->currentAt(l.handle);
+    }
+    void averageLights();                    // one slice
+
     void rateParts();                        // builds `rated` from the components and the real kinds (restart)
     void rate();                             // one slice: the loads, burning what lasted too long
     void heat(Rated& r, double power);       // one slice of a part's self-heating
@@ -162,6 +178,7 @@ struct Engine::Impl {
         pushInto(probes, curSliceT);
         curSliceT += sliceW;
         if (!rated.empty()) rate();
+        if (lightSteps > 0) averageLights();
     }
 
     static void pushInto(std::vector<Probe>& list, double t) {
@@ -207,6 +224,7 @@ struct Engine::Impl {
                     break;
                 }
                 sampleInto(*sim, probes);
+                shine();
                 closeSlices();
                 if (!withGhosts && ((done + k) & 15) == 15 && ((budget > 0 && elapsed() > budget) || want.load() > 0)) {
                     ++k;
