@@ -1,0 +1,18 @@
+```
+[led-over-current]
+name: An LED with more than 20 mA
+find: R r(p j), LED d(j m)
+find: LED d(p j), R r(j m)
+when: pins(j) == 2
+when: (dc(p) - dc(m) - d.vf) / r.value > 20m
+let: i = (dc(p) - dc(m) - d.vf) / r.value
+let: x = e12up((dc(p) - dc(m) - d.vf) / 10m)
+advice d: {d} gets {i|A}, more than the 20 mA most LEDs take
+why: The resistor takes the voltage that the LED does not need, and its value sets the current. More current makes an LED hot and shortens its life.
+formula: ({dc(p) - dc(m)|V} - {d.vf|V}) / {r.value|Ohm} = {i|A}
+measure: i(d) current through {d}
+fix: Make {r} {x|Ohm}
+do: SET {r} value = {x|=}
+```
+
+The tip appears when an LED behind a resistor gets more than 20 mA from a steady supply.

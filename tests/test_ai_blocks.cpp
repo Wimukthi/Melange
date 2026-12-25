@@ -64,6 +64,7 @@ TEST(blocks_found_by_words_and_numbers) {
     EQ(first("555 blinker"), "555-blinker"); EQ(first("555 blinker 5Hz"), "555-blinker"); EQ(first("led 12v 20mA"), "led");
     EQ(first("amplifier x10"), "inverting"); EQ(first("non-inverting 5"), "non-inverting"); EQ(first("7805"), "7805"); EQ(first("lm317 9V"), "lm317");
     EQ(first("divider 1 kHz"), ""); EQ(first("bicycle"), "");
+    EQ(first("delay"), "delay"); EQ(first("delay 20 ms"), "delay"); EQ(first("555 timer 5 s"), "555-timer"); EQ(first("relay"), "coil-driver");
     CHECK_MSG(has(findBlocks(book(), "divider 12V 5V")[0].title, "12 V to 5 V"), findBlocks(book(), "divider 12V 5V")[0].title);
     CHECK_MSG(has(findBlocks(book(), "divider 3V")[0].title, "9 V to 3 V"), findBlocks(book(), "divider 3V")[0].title);
     CHECK_MSG(has(findBlocks(book(), "led 24v 5 mA")[0].title, "24 V, 5 mA"), findBlocks(book(), "led 24v 5 mA")[0].title);

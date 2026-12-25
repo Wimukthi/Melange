@@ -82,6 +82,12 @@ It is meant for everyone from someone building their first LED circuit to an eng
 - Fill in a few figures from the datasheet: Melange writes the model and measures it against them
 - Or paste the maker's SPICE model, make a part from a drawing, or let an AI read the datasheet
 
+### Learn while you draw
+- A **drawing assistant** underlines mistakes, offers fixes it has already tried in the simulator, and suggests what comes next
+- Rest on a part: what it does in *this* circuit, with your numbers in the formula
+- Type `divider 12V 5V` or `555 blinker 2 Hz` and get the wired circuit
+- No AI, no internet: its rules are text files you can add to
+
 ### An AI at your side, if you want one
 - **Ask** how the circuit works, **fix** what is wrong, **reach a goal** ("3.3 V at 1 A"), **draw** a circuit from words, or have a formula or program **written**
 - Melange tries every proposal on a copy and shows the measured result before you take it
@@ -101,6 +107,8 @@ It is meant for everyone from someone building their first LED circuit to an eng
 | **Switching supplies**: ripple, start-up and load steps | **Your own parts** from the figures of a datasheet, each one measured |
 | ![A microcontroller part running its program](docs/images/mcu.png) | ![The Settings dialog with seventeen colour schemes](docs/images/settings-schemes.png) |
 | **Microcontroller** part: blink, read a button, output PWM | **Seventeen colour schemes**, every colour changeable |
+| ![The drawing assistant explains and fixes an LED without a resistor](docs/images/assist-mark.png) | ![A 555 blinker made by typing its name](docs/images/assist-blinker.png) |
+| **Drawing assistant**: what is wrong, a tested fix, and why | **Ready-made blocks**: type what you need, with your numbers |
 | ![An AI finds the missing resistor, and Melange tries the repair](docs/images/ai-fix.png) | ![Values for a goal, measured](docs/images/ai-goal.png) |
 | **Fix a problem** with an AI: the repair is tried before you take it | **Reach a goal**: the AI proposes values, Melange measures them |
 
@@ -122,10 +130,11 @@ The [Getting started](docs/getting-started.md) guide walks through a first circu
 | [Getting started](docs/getting-started.md) | Install, your first circuit, reading the scope |
 | [A tour of the window](docs/tour.md) | Toolbar, palette, drawing, properties, scope, menus, panels, layouts for one or two monitors |
 | [Drawing circuits](docs/drawing.md) | Placing, wiring, net labels, buses, sheets, notes, part search |
+| [The drawing assistant](docs/assistant.md) | Tips, tested fixes, suggestions and ready-made blocks while you draw |
 | [Live simulation](docs/live-simulation.md) | Run, scope, Bode plot, editing values while it runs |
 | [Analyses](docs/analyses.md) | OP, transient, AC, DC, noise, TF, sensitivity; the waveform viewer |
 | [Digital parts and the microcontroller](docs/digital.md) | Gates, flip-flops, clocks, PWM, MCU programs, logic chips |
-| [Working with an AI](docs/ai.md) | Ask about a circuit, fix a problem, reach a goal, draw from words, write formulas and programs |
+| [Working with an AI](docs/ai.md) | Ask about a circuit, fix a problem, reach a goal, draw from words, write formulas and programs, teach Melange a tip |
 | [Parts and libraries](docs/parts.md) | Every part type, the library files, switching supplies, adding your own models |
 | [Making your own component](docs/components.md) | A part that is not in the library, from its datasheet, by hand or with an AI, or from its maker's SPICE model |
 | [Real parts](docs/real-parts.md) | Real mode: ESR, ESL, leakage, winding and source resistance, ratings and burnt parts, self-heating, noise, nonlinear parts, real builds on the scope, from a file |

@@ -18,7 +18,10 @@
 | Del | delete the selection |
 | Ctrl+R | rotate the selection, or the part being placed |
 | Ctrl+M | mirror the selection, or the part being placed |
-| Ctrl+F or / | find a part |
+| Ctrl+F or / | find a part or a ready-made block |
+| Ctrl+. | what is wrong with the marked part, and its fixes ([drawing assistant](assistant.md)) |
+| Ctrl+Space | what can come next at the pin under the mouse |
+| Tab | take the suggestion that is shown |
 | Esc | back to Select; closes menus, dialogs and the settings in the right panel |
 | Enter | go into the selected sheet block |
 | Backspace | come out of a sheet |

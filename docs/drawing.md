@@ -33,6 +33,9 @@ every word must match. Enter or a click places the part, with its model.
 
 ![The part search](images/find-part.png)
 
+It also finds **ready-made blocks**: type `divider 12V 5V`, `low-pass 1 kHz` or `555 blinker 2 Hz`, and Melange places the wired circuit with
+its values worked out. See [the drawing assistant](assistant.md#ready-made-blocks).
+
 ### Choosing a model
 
 Diodes, transistors, JFETs, MOSFETs and subcircuits have a **Model** field. Double-click the part, click its Model

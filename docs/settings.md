@@ -53,6 +53,8 @@ by a test for enough contrast between text and background.
 | One part at a time | go back to Select after placing a part, instead of placing the same part again |
 | Zoom per wheel notch | how much one wheel notch magnifies |
 | Keep a backup | saving keeps the previous file as `NAME.ohm.bak` |
+| Help while drawing | how much the [drawing assistant](assistant.md) says: Learning, Normal or Quiet |
+| Show every tip again | brings back the tips you turned off |
 | Library folders | more folders of `.lib` files, separated by `;` ([libraries](parts.md#your-own-libraries)) |
 
 ## Simulation

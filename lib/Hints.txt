@@ -753,6 +753,13 @@ find: D d(a k)
 about d: {d} lets current through only from its anode to its cathode, and keeps about 0.7 V
 why: The arrow of the symbol points the way the current can flow.
 
+[emitter-bypass]
+name: Capacitor across an emitter resistor
+find: NPN q(o b e), C c(e 0), R r(e 0)
+find: PNP q(o b e), C c(e 0), R r(e 0)
+about c: {c} holds the emitter of {q} steady for the signal, so that {q} amplifies more
+why: {r} keeps the working point steady, but it also holds the gain down, because the emitter follows the base. For quick changes the capacitor is a way around {r}: the emitter stays put and the gain is much higher.
+
 [a-capacitor-ground]
 name: Capacitor to ground
 find: C c(x 0)

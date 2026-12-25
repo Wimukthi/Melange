@@ -82,6 +82,16 @@ talks = {
     'ai-draw': ai('-', 'draw', 'open:draw', 'type:ai:draw|wish=a blinker with two transistors and an LED', 'press:ai:draw|go', 'press:ai:send', 'press:ai:draw|open', 'run:8'),
     'ai-write': ai('ai-write-lab.ohm', 'write', 'select:U1', 'open:write', 'type:ai:write|wish=a pulse of 100 ms at out2 each time the button at in1 is pressed', 'press:ai:write|go', 'press:ai:send'),
 }
+# The drawing assistant, which asks no AI: the mouse rests, clicks and pulls as a person's.
+def assist(circuit, *steps): return [str(own / circuit) if circuit.endswith('.ohm') else circuit, 'size:1400x850', 'run:1', *steps]
+talks.update({
+    'assist-mark': assist('assist-led.ohm', 'bulb:D1', 'run:1'),
+    'assist-hover': assist('ce-amp', 'rest:C3'),
+    'assist-next': assist('assist-start.ohm', 'pull:0,-2,2,-2'),
+    'assist-block': ['-', 'size:1400x850', 'find:filter 1 kHz'],
+    'assist-blinker': ['-', 'size:1400x850', 'find:555 blinker 2 Hz', 'key:13', 'click:0,0', 'run:14'],
+    'ai-tip': ai('assist-tip.ohm', 'tip', 'open:tip', 'type:ai:tip|wish=warn when an LED gets more than 20 mA', 'press:ai:tip|go', 'press:ai:send', 'run:1'),
+})
 for scheme in ('Paper', 'Nord', 'Amber CRT', 'Solarized Light', 'Synthwave', 'Blueprint'):
     pictures['scheme-' + scheme.replace(' ', '-').lower()] = shot('astable', '1200x720', '--scheme', scheme)
 for f in sorted((root / 'examples').glob('*/*.ohm')):

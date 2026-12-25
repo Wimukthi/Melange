@@ -9,12 +9,13 @@ A native Windows circuit simulator: draw a circuit, press Run, and watch it work
 1. **[Getting started](getting-started.md)**: install Melange, build a first circuit, read the scope.
 2. **[A tour of the window](tour.md)**: what each part of the window does.
 3. **[Drawing circuits](drawing.md)**: parts, wires, net labels, buses, sheets, notes, the part search.
-4. **[Live simulation](live-simulation.md)**: running, the scope and its tools, the Bode plot, changing values while it runs.
-5. **[Analyses](analyses.md)**: operating point, transient, AC, DC sweep, noise, transfer function, sensitivity,
+4. **[The drawing assistant](assistant.md)**: tips, fixes, what comes next and ready-made blocks while you draw, without any AI.
+5. **[Live simulation](live-simulation.md)**: running, the scope and its tools, the Bode plot, changing values while it runs.
+6. **[Analyses](analyses.md)**: operating point, transient, AC, DC sweep, noise, transfer function, sensitivity,
    and the waveform viewer.
-6. **[Digital parts and the microcontroller](digital.md)**: gates, flip-flops, clocks, PWM, MCU programs, logic chips.
-7. **[Working with an AI](ai.md)**: ask about a circuit, [fix a problem](ai/fix.md), [reach a goal](ai/goal.md),
-   [draw from words](ai/draw.md), [write formulas and programs](ai/write.md).
+7. **[Digital parts and the microcontroller](digital.md)**: gates, flip-flops, clocks, PWM, MCU programs, logic chips.
+8. **[Working with an AI](ai.md)**: ask about a circuit, [fix a problem](ai/fix.md), [reach a goal](ai/goal.md),
+   [draw from words](ai/draw.md), [write formulas and programs](ai/write.md), [teach Melange a tip](ai/tip.md).
 
 ## Reference
 

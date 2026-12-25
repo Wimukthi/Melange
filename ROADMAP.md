@@ -140,3 +140,6 @@ What was built after Phase 5, with the version that first had it.
     and KiCad import of converters by their description.
 11. *(done 2026-12-25)* **The AI menu:** ask about the circuit, fix a problem, reach a goal, draw a circuit from words, and write
     formulas, programs, expressions and waveforms; every proposal is tried by the simulator before it is taken.
+12. *(done 2026-12-25)* **The drawing assistant:** marks with tried fixes, explanations of each part in its circuit, suggestions at a pulled
+    wire, live hints while a value is typed and ready-made blocks in the part search, all from rules in text files and without an AI;
+    on a click an AI explains more, or drafts a new rule that Melange tries on every example first.

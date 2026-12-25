@@ -22,7 +22,8 @@ namespace {
 /// The keys the Help box lists.
 const wchar_t* kKeysText =
     L"Place:  R C L V I D N P M O S      G ground      T probe      A net label      Q text      W wire\n"
-    L"Ctrl+F or / find a part or a model      Double-click a source or a transistor: its dialog\n"
+    L"Ctrl+. fix what is marked      Ctrl+Space what can come next at the pin under the mouse\n"
+    L"Ctrl+F or / find a part, a model or a block      Double-click a source or a transistor: its dialog\n"
     L"Y bus      Z port of a sheet      Enter into the selected sheet      Backspace out of it\n"
     L"F fit the view      Space pause the scope      Esc select or cancel\n"
     L"Arrow keys move the selection      Del delete      Ctrl+R rotate      Ctrl+M mirror\n"

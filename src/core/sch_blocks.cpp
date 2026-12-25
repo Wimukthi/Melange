@@ -219,6 +219,12 @@ std::vector<BlockFound> findBlocks(const BlockBook& book, const std::string& tex
         f.about = hintText(r.about, look, none).value_or("");
         out.push_back(std::move(f));
     }
+    // First those that have all the words in their own name, not only among the words that lead to them.
+    if (!words.empty())
+        std::stable_partition(out.begin(), out.end(), [&](const BlockFound& f) {
+            const std::string own = plain(f.rule->title + " " + f.rule->key);
+            return std::all_of(words.begin(), words.end(), [&](const std::string& w) { return own.find(w) != std::string::npos; });
+        });
     return out;
 }
 

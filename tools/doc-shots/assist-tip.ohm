@@ -1,0 +1,12 @@
+Melange 2
+title An LED at 12 V
+dt 1e-05
+div 0.002
+part V1 V 0 2 1 offset=12 wave=0
+part R1 R 4 0 0 value=390
+part D1 D 10 2 1 model=LED-RED
+wire 0 0 2 0
+wire 6 0 10 0
+ground GND1 0 4 0
+ground GND2 10 4 0
+end

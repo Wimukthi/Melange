@@ -92,3 +92,17 @@ TEST(tip_ask_the_ai_from_a_card) {
     FrameDesk::run(p.a, "hint:about|R1", 0, 0);
     CHECK(p.a.ui.assist.card.open() && !row("hint:ask"));
 }
+
+/// The rule that docs/assistant.md shows can be copied as it stands, and explains a button with its pull-up.
+TEST(tip_rule_of_the_guide_works) {
+    const std::string page = aitest::fileText(std::string(MELANGE_SOURCE) + "/docs/assistant.md");
+    const size_t at = page.find("```\n[");
+    CHECK(at != std::string::npos);
+    std::string error;
+    const Schematic s = assistBlock({ "V -4 2 1 5", "R 0 2 1 10k", "Switch 0 6 1", "WIRE -4 0 0 0", "GROUND -4 4", "GROUND 0 8" }, false, standardLibrary(), error);
+    CHECK_MSG(error.empty(), error);
+    const AiTipCheck c = aiTipCheck(page.substr(at + 4, page.find("```", at + 4) - at - 4), rules(), standardLibrary(), s, "", {});
+    std::string all;
+    for (const std::string& l : c.lines) all += l + "\n";
+    CHECK_MSG(c.problem.empty() && has(all, "R1 holds this wire at 5 V until S1 is pressed"), c.problem + all);
+}

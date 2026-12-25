@@ -28,7 +28,7 @@ A status bar along the bottom shows messages, what is under the mouse, and the s
 | **Ideal** / **Real** | parts exactly as drawn, or with the losses and limits of bought ones ([Real parts](real-parts.md)) |
 | **Analyze** | the list of analyses, as **+ Analysis** has it |
 | **Fit** | zooms so the whole circuit fits (F) |
-| **Find part** | searches every part type and library model (Ctrl+F or /) |
+| **Find part** | searches every part type, library model and ready-made block (Ctrl+F or /) |
 
 ## Palette
 
@@ -57,6 +57,8 @@ The sheet has a dot grid, and everything snaps to it.
 - The Wire, Place and Probe tools show what to do next in a line at the top of the sheet.
 
 See [Drawing circuits](drawing.md) for everything about editing.
+
+Wavy lines, light bulbs and suggestions on the drawing come from [the drawing assistant](assistant.md).
 
 ## Properties panel
 

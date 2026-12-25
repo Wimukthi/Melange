@@ -100,6 +100,7 @@ Press **Ctrl+S**. Melange saves `.ohm` files, which are plain text ([format](fil
 
 ## Where to go next
 
+- [The drawing assistant](assistant.md): tips, tested fixes and ready-made blocks while you draw.
 - Open the **Examples** menu. Every example says in the right panel what it shows and what to change.
 - Run a proper analysis, such as a frequency sweep: **+ Analysis** beside the scope's **Live** tab lists them all, each
   with what it shows. See [Analyses](analyses.md).
