@@ -4,6 +4,7 @@
 //   assist.cpp       what is known about the drawing now, kept in step with it (FrameDesk::assistTick)
 //   assist_try.cpp   a fix done on a copy, and both run
 //   assist_next.cpp  the next part, put at the end of a wire
+//   assist_block.cpp ready-made blocks from lib/Blocks.txt: found in the part search, placed as one piece
 //   assist_card.cpp  the card: what it says and where everything in it is
 //   assist_act.cpp   clicks, keys and commands
 #pragma once
@@ -13,6 +14,7 @@
 #include <vector>
 
 #include "../core/jobs.h"
+#include "../core/sch_blocks.h"
 #include "../core/sch_hints.h"
 #include "editor.h"
 #include "ui_parts.h"
@@ -20,6 +22,7 @@
 namespace ohm {
 
 struct UiState;
+inline constexpr char kPlaceBlock[] = "block:";
 
 /// How much the assistant says (Settings::helpLevel).
 enum class HelpLevel { Learning, Normal, Quiet };
@@ -71,6 +74,10 @@ struct AssistNext {
 /// empty title in error when it worked.
 Schematic assistPut(const Schematic& now, const Library& library, const std::string& sheet, const AssistEnd& end,
                     const std::vector<std::string>& steps, std::string& error);
+/// A new part as the palette makes it, at 0, 0, with its value or model; false with the reason when it cannot be.
+bool assistMake(Part& out, bool real, const Library& library, const std::string& type, const std::string& what, std::string& error);
+/// The parts and wires of a block's lines ("R 0 2 1 10k", "WIRE 0 0 4 0"), with the definitions they need.
+Schematic assistBlock(const std::vector<std::string>& lines, bool real, const Library& library, std::string& error);
 /// What is new on a sheet.
 AssistGhost assistNew(const Schematic& before, const Schematic& after, const std::string& sheet);
 
@@ -93,6 +100,11 @@ struct AssistCard {
 
 struct AssistState {
     std::shared_ptr<const HintBook> book;       ///< read at the first tick
+    std::shared_ptr<const BlockBook> blocks;    ///< read at the first search
+    Schematic block;                            ///< the block being placed (UiState::placeModel is kPlaceBlock)
+    std::string blockTitle;
+    bool blockAlone = false;                    ///< on an empty sheet: with its sources, and the scope set for it
+    double blockTime = 0;                       ///< BlockFound::time
     std::vector<HintFound> found;               ///< on the sheet shown
     std::vector<AssistMark> marks;              ///< those shown now
     int structure = -1, value = -1;             ///< the document's revisions `found` is for

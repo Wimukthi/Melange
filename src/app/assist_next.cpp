@@ -46,23 +46,8 @@ Sheetful sheetIn(Schematic& s, const std::string& name) {
 
 /// A new part as the editor makes it, at 0, 0.
 Part made(const Schematic& s, const std::vector<Part>& parts, const Library& lib, const std::string& type, const std::string& what) {
-    const TypeInfo* t = findType(type);
-    if (t == nullptr) throw No{ "there is no part type " + type };
-    Editor e;
-    e.setLibrary(lib);
-    Schematic empty;
-    empty.real = s.real;
-    e.load(empty);
-    const bool byValue = t->mainParam == "value" || type == "V" || type == "I";
-    if (!byValue && !what.empty() && type != "Switch" && lib.model(what) == nullptr && lib.subckt(what) == nullptr) throw No{ "the library has no " + what };
-    const int k = e.place(Part::Type::Component, type, { 0, 0 }, 0, byValue ? std::string() : what);
-    if (k < 0) throw No{ "it cannot be placed" };
-    std::string error;
-    if (byValue && !what.empty() && what != "sine") {
-        if (type == "V" || type == "I") (void)e.setField(k, "wave", "0", error);
-        if (!e.setField(k, type == "V" || type == "I" ? "offset" : "value", what, error)) throw No{ error };
-    }
-    Part p = e.doc().parts[static_cast<size_t>(k)];
+    Part p;
+    if (std::string error; !assistMake(p, s.real, lib, type, what, error)) throw No{ error };
     Schematic there;
     there.parts = parts;
     p.comp.id = ed::nextFreeId(there, Part::Type::Component, type);

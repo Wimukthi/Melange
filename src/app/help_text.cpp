@@ -166,6 +166,7 @@ std::string toolHint(const UiState& s) {
     if (s.mode == Mode::Wire)
         return s.wireStarted ? "Click a pin or a wire to finish, an empty point to turn a corner.   Right click: other way round   Esc: stop"
                              : "Click where the wire starts.   Esc: back to Select";
+    if (s.mode == Mode::Place && s.placeModel == kPlaceBlock) return "Click to put the block down.   Esc: back to Select";
     if (s.mode == Mode::Place) return "Click to place it.   Right click: turn it   Esc: back to Select";
     if (s.view.probing) return "Click a wire for its voltage or a part for its current.   Esc: done";
     return {};

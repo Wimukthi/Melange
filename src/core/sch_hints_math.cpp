@@ -54,8 +54,8 @@ std::string plainExpression(const std::string& s, const HintLookup& values) {
                 std::erase(inner, ' ');
                 out += "v(" + name + "." + inner + ")";
                 k = end;
-            } else if (name == "e12" || name == "e12up" || name == "e12down") {
-                const double v = e12Value(hintValue(inner, values), name == "e12" ? 0 : name == "e12up" ? 1 : -1);
+            } else if (name == "e12" || name == "e12up" || name == "e12down" || name == "e24") {
+                const double v = e12Value(hintValue(inner, values), name == "e12" || name == "e24" ? 0 : name == "e12up" ? 1 : -1, name == "e24");
                 if (!std::isfinite(v)) {
                     out += "v(none)";
                 } else {
@@ -111,9 +111,10 @@ std::string shown(double v, const std::string& unit) {
 
 }  // namespace
 
-double e12Value(double v, int way) {
+double e12Value(double v, int way, bool fine) {
     if (!(v > 0) || !std::isfinite(v)) return kNone;
     static constexpr double steps[] = { 1, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2, 10 };
+    static constexpr double between[] = { 1.1, 1.3, 1.6, 2, 2.4, 3, 3.6, 4.3, 5.1, 6.2, 7.5, 9.1 };   // E24 has these too
     const double p = std::pow(10.0, std::floor(std::log10(v) + 1e-9));
     const double m = v / p;
     double best = 1;
@@ -126,6 +127,8 @@ double e12Value(double v, int way) {
     } else {
         for (const double s : steps)
             if (std::abs(std::log(s / m)) < std::abs(std::log(best / m))) best = s;
+        for (const double s : between)
+            if (fine && std::abs(std::log(s / m)) < std::abs(std::log(best / m))) best = s;
     }
     char text[40];   // 4.7 * 1000 as it is written
     std::snprintf(text, sizeof text, "%.6g", best * p);

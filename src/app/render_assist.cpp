@@ -2,6 +2,7 @@
 // wrong, the faint parts a chosen row would add, the card, and what resting on a part shows.  assist_card.cpp has the
 // texts and the places.
 #include <algorithm>
+#include <cmath>
 
 #include "help_text.h"
 #include "render_internal.h"
@@ -50,11 +51,13 @@ void bulb(ID2D1RenderTarget& rt, StyleCache& sc, const Rc& r, uint32_t colour, b
     rt.DrawLine({ cx - 2, cy + 6 }, { cx + 2, cy + 6 }, ink, 1.4f);
 }
 
-void drawGhost(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const AssistGhost& g) {
+void drawGhost(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const AssistGhost& g, Pt by = {}) {
     const uint32_t colour = theme::mix(theme::kCanvas, theme::kAccent, 0.75);
     ID2D1SolidColorBrush* ink = sc.brush(rt, colour);
-    for (const Wire& w : g.wires) rt.DrawLine({ s.sx(w.a.x), s.sy(w.a.y) }, { s.sx(w.b.x), s.sy(w.b.y) }, ink, 2);
-    for (const Part& p : g.parts) {
+    for (const Wire& w : g.wires) rt.DrawLine({ s.sx(w.a.x + by.x), s.sy(w.a.y + by.y) }, { s.sx(w.b.x + by.x), s.sy(w.b.y + by.y) }, ink, 2);
+    for (const Part& given : g.parts) {
+        Part p = given;
+        p.pos = { p.pos.x + by.x, p.pos.y + by.y };
         if (p.type == Part::Type::Label || p.type == Part::Type::Note) {
             drawAnnotation(rt, sc, p.type, p.comp.expr, s.sx(p.pos.x), s.sy(p.pos.y), p.rot, s.zoom, colour);
             continue;
@@ -110,6 +113,10 @@ void drawAssist(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const E
             bulb(rt, sc, r, colourOf(m.level), st.card.mark == m.id || r.has(s.mouseX, s.mouseY));
         }
     drawGhost(rt, sc, s, st.ghost);
+    if (s.mode == Mode::Place && s.placeModel == kPlaceBlock && s.mouseX >= 0) {
+        const Vec at = s.toGrid(s.mouseX, s.mouseY);
+        drawGhost(rt, sc, s, { st.block.parts, st.block.wires }, { static_cast<int>(std::lround(at.x)), static_cast<int>(std::lround(at.y)) });
+    }
     if (st.card.open()) {
         const AssistMark* m = st.card.what == AssistCard::What::Mark ? st.mark(st.card.mark) : nullptr;
         drawCard(rt, sc, s, assistGeom(s, e), m != nullptr ? colourOf(m->level) : theme::kAccent);

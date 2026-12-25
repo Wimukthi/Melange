@@ -133,6 +133,9 @@ struct FrameDesk {
     static void assistMove(App& a, float x, float y);
     static void assistPulled(App& a, Schematic before, Pt from);
     static bool assistCommand(App& a, const std::string& cmd);
+    static void assistFind(App& a);                           ///< the blocks among the search's rows
+    static void assistTakeBlock(App& a, const std::string& key, const std::string& typed);
+    static bool assistPlace(App& a, Pt at);                   ///< true when a block was being placed
     static void assistTyping(App& a, const std::string& text);
     static bool formDrawing(App& a, const std::string& key);   ///< app_drawn.cpp: a component from a drawing
     static void componentOfSelection(App& a);

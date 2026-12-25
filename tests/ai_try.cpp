@@ -9,6 +9,7 @@
 //   mouse:X,Y       moves to a place on the sheet     click:X,Y              ... and presses there
 //   rest:ID         rests on a part                   bulb:ID                clicks a mark's light bulb
 //   pull:X,Y,X,Y    draws a wire from there to there  key:N                  a key (App::kTab ... or a letter's code)
+//   find:TEXT       types into the part search         rows                   prints what it found
 //   box:TEXT        types into the box that is open   card                   prints the drawing assistant's card
 //   run:SECONDS     of the frames a person waits      size:WxH                the window
 //   page            prints the page                   sent                    prints the last question
@@ -130,7 +131,12 @@ int wmain(int argc, wchar_t** argv) {
             if (!pointer(a, step, what)) return std::printf("no place %s\n", what.c_str()), 1;
         } else if (step == "key") (void)a.key(std::atoi(what.c_str()), {}, false);
         else if (step == "box") FrameDesk::assistTyping(a, what);
-        else if (step == "card") {
+        else if (step == "find") {
+            a.key('F', { true, false, false }, false);
+            for (const char c : what) a.character(static_cast<unsigned char>(c));
+        } else if (step == "rows") {
+            for (const FinderRow& r : a.ui.finder.rows) std::printf("%s | %s\n", r.label.c_str(), r.detail.c_str());
+        } else if (step == "card") {
             const AssistGeom g = a.ui.assist.card.open() ? assistGeom(a.ui, a.ed) : assistHover(a.ui, a.ed);
             std::printf("== %s\n", g.title.c_str());
             for (const AssistGeom::Line& l : g.lines) std::printf("%s\n", l.text.c_str());

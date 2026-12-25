@@ -134,6 +134,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
         }
         case Mode::Place: {
             // Each click places one part; the mode stays and the new part is selected.
+            if (FrameDesk::assistPlace(*this, snapPt(g))) break;
             if (ed.place(ui.placeType, ui.placeKind, snapPt(g), ui.placeRot, ui.placeModel) < 0)
                 say(ui.placeModel.empty() ? "The library has no subcircuit" : "A sheet cannot hold itself", true);
             else if (ui.placeType == Part::Type::Component && ui.placeModel.rfind("sheet:", 0) != 0)

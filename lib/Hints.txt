@@ -40,7 +40,7 @@
 # dc(a) the steady voltage of a net that a battery holds (a text or condition with it is skipped when it has none),
 # ground(a) and signal(a) 1 or 0, pins(a) how many pins are on it; circuit.supply the highest battery voltage,
 # circuit.grounds, circuit.parts, circuit.dt.  Functions: sqrt ln exp min max abs, a ? b : c, && ||;
-# e12(x) e12up(x) e12down(x) the nearest value a shop has.  Numbers: 10k 4.7u 5m, and meg for a million.
+# e12(x) e12up(x) e12down(x) the nearest value a shop has, e24(x) of the finer row for resistors of 5 % and better.  Numbers: 10k 4.7u 5m, and meg for a million.
 
 # --- The kinds of parts.  NAME = TYPE [note WORD of its library description] [model NAME, * for anything]
 #     [pins 5 1 2: which of its pins, in this order] [either: its two pins may be swapped] [where CONDITION]

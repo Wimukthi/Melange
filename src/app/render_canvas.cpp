@@ -248,7 +248,7 @@ void drawCanvas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const U
     }
 
     // The placing ghost at the snapped mouse position.
-    if (s.mode == Mode::Place && s.mouseX >= 0 && s.mouseY >= 0) {
+    if (s.mode == Mode::Place && s.placeModel != kPlaceBlock && s.mouseX >= 0 && s.mouseY >= 0) {
         const Vec at = s.toGrid(s.mouseX, s.mouseY);
         const Pt q{static_cast<int>(std::lround(at.x)), static_cast<int>(std::lround(at.y))};
         SymbolSpec d;

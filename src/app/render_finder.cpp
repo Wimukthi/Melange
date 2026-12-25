@@ -31,6 +31,14 @@ void rowSymbol(ID2D1RenderTarget& rt, StyleCache& sc, const FinderRow& r, const 
         for (const auto& [dx, dy] : { std::pair{ 6.0f, 0.0f }, { 0.0f, 6.0f } }) rt.DrawLine({ cx - dx, cy - dy }, { cx + dx, cy + dy }, sc.brush(rt, theme::kAccent), 2.0f);
         return;
     }
+    if (r.type == kBlockRow) {   // two parts and a wire
+        ID2D1SolidColorBrush* k = sc.brush(rt, theme::mix(ink, theme::kAccent, 0.5));
+        rt.DrawRectangle(D2D1::RectF(cx - 11, cy - 6, cx - 2, cy), k, 1.4f);
+        rt.DrawRectangle(D2D1::RectF(cx + 2, cy + 1, cx + 11, cy + 7), k, 1.4f);
+        rt.DrawLine({ cx - 2, cy - 3 }, { cx + 6, cy - 3 }, k, 1.4f);
+        rt.DrawLine({ cx + 6, cy - 3 }, { cx + 6, cy + 1 }, k, 1.4f);
+        return;
+    }
     SymbolSpec d;
     d.cx = cx;
     d.cy = cy;
@@ -62,7 +70,7 @@ void drawFinder(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     const Finder& f = s.finder;
     const FinderGeom g = finderGeom(s);
     dialogBox(rt, sc, s, g.box, 0x80000000u);
-    drawText(rt, sc, f.part.empty() ? std::wstring(L"Find a part") : L"Choose a model for " + wide(f.part), g.box.x0 + 16, g.box.y0 + 10, theme::kText, 14,
+    drawText(rt, sc, f.part.empty() ? std::wstring(L"Find a part or a ready-made block") : L"Choose a model for " + wide(f.part), g.box.x0 + 16, g.box.y0 + 10, theme::kText, 14,
              g.box.w() - 32, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     const D2D1_ROUNDED_RECT in = D2D1::RoundedRect(D2D1::RectF(g.input.x0, g.input.y0, g.input.x1, g.input.y1), 4, 4);
     rt.FillRoundedRectangle(in, sc.brush(rt, theme::kBg));
@@ -71,7 +79,7 @@ void drawFinder(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     textSize(sc, wide(f.text.empty() ? "X" : f.text), 14, DWRITE_FONT_WEIGHT_NORMAL, tw, th);
     const float tx = g.input.x0 + 10, ty = (g.input.y0 + g.input.y1 - th) / 2, room = g.input.w() - 20;
     if (f.text.empty())
-        drawText(rt, sc, f.part.empty() ? L"Type a name: resistor, 2N3904, op-amp…" : L"Type a model's name…", tx + 3, ty, theme::kDim, 14, room);
+        drawText(rt, sc, f.part.empty() ? L"A part, or what you need: 2N3904, op-amp, divider 12V 5V, low-pass 1 kHz…" : L"Type a model's name…", tx + 3, ty, theme::kDim, 14, room);
     else
         drawText(rt, sc, wide(f.text), tx, ty, theme::kText, 14, room);
     // The caret, after the text (trailing blanks have no measured width).
@@ -90,9 +98,10 @@ void drawFinder(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
                                     sc.brush(rt, theme::mix(theme::kPanel, theme::kAccent, 0.3)));
         const uint32_t ink = hot ? theme::bright() : theme::kText;
         rowSymbol(rt, sc, r, at, ink);
-        drawText(rt, sc, wide(r.label), at.x0 + 60, at.y0 + 7, ink, theme::kFont, 165);
-        drawText(rt, sc, wide(r.detail), at.x0 + 232, at.y0 + 9, hot ? theme::mix(theme::kDim, theme::kText, 0.7) : theme::kDim, theme::kFontSmall,
-                 at.x1 - at.x0 - 240);
+        const float col = r.type == kBlockRow ? 205.0f : 165.0f;
+        drawText(rt, sc, wide(r.label), at.x0 + 60, at.y0 + 7, ink, theme::kFont, col);
+        drawText(rt, sc, wide(r.detail), at.x0 + 67 + col, at.y0 + 9, hot ? theme::mix(theme::kDim, theme::kText, 0.7) : theme::kDim, theme::kFontSmall,
+                 at.x1 - at.x0 - 75 - col);
     }
     if (const int n = static_cast<int>(f.rows.size()); n > g.capacity) {   // the scroll bar
         const float y0 = g.rows.front().y0, h = g.rows.back().y1 - y0, sx = g.box.x1 - 5;

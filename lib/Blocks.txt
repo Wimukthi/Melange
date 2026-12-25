@@ -1,0 +1,702 @@
+# lib/Blocks.txt - ready-made pieces of circuit for the part search (Ctrl+F or /).  Type what you want with its numbers,
+# "divider 12V 5V", "low-pass 1 kHz", "555 blinker 2 Hz", and Melange works out the parts.  No AI is involved.
+# Your own blocks go into Documents\Melange\Blocks\ANYTHING.txt; one with the name of a block below takes its place.
+#
+# A block begins with its name in [square brackets]; every line after it is "word: text".  A line that begins with a
+# space goes on with the line before.  A line that begins with # is a remark.
+#
+#   title: Divider {vin|V} to {vout|V}   what the search shows
+#   words: half attenuator               more words to find it by
+#   ask: vout V 5                        a number it needs: a name, its unit (- for none) and what it is when the person
+#                                        does not say.  The numbers typed are given out in the order of these lines
+#   single: vout                         ... but one number alone (of that unit) is this one
+#   let: r1 = e12(...)                   a value to use below; e12 gives one you can buy, e12up / e12down the next, e24 a
+#                                        finer one for resistors
+#   when: vout < vin | The output has to be below the input       what has to hold, and what to say when it does not
+#   about: ...                           one line: what these parts really give
+#   draw: R 0 2 1 {r1|=}                 KIND x y turn value-or-model setting=value ...  (turn 1: upright)
+#   draw: WIRE 0 0 4 0                   also GROUND x y, PROBE x y, LABEL x y NAME, TEXT x y WORDS
+#   demo: V -6 2 1 {vin|=}               drawn too when the sheet is empty, so that the block runs at once
+#   time: 4 / f                          the seconds the scope then shows
+#
+# Kinds are those of the palette (R C L D V Switch NPN PNP NVDMOS OpAmp X ...).  Expressions and {x|Ohm} are explained
+# in Hints.txt.
+
+[divider]
+title: Divider {vin|V} to {vout|V}
+words: voltage half attenuator level shift
+ask: vin V 9
+ask: vout V 5
+single: vout
+when: vout < vin | The output of a divider is below its input
+let: q = vin / vout - 1
+let: a = e24(10k * q)
+let: b = e24(33k * q)
+let: better = abs(b / (33k * q) - 1) < abs(a / (10k * q) - 1)
+let: r1 = better ? b : a
+let: r2 = better ? 33k : 10k
+let: real = vin * r2 / (r1 + r2)
+about: {r1|Ohm} over {r2|Ohm} gives {real|V}, for a load that takes hardly any current
+draw: R 0 2 1 {r1|=}
+draw: R 0 6 1 {r2|=}
+draw: GROUND 0 8
+draw: WIRE 0 4 4 4
+demo: PROBE 4 4
+demo: V -6 2 1 {vin|=}
+demo: WIRE -6 0 0 0
+demo: GROUND -6 4
+
+[led]
+title: LED at {v|V}, {i|A}
+words: light lamp resistor indicator
+ask: v V 5
+ask: i A 10m
+when: v > 2.2 | A red LED needs more than 2 V
+let: r = e12up((v - 1.85) / i)
+let: real = (v - 1.85) / r
+about: {r|Ohm} lets {real|A} through a red LED
+draw: R 0 2 1 {r|=}
+draw: D 0 6 1 LED-RED
+draw: GROUND 0 8
+demo: V -6 2 1 {v|=}
+demo: WIRE -6 0 0 0
+demo: GROUND -6 4
+
+[low-pass]
+title: Low-pass {f|Hz}
+words: rc filter lowpass smooth treble
+ask: f Hz 1k
+let: c = e12(1 / (2 * pi * f * 10k))
+let: r = e24(1 / (2 * pi * f * c))
+let: real = 1 / (2 * pi * r * c)
+about: {r|Ohm} and {c|F}: above {real|Hz} the signal gets weaker
+draw: R 2 0 0 {r|=}
+draw: C 4 2 1 {c|=}
+draw: GROUND 4 4
+draw: WIRE 4 0 7 0
+time: 4 / f
+demo: V -4 2 1 sine amplitude=1 freq={f|=}
+demo: WIRE -4 0 0 0
+demo: GROUND -4 4
+demo: PROBE 7 0
+
+[high-pass]
+title: High-pass {f|Hz}
+words: rc filter highpass coupling bass
+ask: f Hz 1k
+let: c = e12(1 / (2 * pi * f * 10k))
+let: r = e24(1 / (2 * pi * f * c))
+let: real = 1 / (2 * pi * r * c)
+about: {c|F} and {r|Ohm}: below {real|Hz} the signal gets weaker
+draw: C 2 0 0 {c|=}
+draw: R 4 2 1 {r|=}
+draw: GROUND 4 4
+draw: WIRE 4 0 7 0
+time: 4 / f
+demo: V -4 2 1 sine amplitude=1 freq={f|=}
+demo: WIRE -4 0 0 0
+demo: GROUND -4 4
+demo: PROBE 7 0
+
+[sallen-key]
+title: Sallen-Key low-pass {f|Hz}
+words: active filter second order butterworth lowpass op-amp
+ask: f Hz 1k
+let: cb = e12(1 / (2 * pi * f * 10k * 1.48))
+let: ca = e12(2.2 * cb)
+let: r = e24(1 / (2 * pi * f * sqrt(ca * cb)))
+let: real = 1 / (2 * pi * r * sqrt(ca * cb))
+about: Steeper than one RC: the limit is {real|Hz}, twice {r|Ohm} with {ca|F} and {cb|F}
+draw: R 2 0 0 {r|=}
+draw: R 6 0 0 {r|=}
+draw: C 8 2 1 {cb|=}
+draw: GROUND 8 4
+draw: OpAmp 12 -1 0
+draw: WIRE 8 0 9 0
+draw: WIRE 15 -1 15 -4
+draw: WIRE 15 -4 9 -4
+draw: WIRE 9 -4 9 -2
+draw: WIRE 4 0 4 -6
+draw: WIRE 4 -6 5 -6
+draw: C 7 -6 0 {ca|=}
+draw: WIRE 9 -6 15 -6
+draw: WIRE 15 -6 15 -4
+draw: WIRE 15 -1 18 -1
+time: 4 / f
+demo: V -4 2 1 sine amplitude=1 freq={f|=}
+demo: WIRE -4 0 0 0
+demo: GROUND -4 4
+demo: PROBE 18 -1
+
+[inverting]
+title: Inverting amplifier ×−{g|x}
+words: op-amp opamp gain negative
+ask: g - 10
+let: rf = e24(g * 10k)
+let: real = rf / 10k
+about: The gain is −{rf|Ohm} / 10 kΩ = −{real|x}
+draw: R 2 0 0 10k
+draw: OpAmp 7 1 0
+draw: GROUND 4 2
+draw: WIRE 4 0 4 -3
+draw: WIRE 4 -3 5 -3
+draw: R 7 -3 0 {rf|=}
+draw: WIRE 9 -3 10 -3
+draw: WIRE 10 -3 10 1
+draw: WIRE 10 1 13 1
+time: 4m
+demo: V -4 2 1 sine amplitude={min(1, 5 / g)|=} freq=1k
+demo: WIRE -4 0 0 0
+demo: GROUND -4 4
+demo: PROBE 13 1
+
+[non-inverting]
+title: Amplifier ×{g|x}
+words: op-amp opamp non-inverting noninverting gain
+ask: g - 10
+when: g > 1 | For a gain of 1 take the follower
+let: rf = e24((g - 1) * 1k)
+let: real = 1 + rf / 1k
+about: The gain is 1 + {rf|Ohm} / 1 kΩ = {real|x}; the input takes no current
+draw: OpAmp 5 1 0
+draw: WIRE -1 2 2 2
+draw: WIRE 8 1 8 -3
+draw: WIRE 8 -3 7 -3
+draw: R 5 -3 0 {rf|=}
+draw: WIRE 3 -3 2 -3
+draw: WIRE 2 -3 2 0
+draw: R 0 -3 0 1k
+draw: GROUND -2 -3
+draw: WIRE 8 1 11 1
+time: 4m
+demo: V -5 4 1 sine amplitude={min(1, 5 / g)|=} freq=1k
+demo: WIRE -5 2 -1 2
+demo: GROUND -5 6
+demo: PROBE 11 1
+
+[follower]
+title: Follower (buffer)
+words: op-amp opamp voltage follower unity gain impedance
+about: The same voltage, but strong: the input takes no current, the output can give some
+draw: OpAmp 5 1 0
+draw: WIRE 0 2 2 2
+draw: WIRE 8 1 8 -2
+draw: WIRE 8 -2 2 -2
+draw: WIRE 2 -2 2 0
+draw: WIRE 8 1 11 1
+time: 4m
+demo: V -4 4 1 sine amplitude=1 freq=1k
+demo: WIRE -4 2 0 2
+demo: GROUND -4 6
+demo: PROBE 11 1
+
+[summing]
+title: Adder for two signals
+words: op-amp opamp summing mixer sum audio
+about: The output is −(A + B): add an input with another 10 kΩ to the same point
+draw: R 2 0 0 10k
+draw: R 2 -3 0 10k
+draw: WIRE 4 -3 4 0
+draw: OpAmp 7 1 0
+draw: GROUND 4 2
+draw: WIRE 4 -6 4 -3
+draw: WIRE 4 -6 5 -6
+draw: R 7 -6 0 10k
+draw: WIRE 9 -6 10 -6
+draw: WIRE 10 -6 10 1
+draw: WIRE 10 1 13 1
+time: 4m
+demo: V -4 2 1 sine amplitude=1 freq=1k
+demo: WIRE -4 0 0 0
+demo: GROUND -4 4
+demo: V -9 -1 1 sine amplitude=0.5 freq=5k
+demo: WIRE -9 -3 0 -3
+demo: GROUND -9 1
+demo: PROBE 13 1
+
+[difference]
+title: Difference amplifier ×{g|x}
+words: op-amp opamp subtract differential minus
+ask: g - 1
+let: rf = e24(g * 10k)
+let: real = rf / 10k
+about: The output is (B − A) × {real|x}: what both inputs have in common disappears
+draw: R 2 0 0 10k
+draw: R 2 2 0 10k
+draw: WIRE 4 0 5 0
+draw: WIRE 4 2 5 2
+draw: OpAmp 8 1 0
+draw: R 4 4 1 {rf|=}
+draw: GROUND 4 6
+draw: WIRE 4 0 4 -3
+draw: WIRE 4 -3 5 -3
+draw: R 7 -3 0 {rf|=}
+draw: WIRE 9 -3 11 -3
+draw: WIRE 11 -3 11 1
+draw: WIRE 11 1 14 1
+time: 4m
+demo: V -9 2 1 sine amplitude=0.2 freq=1k
+demo: WIRE -9 0 0 0
+demo: GROUND -9 4
+demo: V -4 4 1 1
+demo: WIRE -4 2 0 2
+demo: GROUND -4 6
+demo: PROBE 14 1
+
+[integrator]
+title: Integrator, gain 1 at {f|Hz}
+words: op-amp opamp integral ramp triangle
+ask: f Hz 1k
+let: c = e12(1 / (2 * pi * f * 10k))
+let: real = 1 / (2 * pi * c * 10k)
+about: A steady input makes a ramp.  The gain is 1 at {real|Hz}; 1 MΩ keeps the output from drifting away
+draw: R 2 0 0 10k
+draw: OpAmp 7 1 0
+draw: GROUND 4 2
+draw: WIRE 4 0 4 -3
+draw: WIRE 4 -3 5 -3
+draw: C 7 -3 0 {c|=}
+draw: WIRE 9 -3 10 -3
+draw: WIRE 4 -3 4 -6
+draw: WIRE 4 -6 5 -6
+draw: R 7 -6 0 1M
+draw: WIRE 9 -6 10 -6
+draw: WIRE 10 -6 10 -3
+draw: WIRE 10 -3 10 1
+draw: WIRE 10 1 13 1
+time: 4 / f
+demo: V -4 2 1 square amplitude=1 freq={f|=}
+demo: WIRE -4 0 0 0
+demo: GROUND -4 4
+demo: PROBE 13 1
+
+[555-blinker]
+title: 555 blinker {f|Hz}
+words: ne555 timer oscillator astable flasher led blink clock square
+ask: f Hz 2
+when: f < 200k | A 555 is too slow for that
+let: c = f < 20 ? 10u : f < 2k ? 100n : 1n
+let: rb = e24((1.44 / (f * c) - 1k) / 2)
+let: real = 1.44 / ((1k + 2 * rb) * c)
+about: {c|F}, 1 kΩ and {rb|Ohm}: the output switches at about {real|Hz}
+draw: X 0 0 6 NE555
+draw: WIRE -3 -3 -3 -7
+draw: WIRE 3 -3 3 -7
+draw: WIRE -3 -7 7 -7
+draw: R 7 -5 1 1k
+draw: WIRE 7 -3 7 -1
+draw: WIRE 3 -1 7 -1
+draw: R 7 1 1 {rb|=}
+draw: C 7 5 1 {c|=}
+draw: GROUND 7 7
+draw: WIRE 3 1 5 1
+draw: WIRE 5 1 5 3
+draw: WIRE 5 3 7 3
+draw: C 3 5 1 10n
+draw: GROUND 3 7
+draw: WIRE -3 1 -4 1
+draw: WIRE -4 1 -4 10
+draw: WIRE -4 10 5 10
+draw: WIRE 5 10 5 3
+draw: GROUND -3 3
+draw: WIRE -3 -1 -7 -1
+draw: R -7 1 1 680
+draw: D -7 5 1 LED-RED
+draw: GROUND -7 7
+time: 3 / f
+demo: V 12 -5 1 9
+demo: WIRE 7 -7 12 -7
+demo: GROUND 12 -3
+demo: WIRE -7 -1 -10 -1
+demo: PROBE -10 -1
+
+[555-timer]
+title: 555 timer {t|s}
+words: ne555 monostable one-shot pulse delay button
+ask: t s 1
+let: c = t > 0.05 ? 10u : t > 0.5m ? 100n : 1n
+let: r = e24(t / (1.1 * c))
+let: real = 1.1 * r * c
+about: Press the button: the LED is on for {real|s} (1.1 × {r|Ohm} × {c|F})
+draw: X 0 0 6 NE555
+draw: WIRE -3 -3 -3 -7
+draw: WIRE 3 -3 3 -7
+draw: WIRE -11 -7 7 -7
+draw: R 7 -5 1 {r|=}
+draw: WIRE 7 -3 7 1
+draw: WIRE 3 -1 7 -1
+draw: WIRE 3 1 7 1
+draw: C 7 3 1 {c|=}
+draw: GROUND 7 5
+draw: C 3 5 1 10n
+draw: GROUND 3 7
+draw: GROUND -3 3
+draw: WIRE -3 -1 -7 -1
+draw: R -7 1 1 680
+draw: D -7 5 1 LED-RED
+draw: GROUND -7 7
+draw: WIRE -3 1 -4 1
+draw: WIRE -4 1 -4 10
+draw: WIRE -4 10 -11 10
+draw: R -11 -5 1 10k
+draw: WIRE -11 -3 -11 10
+draw: Switch -11 12 1
+draw: GROUND -11 14
+time: 3 * t
+demo: V 12 -5 1 9
+demo: WIRE 7 -7 12 -7
+demo: GROUND 12 -3
+demo: WIRE 7 1 10 1
+demo: PROBE 10 1
+
+[blinker]
+title: Two-transistor blinker {f|Hz}
+words: astable multivibrator oscillator flasher blink transistor
+ask: f Hz 2
+let: c = e12(1 / (1.386 * f * 47k))
+let: r = e24(1 / (1.386 * f * c))
+let: real = 1 / (1.386 * r * c)
+about: The transistors take turns, about {real|Hz}: 1 / (1.386 × {r|Ohm} × {c|F})
+draw: NPN 8 0 0 2N3904
+draw: NPN 20 0 0 2N3904
+draw: R 9 -5 1 1k
+draw: R 21 -5 1 1k
+draw: R 6 -5 1 {r|=}
+draw: R 24 -5 1 {r|=}
+draw: C 13 -2 0 {c|=} ic=1
+draw: C 13 3 0 {c|=}
+draw: GROUND 14 10
+draw: WIRE 6 -8 24 -8
+draw: WIRE 9 8 21 8
+draw: WIRE 9 2 9 8
+draw: WIRE 21 2 21 8
+draw: WIRE 14 8 14 10
+draw: WIRE 9 -7 9 -8
+draw: WIRE 9 -3 9 -2
+draw: WIRE 21 -7 21 -8
+draw: WIRE 21 -3 21 -2
+draw: WIRE 6 -7 6 -8
+draw: WIRE 6 -3 6 0
+draw: WIRE 24 -7 24 -8
+draw: WIRE 24 -3 24 3
+draw: WIRE 24 3 18 3
+draw: WIRE 18 3 18 0
+draw: WIRE 9 -2 11 -2
+draw: WIRE 15 -2 16 -2
+draw: WIRE 16 -2 16 0
+draw: WIRE 16 0 18 0
+draw: WIRE 21 -3 17 -3
+draw: WIRE 17 -3 17 3
+draw: WIRE 17 3 15 3
+draw: WIRE 11 3 6 3
+draw: WIRE 6 3 6 0
+time: 3 / f
+demo: V 0 0 1 5
+demo: WIRE 0 -2 0 -8
+demo: WIRE 0 -8 6 -8
+demo: GROUND 0 2
+demo: WIRE 21 -2 27 -2
+demo: PROBE 27 -2
+
+[npn-switch]
+title: Transistor switch {i|A}
+words: npn bjt driver load logic low side
+ask: i A 100m
+when: i <= 0.5 | More than 0.5 A is for a MOSFET switch
+let: rb = e12down(4.2 / (i / 15))
+let: load = e12up(12 / i)
+about: 5 V at the input switches up to {i|A} on: the base gets a fifteenth of it through {rb|Ohm}
+draw: NPN 0 0 0 2N2222A
+draw: R -4 0 0 {rb|=}
+draw: GROUND 1 2
+time: 4m
+demo: R 1 -4 1 {load|=}
+demo: V 9 -4 1 12
+demo: WIRE 1 -6 9 -6
+demo: GROUND 9 -2
+demo: V -10 2 1 5 wave=square offset=2.5 amplitude=2.5 freq=1k
+demo: WIRE -10 0 -6 0
+demo: GROUND -10 4
+demo: WIRE 1 -2 5 -2
+demo: PROBE 5 -2
+
+[mosfet-switch]
+title: MOSFET switch
+words: nmos driver load logic low side power motor lamp strip
+about: 5 V at the input switches some amperes on; 100 kΩ keeps it off while nothing drives it
+draw: NVDMOS 0 0 0 IRLZ44N
+draw: R -4 0 0 100
+draw: WIRE -8 0 -6 0
+draw: R -8 2 1 100k
+draw: GROUND -8 4
+draw: GROUND 1 2
+time: 4m
+demo: R 1 -4 1 10
+demo: V 9 -4 1 12
+demo: WIRE 1 -6 9 -6
+demo: GROUND 9 -2
+demo: V -13 2 1 5 wave=square offset=2.5 amplitude=2.5 freq=1k
+demo: WIRE -13 0 -8 0
+demo: GROUND -13 4
+demo: WIRE 1 -2 5 -2
+demo: PROBE 5 -2
+
+[coil-driver]
+title: Relay or coil driver
+words: relay motor solenoid inductive flyback diode mosfet switch
+about: The diode takes the coil's current when the transistor switches off; without it the voltage would jump up
+draw: NVDMOS 0 0 0 IRLZ44N
+draw: R -4 0 0 100
+draw: WIRE -8 0 -6 0
+draw: R -8 2 1 100k
+draw: GROUND -8 4
+draw: GROUND 1 2
+draw: L 1 -4 1 50m
+draw: R 1 -8 1 120
+draw: WIRE 1 -10 6 -10
+draw: WIRE 6 -10 6 -8
+draw: D 6 -6 3 1N4007
+draw: WIRE 6 -4 6 -2
+draw: WIRE 6 -2 1 -2
+time: 40m
+demo: V 12 -8 1 12
+demo: WIRE 6 -10 12 -10
+demo: GROUND 12 -6
+demo: V -13 2 1 5 wave=square offset=2.5 amplitude=2.5 freq=100
+demo: WIRE -13 0 -8 0
+demo: GROUND -13 4
+demo: WIRE 6 -2 9 -2
+demo: PROBE 9 -2
+
+[half-wave]
+title: Rectifier with one diode
+words: half-wave halfwave ac dc power supply smoothing
+ask: i A 10m
+let: c = e12up(i / (50 * 1))
+about: For {i|A} at 50 Hz {c|F} leave about 1 V of ripple
+draw: D 2 0 0 1N4007
+draw: C 6 2 1 {c|=}
+draw: WIRE 4 0 9 0
+draw: GROUND 6 4
+time: 80m
+demo: V -4 2 1 sine amplitude=12 freq=50
+demo: WIRE -4 0 0 0
+demo: GROUND -4 4
+demo: R 9 2 1 {e12(11 / i)|=}
+demo: GROUND 9 4
+demo: PROBE 9 0
+
+[bridge]
+title: Bridge rectifier {v|V} AC
+words: full-wave fullwave dc power supply smoothing graetz transformer
+ask: v V 12
+ask: i A 100m
+let: dc = v * 1.414 - 1.6
+let: c = e12up(i / (100 * 1))
+about: {v|V} AC become about {dc|V} DC; for {i|A} {c|F} leave about 1 V of ripple
+draw: D 4 -2 3 1N4007
+draw: D 4 2 3 1N4007
+draw: D 8 -2 3 1N4007
+draw: D 8 2 3 1N4007
+draw: WIRE 0 0 4 0
+draw: WIRE 8 0 10 0
+draw: WIRE 10 0 10 7
+draw: WIRE 10 7 0 7
+draw: WIRE 4 -4 17 -4
+draw: WIRE 4 4 17 4
+draw: C 13 0 1 {c|=}
+draw: WIRE 13 -4 13 -2
+draw: WIRE 13 2 13 4
+draw: GROUND 13 4
+time: 80m
+demo: V 0 2 1 sine amplitude={v * 1.414|=} freq=50
+demo: WIRE 0 7 0 4
+demo: R 17 0 1 {e12(dc / i)|=}
+demo: WIRE 17 -4 17 -2
+demo: WIRE 17 2 17 4
+demo: WIRE 17 -4 20 -4
+demo: PROBE 20 -4
+
+[doubler]
+title: Voltage doubler
+words: greinacher villard charge pump multiplier rectifier
+about: The first capacitor adds itself to the second half wave: almost twice the peak, for a small load
+draw: C 2 0 0 100u
+draw: D 4 2 3 1N4007
+draw: GROUND 4 4
+draw: D 6 0 0 1N4007
+draw: C 9 2 1 100u
+draw: WIRE 8 0 12 0
+draw: GROUND 9 4
+time: 200m
+demo: V -4 2 1 sine amplitude=5 freq=50
+demo: WIRE -4 0 0 0
+demo: GROUND -4 4
+demo: R 12 2 1 10k
+demo: GROUND 12 4
+demo: PROBE 12 0
+
+[zener]
+title: Zener 5.1 V from {v|V}
+words: reference regulator stabilizer voltage
+ask: v V 12
+ask: i A 10m
+when: v > 6.5 | The input has to be a few volts above 5.1 V
+let: r = e12down((v - 5.1) / (i + 5m))
+about: {r|Ohm} feed the load with up to {i|A} and keep 5 mA for the Zener diode
+draw: R 2 0 0 {r|=}
+draw: D 4 2 3 BZX55C5V1
+draw: GROUND 4 4
+draw: WIRE 4 0 8 0
+demo: V -4 2 1 {v|=}
+demo: WIRE -4 0 0 0
+demo: GROUND -4 4
+demo: R 8 2 1 {e12up(5.1 / i)|=}
+demo: GROUND 8 4
+demo: PROBE 8 0
+
+[7805]
+title: 5 V supply with a 7805
+words: lm7805 regulator linear 5v power
+ask: v V 9
+when: v >= 7 | A 7805 needs at least 7 V at its input
+about: 5 V, up to 1 A.  Heat: {v - 5|W} for each ampere
+draw: X 0 0 0 LM7805
+draw: WIRE -8 -1 -3 -1
+draw: C -6 1 1 330n
+draw: GROUND -6 3
+draw: GROUND -3 1
+draw: WIRE 3 0 8 0
+draw: C 5 2 1 100n
+draw: GROUND 5 4
+demo: V -11 1 1 {v|=}
+demo: WIRE -11 -1 -8 -1
+demo: GROUND -11 3
+demo: R 8 2 1 100
+demo: GROUND 8 4
+demo: PROBE 8 0
+
+[lm317]
+title: Adjustable supply {v|V}
+words: lm317 regulator linear power variable
+ask: v V 5
+when: v >= 1.5 | An LM317 gives at least about 1.5 V
+when: v <= 35 | An LM317 gives at most 35 V
+let: q = v / 1.25 - 1
+let: a = e24(220 * q)
+let: b = e24(240 * q)
+let: better = abs(b / (240 * q) - 1) < abs(a / (220 * q) - 1)
+let: ra = better ? 240 : 220
+let: rb = better ? b : a
+let: real = 1.25 * (1 + rb / ra)
+about: LM317 with {ra|Ohm} and {rb|Ohm}: 1.25 V × (1 + {rb|Ohm} / {ra|Ohm}) = {real|V}
+draw: X 0 0 0 LM317
+draw: WIRE -6 -1 -3 -1
+draw: R 5 2 1 {ra|=}
+draw: WIRE 3 0 9 0
+draw: WIRE 5 4 -3 4
+draw: WIRE -3 4 -3 1
+draw: R 5 6 1 {rb|=}
+draw: GROUND 5 8
+demo: V -9 1 1 {v + 5|=}
+demo: WIRE -9 -1 -6 -1
+demo: GROUND -9 3
+demo: R 9 2 1 {e12(v / 50m)|=}
+demo: GROUND 9 4
+demo: PROBE 9 0
+
+[common-emitter]
+title: Transistor amplifier, {v|V}
+words: common emitter npn bjt audio preamplifier gain
+ask: v V 12
+when: v >= 5 | It needs 5 V or more
+let: re = e24(0.1 * v / 1m)
+let: rc = e24(0.45 * v / 1m)
+let: rb = e24(10k * (v / (0.1 * v + 0.65) - 1))
+about: One transistor at about 1 mA; the emitter capacitor makes the gain large, about {0.45 * v * 38|x}
+draw: NPN 0 0 0 BC547B
+draw: R 1 -4 1 {rc|=}
+draw: R 1 4 1 {re|=}
+draw: GROUND 1 6
+draw: WIRE 1 2 5 2
+draw: C 5 4 1 100u
+draw: GROUND 5 6
+draw: WIRE -5 0 -2 0
+draw: WIRE -5 -2 -5 0
+draw: R -5 -4 1 {rb|=}
+draw: R -5 2 1 10k
+draw: GROUND -5 4
+draw: C -8 0 0 10u
+draw: WIRE -6 0 -5 0
+draw: WIRE -5 -6 1 -6
+draw: WIRE 1 -2 3 -2
+draw: C 5 -2 0 10u
+time: 4m
+demo: V 13 -4 1 {v|=}
+demo: WIRE 1 -6 13 -6
+demo: GROUND 13 -2
+demo: V -14 2 1 sine amplitude=5m freq=1k
+demo: WIRE -14 0 -10 0
+demo: GROUND -14 4
+demo: WIRE 7 -2 9 -2
+demo: R 9 0 1 100k
+demo: GROUND 9 2
+demo: PROBE 9 -2
+
+[current-source]
+title: Constant current {i|A}
+words: source sink npn led driver
+ask: i A 10m
+when: i <= 0.1 | More than 100 mA needs a stronger transistor
+let: re = e24(0.65 / i)
+let: real = 0.65 / re
+about: {re|Ohm} sees one diode voltage, so about {real|A} flow, whatever the load is
+draw: NPN 0 0 0 BC337-40
+draw: R 1 4 1 {re|=}
+draw: GROUND 1 6
+draw: WIRE -5 0 -2 0
+draw: R -5 -2 1 4.7k
+draw: D -5 2 1 1N4148
+draw: D -5 6 1 1N4148
+draw: GROUND -5 8
+draw: WIRE -5 -4 -5 -6
+demo: R 1 -4 1 {e12(4 / i)|=}
+demo: WIRE -5 -6 8 -6
+demo: V 8 -4 1 9
+demo: GROUND 8 -2
+demo: WIRE 1 -2 4 -2
+demo: PROBE 4 -2
+
+[delay]
+title: RC delay {t|s}
+words: time constant reset power on ramp
+ask: t s 100m
+let: c = t > 0.1 ? 10u : t > 1m ? 1u : 10n
+let: r = e24(t / (0.693 * c))
+let: real = 0.693 * r * c
+about: After {real|s} the voltage is half way up: 0.693 × {r|Ohm} × {c|F}
+draw: R 2 0 0 {r|=}
+draw: C 4 2 1 {c|=}
+draw: GROUND 4 4
+draw: WIRE 4 0 7 0
+time: 16 * t
+demo: V -4 2 1 5 wave=square offset=2.5 amplitude=2.5 freq={1 / (8 * t)|=}
+demo: WIRE -4 0 0 0
+demo: GROUND -4 4
+demo: PROBE 7 0
+
+[debounce]
+title: Push button without bounce
+words: debounce switch pull-up pullup input contact key
+about: 10 kΩ keeps the input high, the button pulls it low; 1 kΩ and 100 nF swallow the bouncing
+draw: R 0 -2 1 10k
+draw: Switch 0 2 1
+draw: GROUND 0 4
+draw: R 2 0 0 1k
+draw: C 4 2 1 100n
+draw: GROUND 4 4
+draw: WIRE 4 0 7 0
+demo: V -6 -2 1 5
+demo: WIRE -6 -4 0 -4
+demo: GROUND -6 0
+demo: PROBE 7 0

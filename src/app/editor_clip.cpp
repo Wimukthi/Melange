@@ -29,6 +29,15 @@ void Editor::copy() {
     I.haveClip = true;
 }
 
+void Editor::insert(const Schematic& block, Pt offset) {
+    Impl& I = *p;
+    Schematic kept = std::exchange(I.clip, block);
+    const bool had = std::exchange(I.haveClip, true);
+    paste(offset);
+    I.clip = std::move(kept);
+    I.haveClip = had;
+}
+
 void Editor::paste(Pt offset) {
     Impl& I = *p;
     if (!I.haveClip || (I.clip.parts.empty() && I.clip.wires.empty())) return;

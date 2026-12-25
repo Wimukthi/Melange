@@ -97,13 +97,13 @@ std::vector<HintFound> findHints(const HintBook& book, const Library& library, c
 /// The value of a name in an expression; NaN when there is none.
 using HintLookup = std::function<double(const std::string&)>;
 /// An expression of sim_expr.h's language whose names are the lookup's, also "r.value" and "pins(a)" (asked for as
-/// "pins.a"), with e12(x), e12up(x) and e12down(x): the next value one can buy.  NaN when it has no value.
+/// "pins.a"), with e12(x), e12up(x), e12down(x) and e24(x): the next value one can buy.  NaN when it has no value.
 double hintValue(const std::string& expression, const HintLookup& values);
 /// "" or why the text is no expression.
 std::string hintExpressionError(const std::string& expression);
 /// A text with its braces filled in; `names` gives {r} and {net a} their words, "" for none.  Nothing when one has no value.
 /// Units: |Ohm |A |V |Hz ... "4.7 kOhm" with its sign; |% percent; |x a plain number; |= as typed into a box, "4.7k".
 std::optional<std::string> hintText(const std::string& text, const HintLookup& values, const std::function<std::string(const std::string&)>& names);
-double e12Value(double v, int way = 0);         ///< the nearest, or the next above (1) or below (-1)
+double e12Value(double v, int way = 0, bool fine = false);   ///< the nearest, or the next above (1) or below (-1); fine: the nearest of E24
 
 }  // namespace ohm

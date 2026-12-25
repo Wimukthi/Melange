@@ -25,7 +25,7 @@ struct Fake : Host {
     bool copyText(const std::string& t) override { copied = t; return true; }
     std::string modelText(ModelFrom from, const std::string& name) override {
         const std::string lib = std::string(MELANGE_SOURCE) + "/lib/";
-        if (from == ModelFrom::Hints) return name == "own" ? std::string() : fileText(lib + "Hints.txt");
+        if (from == ModelFrom::Hints) return name.rfind("own", 0) == 0 ? std::string() : fileText(lib + (name == "blocks" ? "Blocks.txt" : "Hints.txt"));
         return from == ModelFrom::Words ? fileText(lib + "AI " + name + ".txt") : from == ModelFrom::Services ? fileText(lib + "AI services.txt") : std::string();
     }
     bool keyKept(const std::string&) override { return key; }

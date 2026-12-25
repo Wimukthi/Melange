@@ -80,7 +80,10 @@ std::string Window::modelText(ModelFrom from, const std::string& name) {
     if (from == ModelFrom::Example) return readModelText(fromUtf8(besideProgram("lib")) / L"New component.txt");
     if (from == ModelFrom::Question) return readModelText(fromUtf8(besideProgram("lib")) / L"AI question.txt");
     if (from == ModelFrom::Words) return readModelText(fromUtf8(besideProgram("lib")) / wide("AI " + name + ".txt"));
-    if (from == ModelFrom::Hints) return name == "own" ? ownHints(ownFolder().parent_path() / L"Hints") : readModelText(fromUtf8(besideProgram("lib")) / L"Hints.txt");
+    if (from == ModelFrom::Hints) {
+        if (name.rfind("own", 0) == 0) return ownHints(ownFolder().parent_path() / (name == "own" ? L"Hints" : L"Blocks"));
+        return readModelText(fromUtf8(besideProgram("lib")) / (name == "blocks" ? L"Blocks.txt" : L"Hints.txt"));
+    }
     if (from == ModelFrom::Services) return readModelText(fromUtf8(besideProgram("lib")) / L"AI services.txt") + "\n" + readModelText(ownFolder().parent_path() / L"AI services.txt");
     Microsoft::WRL::ComPtr<IFileOpenDialog> dlg;
     if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return {};

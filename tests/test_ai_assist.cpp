@@ -43,7 +43,7 @@ TEST(assist_mark_and_tested_fix) {
     Drawer p;
     p.draw(kLed);
     CHECK(p.st().marks.empty());                // not at once: the person may be drawing
-    p.ticks(40);
+    p.a.waitForJobs();
     CHECK(p.st().markOf("D1") != nullptr && p.st().markOf("D1")->level == HintLevel::Mistake);
     p.a.waitForJobs();
     CHECK(p.bulb("D1"));
@@ -58,7 +58,7 @@ TEST(assist_mark_and_tested_fix) {
     CHECK(p.part("R1") != nullptr && !p.st().card.open());
     CHECK(!p.a.ui.messageIsError);
     CHECK(assistTimes(p.a.ui, "led-no-resistor") == 1);
-    p.ticks(60);
+    p.a.waitForJobs();
     CHECK(p.st().markOf("D1") == nullptr);
     p.a.key('Z', { true, false, false }, false);
     CHECK(p.part("R1") == nullptr);
@@ -86,16 +86,16 @@ TEST(assist_hide_never_and_quiet) {
     p.draw(kLed);
     p.a.waitForJobs();
     CHECK(p.bulb("D1") && p.row("Leave it as it is"));
-    p.ticks(3);
+    p.a.waitForJobs();
     CHECK(p.st().markOf("D1") == nullptr);
     FrameDesk::run(p.a, "hint:all", 0, 0);
-    p.ticks(3);
+    p.a.waitForJobs();
     CHECK(p.bulb("D1") && p.row("Never show this tip"));
-    p.ticks(3);
+    p.a.waitForJobs();
     CHECK(p.st().markOf("D1") == nullptr && assistOff(p.a.ui, "led-no-resistor"));
     FrameDesk::run(p.a, "hint:all", 0, 0);
     p.a.ui.prefs.helpLevel = 2;                 // Quiet: a real mistake is still marked, a wire asks nothing
-    p.ticks(3);
+    p.a.waitForJobs();
     CHECK(p.st().markOf("D1") != nullptr);
     p.pull({ 0, -2 }, { 0, -6 });
     CHECK(!p.st().card.open());
@@ -172,7 +172,7 @@ TEST(assist_what_comes_next_fits_everywhere) {
 TEST(assist_says_what_a_typed_value_does) {
     Drawer p;
     p.draw("part V1 V 0 0 1 offset=9 wave=0\nground GND1 0 2 0\nwire 0 -2 10 -2\npart R1 R 10 0 1 value=1000\npart D1 D 10 4 1 is=7.01e-18 n=2 rs=3 model=LED-RED\nground GND2 10 6 0\n");
-    p.ticks(3);
+    p.a.waitForJobs();
     int r = -1;
     for (size_t k = 0; k < p.a.ed.doc().parts.size(); ++k) if (p.a.ed.doc().parts[k].comp.id == "R1") r = static_cast<int>(k);
     bool wrong = false;

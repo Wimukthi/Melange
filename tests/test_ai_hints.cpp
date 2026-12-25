@@ -34,6 +34,9 @@ TEST(hints_shop_values) {
     NEAR(e12Value(473, -1), 470, 1e-9);
     NEAR(e12Value(9.5e-9), 1e-8, 1e-15);
     NEAR(e12Value(1000, 1), 1000, 1e-9);
+    NEAR(e12Value(505, 0, true), 510, 1e-9);
+    NEAR(e12Value(2020), 2200, 1e-9);
+    NEAR(e12Value(2020, 0, true), 2000, 1e-9);
     CHECK(std::isnan(e12Value(-1)));
     const HintLookup none = [](const std::string& n) { return n == "r.value" ? 2000.0 : std::nan(""); };
     NEAR(hintValue("r.value * 2 + e12(0.9k)", none), 4000 + 820 + 0 * 0, 200);

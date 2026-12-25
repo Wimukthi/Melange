@@ -1,5 +1,6 @@
 // src/core/sch_hints_read.cpp - sch_hints.h: reads the rules of a hints file.
 #include "sch_hints.h"
+#include "sch_hints_lines.h"
 
 #include <algorithm>
 #include <cctype>
@@ -141,9 +142,8 @@ const HintRule* HintBook::rule(const std::string& key) const {
     return nullptr;
 }
 
-void readHints(HintBook& book, const std::string& text, const std::string& file, bool own) {
-    struct Line { int no; std::string text; };
-    std::vector<Line> lines;   // a line that begins with a space goes on with the one before
+std::vector<HintLine> hintLines(const std::string& text) {
+    std::vector<std::pair<int, std::string>> lines;
     std::istringstream in(text);
     int no = 0;
     for (std::string l; std::getline(in, l);) {
@@ -151,9 +151,20 @@ void readHints(HintBook& book, const std::string& text, const std::string& file,
         if (no == 1 && l.rfind("\xEF\xBB\xBF", 0) == 0) l.erase(0, 3);
         const std::string t = trimmed(l);
         if (t.empty() || t[0] == '#') continue;
-        if ((l[0] == ' ' || l[0] == '\t') && !lines.empty()) lines.back().text += " " + t;
-        else lines.push_back({ no, t });
+        if ((l[0] == ' ' || l[0] == '\t') && !lines.empty()) lines.back().second += " " + t;
+        else lines.emplace_back(no, t);
     }
+    std::vector<HintLine> out;
+    for (const auto& [at, t] : lines) {
+        const size_t colon = t.find(':');
+        if (t[0] == '[' && t.back() == ']') out.push_back({ at, "[", trimmed(t.substr(1, t.size() - 2)) });
+        else if (colon == std::string::npos) out.push_back({ at, "", t });
+        else out.push_back({ at, trimmed(t.substr(0, colon)), trimmed(t.substr(colon + 1)) });
+    }
+    return out;
+}
+
+void readHints(HintBook& book, const std::string& text, const std::string& file, bool own) {
     const auto warn = [&](int at, const std::string& why) { book.warnings.push_back(file + ", line " + std::to_string(at) + ": " + why); };
     HintRule r;
     int began = 0;
@@ -174,24 +185,22 @@ void readHints(HintBook& book, const std::string& text, const std::string& file,
         else if (own) book.rules.insert(book.rules.begin(), r);   // the person's come first: the first one speaks
         else book.rules.push_back(r);
     };
-    for (const Line& l : lines) {
-        if (l.text[0] == '[' && l.text.back() == ']') {
+    for (const HintLine& l : hintLines(text)) {
+        if (l.head == "[") {
             done();
             r = HintRule{};
-            r.key = trimmed(l.text.substr(1, l.text.size() - 2));
+            r.key = l.text;
             began = l.no;
             bad = false;
             any = true;
             continue;
         }
         if (bad) continue;
-        const size_t colon = l.text.find(':');
         try {
-            if (colon == std::string::npos) throw Wrong{ "expected \"word: text\"" };
-            const std::string key = trimmed(l.text.substr(0, colon)), value = trimmed(l.text.substr(colon + 1));
-            if (key == "kind" && !any) book.kinds.push_back(kindOf(value));
+            if (l.head.empty()) throw Wrong{ "expected \"word: text\"" };
+            if (l.head == "kind" && !any) book.kinds.push_back(kindOf(l.text));
             else if (!any) throw Wrong{ "a rule begins with its name in [square brackets]" };
-            else line(book, r, key, value);
+            else line(book, r, l.head, l.text);
         } catch (const Wrong& w) {
             warn(l.no, (any ? "[" + r.key + "] " : "") + w.why);
             bad = any;

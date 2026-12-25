@@ -51,6 +51,7 @@ void App::findAgain() {
     const int part = finderPart();
     const Component* c = part >= 0 ? &ed.doc().parts[static_cast<size_t>(part)].comp : nullptr;
     ui.finder.rows = finderRows(ed.library(), c, ui.finder.text, ed.sheetNames());
+    FrameDesk::assistFind(*this);
     ui.finder.hot = ui.finder.rows.empty() ? -1 : 0;
     ui.finder.top = 0;
     FinderRow make;   // last, so alone when nothing matches
@@ -79,6 +80,7 @@ void App::finderTake(int index) {
     const int part = finderPart();
     const std::string typed = ui.finder.text;
     closeDialogs();
+    if (r.type == kBlockRow) return FrameDesk::assistTakeBlock(*this, r.model, typed);
     if (r.type == kNewComponentRow) {
         FrameDesk::newComponent(*this, typed);
         if (part >= 0) ui.component.part = ed.doc().parts[static_cast<size_t>(part)].comp.id;
