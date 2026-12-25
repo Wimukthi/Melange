@@ -204,7 +204,8 @@ int Window::smoke(const std::vector<std::wstring>& args) {
                 scripted = true;
                 break;
             case 72:   // a key is typed as dots, and the box forgets it
-                if (edit_ == nullptr || app().ui.editKey != "aiKey" || SendMessageW(edit_, EM_GETPASSWORDCHAR, 0, 0) == 0) return report(L"the box for a key shows what is typed");
+                if (edit_ == nullptr || app().ui.editKey != "aiKey") return report(GetForegroundWindow() == hwnd_ ? L"the box for a key did not stay open" : L"the box for a key closed: another window has the focus");
+                if (SendMessageW(edit_, EM_GETPASSWORDCHAR, 0, 0) == 0) return report(L"the box for a key shows what is typed");
                 SendMessageW(edit_, EM_REPLACESEL, FALSE, reinterpret_cast<LPARAM>(L"not-a-key"));
                 PostMessageW(edit_, WM_KEYDOWN, VK_ESCAPE, static_cast<LPARAM>(1) << 16);
                 scripted = true;

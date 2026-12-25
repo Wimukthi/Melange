@@ -138,8 +138,8 @@ What was built after Phase 5, with the version that first had it.
 9. *(done 2026-12-22, 0.11.0)* **KiCad import by general rules**, with the names in a file anyone can extend.
 10. *(done 2026-12-23, 0.12.0)* **Switching supplies:** buck, boost and isolated building blocks, common chips and PWM controllers,
     and KiCad import of converters by their description.
-11. *(done 2026-12-25)* **The AI menu:** ask about the circuit, fix a problem, reach a goal, draw a circuit from words, and write
+11. *(done 2026-12-25, 0.13.0)* **The AI menu:** ask about the circuit, fix a problem, reach a goal, draw a circuit from words, and write
     formulas, programs, expressions and waveforms; every proposal is tried by the simulator before it is taken.
-12. *(done 2026-12-25)* **The drawing assistant:** marks with tried fixes, explanations of each part in its circuit, suggestions at a pulled
+12. *(done 2026-12-25, 0.13.0)* **The drawing assistant:** marks with tried fixes, explanations of each part in its circuit, suggestions at a pulled
     wire, live hints while a value is typed and ready-made blocks in the part search, all from rules in text files and without an AI;
     on a click an AI explains more, or drafts a new rule that Melange tries on every example first.
