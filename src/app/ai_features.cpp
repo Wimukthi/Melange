@@ -175,7 +175,7 @@ bool FrameDesk::aiWorkNews(App& a, const AiNews& n) {
     if (!n.error.empty()) w.error = n.error + (w.paid.empty() ? "" : " " + w.paid);
     else if (n.text.find_first_not_of(" \r\n\t") == std::string::npos) w.error = "The AI answered nothing. Try once more.";
     else if (f != nullptr && f->answer != nullptr) f->answer(a, n.text);
-    if (f != nullptr && a.ui.topic != std::string("ai:") + f->key) {   // the person looks at something else meanwhile
+    if (f != nullptr && w.run == 0 && a.ui.topic != std::string("ai:") + f->key) {   // the person looks at something else meanwhile
         if (w.error.empty()) tell(a, std::string("The AI has answered: menu AI, ") + f->menu);
         else a.say(std::string("The AI gave no answer: menu AI, ") + f->menu, true);
     }
@@ -215,11 +215,16 @@ void FrameDesk::aiAdoptWork(App& a, Schematic s, const std::string& said) {
     if (!a.ui.messageIsError) tell(a, said);
 }
 
-Job<AiTrial> aiTryLater(App& a, Schematic s) { return FrameDesk::aiTryWork(a, std::move(s)); }
+Job<AiTrial> aiTryLater(App& a, Schematic s, int divs) { return FrameDesk::aiTryWork(a, std::move(s), divs); }
 
-Job<AiTrial> FrameDesk::aiTryWork(App& a, Schematic s) {
+Job<AiTrial> FrameDesk::aiTryWork(App& a, Schematic s, int divs) {
     Host* host = &a.host_;
-    return submit<AiTrial>(a.jobs_, [s = std::move(s)](const RunControl& c) { return aiTry(s, c.cancel); }, [host] { host->wake(); });
+    return submit<AiTrial>(a.jobs_, [s = std::move(s), divs](const RunControl& c) { return aiTry(s, c.cancel, divs); }, [host] { host->wake(); });
+}
+
+void FrameDesk::aiCopy(App& a, const std::string& text) {
+    const bool done = a.host_.copyText(text);
+    a.say(done ? "Copied" : "The clipboard is in use by another program: try again", !done);
 }
 
 std::string FrameDesk::aiFile(App& a, const std::string& name) { return a.host_.modelText(Host::ModelFrom::Words, name); }

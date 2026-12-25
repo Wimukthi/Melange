@@ -1,0 +1,44 @@
+Melange 2
+title A bench for wishes: a microcontroller, a source B, a source V
+description V3 is a button pressed twice a second, at in1 of U1; V2 is a knob turned up and down, at in2. B1 reads the net sig and drives R4.
+dt 1e-05
+div 0.02
+part V3 V 6 0 1 wave=2 offset=2.5 amplitude=2.5 freq=2
+part V2 V 10 0 1 wave=3 offset=2.5 amplitude=2.5 freq=5
+part U1 MCU 24 0 0 rate=10000 pwmfreq=1000 expr=out1\s=\sin1
+part R1 R 32 0 1 value=1000
+part R2 R 36 0 1 value=1000
+part V4 V 0 14 1 wave=1 offset=0 amplitude=3 freq=50
+part R3 R 6 14 1 value=220
+part B1 B 14 14 1 expr=V(sig)
+part R4 R 20 14 1 value=1000
+part V5 V 28 14 1 wave=0 offset=1
+part R5 R 34 14 1 value=100
+ground G2 6 2 0
+ground G3 10 2 0
+ground G4 32 2 0
+ground G5 36 2 0
+ground G6 0 16 0
+ground G7 6 16 0
+ground G8 14 16 0
+ground G9 20 16 0
+ground G10 28 16 0
+ground G11 34 16 0
+label L1 6 -3 0 btn
+label L2 20 -3 0 btn
+label L3 10 -2 0 knob
+label L4 20 -1 0 knob
+label L5 0 12 0 sig
+label L6 6 12 0 sig
+probe P1 0 12 0
+probe P2 20 12 0
+probe P3 34 12 0
+probe P4 28 -3 0
+wire 6 -2 6 -3
+wire 28 -3 32 -3
+wire 32 -3 32 -2
+wire 28 -1 36 -1
+wire 36 -1 36 -2
+wire 14 12 20 12
+wire 28 12 34 12
+end

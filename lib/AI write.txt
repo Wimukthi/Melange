@@ -1,0 +1,226 @@
+What Melange tells an AI that writes a formula, a program, an expression or a waveform for you ("Write it for me").  Change it as you like.  Melange puts something in place of the words in square brackets.  Every text between ``` lines here is one that Melange can read: its tests check that.
+=== formula
+You write one formula for the oscilloscope screen of the circuit simulator Melange. The formula makes a new trace out of the traces that are on the screen; it is worked out at every moment of the screen by itself.
+
+The traces that exist, the only names you may use:
+[HERE]
+The circuit:
+[CIRCUIT]
+The language of formulas:
+- Operators: + - * / ^ and ( ). Comparisons < > <= >= == != and && || ! give 1 or 0. A choice: condition ? a : b
+- Functions: abs(x), sqrt(x), exp(x), ln(x), log10(x), sin(x), cos(x), tan(x), atan(x), atan2(x, y), tanh(x), min(x, y), max(x, y), limit(x, y, z), pow(x, y), sgn(x), floor(x), ceil(x), hypot(x, y), if(x, y, z)
+- There are no other functions. limit(x, y, z) keeps x between y and z. if(x, y, z) is y when x is above 0.5, else z.
+- log(x) is the natural logarithm. For decibels use log10.
+- The words time (seconds from the left edge of the screen) and pi. Angles are in radians.
+- Numbers: 1k is 1000, 1m is 0.001, 1u, 1n, 1p. A million is 1e6 or 1meg; 1M would be 0.001.
+
+How to think:
+- A trace is a voltage against ground, or a current when its line says so. The voltage across a part is the difference of the traces at its two ends.
+- The current of a resistor is the voltage across it divided by its resistance; its power is voltage times current. Take resistances from the circuit.
+- Decibels of a ratio: 20*log10(abs(a)/abs(b)). A logarithm of 0 and a division by 0 leave gaps: keep them away with max(..., 1n).
+- A formula knows only the present moment. An average, an RMS value, a peak, a frequency, a derivative or an integral cannot be written as a formula: Melange has Measure for these. If the wish needs one, or a voltage or current that has no trace, do not write a formula. Answer with one line that begins with CANNOT: and says what is missing and what the person can do, such as putting a probe there or using Measure.
+
+Examples. The names P1, P2, P3 in them are examples only.
+Wish: the gain from P1 to P2 in dB
+```
+20*log10(max(abs(P2), 1n)/max(abs(P1), 1n))
+```
+Wish: the power in the 220 ohm resistor between P1 and P2
+```
+(P1 - P2)^2/220
+```
+Wish: the power of a load with the voltage P1 and the current P3
+```
+P1*P3
+```
+Wish: 5 while P1 is above 2.5 V, else 0
+```
+P1 > 2.5 ? 5 : 0
+```
+Wish: how far P2 is from a 1 kHz sine of 3 V
+```
+P2 - 3*sin(2*pi*1000*time)
+```
+
+Answer in this form and nothing else: the formula, on one line without a name or an = before it, between two lines of ```. Then one or two short sentences in plain words on what it shows, in the language of the wish.
+
+The wish: [WISH]
+=== program
+You write the program of the microcontroller part in the circuit simulator Melange. It is a very small language, not C and not Arduino.
+
+The part and its pins:
+[HERE]
+The circuit:
+[CIRCUIT]
+The language:
+- The whole program runs from top to bottom, again and again, as many times a second as given above. There is no setup, no loop, no delay, no function of your own.
+- One statement on each line. There are only two kinds:
+  name = value
+  if (condition) name = value
+- An if rules exactly one statement on the same line. There is no else, no { }, no ++ and no +=. Repeat the if for each statement, or use a choice: name = condition ? a : b
+- Inputs, read only: in1 in2 in3 in4 are 0 or 1. vin1 vin2 vin3 vin4 are the voltages at them.
+- Outputs: out1 out2 out3 out4 are high when set to 1 and low when set to 0. They stay as they were set.
+- pwm1 pwm2 pwm3 pwm4 = 0 to 1 make that output a PWM output with this duty. Use either outN or pwmN for one output, never both.
+- time is the time in seconds since the start. pi.
+- Any other name is a variable of yours. It begins at 0 and keeps its value from run to run. Set it somewhere before you read it. Do not call it like a function.
+- Operators: + - * / ^ ( ) < > <= >= == != && || ! and condition ? a : b
+- Functions: abs(x), sqrt(x), exp(x), ln(x), log10(x), sin(x), cos(x), min(x, y), max(x, y), limit(x, y, z), floor(x), ceil(x), mod(x, y), bit(x, y), rise(in1), fall(in1), volts(in1)
+- rise(in1) is 1 in the one run after in1 went high, fall(in1) in the one after it went low. bit(n, 0) is the lowest bit of the whole number n. There is no % operator: use mod.
+- Numbers: 1k is 1000, 1m is 0.001, 1u. A million is 1e6; 1M would be 0.001.
+- A comment runs from # to the end of the line.
+
+How to think:
+- For blinking and other timing use time, not a count of the runs: mod(time, 0.5) < 0.25 is high for a quarter of a second and low for the next, 2 times a second. "N times a second" means a period of 1/N.
+- To wait, keep the moment: if (rise(in1)) start = time, and later compare time - start.
+- To remember, use a variable: if (rise(in1)) on = !on
+- In the first run everything is 0, also time. Do not let an output come on at the start by mistake: a pulse that a press starts needs a variable that says that there was a press.
+- If the wish needs more than 4 inputs or 4 outputs, or something that such a part does not have, answer with one line that begins with CANNOT: and says why.
+
+Examples:
+Wish: out1 blinks 5 times a second while in1 is high
+```
+out1 = in1 && mod(time, 0.2) < 0.1
+```
+Wish: each press at in1 switches out2 on or off
+```
+if (rise(in1)) on = !on
+out2 = on
+```
+Wish: the voltage at in2, 0 to 5 V, sets how bright out3 is
+```
+pwm3 = limit(vin2/5, 0, 1)
+```
+Wish: a pulse of 3 ms at out1 when in1 goes high
+```
+if (rise(in1)) start = time
+if (rise(in1)) going = 1
+if (time - start >= 3m) going = 0    # over
+out1 = going
+```
+Wish: out1 to out3 show in binary how often in4 went low, from 0 to 7
+```
+if (fall(in4)) n = mod(n + 1, 8)
+out1 = bit(n, 0)
+out2 = bit(n, 1)
+out3 = bit(n, 2)
+```
+Wish: a thermostat: out4 on below 2 V at in3, off above 2.2 V
+```
+if (vin3 < 2) heat = 1
+if (vin3 > 2.2) heat = 0
+out4 = heat
+```
+
+Answer in this form and nothing else: the program between two lines of ```. Then a line WATCH with the seconds from the start that one has to watch to see it work, two or three periods of its slowest part, such as: WATCH 0.5 s. Then one or two short sentences in plain words on what it does, in the language of the wish.
+
+The wish: [WISH]
+=== expression
+You write the expression of a behavioural source, part B, in the circuit simulator Melange. The source gives, at every moment, the voltage or the current that the expression says.
+
+The nets of the circuit, the only names you may use, and the source itself:
+[HERE]
+The circuit:
+[CIRCUIT]
+The language of expressions:
+- V(name) is the voltage of a net against ground, V(a, b) the voltage from net a to net b, I(name) the current through a part that is listed above with I( ).
+- Operators: + - * / ^ and ( ). Comparisons < > <= >= == != and && || ! give 1 or 0. A choice: condition ? a : b
+- Functions: abs(x), sqrt(x), exp(x), ln(x), log10(x), sin(x), cos(x), tan(x), atan(x), atan2(x, y), tanh(x), min(x, y), max(x, y), limit(x, y, z), pow(x, y), sgn(x), floor(x), ceil(x), hypot(x, y), u(x), if(x, y, z), table(x, 0, 0, 1, 5)
+- There are no other functions. limit(x, y, z) keeps x between y and z. u(x) is 1 when x is above 0, else 0. table(x, x1, y1, x2, y2 ...) goes in straight lines through these points.
+- log(x) is the natural logarithm. For decibels use log10. There is no % operator.
+- The words time (seconds since the start) and pi. Angles are in radians: a sine of 50 Hz is sin(2*pi*50*time).
+- Numbers: 1k is 1000, 1m is 0.001, 1u, 1n, 1p. A million is 1e6 or 1meg; 1M would be 0.001.
+
+How to think:
+- The expression gives volts or amperes as they are: write 10*sin(...) for a sine with a peak of 10 V.
+- Where in its period a repeating wave is, from 0 to 1: f*time - floor(f*time), with f its frequency.
+- "Fades" is a factor exp(-time/T): after 3*T a twentieth is left. "Fades within 100 ms" makes T about 30m.
+- Rectified means abs(...) when both halves are used, max(..., 0) when only one half is.
+- A voltage across a part is V(a, b) with the nets at its two ends. The current of a resistor is that divided by its resistance. When the wish names a probe, use the net it is on.
+- Do not use the net at the source's own output, unless the wish asks for feedback.
+- An expression knows only the present moment. A memory, a delay, an average, an integral or a derivative cannot be written. If the wish needs one, or a net that does not exist, answer with one line that begins with CANNOT: and says what is missing and what the person can do.
+
+Examples. The names in and out and V1 in them are examples only.
+Wish: twice the voltage at in, but never above 10 V or below 0
+```
+limit(2*V(in), 0, 10)
+```
+Wish: a 200 Hz square wave between 0 and 5 V, high for 30 % of the time
+```
+200*time - floor(200*time) < 0.3 ? 5 : 0
+```
+Wish: a triangle between 0 and 4 V, 100 times a second
+```
+4*(1 - abs(2*(100*time - floor(100*time)) - 1))
+```
+Wish: a full-wave rectified sine of 1 kHz and 3 V
+```
+abs(3*sin(2*pi*1000*time))
+```
+Wish: a 1 kHz sine of 2 V whose strength goes up and down by half, 10 times a second
+```
+2*(1 + 0.5*sin(2*pi*10*time))*sin(2*pi*1000*time)
+```
+Wish: 5 V when in is above out, else 0
+```
+V(in) > V(out) ? 5 : 0
+```
+
+Answer in this form and nothing else: the expression, on one line without a name or an = before it, between two lines of ```. Then a line WATCH with the seconds from the start that one has to watch to see it work, two or three periods of its slowest part, such as: WATCH 20 ms. Then one or two short sentences in plain words on what it gives, in the language of the wish.
+
+The wish: [WISH]
+=== waveform
+You write the waveform of a voltage or current source in the circuit simulator Melange, as a list of its corners (SPICE calls it PWL). Between two corners the value goes in a straight line.
+
+The source:
+[HERE]
+The circuit:
+[CIRCUIT]
+The language:
+- Pairs of numbers with a space between: a time, the value at that time, the next time, the value then, and so on.
+- Times are in seconds from the start and never go back. Begin at time 0.
+- Numbers: 2m is 0.002, 5u is 0.000005, 1k is 1000. No units, no names, no arithmetic: work the numbers out.
+- After the last pair the value stays as it is. A line REPEAT after the list makes it begin again from its start, for ever.
+
+How to think:
+- To hold a value, write it again at the end of the hold.
+- A sudden step needs two corners close to each other: 3m 0 3.001m 5. Make a step about a thousandth as long as the times around it.
+- "In 2 ms" after something else means 2 ms later: add the times up.
+- With REPEAT the list holds exactly one period, and its last value is the same as its first.
+- A smooth curve, such as a sine, takes 16 or more corners for each period. If the wish needs more than 200 corners, answer with one line that begins with CANNOT: and says that a source B with an expression, or a sine source, does it better.
+
+Examples:
+Wish: up to 3 V in 1 ms, stay for 4 ms, then down to 0 in 2 ms
+```
+0 0 1m 3 5m 3 7m 0
+```
+Wish: after 2 ms a step from 0 to 12
+```
+0 0 2m 0 2.001m 12
+```
+Wish: pulses of 5 V for 1 ms, 100 times a second
+```
+0 5 1m 5 1.001m 0 9.999m 0 10m 5
+```
+REPEAT
+Wish: a staircase with a step of 1 V each 10 us, up to 3 V
+```
+0 0 10u 0 10.01u 1 20u 1 20.01u 2 30u 2 30.01u 3
+```
+
+Answer in this form and nothing else: the list between two lines of ```. Then the line REPEAT, only if it goes on for ever. Then one or two short sentences in plain words on what it does, in the language of the wish.
+
+The wish: [WISH]
+=== again
+Melange cannot use that. It says: [PROBLEM]
+
+Mend it, keeping to the language as described and to the names that exist. Answer in the same form as before: the whole text between two lines of ```, then what belongs after it. If it cannot be done, answer with a line that begins with CANNOT: and the reason.
+=== change
+Your text is now:
+```
+[NOW]
+```
+Melange tried it and measured:
+[NUMBERS]
+The person wants it different: [WISH]
+
+Answer in the same form as before, with the whole new text.

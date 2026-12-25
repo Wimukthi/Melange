@@ -50,6 +50,10 @@ void drawPageItems(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
             case PageItem::Kind::Said:
                 drawText(rt, sc, wide(it.text), r.x0, r.y0, theme::kText, theme::kFontSmall, r.w() + 6);
                 break;
+            case PageItem::Kind::Code:   // on a darker ground, every letter as wide as the next
+                rt.FillRectangle({ r.x0, r.y0, r.x1, r.y1 }, sc.brush(rt, theme::mix(theme::kPanel, theme::kText, 0.08f)));
+                drawText(rt, sc, wide(it.text), r.x0 + 5, r.y0 + 1, theme::kText, theme::kFontSmall, r.w() - 6, kFixedWidth);
+                break;
             case PageItem::Kind::Mine:   // a bar at the left, as beside a quotation
                 rt.FillRectangle({ r.x0, r.y0, r.x0 + 2, r.y1 }, sc.brush(rt, theme::kAccent));
                 drawText(rt, sc, wide(it.text), r.x0 + 7, r.y0, theme::mix(theme::kText, theme::kAccent, 0.35f), theme::kFontSmall, r.w());

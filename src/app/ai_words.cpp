@@ -209,7 +209,7 @@ std::string aiProse(const std::string& answer) {
     return out;
 }
 
-AiTrial aiTry(const Schematic& s, const std::atomic<bool>* cancel) {
+AiTrial aiTry(const Schematic& s, const std::atomic<bool>* cancel, int divs) {
     AiTrial t;
     Engine g;
     g.restart(s);
@@ -217,7 +217,7 @@ AiTrial aiTry(const Schematic& s, const std::atomic<bool>* cancel) {
     g.setSecondsPerDiv(s.secondsPerDiv);
     g.setRunning(true);
     const auto began = std::chrono::steady_clock::now();
-    for (int k = 0; k < 250 && g.error().empty(); ++k) {
+    for (int k = 0; k < 10 * divs && g.error().empty(); ++k) {
         if (cancel != nullptr && *cancel) throw Cancelled();
         if (std::chrono::steady_clock::now() - began > std::chrono::seconds(4)) break;
         g.simulate(s.secondsPerDiv / 10);

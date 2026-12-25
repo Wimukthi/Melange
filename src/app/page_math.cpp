@@ -67,6 +67,7 @@ void newMathPage(PageRows& p, const UiState& s, const Editor& e) {
     }
     p.heading("Or a formula");
     p.box("", "Type one, such as 2 * " + ids[0], "newformula", "Click, then type: examples to pick from appear beside it", room);
+    p.act("Write it for me", "an AI does, from your words", "ai:write|new", room);
     p.heading("Or the frequencies in a trace");
     for (const std::string& id : ids)
         if (std::none_of(s.maths.begin(), s.maths.end(), [&](const ScopeMath& m) { return m.op == Op::FFT && resolved(m, ids).a == id; }))

@@ -14,7 +14,7 @@
 namespace ohm {
 
 struct PageItem {
-    enum class Kind { Title, Close, Heading, Text, Label, Chip, Box, Do, Said, Mine };   ///< Said: an answer's line; Mine: the person's own words
+    enum class Kind { Title, Close, Heading, Text, Label, Chip, Box, Do, Said, Mine, Code };   ///< Said: an answer's line; Mine: the person's own words; Code: a program's, its blanks kept
     Kind kind = Kind::Text;
     std::string text, note;         ///< Do: the note says what it is for, under the text
     std::string cmd, tip;
