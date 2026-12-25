@@ -1,0 +1,1137 @@
+# lib/Hints.txt - what Melange's drawing assistant knows.  It works without any AI: every tip, explanation and
+# suggestion you see while drawing comes from a rule in this file.  You can change them, or write your own.
+# Your own rules go into Documents\Melange\Hints\ANYTHING.txt: that folder is kept when Melange is updated, and a rule
+# of yours with the name of one below takes its place.
+#
+# A rule begins with its name in [square brackets]; every line after it is "word: text".  A line that begins with a
+# space goes on with the line before.  A line that begins with # is a remark.
+#
+#   name: LED without a resistor         what people call it
+#   find: LED d(a k), R r(p a)           the parts it needs: KIND, a letter for the part, the nets its pins are on, in
+#                                        the order of its pins.  The same letter is the same net, different letters are
+#                                        different nets, 0 is ground (then no letter is), _ is any net.  A second "find:" is another way
+#                                        to draw the same circuit.
+#   without: D _(d p)                    ... but not when such a part is there too; with a letter of "find:" (without:
+#                                        LED d) when that part itself is of that kind
+#   when: dc(p) > 3                      ... and only when this holds (all of them)
+#   let: i = (dc(p) - d.vf) / r.value    a value to use below
+#   mistake: / advice: / unfinished:     the text of the mark.  A mistake is red, advice amber; something unfinished
+#                                        waits until you have not drawn for a while.  "mistake d:" marks the part d,
+#                                        without a letter the first part.
+#   why: ...    formula: ...             what "Why?" explains, and the formula with the numbers put in
+#   measure: i(d) current through {d}    what a fix is judged by: i(part) or v(net)
+#   fix: Add {x|Ohm}                     a fix (there can be several), and below it what it does:
+#   do: INSERT R {x|=} at {d}.anode      GROUND pin, CONNECT pin to pin, DISCONNECT pin, PROBE pin, REMOVE part,
+#                                        ADD R 10k between pin and pin, INSERT R 330 at pin, SWAP part,
+#                                        SET R1 value = 4.7k.  Kinds for ADD: R C L D V I; for INSERT: R C L.
+#   about r: ...                         what the part r does here (the mouse rests on it)
+#   typing r: ...                        what the value being typed for r would do
+#   pull: a                              this rule says what can come next when a wire is pulled from the net a.  Its
+#                                        fixes are the suggestions; "do:" is then:
+#                                          PUT R 330            a part at the wire's end, by its first pin
+#                                          PUT D LED-RED anode  ... of that model, by that pin
+#                                          END ground           its other end: ground, or
+#                                          END join {net p}     joined to that net, or
+#                                          END probe            a probe there
+#
+# In a text, {r} is the part's name, {r.value|Ohm} a value with its unit, {x|%} percent, {x|x} a plain number,
+# {x|=} a value as you would type it, {net a} a pin on that net (for "do:" lines).
+# Values: any setting of a part (r.value, u.gain), v.dc v.high v.low of a source, d.vf the voltage of a diode at 10 mA;
+# dc(a) the steady voltage of a net that a battery holds (a text or condition with it is skipped when it has none),
+# ground(a) and signal(a) 1 or 0, pins(a) how many pins are on it; circuit.supply the highest battery voltage,
+# circuit.grounds, circuit.parts, circuit.dt.  Functions: sqrt ln exp min max abs, a ? b : c, && ||;
+# e12(x) e12up(x) e12down(x) the nearest value a shop has.  Numbers: 10k 4.7u 5m, and meg for a million.
+
+# --- The kinds of parts.  NAME = TYPE [note WORD of its library description] [model NAME, * for anything]
+#     [pins 5 1 2: which of its pins, in this order] [either: its two pins may be swapped] [where CONDITION]
+kind: R = R
+kind: C = C
+kind: L = L
+kind: V = V
+kind: BATTERY = V where wave == 0
+kind: SIGNAL = V where wave != 0
+kind: D = D
+kind: LED = D note LED
+kind: ZENER = D note zener
+kind: SWITCH = Switch
+kind: NPN = NPN
+kind: PNP = PNP
+kind: NMOS = NMOS
+kind: NMOS = NVDMOS
+kind: PMOS = PMOS
+kind: PMOS = PVDMOS
+kind: OPAMP = OpAmp
+kind: OPAMP = X model opamp pins 5 1 2
+kind: OPCHIP = X model opamp
+kind: COIL = L
+kind: COIL = X model RELAY* pins 1 2 either
+kind: COIL = X model MOTOR-DC* pins 1 2 either
+kind: RELAY = X model RELAY* pins 1 2 either
+kind: MOTOR = X model MOTOR-DC* pins 1 2 either
+kind: T555 = X model *555
+
+# ====================================================================================================================
+# Marks: mistakes and advice
+# ====================================================================================================================
+
+[no-ground]
+name: No ground
+find: V s(p m)
+when: circuit.grounds == 0
+unfinished: The circuit has no ground yet
+why: Every voltage is measured against ground, so a circuit needs one before it can run. Ground is usually the minus side of the supply.
+fix: Ground the minus side of {s}
+do: GROUND {s}.b
+
+[source-shorted]
+name: A source with its ends joined
+find: V s(a a)
+mistake: {s} is shorted: a wire joins both of its ends
+why: A voltage source tries to hold its voltage whatever happens. With both ends joined it would need an endless current: a real supply trips or burns.
+
+[sources-fight]
+name: Two sources on the same two wires
+find: BATTERY s(a b), BATTERY t(a b)
+when: abs(s.dc - t.dc) > 1m
+mistake: {s} and {t} fight: {s.dc|V} and {t.dc|V} on the same two wires
+why: Two sources side by side both try to set the voltage. The difference drives an endless current through them. A little resistance between them is what real batteries have inside.
+measure: i(t) current through {t}
+fix: Put 1 Ω in series with {t}
+do: INSERT R 1 at {t}.a
+
+[switch-shorts]
+name: A switch across the supply
+find: SWITCH w(p m)
+when: dc(p) - dc(m) > 0.5
+mistake: {w} shorts the {dc(p) - dc(m)|V} supply when it closes
+why: A closed switch is a piece of wire. Put it in series with what it should switch on, not across the supply.
+measure: i(w) current through {w}
+fix: Put a 1 kΩ load in series
+do: INSERT R 1k at {w}.b
+
+[led-no-resistor]
+name: LED without a resistor
+find: LED d(a k)
+when: dc(a) - dc(k) > d.vf
+let: v = dc(a) - dc(k)
+let: r = e12up((v - d.vf) / 10m)
+mistake: {d} has no resistor: nothing limits its current
+why: Above its {d.vf|V} an LED takes far more current for a little more voltage. A resistor in series takes the rest of the voltage and so sets the current.
+formula: R = ({v|V} − {d.vf|V}) / 10 mA = {(v - d.vf) / 10m|Ohm}, the next one in the shop is {r|Ohm}
+measure: i(d) current through {d}
+fix: Add {r|Ohm} in series
+do: INSERT R {r|=} at {d}.anode
+
+[led-backwards]
+name: LED the wrong way round
+find: R r(p j), LED d(m j)
+find: LED d(j p), R r(j m)
+when: dc(p) - dc(m) > 1.5 && pins(j) == 2
+mistake d: {d} is the wrong way round and stays dark
+why: An LED conducts only from its anode to its cathode. The arrow of the symbol must point the way the current flows, from plus to minus.
+measure: i(d) current through {d}
+fix: Turn {d} around
+do: SWAP {d}
+
+[led-too-much]
+name: Too much current for an LED
+find: R r(p j), LED d(j m)
+find: LED d(p j), R r(j m)
+when: pins(j) == 2
+let: v = dc(p) - dc(m)
+let: i = (v - d.vf) / r.value
+when: i > 30m
+let: x = e12up((v - d.vf) / 10m)
+advice d: About {i|A} flows through {d}; most LEDs stand 20 to 30 mA
+why: The resistor sets the current: a larger one lets less through. 5 to 20 mA is bright enough for an ordinary LED.
+formula: I = ({v|V} − {d.vf|V}) / {r.value|Ohm} = {i|A}
+measure: i(d) current through {d}
+fix: Change {r} to {x|Ohm}
+do: SET {r} value = {x|=}
+
+[led-too-little]
+name: Hardly any current for an LED
+find: R r(p j), LED d(j m)
+find: LED d(p j), R r(j m)
+when: pins(j) == 2
+let: v = dc(p) - dc(m)
+let: i = (v - d.vf) / r.value
+when: i > 0 && i < 0.2m
+let: x = e12up((v - d.vf) / 10m)
+advice d: Only {i|A} flows through {d}: it hardly glows
+why: The resistor sets the current: a smaller one lets more through. 5 to 20 mA is usual, a modern LED can be seen from about 1 mA.
+formula: I = ({v|V} − {d.vf|V}) / {r.value|Ohm} = {i|A}
+measure: i(d) current through {d}
+fix: Change {r} to {x|Ohm}
+do: SET {r} value = {x|=}
+
+[led-too-little-voltage]
+name: Too little voltage for an LED
+find: R r(p j), LED d(j m)
+find: LED d(p j), R r(j m)
+when: pins(j) == 2 && dc(p) - dc(m) > 0 && dc(p) - dc(m) < d.vf - 0.3
+advice d: {dc(p) - dc(m)|V} is too little to light {d}, which needs about {d.vf|V}
+why: Below its forward voltage an LED lets almost no current through. Red needs about 2 V, blue and white about 3 V.
+
+[leds-share]
+name: LEDs side by side on one resistor
+find: R r(p x), LED d(x k), LED e(x k)
+advice e: {d} and {e} share {r}: one of them can take most of the current
+why: No two LEDs have quite the same voltage. Side by side, the one with the lower voltage takes the larger part of the current and the other stays dimmer. Give each its own resistor, or put them one after the other.
+
+[diode-shorts]
+name: A diode across the supply
+find: D d(a k)
+when: dc(a) - dc(k) > 0.9
+without: LED d
+let: r = e12up((dc(a) - dc(k) - 0.7) / 10m)
+mistake: {d} shorts the {dc(a) - dc(k)|V} supply: nothing limits its current
+why: A diode that conducts is nearly a wire: it keeps only about 0.7 V. Turned around it would block instead, as a protection against a reversed supply.
+measure: i(d) current through {d}
+fix: Turn {d} around
+do: SWAP {d}
+fix: Add {r|Ohm} in series
+do: INSERT R {r|=} at {d}.anode
+
+[zener-no-resistor]
+name: Zener without a resistor
+find: ZENER z(m p)
+when: dc(p) - dc(m) > z.bv + 0.3
+let: r = e12down((dc(p) - dc(m) - z.bv) / 10m)
+mistake: {z} has no resistor: it holds {z.bv|V} against a {dc(p) - dc(m)|V} supply
+why: A zener diode holds its voltage by taking as much current as it needs. A resistor has to take the rest of the voltage, or the current has no limit.
+formula: R = ({dc(p) - dc(m)|V} − {z.bv|V}) / 10 mA = {(dc(p) - dc(m) - z.bv) / 10m|Ohm}
+measure: i(z) current through {z}
+fix: Add {r|Ohm} in series
+do: INSERT R {r|=} at {z}.cathode
+
+[coil-across-dc]
+name: A coil across a steady supply
+find: L l(p m)
+when: dc(p) - dc(m) > 10m
+mistake: {l} is a short circuit for the {dc(p) - dc(m)|V} supply: its current grows without end
+why: A coil only slows a change of current down. At a steady voltage its current rises by V / L every second until something else limits it.
+formula: {dc(p) - dc(m)|V} / {l.value|H} = {(dc(p) - dc(m)) / l.value|A} more every second
+measure: i(l) current through {l}
+fix: Put 10 Ω in series
+do: INSERT R 10 at {l}.a
+
+[base-no-resistor]
+name: Transistor base without a resistor
+find: NPN q(c b 0)
+when: dc(b) > 0.9
+let: r = e12((dc(b) - 0.7) / 1m)
+mistake: The base of {q} sits right on {dc(b)|V}: too much current flows into it
+why: From base to emitter a transistor is a diode that wants about 0.7 V. A resistor before the base takes the rest of the voltage and sets the base current.
+formula: R = ({dc(b)|V} − 0.7 V) / 1 mA = {(dc(b) - 0.7) / 1m|Ohm}
+measure: i(q) collector current of {q}
+fix: Add {r|Ohm} before the base
+do: INSERT R {r|=} at {q}.base
+
+[coil-no-diode-mos]
+name: A switched coil without a diode
+find: NMOS m(d g s), COIL l(p d)
+when: dc(p) > 1
+without: D _(d _), D _(_ d), C _(d _), R _(d _)
+advice l: When {m} switches off, {l} makes a high voltage spike
+why: A coil's current cannot stop at once. When the transistor opens, the coil drives its voltage up until something gives way, often the transistor. A diode across the coil gives the current a way round.
+measure: v(d) voltage at {m}
+fix: Add a diode across {l}
+do: ADD D 1N4007 between {net d} and {net p}
+
+[coil-no-diode-npn]
+name: A switched coil without a diode
+find: NPN q(d b e), COIL l(p d)
+when: dc(p) > 1
+without: D _(d _), D _(_ d), C _(d _), R _(d _)
+advice l: When {q} switches off, {l} makes a high voltage spike
+why: A coil's current cannot stop at once. When the transistor opens, the coil drives its voltage up until something gives way, often the transistor. A diode across the coil gives the current a way round.
+measure: v(d) voltage at {q}
+fix: Add a diode across {l}
+do: ADD D 1N4007 between {net d} and {net p}
+
+[coil-no-diode-switch]
+name: A switched coil without a diode
+find: SWITCH w(d 0), COIL l(p d)
+find: SWITCH w(v p), COIL l(p 0)
+when: pins(d) == 2 || pins(p) == 2
+without: D _(d _), D _(_ d)
+advice l: When {w} opens, {l} makes a spark
+why: A coil's current cannot stop at once: when the switch opens it jumps across the contact as a spark. A diode across the coil gives the current a way round.
+
+[gate-floats-switch]
+name: Nothing pulls the gate down
+find: SWITCH w(p g), NMOS m(d g s)
+when: pins(g) == 2 && dc(p) > 0
+advice m: When {w} opens, nothing switches {m} off
+why: The gate of a MOSFET is a small capacitor and keeps its charge. A resistor from the gate to the source takes the charge away when the switch opens.
+measure: v(g) gate voltage of {m}
+fix: Add 10 kΩ from gate to source
+do: ADD R 10k between {m}.gate and {m}.source
+
+[base-floats]
+name: Transistor base on nothing
+find: NPN q(c b e)
+find: PNP q(c b e)
+when: pins(b) == 1 && pins(c) > 1 && pins(e) > 1
+unfinished: The base of {q} is connected to nothing, so it stays off
+why: A small current into the base lets a large one flow through the collector. Without it the transistor does nothing.
+
+[gate-open]
+name: MOSFET gate on nothing
+find: NMOS m(d g s)
+find: PMOS m(d g s)
+when: pins(g) == 1 && pins(d) > 1 && pins(s) > 1
+unfinished: The gate of {m} is connected to nothing
+why: An open gate picks up any charge, and a real MOSFET then switches on and off by chance. Drive the gate, and let a resistor hold it at the source until then.
+fix: Hold the gate at the source with 10 kΩ
+do: ADD R 10k between {m}.gate and {m}.source
+
+[opamp-minus-open]
+name: Op-amp input on nothing
+find: OPAMP u(o p n)
+when: pins(n) == 1 && pins(p) + pins(o) > 2
+unfinished: The − input of {u} is connected to nothing
+why: An op-amp compares its two inputs. Feedback from the output to the − input tames its enormous gain. Joined directly, the output follows the + input.
+measure: v(o) output of {u}
+fix: Join it to the output: a follower
+do: CONNECT {net n} to {net o}
+
+[opamp-plus-open]
+name: Op-amp input on nothing
+find: OPAMP u(o p n)
+when: pins(p) == 1 && pins(n) + pins(o) > 2
+unfinished: The + input of {u} is connected to nothing
+why: An op-amp compares its two inputs, so both need a voltage. In an inverting amplifier the + input is on ground.
+measure: v(o) output of {u}
+fix: Ground it, as in an inverting amplifier
+do: GROUND {net p}
+
+[opamp-out-ground]
+name: Op-amp output on ground
+find: OPAMP u(0 p n)
+mistake: The output of {u} is joined to ground
+why: The output drives a voltage of its own. On ground it can only push its largest current into the wire.
+
+[opamp-out-source]
+name: Op-amp output on a source
+find: OPAMP u(o _ _), V v(o 0)
+mistake u: The output of {u} is joined to {v}: both try to set the voltage
+why: Two outputs on one wire fight each other. A signal belongs on an input; the output only gives.
+
+[opamp-no-supply]
+name: Op-amp without a supply
+find: OPCHIP u(p n v w o)
+when: pins(v) == 1 && pins(w) == 1 && pins(o) + pins(p) + pins(n) > 3
+unfinished: {u} has no supply: its V+ and V− pins are open
+why: A real op-amp takes its power from its two supply pins, and its output stays between them. ±12 V or ±15 V is common; many also run between 5 V and ground.
+measure: v(o) output of {u}
+fix: Give it +12 V and −12 V
+do: ADD V 12 between {net v} and GROUND
+do: ADD V -12 between {net w} and GROUND
+
+[555-reset-open]
+name: 555 with an open reset
+find: T555 t(c trig o reset ctrl thr dis vcc)
+when: pins(reset) == 1 && pins(vcc) > 1
+unfinished: The reset pin of {t} is open
+why: The 555 runs only while its reset pin is high. When it is not used it goes to the supply.
+measure: v(o) output of {t}
+fix: Join reset to the supply
+do: CONNECT {net reset} to {net vcc}
+
+# ====================================================================================================================
+# What a part does here: the special circuits first, the first rule that knows a part speaks
+# ====================================================================================================================
+
+[555-astable]
+name: 555 blinker
+find: T555 t(0 x o r ctrl x y v), R a(v y), R b(y x), C c(x 0)
+let: f = 1.44 / ((a.value + 2 * b.value) * c.value)
+let: duty = (a.value + b.value) / (a.value + 2 * b.value)
+about t: {t} switches its output on and off by itself, {f|Hz}: {c} charges to 2/3 of the supply, then discharges to 1/3
+about a: {a} and {b} charge {c}; a larger one makes the output stay on longer
+about b: {b} charges and discharges {c}: it sets the speed, {f|Hz}
+about c: {c} is the clock of {t}: ten times larger is ten times slower
+typing a: {f|Hz}, on for {duty|%} of the time
+typing b: {f|Hz}, on for {duty|%} of the time
+typing c: {f|Hz}
+why: {c} fills through {a} and {b} until it reaches 2/3 of the supply; then the 555 drains it through {b} down to 1/3, and it begins again.
+formula: f = 1.44 / (({a} + 2 × {b}) × {c}) = {f|Hz}
+
+[astable-npn]
+name: Two transistors that take turns
+find: NPN q(m b 0), NPN t(n d 0), C c(m d), C e(n b), R r(v d), R s(v b)
+let: f = 1 / (0.693 * (r.value * c.value + s.value * e.value))
+about q: {q} and {t} take turns: when one switches on, it pushes the other off through a capacitor
+about t: {q} and {t} take turns: when one switches on, it pushes the other off through a capacitor
+about c: {c} keeps {t} off until {r} has charged it again: this is the clock
+about e: {e} keeps {q} off until {s} has charged it again: this is the clock
+about r: {r} charges {c}: larger is slower
+about s: {s} charges {e}: larger is slower
+typing r: About {f|Hz}
+typing s: About {f|Hz}
+typing c: About {f|Hz}
+typing e: About {f|Hz}
+why: Each capacitor drives the base of the other transistor below zero when its own transistor switches on. The base resistor charges it again until that transistor comes on, and so on, for ever.
+formula: f = 1 / (0.693 × ({r} × {c} + {s} × {e})) = {f|Hz}
+
+[opamp-relaxation]
+name: Op-amp oscillator
+find: OPAMP u(o p n), R f(o p), R g(p 0), R r(o n), C c(n 0)
+let: h = 1 / (2 * r.value * c.value * ln(1 + 2 * g.value / f.value))
+about u: {u} swings to and fro by itself, about {h|Hz}: {c} chases the output through {r}
+about c: {c} charges through {r} until the output flips: it sets the speed
+about r: {r} charges {c}: larger is slower
+typing r: About {h|Hz}
+typing c: About {h|Hz}
+why: {f} and {g} give the + input a part of the output. {c} charges towards the output until it passes that part; then the output flips and it begins again the other way.
+formula: f = 1 / (2 × {r} × {c} × ln(1 + 2 × {g} / {f})) = {h|Hz}
+
+[sallen-key]
+name: Sallen-Key low-pass filter
+find: OPAMP u(o p o), R a(in x), R b(x p), C c(p 0), C d(x o)
+let: f = 1 / (2 * pi * sqrt(a.value * b.value * c.value * d.value))
+about u: {u} makes a filter with {a}, {b}, {c} and {d}: what is slower than {f|Hz} passes, faster is weakened, 12 dB with every doubling
+about a: {a} is part of the filter: {f|Hz} is its limit
+about b: {b} is part of the filter: {f|Hz} is its limit
+about c: {c} is part of the filter: {f|Hz} is its limit
+about d: {d} feeds the output back, which keeps the filter's edge sharp
+typing a: The limit is {f|Hz}
+typing b: The limit is {f|Hz}
+typing c: The limit is {f|Hz}
+typing d: The limit is {f|Hz}
+why: Two RC stages weaken fast signals twice. The feedback through {d} lifts the signal near the limit, so that the edge stays sharp.
+formula: f = 1 / (2π × √({a} × {b} × {c} × {d})) = {f|Hz}
+
+[opamp-follower]
+name: Voltage follower
+find: OPAMP u(o p o)
+about u: {u} is a follower: its output has the voltage of the + input, but can drive a load
+why: The op-amp moves its output until both inputs are the same. With the output on the − input, that means: output = + input.
+
+[opamp-integrator]
+name: Integrator
+find: OPAMP u(o p n), C c(o n), R r(in n)
+without: R _(o n)
+about u: {u} adds its input up over time: a steady input makes a ramp
+about c: {c} holds the sum: 1 V at the input moves the output by {1 / (r.value * c.value)|V} every second
+about r: {r} turns the input into the current that charges {c}
+typing r: 1 V at the input: {1 / (r.value * c.value)|V} every second
+typing c: 1 V at the input: {1 / (r.value * c.value)|V} every second
+why: The current through {r} has nowhere to go but into {c}. A steady current charges a capacitor evenly, so the output is a ramp.
+formula: 1 V / ({r} × {c}) = {1 / (r.value * c.value)|V} every second
+
+[opamp-inverting]
+name: Inverting amplifier
+find: OPAMP u(o p n), R f(o n), R i(in n)
+when: ground(in) == 0
+without: R _(o p)
+let: g = f.value / i.value
+about u: {u} amplifies {g|x} times and turns the signal over
+about f: {f} and {i} set the gain: −{f.value|Ohm} / {i.value|Ohm} = −{g|x}
+about i: {f} and {i} set the gain: −{f.value|Ohm} / {i.value|Ohm} = −{g|x}
+typing f: The gain becomes −{g|x}
+typing i: The gain becomes −{g|x}
+why: The op-amp keeps its − input at the voltage of the + input. So the current of {i} must flow on through {f}, and the output moves the other way, as much further as {f} is larger.
+formula: gain = −{f} / {i} = −{f.value|Ohm} / {i.value|Ohm} = −{g|x}
+
+[opamp-noninverting]
+name: Non-inverting amplifier
+find: OPAMP u(o p n), R f(o n), R g(n 0)
+without: R _(o p)
+let: a = 1 + f.value / g.value
+about u: {u} amplifies {a|x} times
+about f: {f} and {g} set the gain: 1 + {f.value|Ohm} / {g.value|Ohm} = {a|x}
+about g: {f} and {g} set the gain: 1 + {f.value|Ohm} / {g.value|Ohm} = {a|x}
+typing f: The gain becomes {a|x}
+typing g: The gain becomes {a|x}
+why: {f} and {g} give the − input a part of the output. The op-amp raises the output until that part equals the + input.
+formula: gain = 1 + {f} / {g} = {a|x}
+
+[opamp-schmitt]
+name: Comparator with two thresholds
+find: OPAMP u(o p n), R f(o p)
+without: R _(o n), C _(o n)
+about u: {u} compares its inputs and jumps between its limits; {f} makes it hold on, so that noise cannot make it flicker
+about f: {f} feeds the output back to the + input: the two thresholds move apart. Smaller moves them further.
+why: The feedback helps the output along: once it flips, the threshold moves away from the signal, and only a larger change brings it back.
+
+[opamp-comparator]
+name: Comparator
+find: OPAMP u(o p n)
+when: pins(o) > 1 && pins(p) > 1 && pins(n) > 1
+without: R _(o n), C _(o n), R _(o p), D _(o n), D _(n o), R _(o x), C _(o x)
+about u: {u} compares its inputs: its output is high when + is higher than −, else low
+why: Without feedback the gain is so large that a tiny difference of the inputs drives the output to its limit.
+
+[bridge]
+name: Bridge rectifier
+find: D a(p o), D b(q o), D c(m p), D d(m q)
+about a: {a}, {b}, {c} and {d} turn both halves of the AC voltage the same way
+about b: {a}, {b}, {c} and {d} turn both halves of the AC voltage the same way
+about c: {a}, {b}, {c} and {d} turn both halves of the AC voltage the same way
+about d: {a}, {b}, {c} and {d} turn both halves of the AC voltage the same way
+why: In each half wave two of the four diodes conduct, always so that the current leaves at the same corner. It costs two diode voltages, about 1.4 V.
+
+[buck]
+name: Step-down converter
+find: D d(0 x), L l(x o), C c(o 0)
+about d: {d} carries the current of {l} while the switch is off
+about l: {l} smooths the current between the switch and the output
+about c: {c} smooths the output voltage
+why: The switch feeds {l} in pulses. The coil turns them into an even current, and the output becomes the average of the pulses: input × the part of the time the switch is on.
+
+[boost]
+name: Step-up converter
+find: L l(in x), D d(x o), C c(o 0), NMOS m(x _ _)
+about l: {l} stores energy while {m} is on, and pushes it into the output when {m} switches off
+about d: {d} lets the current of {l} into the output, and nothing back
+about c: {c} feeds the load while {m} is on
+about m: {m} charges {l}: the longer it is on in each period, the higher the output
+why: When {m} opens, the coil keeps its current going and lifts its voltage above the input until {d} conducts.
+formula: output ≈ input / (1 − on-time part)
+
+[flyback-diode]
+name: Diode across a coil
+find: COIL l(p d), D x(d p)
+about x: {x} protects the transistor: when the current is switched off, that of {l} runs round through {x}
+why: A coil's current cannot stop at once. The diode gives it a way round, or it would make a high voltage spike.
+
+[zener-regulator]
+name: Zener regulator
+find: R r(in z), ZENER d(0 z)
+about d: {d} holds its {d.bv|V} by taking the current that the load does not need
+about r: {r} takes the difference between the input and the {d.bv|V} of {d}, and limits the current
+typing r: {(dc(in) - d.bv) / r.value|A} flows through {r}: the load can have a little less than that
+why: Above its voltage a zener diode takes as much current as it is given, so the voltage hardly rises. {r} must let through a little more than the load needs.
+
+[led-current]
+name: LED with its resistor
+find: R r(p j), LED d(j m)
+find: LED d(p j), R r(j m)
+when: pins(j) == 2
+let: i = (dc(p) - dc(m) - d.vf) / r.value
+when: i > 0
+about r: {r} limits the current of {d} to about {i|A}
+about d: {d} lights with about {i|A}, which {r} sets
+typing r: About {i|A} through {d}. Usual is 5 to 20 mA.
+why: {d} keeps about {d.vf|V}; {r} gets the rest, and its value then decides the current.
+formula: I = ({dc(p) - dc(m)|V} − {d.vf|V}) / {r.value|Ohm} = {i|A}
+
+[led-current-switched]
+name: LED with its resistor
+find: R r(p j), LED d(j m)
+find: LED d(p j), R r(j m)
+when: pins(j) == 2
+about r: {r} limits the current of {d}
+about d: {d} lights when current flows from its anode to its cathode; {r} limits it
+why: An LED takes far more current for a little more voltage. The resistor takes the rest of the voltage and so sets the current.
+
+[current-mirror]
+name: Current mirror
+find: NPN q(b b e), NPN t(o b e)
+about q: {q} measures the current and gives {t} the base voltage for the same one
+about t: {t} copies the current of {q}, whatever the voltage at its collector
+why: Two equal transistors with the same base voltage carry the same current.
+
+[differential-pair]
+name: Differential pair
+find: NPN q(a b e), NPN t(c d e)
+about q: {q} and {t} share one current: the one with the higher base gets the larger part
+about t: {q} and {t} share one current: the one with the higher base gets the larger part
+why: Their emitters are joined, so only the difference of the two bases counts. What both have in common is ignored.
+
+[emitter-follower]
+name: Emitter follower
+find: NPN q(v b e), R r(e x)
+when: dc(v) > 0
+without: R _(v v)
+about q: {q} is an emitter follower: its emitter follows the base 0.7 V lower, and can drive a load
+about r: {r} is the load at the emitter of {q}: {q} lets the emitter follow its base
+why: The transistor takes most of the current from the supply, so the base only has to give about a hundredth of it.
+
+[npn-switch]
+name: Transistor as a switch
+find: NPN q(c b 0), R r(in b)
+without: R _(b 0), C _(b _)
+when: pins(c) > 1 && pins(b) == 2
+about q: {q} switches: a small current through {r} lets a large one flow from its collector to ground
+about r: {r} limits the current into the base of {q}
+why: From base to emitter flows a small current, and up to about a hundred times as much from the collector. For a switch, give the base a tenth to a thirtieth of what the load needs.
+
+[ce-amplifier]
+name: Common-emitter amplifier
+find: NPN q(c b e), R r(v c), R s(e 0), R a(v b), R d(b 0)
+about q: {q} amplifies: a small change at its base makes a larger, inverted one at its collector
+about r: {r} turns the collector current of {q} into the output voltage: larger means more gain
+about s: {s} steadies the current of {q}; without a capacitor beside it the gain is about {r} / {s} = {r.value / s.value|x}
+about a: {a} and {d} hold the base of {q} at its working point, about {dc(v) * d.value / (a.value + d.value)|V}
+about d: {a} and {d} hold the base of {q} at its working point, about {dc(v) * d.value / (a.value + d.value)|V}
+typing r: {r} / {s} = {r.value / s.value|x}
+typing s: {r} / {s} = {r.value / s.value|x}
+typing a: The base sits at about {dc(v) * d.value / (a.value + d.value)|V}
+typing d: The base sits at about {dc(v) * d.value / (a.value + d.value)|V}
+why: The emitter follows the base, 0.7 V lower, so {s} sets the current; the same current flows through {r}.
+
+[gate-pulldown]
+name: Resistor that holds a gate
+find: R r(g s), NMOS m(d g s)
+about r: {r} keeps {m} off while nothing drives its gate
+why: The gate of a MOSFET is a small capacitor and keeps its charge. The resistor takes it away.
+
+[gate-resistor]
+name: Resistor before a gate
+find: R r(in g), NMOS m(d g s)
+when: pins(g) <= 3
+about r: {r} slows the switching of {m} down a little, which keeps it from ringing
+why: Together with the capacitance of the gate the resistor makes the edges softer.
+
+[mos-switch]
+name: MOSFET as a switch
+find: NMOS m(d g 0)
+when: pins(d) > 1 && pins(g) > 1
+about m: {m} switches its load to ground when its gate is a few volts high; the gate takes no steady current
+why: The voltage at the gate decides how well the MOSFET conducts. Above its threshold it is nearly a closed switch.
+
+[pull-up]
+name: Pull-up resistor
+find: R r(p x), SWITCH w(x 0)
+when: dc(p) > 0
+about r: {r} pulls the wire up to {dc(p)|V} while {w} is open
+about w: {w} pulls the wire to ground when it is closed; {r} pulls it up again
+typing r: {dc(p) / r.value|A} flows while {w} is closed
+why: An open switch gives no voltage at all. The resistor makes sure there is one.
+
+[decoupling]
+name: Capacitor across the supply
+find: BATTERY s(p 0), C c(p 0)
+about c: {c} keeps the {s.dc|V} supply steady when a part suddenly needs current
+why: The wires to a real supply slow a sudden current down. A capacitor close to the parts gives it at once.
+
+[lc-lowpass]
+name: Coil and capacitor
+find: L l(in x), C c(x 0)
+let: f = 1 / (2 * pi * sqrt(l.value * c.value))
+about l: {l} and {c} make a filter: they ring at {f|Hz}, and what is faster is held back
+about c: {l} and {c} make a filter: they ring at {f|Hz}, and what is faster is held back
+typing l: They ring at {f|Hz}
+typing c: They ring at {f|Hz}
+why: Coil and capacitor hand their energy to and fro. At {f|Hz} they do it by themselves; faster signals cannot follow.
+formula: f = 1 / (2π × √({l} × {c})) = {f|Hz}
+
+[lc-tank]
+name: Resonant circuit
+find: L l(a b), C c(a b)
+let: f = 1 / (2 * pi * sqrt(l.value * c.value))
+about l: {l} and {c} are a resonant circuit: they pick out {f|Hz}
+about c: {l} and {c} are a resonant circuit: they pick out {f|Hz}
+typing l: They ring at {f|Hz}
+typing c: They ring at {f|Hz}
+why: Coil and capacitor hand their energy to and fro, {f|Hz} times a second.
+formula: f = 1 / (2π × √({l} × {c})) = {f|Hz}
+
+[smoothing-cap]
+name: Smoothing capacitor
+find: D d(in o), C c(o m)
+when: signal(in) == 1
+about c: {c} is charged through {d} at every peak and feeds the load until the next one: larger means less ripple
+about d: {d} charges {c} at every peak and lets nothing back
+why: Between the peaks the load empties the capacitor a little: that is the ripple.
+
+[rectifier]
+name: Rectifier
+find: D d(in o)
+when: signal(in) == 1
+without: LED d
+about d: {d} lets only the positive half of the AC voltage through, about 0.7 V lower
+why: A diode conducts from its anode to its cathode only.
+
+[charge]
+name: Capacitor that charges
+find: R r(p x), C c(x 0)
+when: dc(p) > 0 && pins(x) <= 3
+without: R _(x _), L _(x _), D _(x _), D _(_ x), NPN _(_ x _), V _(x _)
+let: t = r.value * c.value
+about r: {r} charges {c}: it is nearly full after {5 * t|s}
+about c: {c} charges through {r}: 63 % after {t|s}, nearly full after {5 * t|s}
+typing r: 63 % after {t|s}, nearly full after {5 * t|s}
+typing c: 63 % after {t|s}, nearly full after {5 * t|s}
+why: The fuller the capacitor, the less voltage is left for {r}, and the slower it goes on.
+formula: {r.value|Ohm} × {c.value|F} = {t|s}
+
+[rc-lowpass]
+name: Low-pass filter
+find: R r(in x), C c(x 0)
+when: pins(x) <= 3
+without: R _(x _), L _(x _), D _(x _), D _(_ x), V _(x _), OPAMP _(x _ _), NPN _(x _ _), T555 _(_ x)
+let: f = 1 / (2 * pi * r.value * c.value)
+about r: {r} and {c} are a low-pass filter: what is slower than {f|Hz} passes, faster is weakened
+about c: {r} and {c} are a low-pass filter: what is slower than {f|Hz} passes, faster is weakened
+typing r: The filter's limit is {f|Hz}
+typing c: The filter's limit is {f|Hz}
+why: {c} needs time to charge through {r}. A slow signal gives it that time, a fast one is gone before.
+formula: f = 1 / (2π × {r.value|Ohm} × {c.value|F}) = {f|Hz}
+
+[rc-highpass]
+name: High-pass filter
+find: C c(in x), R r(x 0)
+when: pins(x) <= 3
+without: R _(x _), L _(x _), D _(x _), D _(_ x), V _(x _), OPAMP _(x _ _)
+let: f = 1 / (2 * pi * r.value * c.value)
+about r: {c} and {r} are a high-pass filter: what is faster than {f|Hz} passes, slower is weakened
+about c: {c} and {r} are a high-pass filter: what is faster than {f|Hz} passes, a steady voltage is blocked
+typing r: The filter's limit is {f|Hz}
+typing c: The filter's limit is {f|Hz}
+why: A change goes through {c} at once; {r} then empties it, so that a slow signal is gone before it arrives.
+formula: f = 1 / (2π × {r.value|Ohm} × {c.value|F}) = {f|Hz}
+
+[divider]
+name: Voltage divider
+find: R a(p m), R b(m n)
+when: dc(p) > dc(n)
+without: V _(m _), OPAMP _(m _ _), L _(m _)
+let: v = dc(n) + (dc(p) - dc(n)) * b.value / (a.value + b.value)
+about a: {a} and {b} divide {dc(p)|V} to {v|V}, as long as little current is taken there
+about b: {a} and {b} divide {dc(p)|V} to {v|V}, as long as little current is taken there
+typing a: {v|V} between {a} and {b}
+typing b: {v|V} between {a} and {b}
+why: The same current flows through both, so each gets its share of the voltage by its value.
+formula: {dc(p)|V} × {b} / ({a} + {b}) = {v|V}
+
+[divider-signal]
+name: Voltage divider
+find: R a(p m), R b(m 0)
+when: signal(p) == 1 && pins(m) <= 3
+without: V _(m _), OPAMP _(m _ _), L _(m _), C _(m _)
+let: k = b.value / (a.value + b.value)
+about a: {a} and {b} pass {k|%} of the signal on
+about b: {a} and {b} pass {k|%} of the signal on
+typing a: {k|%} of the signal between {a} and {b}
+typing b: {k|%} of the signal between {a} and {b}
+why: The same current flows through both, so each gets its share of the voltage by its value.
+formula: {b} / ({a} + {b}) = {k|%}
+
+[load]
+name: Resistor across a supply
+find: R r(p m)
+when: dc(p) > dc(m)
+let: v = dc(p) - dc(m)
+about r: {r} is a load on {v|V}: it takes {v / r.value|A} and turns {v * v / r.value|W} into heat
+typing r: {v / r.value|A} and {v * v / r.value|W}
+why: Ohm's law: the current is the voltage divided by the resistance.
+formula: I = {v|V} / {r.value|Ohm} = {v / r.value|A}
+
+[a-relay]
+name: Relay
+find: RELAY k(a b)
+about k: {k} closes its contact when enough current flows through its coil
+why: The coil is a magnet that pulls the contact over. Coil and contact are not connected, so a small circuit can switch a large one.
+
+[a-motor]
+name: Motor
+find: MOTOR m(a b)
+about m: {m} takes a large current to start and less as it gets faster
+why: A turning motor makes a voltage of its own against the supply; standing still there is only its small resistance.
+
+[a-led]
+name: LED
+find: LED d(a k)
+about d: {d} lights when current flows from its anode to its cathode; it keeps about {d.vf|V}
+why: Give it 5 to 20 mA, set by a resistor in series.
+
+[a-zener]
+name: Zener diode
+find: ZENER d(a k)
+about d: {d} conducts backwards above {d.bv|V}, and so limits or steadies a voltage
+why: Used with its cathode to plus, it takes as much current as it is given and keeps its voltage.
+
+[a-diode]
+name: Diode
+find: D d(a k)
+about d: {d} lets current through only from its anode to its cathode, and keeps about 0.7 V
+why: The arrow of the symbol points the way the current can flow.
+
+[a-capacitor-ground]
+name: Capacitor to ground
+find: C c(x 0)
+about c: {c} smooths the voltage here: it takes the quick changes to ground
+why: A capacitor resists a change of its voltage: a quick change needs a large current.
+
+[a-capacitor]
+name: Capacitor
+find: C c(a b)
+about c: {c} lets changes through and blocks a steady voltage
+why: Current flows through a capacitor only while its voltage changes.
+
+[a-coil]
+name: Coil
+find: L l(a b)
+about l: {l} lets a steady current through and slows its changes down
+why: A coil resists a change of its current: a quick change needs a large voltage.
+
+[a-npn]
+name: NPN transistor
+find: NPN q(c b e)
+about q: {q} lets current flow from collector to emitter as soon as its base is about 0.7 V above its emitter
+why: A small current into the base controls one about a hundred times larger.
+
+[a-pnp]
+name: PNP transistor
+find: PNP q(c b e)
+about q: {q} lets current flow from emitter to collector as soon as its base is about 0.7 V below its emitter
+why: It is the mirror image of an NPN: its emitter is at the plus side, and pulling the base down switches it on.
+
+[a-nmos]
+name: N-channel MOSFET
+find: NMOS m(d g s)
+about m: {m} conducts from drain to source as soon as its gate is a few volts above its source
+why: The gate takes no steady current: its voltage alone decides.
+
+[a-pmos]
+name: P-channel MOSFET
+find: PMOS m(d g s)
+about m: {m} conducts from source to drain as soon as its gate is a few volts below its source
+why: It is the mirror image of an N-channel MOSFET: its source is at the plus side.
+
+[a-battery]
+name: Steady supply
+find: BATTERY s(p m)
+about s: {s} holds {s.dc|V} between its ends, whatever is connected
+why: An ideal source has no limit to its current. In Real mode it has a small resistance inside.
+
+[a-switch]
+name: Switch
+find: SWITCH w(a b)
+about w: {w} joins its two ends when it is closed. Double-click it to switch.
+
+[a-resistor]
+name: Resistor
+find: R r(a b)
+about r: {r} limits the current: 1 V across it lets {1 / r.value|A} through
+typing r: 1 V across it: {1 / r.value|A}
+why: Ohm's law: the current is the voltage divided by the resistance.
+formula: 1 V / {r.value|Ohm} = {1 / r.value|A}
+
+# ====================================================================================================================
+# What can come next at the end of a wire.  The likeliest first; the list shows the first seven it finds.
+# ====================================================================================================================
+
+[next-led-anode-supply]
+name: LED to the supply
+find: LED d(a _), BATTERY s(p 0)
+pull: a
+when: pins(a) == 1 && s.dc > d.vf + 0.3
+let: r = e12up((s.dc - d.vf) / 10m)
+fix: {r|Ohm} to {s.dc|V}
+do: PUT R {r|=}
+do: END join {net p}
+why: The resistor sets the LED's current: about {(s.dc - d.vf) / r|A} here. Without it nothing limits the current.
+formula: R = ({s.dc|V} − {d.vf|V}) / 10 mA = {(s.dc - d.vf) / 10m|Ohm}
+
+[next-led-cathode]
+name: LED to ground
+find: LED d(a k)
+pull: k
+when: pins(k) == 1
+let: v = circuit.supply > d.vf + 0.3 ? circuit.supply : 5
+let: r = e12up((v - d.vf) / 10m)
+fix: {r|Ohm} to ground
+do: PUT R {r|=}
+do: END ground
+why: The resistor sets the LED's current: about {(v - d.vf) / r|A} at {v|V}. Without it nothing limits the current.
+formula: R = ({v|V} − {d.vf|V}) / 10 mA = {(v - d.vf) / 10m|Ohm}
+
+[next-led-anode]
+name: LED
+find: LED d(a k)
+pull: a
+when: pins(a) == 1
+let: v = circuit.supply > d.vf + 0.3 ? circuit.supply : 5
+let: r = e12up((v - d.vf) / 10m)
+fix: {r|Ohm} in series
+do: PUT R {r|=}
+why: The resistor sets the LED's current: about {(v - d.vf) / r|A} at {v|V}. Without it nothing limits the current.
+formula: R = ({v|V} − {d.vf|V}) / 10 mA = {(v - d.vf) / 10m|Ohm}
+
+[next-opamp-out-gain]
+name: Op-amp output
+find: OPAMP u(o p n)
+pull: o
+when: pins(o) == 1 && pins(n) > 1
+fix: 100 kΩ back to the − input
+do: PUT R 100k
+do: END join {net n}
+why: Feedback to the − input sets the gain. With 10 kΩ in front of the − input it is 10.
+
+[next-opamp-out-open]
+name: Op-amp output
+find: OPAMP u(o p n)
+pull: o
+when: pins(n) == 1
+fix: Back to the − input: a follower
+do: END join {net n}
+why: The output then has the voltage of the + input, but can drive a load.
+fix: 100 kΩ back to the − input
+do: PUT R 100k
+do: END join {net n}
+
+[next-opamp-minus]
+name: Op-amp − input
+find: OPAMP u(o p n)
+pull: n
+fix: 10 kΩ for the signal
+do: PUT R 10k
+why: The signal comes in through this resistor; a larger one from the output back to the − input sets how much it is amplified.
+fix: 10 kΩ to ground
+do: PUT R 10k
+do: END ground
+
+[next-opamp-plus]
+name: Op-amp + input
+find: OPAMP u(o p n)
+pull: p
+when: pins(p) == 1
+fix: Ground: an inverting amplifier
+do: END ground
+why: The op-amp then keeps its − input at 0 V too, and the signal goes to the − input through a resistor.
+fix: Sine wave as a signal
+do: PUT V sine
+do: END ground
+
+[next-base]
+name: Transistor base
+find: NPN q(c b e)
+pull: b
+when: pins(b) == 1
+let: r = e12((max(circuit.supply, 5) - 0.7) / 1m)
+fix: {r|Ohm} before the base
+do: PUT R {r|=}
+why: From base to emitter a transistor is a diode that wants 0.7 V. The resistor sets the base current, about 1 mA at {max(circuit.supply, 5)|V}.
+formula: R = ({max(circuit.supply, 5)|V} − 0.7 V) / 1 mA = {(max(circuit.supply, 5) - 0.7) / 1m|Ohm}
+
+[next-collector]
+name: Transistor collector
+find: NPN q(c _ _), BATTERY s(p 0)
+pull: c
+when: pins(c) == 1
+fix: 1 kΩ to {s.dc|V}
+do: PUT R 1k
+do: END join {net p}
+why: The load belongs between the supply and the collector. 1 kΩ lets {s.dc / 1k|A} flow when {q} is on.
+formula: {s.dc|V} / 1 kΩ = {s.dc / 1k|A}
+
+[next-emitter]
+name: Transistor emitter
+find: NPN q(c b e)
+pull: e
+when: pins(e) == 1
+fix: Ground: a switch
+do: END ground
+why: With the emitter on ground, 0.7 V at the base switches it on.
+fix: 1 kΩ to ground: a follower or an amplifier
+do: PUT R 1k
+do: END ground
+
+[next-pnp-emitter]
+name: Transistor emitter
+find: PNP q(_ _ e), BATTERY s(p 0)
+pull: e
+when: pins(e) == 1
+fix: Straight to {s.dc|V}
+do: END join {net p}
+why: The emitter of a PNP is at the plus side; pulling its base down switches it on.
+
+[next-gate]
+name: MOSFET gate
+find: NMOS m(d g s)
+pull: g
+fix: 10 kΩ to ground
+do: PUT R 10k
+do: END ground
+why: It keeps the MOSFET off while nothing drives the gate, which would keep its charge otherwise.
+fix: 100 Ω before the gate
+do: PUT R 100
+
+[next-drain]
+name: MOSFET drain
+find: NMOS m(d _ _), BATTERY s(p 0)
+pull: d
+when: pins(d) == 1
+fix: 1 kΩ to {s.dc|V}
+do: PUT R 1k
+do: END join {net p}
+why: The load belongs between the supply and the drain. 1 kΩ lets {s.dc / 1k|A} flow when {m} is on.
+formula: {s.dc|V} / 1 kΩ = {s.dc / 1k|A}
+
+[next-source]
+name: MOSFET source
+find: NMOS m(d g s)
+pull: s
+when: pins(s) == 1
+fix: Ground: a switch
+do: END ground
+why: With the source on ground, a few volts at the gate switch it on.
+
+[next-555-reset]
+name: 555 reset
+find: T555 t(c trig o reset ctrl thr dis vcc)
+pull: reset
+fix: To the supply pin
+do: END join {net vcc}
+why: The 555 runs only while its reset pin is high.
+
+[next-555-discharge]
+name: 555 discharge
+find: T555 t(c trig o reset ctrl thr dis vcc)
+pull: dis
+fix: 10 kΩ to the supply pin
+do: PUT R 10k
+do: END join {net vcc}
+why: For a blinker: a resistor from here to the supply, one from here to threshold, and a capacitor from threshold to ground.
+fix: 47 kΩ to threshold
+do: PUT R 47k
+do: END join {net thr}
+
+[next-555-threshold]
+name: 555 threshold
+find: T555 t(c trig o reset ctrl thr dis vcc)
+pull: thr
+fix: 10 µF to ground
+do: PUT C 10u
+do: END ground
+why: The capacitor is the clock: it charges up to 2/3 of the supply and is drained to 1/3 again.
+fix: To the trigger pin
+do: END join {net trig}
+
+[next-555-out]
+name: 555 output
+find: T555 t(c trig o reset ctrl thr dis vcc)
+pull: o
+fix: 470 Ω, for an LED
+do: PUT R 470
+why: Then an LED to ground: it lights while the output is high.
+
+[next-coil-transistor]
+name: A coil to switch
+find: COIL l(a b)
+pull: b
+when: pins(b) == 1 && pins(a) > 1
+fix: MOSFET to ground, as a switch
+do: PUT NVDMOS IRLZ44N drain
+do: END source ground
+why: A few volts at its gate then switch the coil on. Give the coil a diode too: its current cannot stop at once.
+
+[next-rectifier]
+name: Behind a diode
+find: D d(a k)
+without: LED d, C _(k _)
+pull: k
+fix: 100 µF to ground
+do: PUT C 100u
+do: END ground
+why: The capacitor is charged at every peak and feeds the load until the next one.
+fix: 1 kΩ to ground as a load
+do: PUT R 1k
+do: END ground
+
+[next-inductor]
+name: Behind a coil
+find: L l(a b)
+pull: b
+when: pins(b) == 1 && pins(a) > 1
+fix: Capacitor to ground, {e12(1 / (l.value * (2 * pi * 10k) ** 2))|F}
+do: PUT C {e12(1 / (l.value * (2 * pi * 10k) ** 2))|=}
+do: END ground
+why: Coil and capacitor make a filter that smooths. These two ring at about 10 kHz.
+formula: f = 1 / (2π × √(L × C))
+
+[next-resistor]
+name: Behind a resistor
+find: R r(a b)
+pull: b
+when: pins(b) == 1 && pins(a) > 1
+fix: {e12(1 / (2 * pi * r.value * 1k))|F} to ground: a low-pass filter for 1 kHz
+do: PUT C {e12(1 / (2 * pi * r.value * 1k))|=}
+do: END ground
+why: The capacitor needs time to charge through {r}, so what is faster than about 1 kHz is weakened.
+formula: C = 1 / (2π × {r.value|Ohm} × 1 kHz) = {1 / (2 * pi * r.value * 1k)|F}
+fix: {r.value|Ohm} to ground: half the voltage
+do: PUT R {r.value|=}
+do: END ground
+
+[next-resistor-led]
+name: LED behind a resistor
+find: R r(a b)
+pull: b
+when: pins(b) == 1 && r.value >= 47 && r.value <= 4.7k
+fix: Red LED to ground
+do: PUT D LED-RED anode
+do: END ground
+why: {r} limits its current: about {(max(circuit.supply, 5) - 1.9) / r.value|A} at {max(circuit.supply, 5)|V}.
+
+[next-capacitor]
+name: Behind a capacitor
+find: C c(a b)
+pull: b
+when: pins(b) == 1 && pins(a) > 1
+fix: {e12(1 / (2 * pi * c.value * 1k))|Ohm} to ground: a high-pass filter for 1 kHz
+do: PUT R {e12(1 / (2 * pi * c.value * 1k))|=}
+do: END ground
+why: The capacitor blocks the steady voltage; the resistor gives what is behind it a level, and with it what is slower than about 1 kHz is weakened.
+formula: R = 1 / (2π × {c.value|F} × 1 kHz) = {1 / (2 * pi * c.value * 1k)|Ohm}
+
+[next-supply]
+name: At the supply
+find: BATTERY s(p 0)
+pull: p
+let: r = e12up((s.dc - 1.9) / 10m)
+fix: Switch
+do: PUT Switch
+why: A closed switch is a piece of wire: put it in series with what it should switch on.
+fix: {r|Ohm}, for an LED
+do: PUT R {r|=}
+fix: 100 nF to ground, keeps the supply steady
+do: PUT C 100n
+do: END ground
+
+[next-source-minus]
+name: The other end of a source
+find: V s(p m)
+pull: m
+when: pins(m) == 1
+fix: Ground
+do: END ground
+why: Every voltage is measured against ground. It is usually the minus side of the supply.
+
+[next-signal]
+name: At a signal
+find: SIGNAL s(p 0)
+pull: p
+fix: 10 kΩ
+do: PUT R 10k
+why: A resistor to an op-amp's − input, or the first half of a filter or divider.
+fix: 1 µF, passes only the changes
+do: PUT C 1u
+
+[next-anything]
+name: Anywhere
+find: R r(x _)
+find: C r(x _)
+find: L r(x _)
+find: V r(x _)
+find: D r(x _)
+find: NPN r(x)
+find: NPN r(_ x)
+find: NPN r(_ _ x)
+find: OPAMP r(x)
+pull: x
+fix: 10 kΩ
+do: PUT R 10k
+why: The most used part: it limits a current, or divides a voltage together with another one.
+fix: 100 nF
+do: PUT C 100n
+fix: Ground
+do: END ground
+fix: Probe: show it on the scope
+do: END probe
