@@ -108,7 +108,7 @@ bool App::key(int k, Mods m, bool repeat) {
             return true;
         }
         if (ed.selectedParts().empty() && ed.selectedWires().empty() && ui.topic.empty()) return false;
-        ui.topic.clear();
+        if (ui.topic.rfind("ai:", 0) != 0 || (ed.selectedParts().empty() && ed.selectedWires().empty())) ui.topic.clear();   // a talk with the AI comes back first
         ed.clearSelection();
         dirtyPicture_ = true;
         return true;

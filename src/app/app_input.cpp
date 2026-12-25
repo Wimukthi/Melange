@@ -97,7 +97,7 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
     if (b == MouseButton::Left && !m.space && l.canvas.has(x, y) && probeDown(x, y)) return;
 
     if (!l.canvas.has(x, y)) return;  // the scope and the status bar take no drawing clicks
-    ui.topic.clear();
+    if (ui.topic.rfind("ai:", 0) != 0) ui.topic.clear();   // an AI page stays while one works on the sheet: its x and Esc close it
     const Vec g = ui.toGrid(x, y);
 
     if (b == MouseButton::Middle) return;  // the middle button pans once it has travelled

@@ -93,7 +93,7 @@ std::string aiProse(const std::string& answer);
 /// The document becomes this one, in one undo step, and runs; `said`: a line for the status bar.
 void aiAdopt(App& a, Schematic s, const std::string& said);
 
-/// What a circuit does: its probes after 25 divisions of its time base (or as far as it gets in 4 seconds).
+/// What a circuit does: its probes after 40 divisions of its time base (or as far as it gets in 4 seconds).
 struct AiReading {
     std::string probe, of;                      ///< of: the part whose current it is, "" for a voltage
     Measurement m;

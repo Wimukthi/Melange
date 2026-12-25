@@ -217,7 +217,7 @@ AiTrial aiTry(const Schematic& s, const std::atomic<bool>* cancel) {
     g.setSecondsPerDiv(s.secondsPerDiv);
     g.setRunning(true);
     const auto began = std::chrono::steady_clock::now();
-    for (int k = 0; k < 250 && g.error().empty(); ++k) {
+    for (int k = 0; k < 400 && g.error().empty(); ++k) {   // so long that the start has left the scope's memory: it may show an older edge
         if (cancel != nullptr && *cancel) throw Cancelled();
         if (std::chrono::steady_clock::now() - began > std::chrono::seconds(4)) break;
         g.simulate(s.secondsPerDiv / 10);
