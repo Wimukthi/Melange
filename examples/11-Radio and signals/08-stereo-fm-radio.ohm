@@ -1,0 +1,578 @@
+Melange 2
+title Stereo FM radio with transistors
+description A complete FM stereo receiver from 31 transistors, on 9 V. The sources at the top left are the radio station: the left speaker plays 1 kHz (VL), the right one 2 kHz (VR). P1 is the left ear of the headphones, P2 the right one: each has its own tone, so the decoder really separates them. The red LED is the stereo lamp. Turn RV1 to tune away from the station, or set VR to 0 V to hear the left side alone. The parts are real types with their library models, and the radio also plays with Real switched on: air-core coils, C0G capacitors and a 9 V battery. Only the carrier is slowed down, to 720 kHz instead of about 100 MHz, so that it can be simulated; the 19 kHz pilot, the 38 kHz stereo signal and the sound are those of a real station. It is the heaviest example here: give it some time to fill the screen.
+dt 1e-07
+div 0.0002
+part VL V 0 14 1 offset=0 amplitude=1 freq=1000 wave=1
+part VR V 7 14 1 offset=0 amplitude=1 freq=2000 wave=1
+part B1 B 15 14 1 output=0 expr=0.45*(v(L)+v(R))\s+\s0.1*sin(2*pi*19k*time)\s+\s0.45*(v(L)-v(R))*sin(2*pi*38k*time)
+part B2 B 24 14 3 output=1 expr=2*pi*10m*v(STEREO)
+part C1 C 30 14 1 value=1e-06 ic=6.803 model=Ideal
+part R1 R 36 14 1 value=1e+09 model=Ideal
+part B3 B 44 14 1 output=0 expr=2m*sin(2*pi*720k*time\s+\sv(PHASE))
+part C2 C 56 12 0 value=1e-09 ic=-1.507 model=Ceramic\sC0G
+part R2 R 60 2 1 value=68000
+part R3 R 60 16 1 value=15000
+part Q1 NPN 64 12 0 is=5.452e-15 beta=90 vaf=60 ikf=0.1 ise=4.361e-14 ne=1.5 betaR=4 nr=1 var=20 rb=8 re=0.1 rc=0.5 cje=2.5e-12 vje=0.75 mje=0.33 cjc=6e-13 vjc=0.6 mjc=0.4 tf=2.894e-10 xtf=5 vtf=5 itf=0.1 tr=2e-09 model=BF199
+part L1 L 65 2 1 value=2.2e-05 ic=0.00083 model=Air\score
+part C3 C 71 2 1 value=2.2e-09 model=Ceramic\sC0G
+part R4 R 77 2 1 value=470
+part R5 R 65 16 1 value=1000
+part C4 C 71 16 1 value=1e-07 ic=0.8428
+part C5 C 84 19 0 value=1e-09 ic=7.008 model=Ceramic\sC0G
+part R6 R 89 2 1 value=33000
+part R7 R 89 23 1 value=10000
+part Q2 NPN 105 19 0 is=5.452e-15 beta=90 vaf=60 ikf=0.1 ise=4.361e-14 ne=1.5 betaR=4 nr=1 var=20 rb=8 re=0.1 rc=0.5 cje=2.5e-12 vje=0.75 mje=0.33 cjc=6e-13 vjc=0.6 mjc=0.4 tf=2.894e-10 xtf=5 vtf=5 itf=0.1 tr=2e-09 model=BF199
+part Q3 NPN 102 12 0 is=5.452e-15 beta=90 vaf=60 ikf=0.1 ise=4.361e-14 ne=1.5 betaR=4 nr=1 var=20 rb=8 re=0.1 rc=0.5 cje=2.5e-12 vje=0.75 mje=0.33 cjc=6e-13 vjc=0.6 mjc=0.4 tf=2.894e-10 xtf=5 vtf=5 itf=0.1 tr=2e-09 model=BF199
+part Q4 NPN 110 12 4 is=5.452e-15 beta=90 vaf=60 ikf=0.1 ise=4.361e-14 ne=1.5 betaR=4 nr=1 var=20 rb=8 re=0.1 rc=0.5 cje=2.5e-12 vje=0.75 mje=0.33 cjc=6e-13 vjc=0.6 mjc=0.4 tf=2.894e-10 xtf=5 vtf=5 itf=0.1 tr=2e-09 model=BF199
+part L2 L 109 2 1 value=0.00022 ic=0.0005 model=Air\score
+part C6 C 115 2 1 value=2.7e-09 model=Ceramic\sC0G
+part R8 R 121 2 1 value=470
+part R9 R 106 23 1 value=47
+part R10 R 106 27 1 value=1200
+part C7 C 112 27 1 value=1e-07 ic=1.27
+part R11 R 97 14 1 value=4700
+part C8 C 94 12 0 value=1e-09 ic=-1.746 model=Ceramic\sC0G
+part R12 R 133 2 1 value=5600
+part R13 R 133 16 1 value=5600
+part C9 C 139 16 1 value=1e-06 ic=4.464
+part Q5 NPN 154 14 0 is=5.452e-15 beta=90 vaf=60 ikf=0.1 ise=4.361e-14 ne=1.5 betaR=4 nr=1 var=20 rb=8 re=0.1 rc=0.5 cje=2.5e-12 vje=0.75 mje=0.33 cjc=6e-13 vjc=0.6 mjc=0.4 tf=2.894e-10 xtf=5 vtf=5 itf=0.1 tr=2e-09 model=BF199
+part Q6 NPN 162 14 4 is=5.452e-15 beta=90 vaf=60 ikf=0.1 ise=4.361e-14 ne=1.5 betaR=4 nr=1 var=20 rb=8 re=0.1 rc=0.5 cje=2.5e-12 vje=0.75 mje=0.33 cjc=6e-13 vjc=0.6 mjc=0.4 tf=2.894e-10 xtf=5 vtf=5 itf=0.1 tr=2e-09 model=BF199
+part R14 R 158 20 1 value=2200
+part L3 L 161 2 1 value=4.7e-05 ic=0.0005 model=Air\score
+part R15 R 167 2 1 value=1000
+part R16 R 170 12 1 value=22000
+part R17 R 170 16 1 value=10000
+part C10 C 177 16 1 value=1e-07 ic=2.735
+part R18 R 181 14 0 value=10000
+part C11 C 187 12 1 value=2.2e-10 ic=6.306 model=Ceramic\sC0G
+part C12 C 187 16 1 value=6.8e-10 ic=2.693 model=Ceramic\sC0G
+part C13 C 194 12 1 value=2.2e-10 ic=9 model=Ceramic\sC0G
+part C14 C 198 6 0 value=1e-09 ic=6.03 model=Ceramic\sC0G
+part D1 D 202 12 3 is=1e-14 n=1 rs=0.5 cjo=7.3e-10 m=0.9 vj=2 bv=30 ibv=1e-06 model=BB112
+part R19 R 206 6 0 value=47000
+part RV1 X 212 6 4 subckt=POT r=1e+05 pos=0.33
+part C15 C 2 54 0 value=1e-09 ic=6.006 model=Ceramic\sC0G
+part R20 R 6 56 1 value=4700
+part Q7 NPN 10 54 0 is=5.452e-15 beta=90 vaf=60 ikf=0.1 ise=4.361e-14 ne=1.5 betaR=4 nr=1 var=20 rb=8 re=0.1 rc=0.5 cje=2.5e-12 vje=0.75 mje=0.33 cjc=6e-13 vjc=0.6 mjc=0.4 tf=2.894e-10 xtf=5 vtf=5 itf=0.1 tr=2e-09 model=BF199
+part Q8 NPN 18 54 4 is=5.452e-15 beta=90 vaf=60 ikf=0.1 ise=4.361e-14 ne=1.5 betaR=4 nr=1 var=20 rb=8 re=0.1 rc=0.5 cje=2.5e-12 vje=0.75 mje=0.33 cjc=6e-13 vjc=0.6 mjc=0.4 tf=2.894e-10 xtf=5 vtf=5 itf=0.1 tr=2e-09 model=BF199
+part R21 R 14 60 1 value=1200
+part R22 R 11 44 1 value=680
+part R23 R 17 44 1 value=680
+part R24 R 23 56 1 value=4700
+part C16 C 30 56 1 value=1e-07 ic=2.996
+part R25 R 38 44 1 value=12000
+part R26 R 38 58 1 value=6800
+part C17 C 44 58 1 value=1e-06 ic=3.049
+part C18 C 58 54 0 value=1e-09 ic=5.344 model=Ceramic\sC0G
+part R27 R 62 56 1 value=4700
+part Q9 NPN 66 54 0 is=5.452e-15 beta=90 vaf=60 ikf=0.1 ise=4.361e-14 ne=1.5 betaR=4 nr=1 var=20 rb=8 re=0.1 rc=0.5 cje=2.5e-12 vje=0.75 mje=0.33 cjc=6e-13 vjc=0.6 mjc=0.4 tf=2.894e-10 xtf=5 vtf=5 itf=0.1 tr=2e-09 model=BF199
+part Q10 NPN 74 54 4 is=5.452e-15 beta=90 vaf=60 ikf=0.1 ise=4.361e-14 ne=1.5 betaR=4 nr=1 var=20 rb=8 re=0.1 rc=0.5 cje=2.5e-12 vje=0.75 mje=0.33 cjc=6e-13 vjc=0.6 mjc=0.4 tf=2.894e-10 xtf=5 vtf=5 itf=0.1 tr=2e-09 model=BF199
+part R28 R 70 60 1 value=1200
+part R29 R 67 44 1 value=470
+part R30 R 73 44 1 value=470
+part R31 R 79 56 1 value=4700
+part C19 C 82 54 0 value=1e-09 ic=-5.37 model=Ceramic\sC0G
+part Q11 NPN 102 54 0 is=5.452e-15 beta=90 vaf=60 ikf=0.1 ise=4.361e-14 ne=1.5 betaR=4 nr=1 var=20 rb=8 re=0.1 rc=0.5 cje=2.5e-12 vje=0.75 mje=0.33 cjc=6e-13 vjc=0.6 mjc=0.4 tf=2.894e-10 xtf=5 vtf=5 itf=0.1 tr=2e-09 model=BF199
+part Q12 NPN 110 54 4 is=5.452e-15 beta=90 vaf=60 ikf=0.1 ise=4.361e-14 ne=1.5 betaR=4 nr=1 var=20 rb=8 re=0.1 rc=0.5 cje=2.5e-12 vje=0.75 mje=0.33 cjc=6e-13 vjc=0.6 mjc=0.4 tf=2.894e-10 xtf=5 vtf=5 itf=0.1 tr=2e-09 model=BF199
+part Q13 NPN 116 54 0 is=5.452e-15 beta=90 vaf=60 ikf=0.1 ise=4.361e-14 ne=1.5 betaR=4 nr=1 var=20 rb=8 re=0.1 rc=0.5 cje=2.5e-12 vje=0.75 mje=0.33 cjc=6e-13 vjc=0.6 mjc=0.4 tf=2.894e-10 xtf=5 vtf=5 itf=0.1 tr=2e-09 model=BF199
+part Q14 NPN 124 54 4 is=5.452e-15 beta=90 vaf=60 ikf=0.1 ise=4.361e-14 ne=1.5 betaR=4 nr=1 var=20 rb=8 re=0.1 rc=0.5 cje=2.5e-12 vje=0.75 mje=0.33 cjc=6e-13 vjc=0.6 mjc=0.4 tf=2.894e-10 xtf=5 vtf=5 itf=0.1 tr=2e-09 model=BF199
+part Q15 NPN 105 62 0 is=5.452e-15 beta=90 vaf=60 ikf=0.1 ise=4.361e-14 ne=1.5 betaR=4 nr=1 var=20 rb=8 re=0.1 rc=0.5 cje=2.5e-12 vje=0.75 mje=0.33 cjc=6e-13 vjc=0.6 mjc=0.4 tf=2.894e-10 xtf=5 vtf=5 itf=0.1 tr=2e-09 model=BF199
+part Q16 NPN 121 62 4 is=5.452e-15 beta=90 vaf=60 ikf=0.1 ise=4.361e-14 ne=1.5 betaR=4 nr=1 var=20 rb=8 re=0.1 rc=0.5 cje=2.5e-12 vje=0.75 mje=0.33 cjc=6e-13 vjc=0.6 mjc=0.4 tf=2.894e-10 xtf=5 vtf=5 itf=0.1 tr=2e-09 model=BF199
+part R32 R 113 68 1 value=1000
+part R33 R 99 64 1 value=4700
+part C20 C 95 62 0 value=1e-09 ic=6.714 model=Ceramic\sC0G
+part R34 R 127 64 1 value=4700
+part C21 C 131 62 0 value=1e-09 ic=-6.632 model=Ceramic\sC0G
+part R35 R 132 44 1 value=3300
+part C22 C 138 44 1 value=6.8e-10 ic=1.694 model=Ceramic\sC0G
+part C23 C 152 50 0 value=4.7e-10 ic=3.697 model=Ceramic\sC0G
+part L4 L 157 52 1 value=0.00022 model=Air\score
+part C24 C 162 52 1 value=2.2e-09 model=Ceramic\sC0G
+part R36 R 168 52 1 value=560
+part R37 R 178 50 1 value=4700
+part R38 R 178 58 1 value=5600
+part C25 C 184 58 1 value=1e-06 ic=4.848
+part R39 R 194 52 1 value=10000
+part R40 R 194 58 1 value=2700
+part C26 C 200 58 1 value=1e-06 ic=1.875
+part Q17 NPN 212 50 0 is=6.734e-15 xti=3 eg=1.11 vaf=74.03 beta=416.4 ne=1.259 ise=6.734e-15 ikf=0.06678 xtb=1.5 betaR=0.7371 nc=2 rc=1 cjc=3.638e-12 mjc=0.3085 vjc=0.75 fc=0.5 cje=4.493e-12 mje=0.2593 vje=0.75 tr=2.395e-07 tf=3.012e-10 itf=0.4 vtf=4 xtf=2 rb=10 model=2N3904
+part R41 R 213 58 1 value=3300
+part C27 C 2 94 0 value=1e-06 ic=4.402
+part R42 R 6 84 1 value=47000
+part R43 R 6 98 1 value=15000
+part Q18 NPN 10 94 0 is=6.734e-15 xti=3 eg=1.11 vaf=74.03 beta=416.4 ne=1.259 ise=6.734e-15 ikf=0.06678 xtb=1.5 betaR=0.7371 nc=2 rc=1 cjc=3.638e-12 mjc=0.3085 vjc=0.75 fc=0.5 cje=4.493e-12 mje=0.2593 vje=0.75 tr=2.395e-07 tf=3.012e-10 itf=0.4 vtf=4 xtf=2 rb=10 model=2N3904
+part R44 R 11 98 1 value=1000
+part L5 L 11 84 1 value=0.0103 ic=0.00153
+part C28 C 18 84 1 value=6.8e-09 model=Ceramic\sC0G
+part R45 R 24 84 1 value=47000
+part C29 C 28 88 0 value=1e-08 ic=6.587
+part R46 R 32 84 1 value=220000
+part R47 R 32 98 1 value=100000
+part Q19 NPN 37 94 0 is=6.734e-15 xti=3 eg=1.11 vaf=74.03 beta=416.4 ne=1.259 ise=6.734e-15 ikf=0.06678 xtb=1.5 betaR=0.7371 nc=2 rc=1 cjc=3.638e-12 mjc=0.3085 vjc=0.75 fc=0.5 cje=4.493e-12 mje=0.2593 vje=0.75 tr=2.395e-07 tf=3.012e-10 itf=0.4 vtf=4 xtf=2 rb=10 model=2N3904
+part R48 R 38 84 1 value=2200
+part R49 R 38 100 1 value=2200
+part C30 C 44 90 0 value=1e-07 ic=6.225
+part C31 C 44 96 0 value=1e-07 ic=0.7225
+part R50 R 49 88 1 value=22000
+part R51 R 49 98 1 value=22000
+part Q20 NPN 54 90 0 is=6.734e-15 xti=3 eg=1.11 vaf=74.03 beta=416.4 ne=1.259 ise=6.734e-15 ikf=0.06678 xtb=1.5 betaR=0.7371 nc=2 rc=1 cjc=3.638e-12 mjc=0.3085 vjc=0.75 fc=0.5 cje=4.493e-12 mje=0.2593 vje=0.75 tr=2.395e-07 tf=3.012e-10 itf=0.4 vtf=4 xtf=2 rb=10 model=2N3904
+part Q21 NPN 60 96 0 is=6.734e-15 xti=3 eg=1.11 vaf=74.03 beta=416.4 ne=1.259 ise=6.734e-15 ikf=0.06678 xtb=1.5 betaR=0.7371 nc=2 rc=1 cjc=3.638e-12 mjc=0.3085 vjc=0.75 fc=0.5 cje=4.493e-12 mje=0.2593 vje=0.75 tr=2.395e-07 tf=3.012e-10 itf=0.4 vtf=4 xtf=2 rb=10 model=2N3904
+part R52 R 55 102 1 value=1000
+part C32 C 61 102 1 value=1e-09 ic=0.5859 model=Ceramic\sC0G
+part L6 L 55 84 1 value=0.005 ic=0.00058
+part C33 C 61 84 1 value=3.3e-09 model=Ceramic\sC0G
+part R53 R 68 84 1 value=22000
+part C34 C 76 88 0 value=2.2e-10 ic=4.517 model=Ceramic\sC0G
+part L7 L 80 92 1 value=0.005
+part C35 C 86 92 1 value=3.3e-09 ic=-0.0007 model=Ceramic\sC0G
+part R54 R 92 92 1 value=22000
+part R55 R 102 92 1 value=4700
+part R56 R 102 98 1 value=4700
+part C36 C 108 98 1 value=1e-05 ic=4.484
+part C37 C 124 102 0 value=1e-06 ic=4.97
+part R57 R 129 96 1 value=47000
+part R58 R 129 106 1 value=10000
+part Q22 NPN 141 102 0 is=6.734e-15 xti=3 eg=1.11 vaf=74.03 beta=416.4 ne=1.259 ise=6.734e-15 ikf=0.06678 xtb=1.5 betaR=0.7371 nc=2 rc=1 cjc=3.638e-12 mjc=0.3085 vjc=0.75 fc=0.5 cje=4.493e-12 mje=0.2593 vje=0.75 tr=2.395e-07 tf=3.012e-10 itf=0.4 vtf=4 xtf=2 rb=10 model=2N3904
+part R59 R 142 106 1 value=1000
+part Q23 NPN 138 94 0 is=6.734e-15 xti=3 eg=1.11 vaf=74.03 beta=416.4 ne=1.259 ise=6.734e-15 ikf=0.06678 xtb=1.5 betaR=0.7371 nc=2 rc=1 cjc=3.638e-12 mjc=0.3085 vjc=0.75 fc=0.5 cje=4.493e-12 mje=0.2593 vje=0.75 tr=2.395e-07 tf=3.012e-10 itf=0.4 vtf=4 xtf=2 rb=10 model=2N3904
+part Q24 NPN 146 94 4 is=6.734e-15 xti=3 eg=1.11 vaf=74.03 beta=416.4 ne=1.259 ise=6.734e-15 ikf=0.06678 xtb=1.5 betaR=0.7371 nc=2 rc=1 cjc=3.638e-12 mjc=0.3085 vjc=0.75 fc=0.5 cje=4.493e-12 mje=0.2593 vje=0.75 tr=2.395e-07 tf=3.012e-10 itf=0.4 vtf=4 xtf=2 rb=10 model=2N3904
+part C38 C 134 84 1 value=2.2e-08 ic=1.424
+part R60 R 139 84 1 value=3300
+part R61 R 145 84 1 value=3300
+part C39 C 151 84 1 value=2.2e-08 ic=1.423
+part C40 C 168 92 0 value=1e-05 ic=-1.137
+part R62 R 174 89 0 value=3300
+part R63 R 174 95 0 value=3300
+part R64 R 190 88 1 value=150000
+part R65 R 190 96 1 value=22000
+part C41 C 196 96 1 value=1e-06 ic=1.079
+part V1 V 0 130 1 offset=9 wave=0 model=9\sV\sbattery
+part C42 C 6 130 1 value=0.00047 ic=9
+part C43 C 11 130 1 value=1e-07 ic=9
+part C44 C 20 132 0 value=1e-09 ic=8.582 model=Ceramic\sC0G
+part D2 D 24 136 3 is=2.52e-09 n=1.752 rs=0.568 cjo=4e-12 m=0.4 vj=0.75 tt=2e-08 bv=100 ibv=0.0001 model=1N4148
+part D3 D 28 132 0 is=2.52e-09 n=1.752 rs=0.568 cjo=4e-12 m=0.4 vj=0.75 tt=2e-08 bv=100 ibv=0.0001 model=1N4148
+part C45 C 32 136 1 value=2.2e-08 ic=0.8405
+part R66 R 36 132 0 value=22000
+part Q25 NPN 40 132 0 is=6.734e-15 xti=3 eg=1.11 vaf=74.03 beta=416.4 ne=1.259 ise=6.734e-15 ikf=0.06678 xtb=1.5 betaR=0.7371 nc=2 rc=1 cjc=3.638e-12 mjc=0.3085 vjc=0.75 fc=0.5 cje=4.493e-12 mje=0.2593 vje=0.75 tr=2.395e-07 tf=3.012e-10 itf=0.4 vtf=4 xtf=2 rb=10 model=2N3904
+part D4 D 41 127 1 is=7.01e-18 n=2 rs=3 cjo=3e-11 m=0.4 vj=0.7 tt=5e-08 bv=5 ibv=1e-05 model=LED-RED
+part R67 R 41 123 1 value=470
+part C46 C 60 134 0 value=1e-06 ic=6.888
+part R68 R 65 134 0 value=4700
+part C47 C 69 138 1 value=1e-08 ic=0.6923 model=Ceramic\sC0G
+part R69 R 73 134 0 value=4700
+part R70 R 78 138 1 value=15000
+part Q26 NPN 85 134 0 is=6.734e-15 xti=3 eg=1.11 vaf=74.03 beta=416.4 ne=1.259 ise=6.734e-15 ikf=0.06678 xtb=1.5 betaR=0.7371 nc=2 rc=1 cjc=3.638e-12 mjc=0.3085 vjc=0.75 fc=0.5 cje=4.493e-12 mje=0.2593 vje=0.75 tr=2.395e-07 tf=3.012e-10 itf=0.4 vtf=4 xtf=2 rb=10 model=2N3904
+part R71 R 86 122 1 value=1000
+part D5 D 86 126 1 is=2.52e-09 n=1.752 rs=0.568 cjo=4e-12 m=0.4 vj=0.75 tt=2e-08 bv=100 ibv=0.0001 model=1N4148
+part D6 D 86 130 1 is=2.52e-09 n=1.752 rs=0.568 cjo=4e-12 m=0.4 vj=0.75 tt=2e-08 bv=100 ibv=0.0001 model=1N4148
+part Q27 NPN 94 124 0 is=3.773e-14 beta=200 vaf=90 ikf=0.3 ise=3.018e-13 ne=1.5 betaR=4 nr=1 var=20 rb=10 re=0.1 rc=0.5 cje=2.4e-11 vje=0.75 mje=0.33 cjc=9e-12 vjc=0.6 mjc=0.4 tf=5.305e-10 xtf=5 vtf=5 itf=0.3 tr=5e-08 model=2N4401
+part Q28 PNP 94 132 6 is=1.74e-14 beta=180 vaf=60 ikf=0.3 ise=1.392e-13 ne=1.5 betaR=4 nr=1 var=20 rb=10 re=0.1 rc=0.5 cje=2.5e-11 vje=0.75 mje=0.33 cjc=1.3e-11 vjc=0.6 mjc=0.4 tf=6.366e-10 xtf=5 vtf=5 itf=0.3 tr=5e-08 model=2N4403
+part C48 C 81 128 1 value=4.7e-10 ic=5.168 model=Ceramic\sC0G
+part R72 R 86 142 0 value=68000
+part C49 C 103 128 0 value=0.00022 ic=5.258
+part R73 R 108 132 1 value=32
+part C50 C 136 134 0 value=1e-06 ic=6.887
+part R74 R 141 134 0 value=4700
+part C51 C 145 138 1 value=1e-08 ic=0.6922 model=Ceramic\sC0G
+part R75 R 149 134 0 value=4700
+part R76 R 154 138 1 value=15000
+part Q29 NPN 161 134 0 is=6.734e-15 xti=3 eg=1.11 vaf=74.03 beta=416.4 ne=1.259 ise=6.734e-15 ikf=0.06678 xtb=1.5 betaR=0.7371 nc=2 rc=1 cjc=3.638e-12 mjc=0.3085 vjc=0.75 fc=0.5 cje=4.493e-12 mje=0.2593 vje=0.75 tr=2.395e-07 tf=3.012e-10 itf=0.4 vtf=4 xtf=2 rb=10 model=2N3904
+part R77 R 162 122 1 value=1000
+part D7 D 162 126 1 is=2.52e-09 n=1.752 rs=0.568 cjo=4e-12 m=0.4 vj=0.75 tt=2e-08 bv=100 ibv=0.0001 model=1N4148
+part D8 D 162 130 1 is=2.52e-09 n=1.752 rs=0.568 cjo=4e-12 m=0.4 vj=0.75 tt=2e-08 bv=100 ibv=0.0001 model=1N4148
+part Q30 NPN 170 124 0 is=3.773e-14 beta=200 vaf=90 ikf=0.3 ise=3.018e-13 ne=1.5 betaR=4 nr=1 var=20 rb=10 re=0.1 rc=0.5 cje=2.4e-11 vje=0.75 mje=0.33 cjc=9e-12 vjc=0.6 mjc=0.4 tf=5.305e-10 xtf=5 vtf=5 itf=0.3 tr=5e-08 model=2N4401
+part Q31 PNP 170 132 6 is=1.74e-14 beta=180 vaf=60 ikf=0.3 ise=1.392e-13 ne=1.5 betaR=4 nr=1 var=20 rb=10 re=0.1 rc=0.5 cje=2.5e-11 vje=0.75 mje=0.33 cjc=1.3e-11 vjc=0.6 mjc=0.4 tf=6.366e-10 xtf=5 vtf=5 itf=0.3 tr=5e-08 model=2N4403
+part C52 C 157 128 1 value=4.7e-10 ic=5.169 model=Ceramic\sC0G
+part R78 R 162 142 0 value=68000
+part C53 C 179 128 0 value=0.00022 ic=5.262
+part R79 R 184 132 1 value=32
+note N1 0 -4 THE\sRADIO\sSTATION\s(a\ssignal\sgenerator)
+note N2 58 -4 RF\sAMPLIFIER
+note N3 89 -4 MIXER:\s720\skHz\sin,\s206\skHz\sout
+note N4 154 -4 OSCILLATOR,\stuned\sby\sRV1
+note N5 0 38 LIMITER\s1
+note N6 56 38 LIMITER\s2
+note N7 102 38 FM\sDETECTOR
+note N8 150 38 ITS\sCOIL\s(90\sdegrees\sat\s206\skHz)
+note N9 196 38 BUFFER
+note N10 6 78 19\skHz\sPILOT\sAMPLIFIER
+note N11 44 78 DOUBLER:\s19\sto\s38\skHz
+note N12 124 78 STEREO\sSWITCH
+note N13 166 82 STEREO\sBLEND
+note N14 0 116 BATTERY
+note N15 20 116 STEREO\sLAMP
+note N16 58 116 LEFT\sHEADPHONE\sAMPLIFIER
+note N17 134 116 RIGHT\sHEADPHONE\sAMPLIFIER
+ground GND1 0 16 0
+ground GND2 7 16 0
+ground GND3 15 16 0
+ground GND4 24 16 0
+ground GND5 30 16 0
+ground GND6 36 16 0
+ground GND7 44 16 0
+ground GND8 60 18 0
+ground GND9 65 18 0
+ground GND10 71 18 0
+ground GND11 89 25 0
+ground GND12 106 29 0
+ground GND13 112 29 0
+ground GND14 133 18 0
+ground GND15 139 18 0
+ground GND16 158 22 0
+ground GND17 170 18 0
+ground GND18 177 18 0
+ground GND19 187 18 0
+ground GND20 194 14 0
+ground GND21 202 14 0
+ground GND22 212 14 0
+ground GND23 14 62 0
+ground GND24 30 58 0
+ground GND25 38 60 0
+ground GND26 44 60 0
+ground GND27 70 62 0
+ground GND28 113 70 0
+ground GND29 178 60 0
+ground GND30 184 60 0
+ground GND31 194 60 0
+ground GND32 200 60 0
+ground GND33 213 60 0
+ground GND34 6 100 0
+ground GND35 11 100 0
+ground GND36 32 100 0
+ground GND37 38 102 0
+ground GND38 55 104 0
+ground GND39 61 104 0
+ground GND40 102 100 0
+ground GND41 108 100 0
+ground GND42 129 108 0
+ground GND43 142 108 0
+ground GND44 190 98 0
+ground GND45 196 98 0
+ground GND46 0 132 0
+ground GND47 6 132 0
+ground GND48 11 132 0
+ground GND49 24 138 0
+ground GND50 32 138 0
+ground GND51 41 134 0
+ground GND52 69 140 0
+ground GND53 78 140 0
+ground GND54 86 136 0
+ground GND55 95 134 0
+ground GND56 108 134 0
+ground GND57 145 140 0
+ground GND58 154 140 0
+ground GND59 162 136 0
+ground GND60 171 134 0
+ground GND61 184 134 0
+label NL1 0 10 3 L
+label NL2 7 10 3 R
+label NL3 15 10 3 STEREO
+label NL4 36 10 0 PHASE
+label NL5 44 10 3 ANT
+label NL6 58 0 2 V9
+label NL7 54 12 2 ANT
+label NL8 124 6 0 IF
+label NL9 97 16 1 VB
+label NL10 92 12 2 LO
+label NL11 141 12 0 VB
+label NL12 154 0 2 V9
+label NL13 150 14 2 LO
+label NL14 170 10 3 V9
+label NL15 189 14 0 LO
+label NL16 9 42 2 V9
+label NL17 0 54 2 IF
+label NL18 6 58 1 VBL
+label NL19 8 49 2 A1
+label NL20 20 49 0 A2
+label NL21 23 58 1 VBL
+label NL22 46 54 0 VBL
+label NL23 65 42 2 V9
+label NL24 56 54 2 A1
+label NL25 62 58 1 VBL
+label NL26 64 49 2 B1
+label NL27 76 49 0 B2
+label NL28 79 58 1 VBL
+label NL29 84 54 0 A2
+label NL30 103 42 2 V9
+label NL31 113 55 1 VQ
+label NL32 99 54 2 BQ
+label NL33 127 54 0 BQ
+label NL34 99 66 1 VBQ
+label NL35 93 62 2 B1
+label NL36 127 66 1 VBQ
+label NL37 133 62 0 B2
+label NL38 139 50 0 DET
+label NL39 150 50 2 B1
+label NL40 172 50 0 BQ
+label NL41 178 48 3 V9
+label NL42 186 56 0 VQ
+label NL43 194 50 3 V9
+label NL44 202 56 0 VBQ
+label NL45 209 50 2 DET
+label NL46 213 46 3 V9
+label NL47 215 54 0 MPX
+label NL48 6 82 2 V9
+label NL49 0 94 2 MPX
+label NL50 49 86 3 VBD
+label NL51 49 100 1 VBD
+label NL52 70 90 1 T38
+label NL53 94 88 0 S38
+label NL54 102 90 3 V9
+label NL55 110 96 0 VS
+label NL56 122 102 2 MPX
+label NL57 129 94 3 V9
+label NL58 134 82 2 V9
+label NL59 135 94 2 S38
+label NL60 149 94 0 VS
+label NL61 132 89 2 AL
+label NL62 153 89 0 AR
+label NL63 166 92 2 MPX
+label NL64 176 89 0 AL
+label NL65 176 95 0 AR
+label NL66 190 86 3 V9
+label NL67 198 92 0 VBD
+label NL68 0 126 3 V9
+label NL69 18 132 2 T38
+label NL70 41 121 3 V9
+label NL71 58 134 2 AR
+label NL72 86 120 2 V9
+label NL73 134 134 2 AL
+label NL74 162 120 2 V9
+probe P1 113 128 0
+probe P2 189 128 0
+wire 0 12 0 10
+wire 7 12 7 10
+wire 15 12 15 10
+wire 24 12 24 10
+wire 24 10 30 10
+wire 30 10 36 10
+wire 30 10 30 12
+wire 36 10 36 12
+wire 44 12 44 10
+wire 58 0 122 0
+wire 58 12 62 12
+wire 60 4 60 12
+wire 65 10 65 4
+wire 65 6 82 6
+wire 71 4 71 6
+wire 77 4 77 6
+wire 65 14 71 14
+wire 82 6 82 19
+wire 86 19 103 19
+wire 89 4 89 19
+wire 60 12 60 14
+wire 89 19 89 21
+wire 106 17 106 15
+wire 103 14 103 15
+wire 103 15 109 15
+wire 109 15 109 14
+wire 103 10 103 0
+wire 109 10 109 4
+wire 109 6 124 6
+wire 115 4 115 6
+wire 121 4 121 6
+wire 122 0 135 0
+wire 106 25 112 25
+wire 100 12 97 12
+wire 96 12 97 12
+wire 112 12 139 12
+wire 133 4 133 12
+wire 139 12 139 14
+wire 139 12 141 12
+wire 133 12 133 14
+wire 154 0 209 0
+wire 152 14 150 14
+wire 155 12 155 0
+wire 161 12 161 4
+wire 155 16 155 17
+wire 155 17 161 17
+wire 161 17 161 16
+wire 158 17 158 18
+wire 167 4 167 6
+wire 161 6 196 6
+wire 164 14 177 14
+wire 177 14 179 14
+wire 183 14 187 14
+wire 187 6 187 10
+wire 187 14 189 14
+wire 194 6 194 10
+wire 200 6 204 6
+wire 202 6 202 10
+wire 208 6 209 6
+wire 212 3 212 0
+wire 212 0 209 0
+wire 212 9 212 14
+wire 9 42 41 42
+wire 4 54 8 54
+wire 11 56 11 57
+wire 11 57 17 57
+wire 17 57 17 56
+wire 14 57 14 58
+wire 11 46 11 52
+wire 17 46 17 52
+wire 11 49 8 49
+wire 17 49 20 49
+wire 20 54 24 54
+wire 24 54 30 54
+wire 38 46 38 56
+wire 38 54 46 54
+wire 44 54 44 56
+wire 65 42 73 42
+wire 60 54 64 54
+wire 67 56 67 57
+wire 67 57 73 57
+wire 73 57 73 56
+wire 70 57 70 58
+wire 67 46 67 52
+wire 73 46 73 52
+wire 67 49 64 49
+wire 73 49 76 49
+wire 76 54 80 54
+wire 103 42 138 42
+wire 103 52 103 42
+wire 117 52 117 42
+wire 109 52 109 50
+wire 109 50 139 50
+wire 123 52 123 50
+wire 112 54 114 54
+wire 113 54 113 55
+wire 100 54 99 54
+wire 126 54 127 54
+wire 103 56 103 58
+wire 103 58 109 58
+wire 109 58 109 56
+wire 117 56 117 58
+wire 117 58 123 58
+wire 123 58 123 56
+wire 106 58 106 60
+wire 120 58 120 60
+wire 106 64 106 65
+wire 106 65 120 65
+wire 120 65 120 64
+wire 113 65 113 66
+wire 103 62 97 62
+wire 123 62 129 62
+wire 132 46 132 50
+wire 138 46 138 50
+wire 154 50 172 50
+wire 157 54 157 56
+wire 157 56 186 56
+wire 162 54 162 56
+wire 168 54 168 56
+wire 178 52 178 56
+wire 194 54 194 56
+wire 194 56 202 56
+wire 210 50 209 50
+wire 213 48 213 46
+wire 213 52 213 56
+wire 213 54 215 54
+wire 6 82 74 82
+wire 4 94 8 94
+wire 6 86 6 94
+wire 6 94 6 96
+wire 11 92 11 86
+wire 18 86 18 88
+wire 24 86 24 88
+wire 11 88 26 88
+wire 30 88 32 88
+wire 32 86 32 96
+wire 32 94 35 94
+wire 38 86 38 92
+wire 38 96 38 98
+wire 38 90 42 90
+wire 38 96 42 96
+wire 46 90 52 90
+wire 46 96 58 96
+wire 55 88 55 86
+wire 55 92 55 100
+wire 61 94 61 88
+wire 61 98 61 100
+wire 55 100 61 100
+wire 68 86 68 88
+wire 55 88 74 88
+wire 70 88 70 90
+wire 61 88 61 86
+wire 78 88 94 88
+wire 80 88 80 90
+wire 80 94 80 96
+wire 86 88 86 90
+wire 86 94 86 96
+wire 92 88 92 90
+wire 92 94 92 96
+wire 80 96 110 96
+wire 102 94 102 96
+wire 126 102 139 102
+wire 129 98 129 102
+wire 129 102 129 104
+wire 134 82 156 82
+wire 136 94 135 94
+wire 148 94 149 94
+wire 139 96 139 98
+wire 139 98 145 98
+wire 145 98 145 96
+wire 142 98 142 100
+wire 139 92 139 86
+wire 145 92 145 86
+wire 134 86 134 89
+wire 132 89 139 89
+wire 151 86 151 89
+wire 145 89 153 89
+wire 170 92 172 92
+wire 172 89 172 95
+wire 190 90 190 94
+wire 190 92 198 92
+wire 196 92 196 94
+wire 0 128 0 126
+wire 0 127 6 127
+wire 6 127 6 128
+wire 6 127 11 127
+wire 11 127 11 128
+wire 22 132 26 132
+wire 24 132 24 134
+wire 30 132 34 132
+wire 32 132 32 134
+wire 41 129 41 130
+wire 62 134 63 134
+wire 67 134 71 134
+wire 69 134 69 136
+wire 75 134 83 134
+wire 78 134 78 136
+wire 86 124 92 124
+wire 86 132 92 132
+wire 95 122 95 120
+wire 86 120 95 120
+wire 95 126 95 130
+wire 86 124 81 124
+wire 81 124 81 126
+wire 81 130 81 134
+wire 81 142 84 142
+wire 81 134 81 142
+wire 88 142 99 142
+wire 99 142 99 128
+wire 95 128 101 128
+wire 105 128 113 128
+wire 108 128 108 130
+wire 138 134 139 134
+wire 143 134 147 134
+wire 145 134 145 136
+wire 151 134 159 134
+wire 154 134 154 136
+wire 162 124 168 124
+wire 162 132 168 132
+wire 171 122 171 120
+wire 162 120 171 120
+wire 171 126 171 130
+wire 162 124 157 124
+wire 157 124 157 126
+wire 157 130 157 134
+wire 157 142 160 142
+wire 157 134 157 142
+wire 164 142 175 142
+wire 175 142 175 128
+wire 171 128 177 128
+wire 181 128 189 128
+wire 184 128 184 130
+subckt .subckt POT a wiper b params: r=10k pos=0.5\n.drawing shape=box place=T0,R0,B0 labels=A,W,B\nR1 a wiper {r*(1-pos)+0.1}\nR2 wiper b {r*pos+0.1}\n.ends POT\n
+end

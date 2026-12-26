@@ -112,6 +112,31 @@ TEST(known_radio) {
     NEAR(mixed.peak(), 1e-3 / 2 * 5e3, 0.05); NEAR(mixed.hertz, 455e3, 2e3);        // the difference of both signals
 }
 
+TEST(known_stereo_radio) {   // the left ear hears the 1 kHz of the left microphone, the right one the 2 kHz of the right
+    const Schematic& s = drawing("stereo-fm-radio");
+    const Netlist n = buildNetlist(s);
+    CHECK(n.warnings.empty());
+    Simulator sim(n.circuit, s.dt);
+    const long settle = std::lround(1.5e-3 / s.dt), count = std::lround(1e-3 / s.dt);   // one period of 1 kHz, two of 2 kHz
+    for (long k = 0; k < settle; ++k) sim.step();
+    double sums[2][2][2] = {};
+    for (long k = 0; k < count; ++k) {
+        sim.step();
+        for (int ear = 0; ear < 2; ++ear) {
+            const double v = sim.voltage(n.probes.at(ear == 0 ? "P1" : "P2"));
+            for (int tone = 0; tone < 2; ++tone) {
+                const double a = 2 * kPi * 1e3 * (tone + 1) * static_cast<double>(k) * s.dt;
+                sums[ear][tone][0] += v * std::cos(a);
+                sums[ear][tone][1] += v * std::sin(a);
+            }
+        }
+    }
+    const auto level = [&](int ear, int tone) { return 2 * std::hypot(sums[ear][tone][0], sums[ear][tone][1]) / static_cast<double>(count); };
+    const double left = level(0, 0) / level(0, 1), right = level(1, 1) / level(1, 0);
+    CHECK_MSG(left > 5 && right > 5, std::to_string(left) + ", " + std::to_string(right));   // at least 14 dB apart: a mono radio gives 1
+    CHECK_MSG(level(0, 0) > 0.08 && level(1, 1) > 0.08, std::to_string(level(0, 0)) + " V, " + std::to_string(level(1, 1)) + " V");
+}
+
 TEST(known_switching) {
     CHECK(seen("reverse-polarity", "P2", 0, 0.05).lo > -0.01);                      // nothing gets through the wrong way round
     const Seen lamp = seen("triac-dimmer", "P2", 0.1, 0.1), mains = seen("triac-dimmer", "P1", 0.1, 0.1);

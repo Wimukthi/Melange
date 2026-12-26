@@ -2,7 +2,7 @@
 
 [Documentation](README.md) › Examples
 
-119 circuits from all areas of electronics. Every example is an ordinary `.ohm` file in the `examples` folder, opened
+120 circuits from all areas of electronics. Every example is an ordinary `.ohm` file in the `examples` folder, opened
 from the examples browser: press **Ctrl+E**, or choose an area in the **Examples** menu. Each one runs live as soon as it
 opens, and its description in the right panel says what to look at and what to change.
 
@@ -25,7 +25,7 @@ group of their own in a subfolder. A file with the same name as a built-in examp
 - [Digital logic](#digital-logic): 10
 - [Sensors and measurement](#sensors-and-measurement): 6
 - [Motors and switching](#motors-and-switching): 7
-- [Radio and signals](#radio-and-signals): 7
+- [Radio and signals](#radio-and-signals): 8
 - [Protection](#protection): 5
 - [Microcontroller and control](#microcontroller-and-control): 15
 
@@ -842,6 +842,14 @@ File: `examples/11-Radio and signals/06-pll.ohm`
 The same 5 V square wave goes down two 4 m cables (T1, T2) to a load that hardly draws current. The upper driver has 10 Ohm: every edge comes back from the far end, returns from the driver, and P1 rings to more than 8 V. The lower one has 50 Ohm, the impedance of the cable, and P2 is clean. Change R2 to see the ringing return, or R3 to 50 Ohm to stop the echo at the far end instead.
 
 File: `examples/11-Radio and signals/07-cable-echoes.ohm`
+
+### Stereo FM radio with transistors
+
+![Stereo FM radio with transistors](images/examples/stereo-fm-radio.png)
+
+A complete FM stereo receiver from 31 transistors, on 9 V. The sources at the top left are the radio station: the left speaker plays 1 kHz (VL), the right one 2 kHz (VR). P1 is the left ear of the headphones, P2 the right one: each has its own tone, so the decoder really separates them. The red LED is the stereo lamp. Turn RV1 to tune away from the station, or set VR to 0 V to hear the left side alone. The parts are real types with their library models, and the radio also plays with Real switched on: air-core coils, C0G capacitors and a 9 V battery. Only the carrier is slowed down, to 720 kHz instead of about 100 MHz, so that it can be simulated; the 19 kHz pilot, the 38 kHz stereo signal and the sound are those of a real station. It is the heaviest example here: give it some time to fill the screen.
+
+File: `examples/11-Radio and signals/08-stereo-fm-radio.ohm`
 
 ## Protection
 

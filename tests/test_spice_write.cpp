@@ -88,6 +88,7 @@ TEST(spice_write_examples) {   // every example reads back part for part and run
         bool driven = false;   // a source that is not DC sets the pace; without one the circuit oscillates by itself
         for (const Component& c : n.circuit.components)
             driven = driven || ((c.type == "V" || c.type == "I") && c.wave().type != Wave::Type::DC);
+        driven = driven && e.key != "stereo-fm-radio";   // it has both: microphones, and an oscillator of its own
         sameRun(n.circuit, back.circuit, tran(e.schematic.dt, std::min(an.tstop, 2000 * e.schematic.dt)), e.key, driven ? 1e-6 : 1e-3);
     }
 }
