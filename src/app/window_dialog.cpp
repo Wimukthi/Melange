@@ -179,6 +179,10 @@ void Window::paintDialog(Surface d) {
 
 void Window::dialogFrame() {
     syncDialogs(false);
+    if (app_.ui.dialogs.toMain) {   // a part was taken in the explorer: Esc and Ctrl+R are the drawing's now
+        app_.ui.dialogs.toMain = false;
+        if (keepLayout_ && IsWindowVisible(hwnd_)) SetForegroundWindow(hwnd_), SetFocus(hwnd_);
+    }
     if (!app_.ui.dialogs.dirty) return;
     app_.ui.dialogs.dirty = false;
     for (const Surface d : kDialogs) paintDialog(d);
@@ -200,6 +204,7 @@ const wchar_t* Window::smokeDialogs() {
     FrameDesk::newComponent(app_, "");
     app_.openSettings();
     app_.openAbout();
+    FrameDesk::openExplorer(app_, "");
     app_.command(Act::EditSource);
     pump();
     for (const Surface d : kDialogs) {   // all of them at once

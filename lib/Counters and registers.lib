@@ -4,6 +4,7 @@
 * whenever one of its inputs changes; its outputs change its delay later. Its supply sets its levels: an input is high
 * above half of vdd - vss, an output connects to vdd or vss through its output resistance and draws its current from them.
 * .drawing left=N puts its first N pins on the left.
+* --- Counters
 * 4-bit synchronous binary counter, high-speed CMOS: counts at each rising edge of cp while cep and cet are high, pe low loads d0-d3, mr low clears, tc is high at 15. Its levels follow its supply, vdd and vss.
 .subckt 74HC161 cp mr pe cep cet d0 d1 d2 d3 q0 q1 q2 q3 tc vdd vss
 .drawing left=9
@@ -100,6 +101,7 @@ q2 = bit(n, 2)
 q3 = bit(n, 3)
 .endcode
 .ends CD4520
+* --- Shift registers and latches
 * 8-bit shift register with output latches, high-speed CMOS: ser shifts in at each rising edge of srclk, a rising edge of rclk copies the register to qa-qh, srclr low clears, oe high turns the outputs off (low here); qhs feeds the next chip's ser. Its levels follow its supply, vdd and vss.
 .subckt 74HC595 ser srclk rclk srclr oe qa qb qc qd qe qf qg qh qhs vdd vss
 .drawing left=5
@@ -159,6 +161,7 @@ q6 = bit(r, 6)
 q7 = bit(r, 7)
 .endcode
 .ends 74HC273
+* --- Multiplexers, decoders and arithmetic
 * 8-input multiplexer, high-speed CMOS: y is the input that s0-s2 pick, yn its opposite, e low enables. Its levels follow its supply, vdd and vss.
 .subckt 74HC151 i0 i1 i2 i3 i4 i5 i6 i7 s0 s1 s2 e y yn vdd vss
 .drawing left=12

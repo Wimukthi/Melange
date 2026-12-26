@@ -44,14 +44,14 @@ std::string subcktOf(const std::vector<std::string>& t) {
     return k > 1 ? t[k - 1] : std::string();
 }
 
-/// What each model and definition is: the comment line right before it ("* NPN transistor, 40 V"; "* ---" is a heading).
+/// What each model and definition is: the comment line right before it ("* NPN transistor, 40 V"; "* ---" and "* ===" are headings).
 std::map<std::string, std::string> readNotes(const std::string& text) {
     std::map<std::string, std::string> out;
     std::istringstream in(text);
     std::string note;
     for (std::string line; std::getline(in, line);) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
-        if (line.rfind("* ", 0) == 0 && line.rfind("* -", 0) != 0) {
+        if (line.rfind("* ", 0) == 0 && line.rfind("* -", 0) != 0 && line.rfind("* ==", 0) != 0) {
             note = line.substr(2);
             continue;
         }
@@ -63,6 +63,34 @@ std::map<std::string, std::string> readNotes(const std::string& text) {
             if (dot == ".model" || dot == ".subckt") out[lowerOf(name)] = note;
         }
         note.clear();
+    }
+    return out;
+}
+
+/// The headings that stand before each model and definition: "* === Op-amps" its group, "* --- Audio: all duals" its section.
+/// What is inside a definition is its own.
+std::map<std::string, PartPlace> readPlaces(const std::string& text) {
+    std::map<std::string, PartPlace> out;
+    PartPlace now;
+    int depth = 0;
+    std::istringstream in(text);
+    for (std::string line; std::getline(in, line);) {
+        if (line.size() < 3) continue;
+        if (line[0] == '*' && line[1] == ' ' && (line.rfind("* ===", 0) == 0 || line.rfind("* ---", 0) == 0)) {
+            const size_t from = line.find_first_not_of(line[2] == '=' ? "= " : "- ", 2);
+            std::string name = from == std::string::npos ? std::string() : line.substr(from, line.find(':', from) - from);
+            while (!name.empty() && (name.back() == ' ' || name.back() == '\r' || name.back() == '=' || name.back() == '-')) name.pop_back();
+            if (line[2] == '=') now.group = name, now.section.clear();
+            else now.section = name;
+        } else if (line[0] == '.') {
+            std::istringstream words(line);
+            std::string dot, name;
+            words >> dot >> name;
+            dot = lowerOf(dot);
+            if ((dot == ".model" || dot == ".subckt") && depth == 0) out[lowerOf(name)] = now;
+            if (dot == ".subckt") ++depth;
+            else if (dot == ".ends") depth = std::max(0, depth - 1);
+        }
     }
     return out;
 }
@@ -97,6 +125,12 @@ const std::string& Library::note(const std::string& name) const {
     return it == notes.end() ? none : it->second;
 }
 
+const PartPlace& Library::place(const std::string& name) const {
+    static const PartPlace none;
+    const auto it = places.find(lowerOf(name));
+    return it == places.end() ? none : it->second;
+}
+
 void Library::add(const Library& other) {
     for (const LibraryModel& m : other.models) {
         const LibraryModel* old = model(m.name);
@@ -109,6 +143,7 @@ void Library::add(const Library& other) {
         else subckts.push_back(s);
     }
     for (const auto& [name, text] : other.notes) notes[name] = text;
+    for (const auto& [name, at] : other.places) places[name] = at;
     importNames.insert(importNames.begin(), other.importNames.begin(), other.importNames.end());
     leds.lines.insert(leds.lines.begin(), other.leds.lines.begin(), other.leds.lines.end());
     if (other.leds.usual > 0) leds.usual = other.leds.usual;
@@ -140,6 +175,7 @@ void applyModel(Component& c, const LibraryModel& m) {
 Library readLibrary(const std::string& text, const std::string& dir, const Library* others) {
     Library lib;
     lib.notes = readNotes(text);
+    lib.places = readPlaces(text);
     std::vector<SpiceLogical> lines;
     try {   // .include and .lib lines first, by the reader's own rules; then the lines one by one
         SpiceDeckBuilder b;
@@ -300,6 +336,11 @@ Library readLibraryFolders(const std::vector<std::string>& folders) {
                 else one = readLibrary(spiceReadFile(path, 0), folder, &all);
             } catch (const CircuitError& e) {
                 one.warnings.push_back(e.what());
+            }
+            const std::u8string stem = f.stem().u8string();
+            for (auto& [part, at] : one.places) {
+                if (at.group.empty()) at.group = std::string(stem.begin(), stem.end());
+                at.own = &folder != &folders.front();
             }
             for (std::string& w : one.warnings) w = shown + ": " + w;
             all.add(one);

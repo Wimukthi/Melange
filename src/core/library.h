@@ -17,10 +17,18 @@ struct LibraryModel {
     std::map<std::string, double> params;   ///< that part's parameters, as the SPICE reader makes them from the .model line
 };
 
+/// Where a part of a library stands, which is how the parts explorer sorts it.
+struct PartPlace {
+    std::string group;                      ///< the heading "* === GROUP" before it, else its file's name without the extension
+    std::string section;                    ///< the heading "* --- SECTION" before it, up to a ':' ; "": none
+    bool own = false;                       ///< from a folder of the person's, not the first of readLibraryFolders
+};
+
 struct Library {
     std::vector<LibraryModel> models;
     std::vector<Subcircuit> subckts;
     std::map<std::string, std::string> notes;   ///< lower-case name -> what the part is: the * line before its .model or .subckt
+    std::map<std::string, PartPlace> places;    ///< lower-case name -> where it stands
     std::vector<RealKind> realKinds;        ///< the real parts of the .ini files (real.h), in file order
     std::vector<std::string> importNames;   ///< the lines of the "Import names.txt" files, the last folder's first (sch_kicad_names.cpp)
     LedColours leds;                        ///< the lines of the "LED light.txt" files, the last folder's first (led.h)
@@ -29,6 +37,7 @@ struct Library {
     const LibraryModel* model(const std::string& name) const;   ///< by name, whatever its case; null when there is none
     const Subcircuit* subckt(const std::string& name) const;
     const std::string& note(const std::string& name) const;     ///< "" when there is none
+    const PartPlace& place(const std::string& name) const;      ///< an empty one when it is not known
     /// The models and definitions of another library; one of the same name replaces the one here.
     void add(const Library& other);
 };

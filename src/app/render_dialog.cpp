@@ -1,6 +1,7 @@
 // src/app/render_dialog.cpp - render_dialog.h.
 #include "render_dialog.h"
 
+#include "explorer.h"
 #include "gallery.h"
 
 #include <algorithm>
@@ -32,6 +33,7 @@ void drawDialog(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const E
         case Surface::Settings: drawSettings(rt, sc, s); break;
         case Surface::About: drawAbout(rt, sc, s); break;
         case Surface::Source: drawSource(rt, sc, s, e); break;
+        case Surface::Explorer: drawExplorer(rt, sc, s, e); break;
         default: break;
     }
     if (surfaceAt(s, s.edit.anchor.x0, s.edit.anchor.y0) == d) drawEditCard(rt, sc, s);

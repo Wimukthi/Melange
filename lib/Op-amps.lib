@@ -2,6 +2,7 @@
 * open-loop gain, gain-bandwidth, slew rate, output resistance, how near the output gets to the supplies, and supply
 * current.  Op-amp pins: in+ in- V+ V- out.
 * A line of this kind before a .model or .subckt is its description in Find part.
+* --- General purpose and audio
 * JFET op-amp, audio, 3 MHz 13 V/us
 .subckt TL072 inp inn vcc vee out params: aol=200k gbw=3meg sr=13meg rout=100 vdroph=1.5 vdropl=1.5 iq=1.4m
 .param cc=10p gm={6.2831853*gbw*cc} imax={sr*cc}
@@ -478,6 +479,7 @@ Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
 Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends AD8066
+* --- Precision
 * Op-amp, precision, 0.6 MHz 0.3 V/us
 .subckt OP07 inp inn vcc vee out params: aol=500k gbw=0.6meg sr=0.3meg rout=60 vdroph=2 vdropl=2 iq=2.5m
 .param cc=10p gm={6.2831853*gbw*cc} imax={sr*cc}
@@ -660,6 +662,7 @@ Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
 Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends MAX44246
+* --- Low voltage, rail to rail
 * CMOS op-amp, single supply, 2 MHz 3.6 V/us
 .subckt TLC272 inp inn vcc vee out params: aol=23k gbw=2meg sr=3.6meg rout=150 vdroph=1.2 vdropl=5m iq=0.7m
 .param cc=10p gm={6.2831853*gbw*cc} imax={sr*cc}
@@ -814,6 +817,7 @@ Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
 Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends TLV9002
+* --- Fast
 * Op-amp, fast, 15 MHz 70 V/us
 .subckt LM318 inp inn vcc vee out params: aol=200k gbw=15meg sr=70meg rout=75 vdroph=1.5 vdropl=1.5 iq=5m
 .param cc=10p gm={6.2831853*gbw*cc} imax={sr*cc}
@@ -884,6 +888,7 @@ Bo o2 0 V={max(min(v(n1),v(vcc)-vdroph),v(vee)+vdropl)}
 Ro o2 out {rout}
 Biq vcc vee I={iq*tanh(v(vcc,vee))}
 .ends THS4031
+* --- Power
 * Power op-amp, audio 25 W, 5.5 MHz 8 V/us, gain 10 or more
 .subckt LM1875 inp inn vcc vee out params: aol=30k gbw=5.5meg sr=8meg rout=0.1 vdroph=3 vdropl=3 iq=70m
 .param cc=10p gm={6.2831853*gbw*cc} imax={sr*cc}

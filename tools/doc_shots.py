@@ -38,6 +38,8 @@ pictures = {   # name: the arguments of --screenshot
     'component-buck': shot('rc-charge', '1200x800', '--component', str(own / 'my-buck.lib')),
     'component-lm3886': shot('rc-charge', '1200x800', '--component', str(root / 'lib' / 'LM3886.lib')),
     'examples-browser': shot('ce-amp', '1500x940', '--examples', ''),
+    'parts-explorer': shot('ce-amp', '1500x940', '--select', 'Q1', '--parts', 'npn >60V'),
+    'parts-groups': shot('ce-amp', '1500x940', '--parts', 'Optocouplers and switches'),
     'find-part': shot('ce-amp', '1500x900', '--find', '2N'),
     'waveform-editor': shot('rc-charge', '1500x900', '--select', 'V1', '--source'),
     'context-menu': shot('ce-amp', '1500x900', '--select', 'R1', '--menu'),

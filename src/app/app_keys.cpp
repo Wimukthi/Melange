@@ -168,6 +168,9 @@ bool App::key(int k, Mods m, bool repeat) {
             case 'E':
                 openGallery("*");
                 return true;
+            case 'L':
+                FrameDesk::openExplorer(*this, "");
+                return true;
             case 'A':
                 ed.selectAll();
                 dirtyPicture_ = true;

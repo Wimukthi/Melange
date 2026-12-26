@@ -2,6 +2,7 @@
 * A line of this kind before a .model or .subckt is its description in Find part.
 * The converters are ideal: no offset, gain error or noise. An ADC converts at each rising edge of its clk (a logic block,
 * see Counters and registers.lib); a DAC is behavioural and follows its inputs at once.
+* --- Analog to digital
 * 8-bit analog-to-digital converter: at each rising edge of clk, vin from 0 to vref becomes d0-d7 (d7 the highest bit). Its levels follow its supply, vdd and vss.
 .subckt ADC8 vin vref clk d0 d1 d2 d3 d4 d5 d6 d7 vdd vss
 .drawing left=3
@@ -62,6 +63,7 @@ d10 = bit(n, 10)
 d11 = bit(n, 11)
 .endcode
 .ends ADC12
+* --- Digital to analog
 * 8-bit digital-to-analog converter: out is vref times d0-d7 as a number, over 256; an input is high above half of vdd - vss, the output has 10 ohm.
 .subckt DAC8 d0 d1 d2 d3 d4 d5 d6 d7 vref out vdd vss
 .drawing left=9
@@ -113,6 +115,7 @@ Bo o vss V={v(vref,vss)*((0.5+0.5*tanh(40*(v(d0,vss)/max(v(vdd,vss),0.5)-0.5)))+
 Ro o out 10
 Rq vdd vss 10meg
 .ends DAC12
+* --- Analog multiplexers
 * 8-channel analog multiplexer, CMOS 3 to 15 V: a, b and c pick which of x0-x7 connects to x (about 120 ohm at 10 V), inh high opens them all; the signals stay between vss and vdd.
 .subckt CD4051 x0 x1 x2 x3 x4 x5 x6 x7 a b c inh x vdd vss
 .drawing left=12

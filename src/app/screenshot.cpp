@@ -71,9 +71,9 @@ int runScreenshot(const std::vector<std::wstring>& args) {
     std::vector<std::wstring> codeDo;
     std::vector<std::wstring> sets;   // --set key=value: settings
     int mouseX = -1, mouseY = -1;
-    std::wstring outPath, component, find, gallery, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate, printer, topic, list;
+    std::wstring outPath, component, find, gallery, sheet, settings, scheme, exampleKey, filePath, tab = L"scope", selectId, simulate, printer, topic, list, parts;
     bool plot = false;   // --tab or --simulate given: a vector picture is of the plot
-    bool add = false, haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false, finder = false, browser = false, source = false, about = false;
+    bool add = false, haveExample = false, haveSelect = false, haveFile = false, cursors = false, menu = false, finder = false, explorer = false, browser = false, source = false, about = false;
     double runSeconds = -1, scale = 1.0;
     int sizeW = 1600, sizeH = 1000;
     std::wstring err;
@@ -132,6 +132,9 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         } else if (a == L"--examples") {   // the examples browser, with this text
             need(gallery);
             browser = true;
+        } else if (a == L"--parts") {   // the parts explorer with this text, or at the group of this name
+            need(parts);
+            explorer = true;
         } else if (a == L"--find") {
             need(find);
             finder = true;
@@ -324,6 +327,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             ui.gallery.found = galleryFind(ui.gallery.group, ui.gallery.text);
             ui.gallery.hot = ui.gallery.found.empty() ? -1 : 0;
         }
+        if (explorer) showParts(ui, ed, narrow(parts));
         if (finder) {
             ui.finder.open = true;
             for (const wchar_t c : find) ui.finder.text += static_cast<char>(c);

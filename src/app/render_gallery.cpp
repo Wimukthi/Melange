@@ -14,28 +14,28 @@ namespace {
 D2D1_ROUNDED_RECT rounded(const Rc& r, float radius) { return D2D1::RoundedRect(D2D1::RectF(r.x0, r.y0, r.x1, r.y1), radius, radius); }
 
 /// The whole drawing, as large as it fits, in a target or a part of it of that size at (x, y).
-void drawSmall(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Example& e, float x, float y, float w, float h) {
+void drawSmall(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Schematic& all, float x, float y, float w, float h, float most = 1) {
     double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     const auto add = [&](double ax, double ay, double bx, double by) { x0 = std::min(x0, ax), y0 = std::min(y0, ay), x1 = std::max(x1, bx), y1 = std::max(y1, by); };
-    for (const Part& p : e.schematic.parts) {
+    for (const Part& p : all.parts) {
         const Box b = partBox(p);
         add(b.x0 - 1.5, b.y0 - 1, b.x1 + 3.5, b.y1 + 0.5);   // and its name beside it
     }
-    for (const Wire& k : e.schematic.wires) add(std::min(k.a.x, k.b.x), std::min(k.a.y, k.b.y), std::max(k.a.x, k.b.x), std::max(k.a.y, k.b.y));
+    for (const Wire& k : all.wires) add(std::min(k.a.x, k.b.x), std::min(k.a.y, k.b.y), std::max(k.a.x, k.b.x), std::max(k.a.y, k.b.y));
     if (x1 <= x0 || y1 <= y0) return;
     UiState u;
     u.prefs = s.prefs;
     u.prefs.grid = 3;
     u.prefs.dots = 0;
     u.zoom = 14;
-    const float scale = std::min({ (w - 12) / static_cast<float>((x1 - x0) * u.zoom), (h - 12) / static_cast<float>((y1 - y0) * u.zoom), 1.0f });
+    const float scale = std::min({ (w - 12) / static_cast<float>((x1 - x0) * u.zoom), (h - 12) / static_cast<float>((y1 - y0) * u.zoom), most });
     u.originX = -(x0 + x1) / 2 * u.zoom;
     u.originY = -(y0 + y1) / 2 * u.zoom;
     u.prefs.wireWidth = std::min(3.0, std::max(static_cast<double>(symbolStrokeWidth(u.zoom)), 0.9 / scale));   // lines one can see
     UiLayout l;
     l.canvas = { -w / 2 / scale, -h / 2 / scale, w / 2 / scale, h / 2 / scale };
     Editor ed;
-    ed.load(e.schematic);
+    ed.load(all);
     static const Engine idle;
     D2D1_MATRIX_3X2_F was;
     rt.GetTransform(&was);
@@ -44,38 +44,25 @@ void drawSmall(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Ex
     rt.SetTransform(was);
 }
 
-void drawThumb(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Example& e, const Rc& at) {
+/// Kept as a bitmap under its key.
+void drawThumb(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const std::string& key, const Schematic& all, const Rc& at, float most = 1) {
     const uint32_t look = theme::kCanvas ^ (theme::kPart * 3u) ^ (theme::kWireIdle * 5u) ^ (theme::kText * 7u);
     if (sc.pictureLook != look || sc.pictureW != at.w() || sc.pictureH != at.h()) {
         sc.pictures.clear();
         sc.pictureLook = look, sc.pictureW = at.w(), sc.pictureH = at.h();
     }
-    Microsoft::WRL::ComPtr<ID2D1Bitmap>& kept = sc.pictures[e.key];
+    Microsoft::WRL::ComPtr<ID2D1Bitmap>& kept = sc.pictures[key];
     if (kept == nullptr) {
         Microsoft::WRL::ComPtr<ID2D1BitmapRenderTarget> to;
         if (SUCCEEDED(rt.CreateCompatibleRenderTarget(D2D1::SizeF(at.w(), at.h()), &to)) && to != nullptr) {
             to->BeginDraw();
             to->Clear(colorF(theme::kCanvas));
-            drawSmall(*to.Get(), sc, s, e, 0, 0, at.w(), at.h());
+            drawSmall(*to.Get(), sc, s, all, 0, 0, at.w(), at.h(), most);
             if (FAILED(to->EndDraw()) || FAILED(to->GetBitmap(&kept))) kept = nullptr;
         }
     }
     if (kept != nullptr) rt.DrawBitmap(kept.Get(), D2D1::RectF(at.x0, at.y0, at.x1, at.y1));
-    else drawSmall(rt, sc, s, e, at.x0, at.y0, at.w(), at.h());
-}
-
-void drawSearch(ID2D1RenderTarget& rt, StyleCache& sc, const Gallery& v, const Rc& r) {
-    rt.FillRoundedRectangle(rounded(r, 4), sc.brush(rt, boxColour()));
-    rt.DrawRoundedRectangle(rounded(r, 4), sc.brush(rt, theme::kAccent), 1.2f);
-    float w = 0, h = 0;
-    textSize(sc, wide(v.text.empty() ? "X" : v.text), 14, DWRITE_FONT_WEIGHT_NORMAL, w, h);
-    const float x = r.x0 + 10, y = (r.y0 + r.y1 - h) / 2, room = r.w() - 20;
-    if (v.text.empty()) drawText(rt, sc, L"Type to search: amplifier, LED, 555, filter…", x + 3, y, theme::kDim, 14, room);
-    else drawText(rt, sc, wide(v.text), x, y, theme::kText, 14, room);
-    float caret = v.text.empty() ? x : x + std::min(w, room) + 1;
-    for (size_t k = v.text.size(); k > 0 && v.text[k - 1] == ' '; --k) caret += 4;   // trailing blanks have no measured width
-    caret = std::min(caret, r.x1 - 6);
-    rt.DrawLine({ caret, r.y0 + 7 }, { caret, r.y1 - 7 }, sc.brush(rt, theme::kAccent), 1.4f);
+    else drawSmall(rt, sc, s, all, at.x0, at.y0, at.w(), at.h(), most);
 }
 
 void drawAreas(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const GalleryGeom& g) {
@@ -120,10 +107,37 @@ void drawFoot(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Gal
 
 }  // namespace
 
+void drawSearchBox(ID2D1RenderTarget& rt, StyleCache& sc, const std::string& text, const wchar_t* hint, const Rc& r) {
+    rt.FillRoundedRectangle(rounded(r, 4), sc.brush(rt, boxColour()));
+    rt.DrawRoundedRectangle(rounded(r, 4), sc.brush(rt, theme::kAccent), 1.2f);
+    float w = 0, h = 0;
+    textSize(sc, wide(text.empty() ? "X" : text), 14, DWRITE_FONT_WEIGHT_NORMAL, w, h);
+    const float x = r.x0 + 10, y = (r.y0 + r.y1 - h) / 2, room = r.w() - 20;
+    if (text.empty()) drawText(rt, sc, hint, x + 3, y, theme::kDim, 14, room);
+    else drawText(rt, sc, wide(text), x, y, theme::kText, 14, room);
+    float caret = text.empty() ? x : x + std::min(w, room) + 1;
+    for (size_t k = text.size(); k > 0 && text[k - 1] == ' '; --k) caret += 4;   // trailing blanks have no measured width
+    caret = std::min(caret, r.x1 - 6);
+    rt.DrawLine({ caret, r.y0 + 7 }, { caret, r.y1 - 7 }, sc.brush(rt, theme::kAccent), 1.4f);
+}
+
+void drawPart(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Library& lib, const FinderRow& r, const Rc& at) {
+    const std::string key = std::to_string(static_cast<int>(r.what)) + " " + r.type + " " + r.model;
+    Schematic one;
+    if (sc.pictures.count(key) == 0) {
+        Editor ed;
+        ed.setLibrary(lib);
+        (void)ed.place(r.what, r.type, { 0, 0 }, 0, r.model);
+        one = ed.doc();
+    }
+    drawThumb(rt, sc, s, key, one, at, 2);
+    rt.DrawRoundedRectangle(rounded(at, 4), sc.brush(rt, theme::kLine), 1);
+}
+
 void drawGallery(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     const Gallery& v = s.gallery;
     const GalleryGeom g = galleryGeom(s);
-    drawSearch(rt, sc, v, g.input);
+    drawSearchBox(rt, sc, v.text, L"Type to search: amplifier, LED, 555, filter…", g.input);
     drawAreas(rt, sc, s, g);
 
     for (size_t k = 0; k < g.cards.size(); ++k) {
@@ -132,7 +146,7 @@ void drawGallery(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
         const Example& e = examples()[static_cast<size_t>(v.found[static_cast<size_t>(i)])];
         const bool hot = i == v.hot;
         rt.FillRoundedRectangle(rounded(r, 6), sc.brush(rt, theme::mix(theme::kPanel, hot ? theme::kAccent : theme::kText, hot ? 0.25 : 0.05)));
-        drawThumb(rt, sc, s, e, { r.x0 + 4, r.y0 + 4, r.x1 - 4, r.y1 - 28 });
+        drawThumb(rt, sc, s, e.key, e.schematic, { r.x0 + 4, r.y0 + 4, r.x1 - 4, r.y1 - 28 });
         rt.DrawRoundedRectangle(rounded(r, 6), sc.brush(rt, hot ? theme::kAccent : theme::kLine), hot ? 2.0f : 1.0f);
         drawText(rt, sc, wide(e.name), r.x0 + 9, r.y1 - 23, hot ? theme::bright() : theme::kText, theme::kFont, r.w() - 18);
     }

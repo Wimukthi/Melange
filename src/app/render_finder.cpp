@@ -1,5 +1,6 @@
 // src/app/render_finder.cpp - the part search (its text, the rows with their symbols) and the waveform editor of a source
 // (its preview).
+#include "gallery.h"
 #include "render_internal.h"
 
 #include "symbols.h"
@@ -7,8 +8,6 @@
 #include <algorithm>
 
 namespace ohm {
-
-namespace {
 
 void rowSymbol(ID2D1RenderTarget& rt, StyleCache& sc, const FinderRow& r, const Rc& at, uint32_t ink) {
     const float cx = at.x0 + 26, cy = (at.y0 + at.y1) / 2;
@@ -42,6 +41,8 @@ void rowSymbol(ID2D1RenderTarget& rt, StyleCache& sc, const FinderRow& r, const 
     drawSymbol(rt, d);
 }
 
+namespace {
+
 void centred(ID2D1RenderTarget& rt, StyleCache& sc, const std::wstring& t, const Rc& r, uint32_t ink) {
     float w = 0, h = 0;
     textSize(sc, t, theme::kFont, DWRITE_FONT_WEIGHT_NORMAL, w, h);
@@ -59,21 +60,7 @@ void rightText(ID2D1RenderTarget& rt, StyleCache& sc, const std::wstring& t, flo
 void drawFinder(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     const Finder& f = s.finder;
     const FinderGeom g = finderGeom(s);
-    const D2D1_ROUNDED_RECT in = D2D1::RoundedRect(D2D1::RectF(g.input.x0, g.input.y0, g.input.x1, g.input.y1), 4, 4);
-    rt.FillRoundedRectangle(in, sc.brush(rt, theme::kBg));
-    rt.DrawRoundedRectangle(in, sc.brush(rt, theme::kAccent), 1.2f);
-    float tw = 0, th = 0;
-    textSize(sc, wide(f.text.empty() ? "X" : f.text), 14, DWRITE_FONT_WEIGHT_NORMAL, tw, th);
-    const float tx = g.input.x0 + 10, ty = (g.input.y0 + g.input.y1 - th) / 2, room = g.input.w() - 20;
-    if (f.text.empty())
-        drawText(rt, sc, f.part.empty() ? L"A part, or what you need: 2N3904, op-amp, divider 12V 5V, low-pass 1 kHz…" : L"Type a model's name…", tx + 3, ty, theme::kDim, 14, room);
-    else
-        drawText(rt, sc, wide(f.text), tx, ty, theme::kText, 14, room);
-    // The caret, after the text (trailing blanks have no measured width).
-    float caret = f.text.empty() ? tx : tx + std::min(tw, room) + 1;
-    for (size_t k = f.text.size(); k > 0 && f.text[k - 1] == ' '; --k) caret += 4;
-    caret = std::min(caret, g.input.x1 - 6);
-    rt.DrawLine({ caret, g.input.y0 + 7 }, { caret, g.input.y1 - 7 }, sc.brush(rt, theme::kAccent), 1.4f);
+    drawSearchBox(rt, sc, f.text, f.part.empty() ? L"A part, or what you need: 2N3904, op-amp, divider 12V 5V, low-pass 1 kHz\u2026" : L"Type a model's name\u2026", g.input);
 
     for (size_t k = 0; k < g.rows.size(); ++k) {
         const int i = g.top + static_cast<int>(k);
@@ -99,6 +86,11 @@ void drawFinder(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     drawText(rt, sc, f.part.empty() ? L"Enter: place it      ↑ ↓: choose      Esc: close" : L"Enter: take it      ↑ ↓: choose      Esc: close",
              g.foot.x0 + 2, g.foot.y0 + 7, theme::kDim, theme::kFontSmall, 400);
     const size_t found = f.rows.size() - (!f.rows.empty() && f.rows.back().type == kNewComponentRow ? 1 : 0);
+    if (g.browse.w() > 0) {
+        const bool hover = g.browse.has(s.mouseX, s.mouseY);
+        rt.FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(g.browse.x0, g.browse.y0, g.browse.x1, g.browse.y1), 4, 4), sc.brush(rt, theme::mix(theme::kPanel, theme::kText, hover ? 0.16 : 0.08)));
+        centred(rt, sc, L"Browse all parts\u2026", g.browse, theme::kText);
+    }
     rightText(rt, sc, std::to_wstring(found) + (found == 1 ? L" match" : L" matches"), g.foot.x1 - 2, g.foot.y0 + 7);
 }
 

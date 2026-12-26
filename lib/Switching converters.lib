@@ -19,6 +19,7 @@
 * spread, and the exact inner compensation, which datasheets do not give: the response to a load step is typical, not theirs.
 * A converter starts from rest in every run, so an operating point (DC) shows it switched off.
 *
+* --- Building blocks
 * The regulator inside every switching chip here: its switch goes from a to b, its second switch from c to d
 .subckt SWITCHER vin com a b c d fb en comp ss params: vref=1.23 f=150k ilim=4 ron=0.1 vsat=0 rlow=1g fpwm=0 gmea=1m rea=5meg isat=0 gmps=4 slope=0.5 vc0=0.5 dmax=1 ton=100n iss=5u vuv=4 ven=1.2 enlow=0 ipull=1u iq=5m kloss=0
 .param t={1/f} edge={min(5n,0.004/f)} w={min(ton,0.1/f)} dl={min(20n,0.01/f)} ies={isat>0 ? isat : 0.2*vref*gmea}
@@ -108,6 +109,7 @@ Rc comp z {rc}
 Cc z com {60/(f*rc)}
 Cp comp com {0.64/(f*rc)}
 .ends BOOST-SYNC
+* --- Step down (buck)
 * Buck converter, 3.3 V, 3 A, 150 kHz, up to 40 V in (TI SNVS124G)
 .subckt LM2596-3.3 vin com sw fb en
 *.drawing shape=box place=L0,B0,R0,R2,L2 labels=VIN,GND,OUT,FB,ON/OFF
@@ -179,6 +181,7 @@ Xs vin com sw fb en BUCK params: vref=5 f=1.1meg ilim=2.8 ron=0.125 rlow=0.068 d
 *.drawing shape=box place=L0,B0,R0,R3,L1,L2,L3 labels=VIN,GND,PH,VSENSE,EN,COMP,SS
 Xs vin com sw fb en comp ss BUCK-COMP params: vref=0.8 f=570k ilim=5.8 ron=0.08 gmea=92u gmps=12 rea=8.7meg isat=7u dmax=0.93 ton=130n iss=2u vuv=3.5 ven=1.25 iq=0.11m
 .ends TPS54331
+* --- Step up (boost)
 * Boost converter, adjustable, 4 A switch, 1.2 MHz, 2 to 24 V in (Aerosemi)
 .subckt MT3608 vin com sw fb en
 *.drawing shape=box place=L0,B0,R0,R2,L2 labels=VIN,GND,SW,FB,EN

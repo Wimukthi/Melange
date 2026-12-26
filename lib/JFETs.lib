@@ -58,6 +58,7 @@
 .model BF862 NJF(VTO=-0.7 BETA=0.03061 LAMBDA=0.01 RD=2 RS=2 CGS=8p CGD=1.9p PB=0.8 IS=2f)
 * N-channel JFET, lowest noise, large area
 .model IF3601 NJF(VTO=-1 BETA=0.15 LAMBDA=0.01 RD=2 RS=2 CGS=250p CGD=100p PB=0.8 IS=2f)
+* --- P-channel
 * P-channel JFET, 40 V 3 mA
 .model 2N5460 PJF(VTO=-2 BETA=0.00075 LAMBDA=0.01 RD=2 RS=2 CGS=4.5p CGD=1.2p PB=0.8 IS=2f)
 * P-channel JFET, 40 V 5 mA

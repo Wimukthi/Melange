@@ -1,5 +1,6 @@
 * Melange part library: Voltage regulators and references with three pins or more: behavioural, with dropout, current limit and quiescent current.
 * A line of this kind before a .model or .subckt is its description in Find part.
+* --- Fixed, positive
 * Voltage regulator, +5 V 1 A
 .subckt LM7805 vin com vout
 *.drawing shape=box place=L0,B0,R0 labels=IN,GND,OUT
@@ -200,6 +201,7 @@ Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+50u*min(max(v(vin,com),0),1)}
 .ends ADP7118-5
+* --- Voltage references
 * Voltage reference, 5 V
 .subckt REF02 vin com vout
 *.drawing shape=box place=L0,B0,R0 labels=IN,GND,OUT
@@ -256,6 +258,7 @@ Vs x y 0
 Ro y vout 0.02
 Bi vin com I={max(i(Vs),0)+5m*min(max(v(vin,com),0),1)}
 .ends LTZ1000
+* --- Fixed, negative
 * Voltage regulator, -5 V 1 A
 .subckt LM7905 com vin vout
 *.drawing shape=box place=T0,L0,R0 labels=GND,IN,OUT
@@ -280,6 +283,7 @@ Vs y x 0
 Ro y vout 0.02
 Bi com vin I={max(i(Vs),0)+3m*min(max(v(com,vin),0),1)}
 .ends LM7915
+* --- Adjustable
 * Voltage regulator, adjustable, 1.25 to 37 V 1.5 A
 .subckt LM317 vin adj vout
 *.drawing shape=box place=L0,B0,R0 labels=IN,ADJ,OUT
@@ -343,6 +347,7 @@ Ro y vout 0.01
 Bi 0 vin I={max(i(Vs),0)}
 Badj adj vin I={50u*tanh(v(adj,vin))}
 .ends LM337
+* --- Shunt references
 * Shunt regulator, adjustable, 2.495 V reference
 .subckt TL431 ref anode cathode
 *.drawing shape=box place=L0,B0,T0 labels=REF,A,K
@@ -361,6 +366,7 @@ Rx x y 1k
 Cx y 0 100p
 Bk cathode anode I={v(y)*tanh(max(v(cathode,anode)-0.744,0)*3)+0.2m*tanh(max(v(cathode,anode),0))}
 .ends TLV431
+* --- Others
 * Voltage converter, charge pump, -VIN (an average model)
 .subckt ICL7660 vin com vout
 *.drawing shape=box place=L0,B0,R0 labels=IN,GND,OUT

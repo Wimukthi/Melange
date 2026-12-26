@@ -46,6 +46,8 @@ std::string recentName(const std::string& kind, const std::string& model);
 void notePlaced(Settings& prefs, const std::string& kind);
 /// The Recent group above the others, from Settings::recentParts (types it no longer knows left out); no entries when
 /// nothing has been placed yet, and then the palette leaves it out.
+/// The title of the group a type belongs to, also of one without a cell.
+std::string paletteGroupOf(const TypeInfo& t);
 PaletteGroup recentGroup(const Settings& prefs);
 
 /// The palette's headings (Act::PaletteGroup, key: the title) and cells into l.buttons, from s.paletteScroll down,

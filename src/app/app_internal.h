@@ -107,6 +107,15 @@ struct FrameDesk {
     static void galleryPress(App& a, MouseButton b, float x, float y);
     static bool galleryMove(App& a, float x, float y);         ///< true: its scroll bar is dragged
     static void galleryWheel(App& a, float x, float y, int steps);
+    static void openExplorer(App& a, const std::string& text);   ///< app_explorer.cpp, this and all below
+    static void explorerText(App& a, const std::string& text);
+    static void explorerPlace(App& a);
+    static void explorerKey(App& a, int k, Mods m);
+    static void explorerArea(App& a, int index);
+    static void explorerPress(App& a, MouseButton b, float mx, float my);
+    static void explorerTwice(App& a, float mx, float my);
+    static bool explorerMove(App& a, float y);  ///< true: its scroll bar is dragged
+    static void explorerWheel(App& a, float mx, int steps);
     /// app_dialogs.cpp: a dialog's window opened or brought to the front (before its state is set), closed; a document or
     /// sheet gone; every frame.
     static void showDialog(App& a, Surface d);

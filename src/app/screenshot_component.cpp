@@ -1,6 +1,8 @@
 // src/app/screenshot_component.cpp - screenshot_component.h.
 #include "screenshot_component.h"
 
+#include "explorer.h"
+
 #include "beside.h"
 #include "component_geom.h"
 #include "own_component.h"
@@ -67,6 +69,17 @@ void showComponent(UiState& ui, const Editor& ed, const std::wstring& what) {
     for (int i = 0; i < static_cast<int>(f.sheets.size()); ++i)
         if (!f.sheets[static_cast<size_t>(i)].name.empty()) useSheet(f, i, ed.whole().title);
     f.drawing = true;
+}
+
+void showParts(UiState& ui, const Editor& ed, const std::string& text) {
+    Explorer& x = ui.explorer;
+    x.open = true;
+    explorerLook(x, ed.library());
+    for (const ExplorerArea& a : x.areas)
+        if (a.group == text) x.group = text;
+    if (x.group.empty()) x.text = text;
+    explorerLook(x, ed.library());
+    if (x.hot >= 0) x.uses = explorerUses(x.found[0].part, 4);
 }
 
 }  // namespace ohm

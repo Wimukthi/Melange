@@ -52,7 +52,7 @@ enum MenuCmd {
     kCmdUndockPalette,
     kCmdResetPanels,
     kCmdFind,
-    kCmdNewComponent,
+    kCmdNewComponent, kCmdExplorer,
     kCmdMakeSheet,
     kCmdNewSheet,
     kCmdSettings,

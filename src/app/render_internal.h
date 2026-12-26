@@ -233,6 +233,8 @@ void drawFinder(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 void drawSource(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Editor& e);
 void drawIcon(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, float x, float y, uint32_t color);
 
+/// The symbol at the left end of a part's row (render_finder.cpp).
+void rowSymbol(ID2D1RenderTarget& rt, StyleCache& sc, const FinderRow& r, const Rc& at, uint32_t ink);
 /// The Settings and About dialogs (render_settings.cpp).
 void drawSettings(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 void drawAbout(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);

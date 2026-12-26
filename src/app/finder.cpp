@@ -140,6 +140,7 @@ FinderGeom finderGeom(const UiState& s) {
     const float x = g.box.x0, y = g.box.y0, w = g.box.w();
     g.capacity = std::max(1, static_cast<int>((g.box.h() - kHead - kFoot) / kRow));
     g.input = { x + 14, y + 12, x + w - 14, y + 44 };
+    if (s.finder.part.empty()) g.browse = { x + w - 246, g.box.y1 - 25, x + w - 96, g.box.y1 - 4 };   // the parts explorer
     g.foot = { x + 14, g.box.y1 - kFoot, x + w - 14, g.box.y1 };
     const int n = static_cast<int>(s.finder.rows.size());
     g.top = std::clamp(s.finder.top, 0, std::max(0, n - g.capacity));

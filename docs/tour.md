@@ -32,6 +32,9 @@ A status bar along the bottom shows messages, what is under the mouse, and the s
 
 ## Palette
 
+**Browse all**, at the top of the palette, opens the [parts explorer](parts.md#the-parts-explorer) (Ctrl+L): every part by its
+kind, with its figures and its symbol.
+
 The parts are in folding groups: **Draw** (select, wire, bus, net label, port, ground, probe, text, sheet),
 **Passive**, **Sources**, **Semiconductors**, **Analog ICs**, **Digital** and **Advanced** (controlled and behavioural
 sources; folded at first). Click a group's heading to fold or open it; Melange remembers which are folded.
@@ -197,7 +200,7 @@ its controls on more rows.
 docked. **View > Reset the panels** puts everything back where it started. The drawing keeps its middle whatever
 moves, and Melange remembers the layout between runs.
 
-The part search, the examples, the component editor, the settings and the waveform editor are windows of their own as
+The part search, the parts explorer, the examples, the component editor, the settings and the waveform editor are windows of their own as
 well. Move them anywhere, make them larger, and leave them open while you draw: each one comes back where it was.
 
 ### Layouts, and two monitors

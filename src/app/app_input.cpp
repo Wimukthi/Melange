@@ -179,7 +179,7 @@ void App::mouseMove(float x, float y, Mods m) {
         dragColour(x, y);
         return;
     }
-    if (FrameDesk::galleryMove(*this, x, y)) {
+    if (FrameDesk::galleryMove(*this, x, y) || FrameDesk::explorerMove(*this, y)) {
         dirtyPicture_ = true;
         return;
     }
@@ -258,8 +258,8 @@ void App::mouseUp(MouseButton b, float x, float y, Mods m) {
     SecondGuard second(*this, x, y);
     ui.mouseX = x;
     ui.mouseY = y;
-    if (ui.gallery.drag) {
-        ui.gallery.drag = false;
+    if (ui.gallery.drag || ui.explorer.drag) {
+        ui.gallery.drag = ui.explorer.drag = false;
         return;
     }
     if (colourDragged()) return;
@@ -345,6 +345,11 @@ void App::doubleClick(float x, float y, Mods m) {
     ui.mouseX = x;
     ui.mouseY = y;
     if (cardPress(MouseButton::Left, x, y)) return;
+    if (dialogAt(x) == Surface::Explorer && dialogOpen(ui, ed, Surface::Explorer)) {   // the first click chose the part
+        ui.dialogs.active = Surface::Explorer;
+        dirtyPicture_ = true;
+        return FrameDesk::explorerTwice(*this, x, y);
+    }
     if (isDialog(dialogAt(x))) {
         mouseDown(MouseButton::Left, x, y, m);
         return;

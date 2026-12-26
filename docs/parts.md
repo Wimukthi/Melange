@@ -178,6 +178,39 @@ long time when the current ends, which also makes the simulation slow; a few kil
 A model, once chosen, is copied into your circuit file, so the file works on a computer that does not have the
 library.
 
+## The parts explorer
+
+When you do not know a part's name yet, browse: press **Ctrl+L**, or **Browse all** at the top of the palette. The part
+search has a **Browse all parts…** button too, which takes along what you have typed.
+
+![The parts explorer with a search for NPN transistors for 60 V and more](images/parts-explorer.png)
+
+- **Left:** the groups of the library, with how many parts each has. Click one to see its parts and its sections.
+- **Middle:** the parts, with the voltage and the current of their description. Click **Name**, **Voltage** or
+  **Current** to sort by it; a second click turns the order round, a third one takes it away.
+- **Right:** the chosen part: its symbol, what it is, its pins, its values, and the examples that use it. Click an
+  example to open it.
+
+**Search by words and by figures.** Every word has to match, and `>` or `<` asks for a figure:
+
+| Type | Finds |
+|---|---|
+| `npn >60V` | NPN transistors for 60 V and more |
+| `mosfet <30mohm logic` | logic-level MOSFETs with 30 mΩ or less |
+| `schottky >40V >3A` | Schottky diodes for at least 40 V and 3 A |
+| `op-amp >10MHz audio` | audio op-amps from 10 MHz |
+| `regulator 5V >1A` | regulators for 5 V and at least 1 A |
+
+A figure is looked for in the part's description, so a part whose description does not name it is not found.
+
+**Place it** (or Enter, or a double click on the row) puts the part at your mouse, over the drawing. The explorer stays
+open for the next one. Is a transistor, a diode or a chip marked in the drawing, **Use it for Q1** gives that one the
+chosen model instead.
+
+![The group Optocouplers and switches with its sections](images/parts-groups.png)
+
+Your own library files are the last group, **Your own**.
+
 ## Your own libraries
 
 For a single part the [New component window](components.md) does all of this for you: paste the model, name it, save. It can also write the model from the figures of a datasheet, make a part from a drawing, or let an AI fill in the form.
@@ -192,7 +225,8 @@ A library file is ordinary SPICE text:
 
 - every `.model` of a type Melange has becomes a model for that part type;
 - every `.subckt` becomes a chip for the Subcircuit part, with the models it uses copied inside it;
-- the `*` comment line right before a `.model` or `.subckt` is its description in the part search;
+- the `*` comment line right before a `.model` or `.subckt` is its description in the part search and the parts explorer;
+- `* --- Zener diodes` starts a section of the parts explorer, `* === Diodes` a group (without one, the file's name is the group);
 - anything else is skipped with a warning in the Messages tab.
 
 Vendor models usually work as they are: parameters Melange does not use are dropped with a warning naming them.

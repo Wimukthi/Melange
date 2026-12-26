@@ -76,6 +76,7 @@ It is meant for everyone from someone building their first LED circuit to an eng
 - Opens **KiCad** schematics, **LTspice** drawings and **SPICE** netlists
 - Exports SPICE netlists that ngspice runs
 - Exports circuits and plots as **PDF** or **SVG**, and prints them
+- A **parts explorer** for the whole library: browse by kind, search by figures (`npn >60V`), see symbol, pins and values
 - Parts, examples, layouts and colour schemes are plain files you can add to
 - More than 100 [example circuits](docs/examples.md) from all areas, from an LED and its resistor to a superhet mixer
 

@@ -33,6 +33,9 @@ every word must match. Enter or a click places the part, with its model.
 
 ![The part search](images/find-part.png)
 
+To look through all parts by their kind, or to find one by its figures (`npn >60V`), open the
+[parts explorer](parts.md#the-parts-explorer) with **Ctrl+L**.
+
 It also finds **ready-made blocks**: type `divider 12V 5V`, `low-pass 1 kHz` or `555 blinker 2 Hz`, and Melange places the wired circuit with
 its values worked out. See [the drawing assistant](assistant.md#ready-made-blocks).
 

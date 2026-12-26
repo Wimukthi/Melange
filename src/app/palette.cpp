@@ -113,6 +113,8 @@ const std::vector<PaletteGroup>& paletteGroups() {
     return groups;
 }
 
+std::string paletteGroupOf(const TypeInfo& t) { return paletteGroups()[static_cast<size_t>(groupOf(t))].title; }
+
 bool paletteFolded(const Settings& prefs, const std::string& title) {
     const std::vector<std::string> f = foldedList(prefs);
     return std::find(f.begin(), f.end(), title) != f.end();

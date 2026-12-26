@@ -1,6 +1,7 @@
 * Melange part library: Vacuum tubes after Norman Koren's formulas.  Triode pins: plate grid cathode; pentode: plate screen grid cathode.
 * The heaters are not drawn.
 * A line of this kind before a .model or .subckt is its description in Find part.
+* --- Triodes
 * Triode vacuum tube, ECC83, high gain, mu 100
 .subckt 12AX7 plate grid cathode
 *.drawing shape=box place=T0,L0,B0 labels=P,G,K
@@ -127,6 +128,7 @@ Cpk plate cathode 0.6p
 Rpk plate cathode 1g
 .model dg D(IS=1n N=1.5)
 .ends 5687
+* --- Pentodes and beam tubes
 * Beam power vacuum tube, 30 W
 .subckt 6L6GC plate screen grid cathode
 *.drawing shape=box place=T0,R0,L0,B0 labels=P,G2,G1,K
@@ -202,6 +204,7 @@ Cpk plate cathode 7.5p
 Rpk plate cathode 1g
 .model dg D(IS=1n N=1.5)
 .ends 6V6GT
+* --- Rectifiers
 * Rectifier vacuum tube, full wave, 5 V heater
 .subckt GZ34 plate1 plate2 cathode
 B1 plate1 cathode I={pow(max(v(plate1,cathode),0),1.5)*3.2m+v(plate1,cathode)*1n}

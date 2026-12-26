@@ -13,6 +13,7 @@ bool dialogOpen(const UiState& s, const Editor& e, Surface d) {
         case Surface::Settings: return s.settings.open;
         case Surface::About: return s.aboutOpen;
         case Surface::Source: return sourcePart(s, e) >= 0;
+        case Surface::Explorer: return s.explorer.open;
         default: return false;
     }
 }
@@ -30,6 +31,7 @@ std::string dialogTitle(const UiState& s, const Editor& e, Surface d) {
                 return (c.type == "V" ? "Voltage source " : "Current source ") + c.id;
             }
             return "Waveform";
+        case Surface::Explorer: return "Parts explorer";
         default: return "Melange";
     }
 }
@@ -42,6 +44,7 @@ const char* dialogName(Surface d) {
         case Surface::Settings: return "settings-window";
         case Surface::About: return "about-window";
         case Surface::Source: return "source-window";
+        case Surface::Explorer: return "parts-window";
         default: return "";
     }
 }
@@ -80,6 +83,7 @@ void FrameDesk::closeDialog(App& a, Surface d) {
         case Surface::Settings: u.settings.open = false, u.settings.drag = 0; break;
         case Surface::About: u.aboutOpen = false; break;
         case Surface::Source: u.sourceOpen = false; break;
+        case Surface::Explorer: u.explorer.open = u.explorer.drag = false; break;
         default: break;
     }
     if (u.dialogs.active == d) {   // the keys go back to where it was opened from

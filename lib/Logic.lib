@@ -1,6 +1,7 @@
 * Melange part library: Logic gates, flip-flops and the 555 timer.  One gate of each chip, with its supply pins; behavioural, thresholds at half
 * the supply, with the delay and the output resistance of the family.
 * A line of this kind before a .model or .subckt is its description in Find part.
+* --- Gates, high-speed CMOS
 * NAND gate, 2 inputs, high-speed CMOS
 .subckt 74HC00 a b out vdd vss
 Ra a vss 1g
@@ -163,6 +164,7 @@ Bo o vss V={max(v(vdd,vss),0)*v(y)}
 Ro o out 50
 Rq vdd vss 10meg
 .ends 74HC132
+* --- Gates, CMOS 3 to 15 V
 * NOR gate, 2 inputs, CMOS 3 to 15 V
 .subckt CD4001 a b out vdd vss
 Ra a vss 1g
@@ -345,6 +347,7 @@ Bo o vss V={max(v(vdd,vss),0)*v(y)}
 Ro o out 400
 Rq vdd vss 10meg
 .ends CD40106
+* --- Flip-flops
 * D flip-flop, set and reset active low, high-speed CMOS
 .subckt 74HC74 d clk set rst q qn vdd vss
 R1 d vss 1g
@@ -387,6 +390,7 @@ Bo2 o2 vss V={max(v(vdd,vss),0)*(1-v(l))}
 Ro2 o2 qn 400
 Rq vdd vss 10meg
 .ends CD4013
+* --- Timers
 * Timer, the classic 555
 .subckt NE555 com trig out reset ctrl thr dis vcc
 *.drawing shape=box place=B0,L2,R0,T0,R2,L1,L0,T1 labels=GND,TRIG,OUT,RST,CTRL,THR,DIS,VCC numbers=1,2,3,4,5,6,7,8

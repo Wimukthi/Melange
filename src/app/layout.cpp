@@ -214,6 +214,9 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
         l.buttons.push_back(d);
     }
 
+    Button all = textButton({l.palette.x1 - 80, l.palette.y0 + 4, l.palette.x1 - 8, l.palette.y0 + 24}, Act::ExploreParts, "Browse all", "Ctrl+L");
+    all.tip = "The parts explorer: every part of the library by its kind, with its figures";
+    l.buttons.push_back(all);
     // Last, so that every button over them comes first: the panels' headers, which drag the panels about.
     for (const Surface p : kPanels) {   // the second panel's is its own, laid out while it plays the scope panel
         if (p == Surface::Tabs) continue;

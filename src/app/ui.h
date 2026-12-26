@@ -21,7 +21,7 @@ enum class Mode { Select, Wire, Place };
 enum class Act { None, Run, Restart, New, Open, Save, Undo, Redo, Fit, Select, Wire, PlaceKind, PlaceGround, PlaceProbe, Field, TabScope, Slower, Faster, Pause, Splitter,
                  TabResults, RunAnalysis, CancelAnalysis, RemoveAnalysis, PickAnalysis,
                  ToggleTrace, ViewFit, ViewCursors, ViewLogX, ViewLogY, ViewPart, AddPane, RemovePane, ExportCsv, ViewProbe, AddMath, PlaceLabel, PlaceNote, Renumber,
-                 Overview, DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, NewComponent, MakeSheet, GoSheet, Settings, About, Dialog, PaletteGroup,
+                 Overview, DetachScope, DetachProps, TabMessages, PickMessage, ClearMessages, FindPart, ExploreParts, EditSource, PickWave, CloseDialog, WireBus, PlacePort, PlaceSheet, NewComponent, MakeSheet, GoSheet, Settings, About, Dialog, PaletteGroup,
                  Channel, ChannelShow, RealMode, Trigger, Single, Measure, MeasureRemove, MeasureReset, Ghosts, PanelGrip, DetachPalette, ResetPanels, Cursors, Math, XY, Page };   ///< PickMessage: key: its row in messageList
 /// Act::Page: the right panel's settings page (page.h), key: what it does.
 /// Act::Channel: probe `key`'s channel (click: its page; wheel: volts/div); Act::ChannelShow: shows or hides it.
@@ -103,6 +103,7 @@ struct UiState {
     AssistState assist;                         ///< the drawing assistant
     bool aboutOpen = false;
     DialogPlaces dialogs;
+    Explorer explorer;
     UpdateState update;
     Docks docks;                                ///< where the palette, the scope and the properties are
     Surface dockDrag = Surface::Main;           ///< the panel whose window is dragged (Main: none) ...
@@ -207,7 +208,7 @@ void menuReveal(UiState& s, int item);              ///< scrolls the open menu s
 /// What the part search finds for a text: rows whose name or words hold every word of it, the best matches first.  With
 /// `picker`, only the models (or subcircuits) that component can take.
 std::vector<FinderRow> finderRows(const Library& lib, const Component* picker, const std::string& text, const std::vector<std::string>& sheets = {});
-struct FinderGeom { Rc box, input, foot; std::vector<Rc> rows; int top = 0, capacity = 0; };   ///< from `top`
+struct FinderGeom { Rc box, input, foot, browse; std::vector<Rc> rows; int top = 0, capacity = 0; };   ///< from `top`
 FinderGeom finderGeom(const UiState& s);
 int finderRowAt(const UiState& s, float x, float y);   ///< -1 for none
 

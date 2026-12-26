@@ -23,7 +23,7 @@ namespace {
 const wchar_t* kKeysText =
     L"Place:  R C L V I D N P M O S      G ground      T probe      A net label      Q text      W wire\n"
     L"Ctrl+. fix what is marked      Ctrl+Space what can come next at the pin under the mouse\n"
-    L"Ctrl+E examples      Ctrl+F or / find a part, a model or a block      Double-click a source or a transistor: its dialog\n"
+    L"Ctrl+E examples      Ctrl+L parts explorer      Ctrl+F or / find a part, a model or a block      Double-click a source or a transistor: its dialog\n"
     L"Y bus      Z port of a sheet      Enter into the selected sheet      Backspace out of it\n"
     L"F fit the view      Space pause the scope      Esc select or cancel\n"
     L"Arrow keys move the selection      Del delete      Ctrl+R rotate      Ctrl+M mirror\n"
@@ -146,6 +146,7 @@ void Window::buildMenu() {
     AppendMenuW(edit, MF_STRING, kCmdDelete, L"Delete\tDel");
     AppendMenuW(edit, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(edit, MF_STRING, kCmdFind, L"Find a part...\tCtrl+F");
+    AppendMenuW(edit, MF_STRING, kCmdExplorer, L"Parts explorer...\tCtrl+L");
     AppendMenuW(edit, MF_STRING, kCmdNewComponent, L"New component...");
     AppendMenuW(edit, MF_STRING, kCmdNewSheet, L"New sheet");
     AppendMenuW(edit, MF_STRING, kCmdMakeSheet, L"Make a sheet of the selection");
@@ -250,6 +251,9 @@ void Window::menuCommand(int id) {
             break;
         case kCmdFind:
             app_.command(Act::FindPart);
+            break;
+        case kCmdExplorer:
+            app_.command(Act::ExploreParts);
             break;
         case kCmdNewComponent:
             app_.command(Act::NewComponent);

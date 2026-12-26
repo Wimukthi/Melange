@@ -40,6 +40,7 @@ vector picture, or the plot when `--tab` or `--simulate` is given.
 | `--topic NAME` | the settings the right panel shows: `ch:P1`, `time`, `trig`, `cursors`, `math` (a new one), `math:M1`, `meas`, `refs`, `screen` or `trace:V(P1)` |
 | `--source` | open the waveform editor of the selected source |
 | `--examples TEXT` | open the examples browser with this text, or at the area of this name |
+| `--parts TEXT` | open the parts explorer with this text, or at the group of this name |
 | `--find TEXT` | open the part search with this text |
 | `--settings PAGE` | open the settings at a page: Schemes, Colours, Drawing, Editing, Simulation, AI, Updates |
 | `--component FILE` | open the component window with the model in this file; `new` for an empty one, `drawing` to make it from the circuit's last sheet, `ask` for the page of an AI chat |

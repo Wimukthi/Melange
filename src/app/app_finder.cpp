@@ -87,11 +87,11 @@ void App::finderTake(int index) {
 void App::character(unsigned c) {
     if (ui.editPart >= 0 || c < 32 || c == 127 || (c >= 0xD800 && c < 0xE000)) return;
     const Surface d = dialogOpen(ui, ed, ui.dialogs.active) ? ui.dialogs.active : Surface::Main;
-    if (d != Surface::Find && d != Surface::Examples) {
+    if (d != Surface::Find && d != Surface::Examples && d != Surface::Explorer) {
         if (c == '/' && d == Surface::Main && !ui.menu.open && drag_ == DragKind::None) openFinder(-1);
         return;
     }
-    std::string t = d == Surface::Examples ? ui.gallery.text : ui.finder.text;
+    std::string t = d == Surface::Examples ? ui.gallery.text : d == Surface::Explorer ? ui.explorer.text : ui.finder.text;
     if (t.size() > 60) return;
     if (c < 0x80) {
         t += static_cast<char>(c);
@@ -105,6 +105,7 @@ void App::character(unsigned c) {
     }
     dirtyPicture_ = true;
     if (d == Surface::Examples) return FrameDesk::galleryText(*this, t);
+    if (d == Surface::Explorer) return FrameDesk::explorerText(*this, t);
     ui.finder.text = t;
     findAgain();
 }
@@ -126,6 +127,10 @@ bool App::dialogKey(Surface d, int k, Mods m) {
     }
     if (d == Surface::Examples) {
         FrameDesk::galleryKey(*this, k, m);
+        return true;
+    }
+    if (d == Surface::Explorer) {
+        FrameDesk::explorerKey(*this, k, m);
         return true;
     }
     if (d == Surface::Source) {   // Enter is Done, undo and redo work
@@ -161,7 +166,13 @@ void App::dialogDown(Surface d, MouseButton b, float x, float y) {
     if (d == Surface::Component) return (void)FrameDesk::formPress(*this, b, x, y);
     if (d == Surface::Settings || d == Surface::About) return settingsPress(b, x, y);
     if (d == Surface::Examples) return FrameDesk::galleryPress(*this, b, x, y);
+    if (d == Surface::Explorer) return FrameDesk::explorerPress(*this, b, x, y);
     if (d == Surface::Find) {
+        if (b == MouseButton::Left && finderGeom(ui).browse.has(x, y)) {
+            const std::string text = ui.finder.text;
+            FrameDesk::closeDialog(*this, d);
+            return FrameDesk::openExplorer(*this, text);
+        }
         if (b == MouseButton::Left) finderTake(finderRowAt(ui, x, y));
         return;
     }
@@ -195,6 +206,7 @@ void App::dialogWheel(Surface d, float x, float y, double notches) {
     if (!dialogOpen(ui, ed, d)) return;
     if (d == Surface::Component) return (void)FrameDesk::formWheel(*this, x, y, steps);
     if (d == Surface::Examples) return FrameDesk::galleryWheel(*this, x, y, steps);
+    if (d == Surface::Explorer) return FrameDesk::explorerWheel(*this, x, steps);
     if (d == Surface::Settings || d == Surface::About) return settingsWheel(x, y, steps);
     if (d == Surface::Find) {
         const int n = static_cast<int>(ui.finder.rows.size()), cap = finderGeom(ui).capacity;

@@ -11,6 +11,7 @@ struct ID2D1RenderTarget;
 namespace ohm {
 
 struct UiState;
+struct Library;
 struct StyleCache;
 
 /// The areas for a text, each in the order of the examples.
@@ -26,6 +27,10 @@ struct GalleryGeom {
     int first() const { return top * columns; }         ///< the card of cards[0]
 };
 GalleryGeom galleryGeom(const UiState& s);
+/// The symbol of a part as it is placed, as large as it fits, on the drawing's background; kept until the colours change.
+void drawPart(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Library& lib, const FinderRow& r, const Rc& at);
+/// A search's text box, with a hint while it is empty.
+void drawSearchBox(ID2D1RenderTarget& rt, StyleCache& sc, const std::string& text, const wchar_t* hint, const Rc& r);
 void drawGallery(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 
 }  // namespace ohm

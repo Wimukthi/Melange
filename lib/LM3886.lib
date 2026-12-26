@@ -20,6 +20,8 @@
 * Not in it: noise, distortion below clipping, input offset, supply ripple, heat and the SPiKe protection.
 * Pins 1 and 5 are both V+: join them on a real board.  Pins 2, 6 and 11 are not connected.
 *
+* === Op-amps
+* --- Power
 * Audio power amplifier, 68 W, with mute
 .subckt LM3886 vp vn gnd mute inn inp out params: aol=562k gbw=8meg sr=19meg vdroph=1.6 vdropl=2.5 rsat=0.3 ilim=11.5 iq=50m ib=0.2u fp=3meg
 *.drawing shape=box place=T0,B1,B0,L2,L1,L0,R0 labels=V+,V-,GND,MUTE,IN-,IN+,OUT numbers=1/5,4,7,8,9,10,3

@@ -268,6 +268,26 @@ struct Gallery {
     std::vector<int> found;                     ///< indices in examples()
     int hot = -1, top = 0;                      ///< the chosen card; the first row shown
 };
+/// An area of the parts explorer: a group of the library, or with `section` one of its sections.  Group "": all parts.
+struct ExplorerArea {
+    std::string group, section;
+    int count = 0;                              ///< the parts in it that fit the text
+};
+struct ExplorerRow {
+    FinderRow part;
+    std::string group, section;
+    double volts = 0, amps = 0;                 ///< the first of its description, of a range the most; 0: none
+};
+/// The parts explorer (Ctrl+L).  The App keeps it; explorer.h says what is in it and where all is.
+struct Explorer {
+    bool open = false, drag = false;            ///< drag: the scroll bar follows the mouse
+    std::string group, section, text;
+    int sort = 0;                               ///< by 1 name, 2 voltage, 3 current; negative: the largest first; 0: as in the library
+    std::vector<ExplorerArea> areas;            ///< every group, and the sections of the chosen one
+    std::vector<ExplorerRow> found;
+    int hot = -1, top = 0, areaTop = 0;         ///< the chosen part; the first row and area shown
+    std::vector<int> uses;                      ///< the examples() with the chosen part
+};
 /// The text box being typed into, and the card beside it that says what to type (edit_card.cpp).
 struct EditHelp {
     struct Example { std::string text, meaning; };

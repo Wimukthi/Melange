@@ -147,3 +147,5 @@ What was built after Phase 5, with the version that first had it.
     shine with their current; the examples browser (Ctrl+E) with areas, drawings and a search.
 14. *(done 2026-12-26, 0.15.0)* **Real microcontrollers in C:** a C compiler of its own, 31 chips and boards as text files, a program
     editor with completions, explanations, marks and a serial monitor, and fourteen examples.
+15. *(done 2026-12-26)* **Windows and a parts explorer:** every dialog is a window of its own that can be moved, resized and left open; the parts
+    explorer (Ctrl+L) shows the whole library by the groups of its files, with a search by figures.
