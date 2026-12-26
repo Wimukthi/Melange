@@ -55,15 +55,6 @@ std::int64_t CWork::texts(CLib f, std::int64_t* a, std::int64_t r) {
 }
 
 std::int64_t CWork::serial(CLib f, int count, std::int64_t* a) {
-    const auto number = [&](std::int64_t v, char kind, std::int64_t base) {
-        if (kind == 'c') return std::string(1, static_cast<char>(v));
-        if (base < 2 || base > 36 || base == 10) return std::to_string(v);
-        std::uint64_t u = static_cast<std::uint64_t>(v) & 0xffffffffull;
-        std::string t;
-        do t.insert(t.begin(), "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"[u % static_cast<std::uint64_t>(base)]);
-        while ((u /= static_cast<std::uint64_t>(base)) != 0);
-        return t;
-    };
     switch (f) {
         case CLib::printf: case CLib::sprintf: case CLib::snprintf: {
             const int fixed = f == CLib::printf ? 1 : f == CLib::sprintf ? 2 : 3;
@@ -89,12 +80,8 @@ std::int64_t CWork::serial(CLib f, int count, std::int64_t* a) {
             std::string t;
             if (kinds[0] == 's') {
                 t = text(a[0]);
-            } else if (kinds[0] == 'f') {
-                char b[400];
-                std::snprintf(b, sizeof b, "%.*f", static_cast<int>(kinds.size() > 1 ? std::clamp<std::int64_t>(a[1], 0, 20) : 2), real(a[0]));
-                t = b;
             } else if (!kinds.empty()) {
-                t = number(a[0], kinds[0], kinds.size() > 1 ? a[1] : 10);
+                t = cShown(a[0], kinds[0], kinds.size() > 1, a[1]);
             }
             if (f == CLib::serialPrintln) t += "\r\n";
             s.cycles += static_cast<std::int64_t>(chip.div * 0.5 * static_cast<double>(t.size()));

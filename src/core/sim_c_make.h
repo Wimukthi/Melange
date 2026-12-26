@@ -1,6 +1,8 @@
 // src/core/sim_c_make.h - the compiler of sim_c.h from the inside: types, names, the tree of an expression, and the
 // class that reads tokens and writes steps.  Files: sim_c_types.cpp (declarations), sim_c_expr.cpp (reading
-// expressions), sim_c_tree.cpp (their types and constants), sim_c_emit.cpp (their steps), sim_c_make.cpp (statements, the whole).
+// expressions), sim_c_tree.cpp (their types and constants), sim_c_emit.cpp (their steps), sim_c_say.cpp
+// (statements), sim_c_names.cpp (names, the library), sim_c_call.cpp (calls), sim_c_class.cpp (classes, references),
+// sim_c_string.cpp (String), sim_c_values.cpp (first values), sim_c_make.cpp (the whole).
 #pragma once
 #include <deque>
 #include <memory>
@@ -11,24 +13,28 @@ namespace ohm::sim {
 
 struct CStruct;
 struct CWhat {   ///< a type
-    enum class Is { Void, Number, Pointer, Array, Struct, Function } is = Is::Void;
+    enum class Is { Void, Number, Pointer, Array, Struct, Function, String } is = Is::Void;
     CType number = CType::I16;
     bool character = false;                          ///< char: Serial.print() writes it as a letter
     const CWhat* of = nullptr;                       ///< pointer, array: to; function: what it returns
     int count = 0;                                   ///< array; -1: from its values
     const CStruct* fields = nullptr;
     std::vector<const CWhat*> params;
+    std::vector<size_t> defaults;                    ///< function: per parameter the token its default value begins at, 0: none
+    bool ref = false, refConst = false;              ///< pointer: a reference; to something that does not change
 };
 struct CStruct {
     struct Field {
         std::string name;
         const CWhat* what;
         int at;
+        size_t init = 0;                             ///< the token its first value begins at, 0: none
     };
     std::string name;
     std::vector<Field> fields;
     int size = 0;
     bool complete = false;
+    const CWhat* base = nullptr;                     ///< the struct it goes on from, whose fields it begins with
 };
 struct CName {   ///< what a name stands for
     enum class Is { Local, Global, Function, Type, Number } is = Is::Local;
@@ -39,6 +45,7 @@ struct CName {   ///< what a name stands for
     std::int64_t value = 0;
     double real = 0;
     int line = 0;
+    std::vector<int> more;                           ///< functions of the same name
 };
 struct CTree {
     enum class Is { Int, Real, Global, Local, At, Register, Function, One, Two, Assign, Change, Step, Choose, Both, Either, Call, CallAt, Library, Cast, Comma } is = Is::Int;
@@ -90,11 +97,11 @@ private:
     bool startsType() const;
     struct Said {
         const CWhat* what = nullptr;
-        bool constant = false, isTypedef = false, isStatic = false, isExtern = false;
+        bool constant = false, isAuto = false, isTypedef = false, isStatic = false, isExtern = false;
     };
     Said typeWords();
     const CWhat* structOrEnum();
-    const CWhat* declarator(const CWhat* t, CToken& name, std::vector<CToken>* paramNames);
+    const CWhat* declarator(const CWhat* t, CToken& name, std::vector<CToken>* paramNames, bool constant = false);
     const CWhat* typeName();
     CName* find(const std::string& name);
     CName& add(const CToken& at, CName::Is is, const CWhat* what);
@@ -129,6 +136,48 @@ private:
     CTreeP library(CLib f, const CToken& at);
     CTreeP serial(const CToken& at);
     CTreeP callOf(CTreeP f, const CToken& at);
+    CTreeP named(const CToken& t);                   ///< the value of a name, or a null pointer
+
+    // ---- C++ (sim_c_class.cpp)
+    struct Args {
+        std::vector<CTreeP> values;
+        std::vector<CToken> at;
+        CToken end;
+    };
+    const CWhat* reference(const CWhat* to, bool constant);
+    bool same(const CWhat* a, const CWhat* b) const; ///< also between the two times the tokens are gone through
+    bool isA(const CWhat* a, const CWhat* base) const;
+    size_t later(bool comma);                        ///< past an expression, up to its , ; or ); where it began
+    bool isFunctionHere() const;                     ///< the ( here begins parameters, not values
+    Args arguments();
+    std::vector<int> methods(const CStruct* s, const std::string& name) const;   ///< of it, or of its base
+    int pick(const std::vector<int>& of, const Args& args, const std::string& name) const;
+    CTreeP callTo(int function, CTreeP self, Args args, const CToken& at, const std::string& name);
+    CTreeP handOver(CTreeP v, const CWhat* t, const CToken& at);   ///< a value as a parameter of type t takes it
+    CTreeP bind(CTreeP v, const CWhat* ref, const CToken& at);     ///< the address a reference gets
+    CTreeP spare(const CWhat* t, const CToken& at);  ///< a variable without a name
+    CTreeP clone(const CTree& e) const;
+    CTreeP self(const CToken& at);                   ///< *this
+    CTreeP member(CTreeP e, const CToken& name);     ///< a field, or a call of a method
+    CTreeP make(const CWhat* t, const CToken& at);   ///< int(x), String(x), Flasher(1, 2)
+    bool hasConstructor(const CWhat* t) const;
+    bool builds(const CWhat* t) const;               ///< whether a new one has something to run
+    bool holdsText(const CWhat* t) const;
+    void build(CTreeP place, bool values);           ///< runs it; `values`: they stand here, in ( ) or { }
+    void buildFields(const CStruct& s, const CTree& place, const std::map<std::string, size_t>& values);
+    std::map<std::string, size_t> fieldValues();     ///< Flasher(int p) : pin(p), on(false)
+    void classBody(CStruct& s, const CToken& name);
+    const CStruct* classOf(const std::string& function) const;
+    void atStart(size_t from);                       ///< the steps from here on run when the program starts
+    void rangeFor();
+    const CWhat* typeOfValue(const CWhat* t, const CToken& name);
+
+    // ---- String (sim_c_string.cpp)
+    char kindOf(const CWhat* t) const;               ///< for printing: i, u, f, c, s, 0 when it cannot be
+    CTreeP builtin(CLib f, const CToken& at, CTreeP a, CTreeP b = nullptr, CTreeP c = nullptr);
+    CTreeP toText(CTreeP e, CTreeP how = nullptr);
+    CTreeP letters(CTreeP e, const CToken& at);      ///< a String as a char*
+    CTreeP textMethod(CTreeP s, const CToken& name);
     std::int64_t constant(const char* what);
 
     // ---- their types and constants (sim_c_tree.cpp)
@@ -175,6 +224,7 @@ private:
         const CWhat* what = nullptr;
         bool made = false;
         int line = 0;
+        std::vector<size_t> defaults;
     };
     std::vector<Function> functions_;                ///< as out_->functions
     struct Late {                                    ///< a global's value that is worked out when the program starts
@@ -183,6 +233,8 @@ private:
     };
     std::vector<Late> late_;
 
+    bool first_ = true;
+    const CStruct* class_ = nullptr;                 ///< whose method is being made
     int function_ = -1, frame_ = 0, line_ = 1;
     int latch_ = -1;                 ///< the register whose latch is read rather than its pins (an 8051 that changes a port)
     int whole(std::int64_t reg) const {   ///< the register that a name of one bit belongs to

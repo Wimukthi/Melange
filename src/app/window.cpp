@@ -3,6 +3,7 @@
 #include "window.h"
 
 #include "beside.h"
+#include "../core/sch_sketch.h"
 
 #include "render_internal.h"  // Renderer, wide()
 
@@ -29,6 +30,14 @@ bool endsOhm(const std::string& path) {
 }
 
 }  // namespace
+
+std::string dropped(WPARAM wp) {
+    const HDROP drop = reinterpret_cast<HDROP>(wp);
+    std::wstring path(DragQueryFileW(drop, 0, nullptr, 0), L'\0');
+    if (!path.empty()) DragQueryFileW(drop, 0, path.data(), static_cast<UINT>(path.size()) + 1);
+    DragFinish(drop);
+    return toUtf8(path);
+}
 
 std::string toUtf8(const std::wstring& s) {
     if (s.empty()) return {};
@@ -127,7 +136,7 @@ Window::Window(HINSTANCE instance, bool visible) : instance_(instance), app_(*th
     hwnd_ = CreateWindowExW(0, L"Melange", L"Melange", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, x, y, winW, winH, nullptr, nullptr,
                             instance_, this);
     if (hwnd_ == nullptr) return;
-    DragAcceptFiles(hwnd_, TRUE);  // dropping an .ohm file opens it
+    DragAcceptFiles(hwnd_, TRUE);  // dropping an .ohm file or a sketch opens it
     buildMenu();
     darkenMenus();
     setTitle();
@@ -307,15 +316,9 @@ LRESULT Window::onMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (HIWORD(wp) == 0) menuCommand(static_cast<int>(LOWORD(wp)));
             return 0;
         case WM_DROPFILES: {
-            const HDROP drop = reinterpret_cast<HDROP>(wp);
-            const UINT len = DragQueryFileW(drop, 0, nullptr, 0);
-            if (len > 0) {
-                std::wstring path(len, L'\0');
-                DragQueryFileW(drop, 0, path.data(), len + 1);
-                const std::string utf8 = toUtf8(path);
-                if (endsOhm(utf8) && app_.mayClose()) app_.load(utf8);
-            }
-            DragFinish(drop);
+            const std::string path = dropped(wp);
+            if (isSketch(path)) (void)app_.load(path);   // into a chip: the circuit stays
+            else if (endsOhm(path) && app_.mayClose()) app_.load(path);
             return 0;
         }
     }

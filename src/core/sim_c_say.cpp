@@ -27,10 +27,14 @@ void CMaker::localValue(const CWhat* t, int at) {
     if ((t->is != W::Array && t->is != W::Struct) || !is("{")) {
         if (t->is == W::Array) cStop(peek(), "The values of an array stand in { }");
         const CToken from = peek();
-        emitValue(*set(place1(t), assignment(), from));
+        const bool curly = accept("{");
+        CTreeP v = assignment();
+        emitValue(*set(place1(t), t->ref ? bind(std::move(v), t, from) : std::move(v), from));
         emit(COp::Pop, CType::I32, 0, 0);
+        if (curly) expect("}", "after a value");
         return;
     }
+    if (hasConstructor(t)) return build(place1(t), true);
     expect("{", "before the values of an array or a struct");
     const int most = t->is == W::Array ? t->count : static_cast<int>(t->fields->fields.size());
     for (int k = 0; !is("}"); ++k) {
@@ -46,13 +50,25 @@ void CMaker::localValue(const CWhat* t, int at) {
     expect("}", "after the values");
 }
 
+/// What auto stands for: the type of the value that follows its =, which is read again afterwards.
+const CWhat* CMaker::typeOfValue(const CWhat* t, const CToken& name) {
+    if (!is("=")) cStop(name, "auto needs a value, whose type it takes");
+    const size_t from = p_;
+    take();
+    CTreeP v = assignment();
+    p_ = from;
+    if (t->ref) return reference(v->what, t->refConst);
+    return value(std::move(v))->what;
+}
+
 void CMaker::declaration() {
     const Said said = typeWords();
     if (accept(";")) return;
     do {
         CToken name;
-        const CWhat* t = declarator(said.what, name, nullptr);
+        const CWhat* t = declarator(said.what, name, nullptr, said.constant);
         if (name.text.empty()) cStop(peek(), "A name is expected here");
+        if (said.isAuto) t = typeOfValue(t, name);
         if (said.isTypedef) {
             add(name, CName::Is::Type, t);
             continue;
@@ -65,14 +81,21 @@ void CMaker::declaration() {
             globalValue(n);
             continue;
         }
-        const bool values = accept("=");
+        const bool bracket = is("(") && hasConstructor(t);   // Flasher led(12)
+        const bool equals = accept("="), round = !equals && !bracket && accept("(");
+        const bool values = equals || round || (is("{") && t->is != W::Void);
+        if (t->ref && !values) cStop(name, "A reference needs the variable it stands for: int& " + name.text + " = x;");
         if (t->is == W::Array && t->count < 0) {
             if (!values) cStop(name, "The size of " + name.text + " is missing");
             t = array(t->of, countValues(t));
         }
         const int bytes = size(t, name), at = placeLocal(bytes);
-        if (values && t->is == W::Number && said.constant) {   // const int led = 13: its number wherever it is used
+        const auto close = [&] {
+            if (round) expect(")", "after a value");
+        };
+        if (values && t->is == W::Number && said.constant && !is("{")) {   // const int led = 13: its number wherever it is used
             CTreeP v = cast(assignment(), t, false);
+            close();
             CName& n = add(name, CName::Is::Local, t);
             n.at = at, n.constant = true;
             if (isConstant(*v)) {
@@ -84,11 +107,18 @@ void CMaker::declaration() {
             }
             continue;
         }
-        if (values && is("{")) {
+        if ((values && is("{")) || (!values && (holdsText(t) || builds(t)))) {
             emit(COp::Const, CType::I64, bytes, 0);
             emit(COp::Zero, CType::I32, at, chip_.mem * bytes / chip_.word);
         }
-        if (values) localValue(t, at);
+        if (values) {
+            localValue(t, at);
+            close();
+        } else if (bracket || builds(t)) {
+            CTreeP e = node(Is::Local, t, name);
+            e->value = at;
+            build(std::move(e), bracket);
+        }
         CName& n = add(name, CName::Is::Local, t);
         n.at = at, n.constant = said.constant && t->is != W::Pointer;
     } while (accept(","));
@@ -192,6 +222,22 @@ void CMaker::statement() {
             out_->steps[static_cast<size_t>(j)].n = top - j;
         } else {
             expect("(", "after for");
+            bool range = false;
+            for (size_t k = p_, depth = 0; k < t_.size() && startsType(); ++k) {
+                if (t_[k].kind != Kind::Sign) continue;
+                const std::string& s = t_[k].text;
+                if (s == ";" || s == "?" || (s == ")" && depth == 0)) break;
+                depth += s == "(" ? 1 : s == ")" ? static_cast<size_t>(-1) : 0;
+                range = range || (s == ":" && depth == 0);
+            }
+            if (range) {
+                rangeFor();
+                patch(breaks, here());
+                breaks_.pop_back(), continues_.pop_back();
+                frame_ = frame;
+                scopes_.pop_back();
+                return;
+            }
             if (startsType()) {
                 declaration();
             } else {

@@ -227,6 +227,31 @@ void CWork::built(CLib f, int count) {
             s.everyDue = false;
             stop = true;
             break;
+        case CLib::pwmMicros: {
+            const int k = pin(a[0]);
+            if (k < 0) return;
+            CState::Pin& p = s.pins[static_cast<size_t>(k)];
+            const auto length = [&](std::int64_t us) { return std::llround(static_cast<double>(us) * 1e-6 * chip.clock); };
+            const bool goesOn = p.wave == 1 && p.period == length(a[2]);   // the next pulse has the new length
+            p.mode = 1, p.latch = false, p.end = 0;
+            p.wave = a[1] > 0 && a[2] > 0 ? 1 : 0;
+            if (!goesOn) p.from = s.cycles;
+            p.high = length(a[1]), p.period = std::max<std::int64_t>(1, length(a[2]));
+            pinsMoved = stop = true;
+            break;
+        }
+        case CLib::eepromRead: case CLib::eepromWrite: {
+            if (a[0] < 0 || a[0] > 65535) return fail("the EEPROM has no address " + std::to_string(a[0]));
+            const size_t k = static_cast<size_t>(a[0]);
+            if (f == CLib::eepromRead) {
+                r = k < s.eeprom.size() ? s.eeprom[k] : 255;
+                break;
+            }
+            if (s.eeprom.size() <= k) s.eeprom.resize(k + 1, 255);
+            s.eeprom[k] = static_cast<std::uint8_t>(a[1]);
+            wait(chip.clock * 3.3e-3);   // a byte takes this long
+            break;
+        }
         case CLib::random: {
             s.random ^= s.random << 13, s.random ^= s.random >> 17, s.random ^= s.random << 5;
             r = a[1] > a[0] ? a[0] + static_cast<std::int64_t>(s.random % static_cast<std::uint64_t>(a[1] - a[0])) : a[0];
@@ -270,7 +295,7 @@ void CWork::built(CLib f, int count) {
         case CLib::islower: r = a[0] >= 'a' && a[0] <= 'z'; break;
         case CLib::toupper: r = a[0] >= 'a' && a[0] <= 'z' ? a[0] - 32 : a[0]; break;
         case CLib::tolower: r = a[0] >= 'A' && a[0] <= 'Z' ? a[0] + 32 : a[0]; break;
-        default: r = f >= CLib::printf ? serial(f, count, a) : texts(f, a, r); break;
+        default: r = f >= CLib::textOf ? strings(f, count, a) : f >= CLib::printf ? serial(f, count, a) : texts(f, a, r); break;
     }
     top -= count;
     if (result == 'v') return;

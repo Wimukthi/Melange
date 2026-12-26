@@ -74,6 +74,8 @@ CTreeP CMaker::cast(CTreeP e, const CWhat* t, bool asked) {
         cStop(e->token, "A " + named(e->what) + " cannot become a " + named(t));
     }
     if (t->is == W::Array || t->is == W::Function) cStop(e->token, "Nothing can become a " + named(t));
+    if (t->is == W::String) return toText(std::move(e));
+    if (e->what->is == W::String) cStop(e->token, "A String cannot become " + named(t) + " by itself: use its toInt(), toFloat() or c_str()");
     const bool toNumber = t->is == W::Number, fromNumber = e->what->is == W::Number;
     if (!asked && toNumber != fromNumber && !(e->is == Is::Int && e->value == 0) && !(toNumber && t->number == CType::Bool))
         cStop(e->token, fromNumber ? "A pointer (" + named(t) + ") is expected here, not a number" : "A number is expected here, not a pointer (" + named(e->what) + ")");
@@ -108,6 +110,7 @@ CTreeP CMaker::truth(CTreeP e) {
     e = value(std::move(e));
     if (e->what->is == W::Void) cStop(e->token, "This gives no value: the function returns void");
     if (e->what->is == W::Struct) cStop(e->token, "A struct is neither true nor false");
+    if (e->what->is == W::String) cStop(e->token, "A String is neither true nor false: use its length()");
     return e;
 }
 
@@ -134,6 +137,11 @@ CTreeP CMaker::one(COp op, CTreeP a, const CToken& at) {
 }
 
 CTreeP CMaker::two(COp op, CTreeP a, CTreeP b, const CToken& at) {
+    if (a->what->is == W::String || b->what->is == W::String) {
+        if (op != COp::Add && !compares(op)) cStop(at, "Strings can be put together with + and compared, nothing else");
+        CTreeP both = builtin(op == COp::Add ? CLib::textAdd : CLib::textCompare, at, toText(std::move(a)), toText(std::move(b)));
+        return op == COp::Add ? std::move(both) : two(op, std::move(both), integer(0, number(intType()), at), at);
+    }
     a = truth(std::move(a)), b = truth(std::move(b));
     const bool pa = a->what->is != W::Number, pb = b->what->is != W::Number;
     const CWhat* t = nullptr;
@@ -294,6 +302,10 @@ CTreeP CMaker::set(CTreeP to, CTreeP v, const CToken& at) {
 
 CTreeP CMaker::change(COp op, CTreeP to, CTreeP v, const CToken& at) {
     needsPlace(*to, at);
+    if (to->what->is == W::String) {
+        CTreeP old = clone(*to);
+        return set(std::move(to), two(op, std::move(old), std::move(v), at), at);
+    }
     const CWhat* const t = to->what;
     // What C gives to `to op v`, seen on a stand-in for it.
     CTreeP stand = node(Is::Local, t, at), sum;

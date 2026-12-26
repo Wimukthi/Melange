@@ -229,7 +229,10 @@ CodeGeom codeGeom(const CodeEditor& e) {
         g.buttons.push_back(std::move(b));
     };
     float x = 8;
-    place(button("upload", "Upload", "Puts the program into the chip, which starts it from the beginning (Ctrl+U or F5)", e.changed()), x, 7, 92, 28);
+    place(button("upload", "Upload", "Puts the program into the chip, which starts it from the beginning (Ctrl+U or F5)", e.changed()), x, 7, 84, 28);
+    x += 8;
+    place(button("open", "Open\xE2\x80\xA6", "A sketch from a file, with the other tabs of its folder (Ctrl+O). Or drop an .ino file on this window"), x, 7, 58, 28);
+    place(button("saveas", "Save\xE2\x80\xA6", "The program as a sketch of its own (Ctrl+Shift+S), for the Arduino IDE or another circuit"), x, 7, 58, 28);
     x += 8;
     place(button("undo", "Undo", "Takes the last change of the text back (Ctrl+Z)", false, e.text.canUndo()), x, 7, 56, 28);
     place(button("redo", "Redo", "Does it again (Ctrl+Y)", false, e.text.canRedo()), x, 7, 56, 28);

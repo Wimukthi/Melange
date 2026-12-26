@@ -49,6 +49,7 @@ pictures = {   # name: the arguments of --screenshot
     'about': shot('ce-amp', '1500x900', '--about'),
     'mcu': shot('microcontroller', '1500x900', '--run', '1'),
     'code-editor': shot('microcontroller', '1240x800', '--code', 'U1', '--run', '1', '--code-do', 'go:15:46', '--code-do', 'key:enter', '--code-do', 'type:dig'),
+    'sketch': shot('microcontroller', '1240x800', '--code', 'U1', '--run', '3', '--code-do', 'with:' + str(root / 'tests/sketches/door.ino'), '--code-do', 'act:upload', '--code-do', 'act:bottom1', '--code-do', 'act:side0', '--code-do', 'go:9:16'),
     'digital-12v': shot('cmos-12v', '1500x900'),
     'sampling': shot('sampling', '1500x900'),
     'sheet-inside': shot('r2r-dac', '1500x900', '--sheet', 'X1'),

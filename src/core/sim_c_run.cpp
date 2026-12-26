@@ -8,8 +8,9 @@ namespace ohm::sim {
 
 void CMachine::reset(CState& s, std::int64_t cycle) const {
     const std::string said = std::move(s.said);
+    std::vector<std::uint8_t> eeprom = std::move(s.eeprom);
     s = CState();
-    s.said = said;
+    s.said = said, s.eeprom = std::move(eeprom);
     s.cycles = s.born = cycle;
     s.pins.resize(chip_.pins.size());
     s.plain.assign(chip_.registers.size(), 0);

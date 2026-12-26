@@ -55,12 +55,10 @@ void CodeDesk::complete(CodeEditor& e, bool asked) {
     bool comment = codeInComment(e.text, start.line);
     for (const CodeRun& r : e.book->colours(l, comment))
         if (r.from < e.text.caret.col && r.to >= e.text.caret.col && (r.kind == CodeKind::Comment || r.kind == CodeKind::Text || r.kind == CodeKind::Number)) return;
-    const bool serial = start.col >= 7 && l.compare(static_cast<size_t>(start.col) - 7, 7, "Serial.") == 0;
-    if (!asked && !serial && w.size() < 2) return;
-    if (serial) w = "Serial." + w;
-    e.found = e.book->matches(w, e.text, start);
-    if (serial) e.found.erase(std::remove_if(e.found.begin(), e.found.end(), [](const CodeHint& h) { return h.name.rfind("Serial.", 0) != 0; }), e.found.end());
-    else if (!asked) e.found.erase(std::remove_if(e.found.begin(), e.found.end(), [](const CodeHint& h) { return h.name.rfind("Serial.", 0) == 0; }), e.found.end());
+    const std::string owner = codeOwner(l, start.col);
+    if (!asked && owner.empty() && w.size() < 2) return;
+    e.found = e.book->matches(owner + w, e.text, start);
+    if (owner.empty() && !asked) std::erase_if(e.found, [](const CodeHint& h) { return h.name.rfind("Serial.", 0) == 0; });
     if (e.found.size() > 200) e.found.resize(200);
     e.list = !e.found.empty();
     e.hot = e.listTop = 0;
@@ -93,11 +91,11 @@ void CodeDesk::put(CodeEditor& e, const std::string& text) {
 void CodeDesk::take(CodeEditor& e, const CodeHint& h) {
     CodePos start;
     (void)e.text.wordAt(e.text.caret, &start);
-    if (h.name.rfind("Serial.", 0) == 0 && start.col >= 7 && e.text.line(start.line).compare(static_cast<size_t>(start.col) - 7, 7, "Serial.") == 0) start.col -= 7;
+    if (h.name.rfind("Serial.", 0) == 0 && codeOwner(e.text.line(start.line), start.col) == "Serial.") start.col -= 7;
     std::string s = h.put.empty() ? h.name : h.put;
     const std::string& l = e.text.line(e.text.caret.line);
     const std::string rest = l.substr(static_cast<size_t>(e.text.caret.col));
-    if (!rest.empty() && rest[0] == '(') s = h.name;   // the brackets are there
+    if (!rest.empty() && rest[0] == '(') s = h.name.rfind("String.", 0) == 0 ? h.name.substr(7) : h.name;   // the brackets are there
     else if (!s.empty() && s.back() == ';' && (rest.find_first_not_of(' ') != std::string::npos || l.find_first_not_of(' ') < static_cast<size_t>(start.col))) s.pop_back();   // inside an expression
     e.text.anchor = start;
     put(e, s);
@@ -155,6 +153,8 @@ void CodeDesk::act(App& a, const std::string& key) {
     e.list = false;
     e.dirty = true;
     if (key == "upload") upload(a);
+    else if (key == "open") openFile(a);
+    else if (key == "saveas") saveFile(a);
     else if (key == "undo") e.text.undo(), touched(e, revision);
     else if (key == "redo") e.text.redo(), touched(e, revision);
     else if (key == "comment") e.text.comment(), touched(e, revision);
@@ -193,6 +193,8 @@ bool CodeDesk::key(App& a, int k, Mods m, bool alt) {
     const int revision = e.text.revision();
     e.still = 0;
     if (k == App::kF5 || (m.ctrl && k == 'U') || (m.ctrl && k == App::kEnter)) return act(a, "upload"), true;
+    if (m.ctrl && k == 'O') return act(a, "open"), true;
+    if (m.ctrl && m.shift && k == 'S') return act(a, "saveas"), true;
     if (m.ctrl && k == 'S') return settle(a), a.save(), true;
     if (m.ctrl && (k == 'F' || k == 'H')) {
         if (e.find != 0) e.find = 0;

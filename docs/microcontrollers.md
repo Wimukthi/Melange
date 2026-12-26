@@ -105,11 +105,44 @@ open beside the circuit, or on a second monitor.
 | **Ctrl+Z**, **Ctrl+Y** | undo, redo |
 | **Ctrl +**, **Ctrl −**, **Ctrl+0** | larger, smaller, normal text |
 | **Ctrl+S** | upload, and save the circuit |
+| **Ctrl+O**, **Ctrl+Shift+S** | open a sketch, save the program as one |
 
 The program is kept in the circuit's `.ohm` file, so whoever gets the file has it too.
 
 If you have [set up an AI](ai.md), **Write it for me…** in the chip's right-click menu [writes a program](ai/write.md) from your own words and
 tries it on a copy of your circuit.
+
+## Your own Arduino sketches
+
+A sketch that you have as a file runs in Melange as it is:
+
+- **Drop the `.ino` file on Melange's window,** or open it with **Ctrl+O**. It goes into the selected chip, or into the only one on the
+  sheet; when there is none, a new Arduino Uno is placed for it. Your circuit stays as it is around it.
+- **Or press Open… in the program editor.** There the sketch waits until you press **Upload**, and **Undo** brings your program back.
+
+A sketch with several tabs comes in whole: the other `.ino` files of its folder, its own headers and its `.cpp` files become one
+program, and a line like `// ---- Motor.ino ----` shows where each begins. As in the Arduino IDE, the folder has to have the name of the main file.
+
+**Save…** writes the program as a sketch of its own, for the Arduino IDE and the real board. If something in a sketch cannot be simulated, the editor
+marks the line and says why; the program before goes on running until that is solved.
+
+![A sketch with a servo, opened from its file](images/sketch.png)
+
+### Libraries
+
+| `#include` | What it does here |
+|---|---|
+| `<Servo.h>` | real pulses every 20 ms, 544 to 2400 µs, on any pins |
+| `<LiquidCrystal.h>` | drives all the pins of a text display (HD44780) with the right times; look at them with probes |
+| `<SoftwareSerial.h>` | sends and receives real bits on any two pins |
+| `<EEPROM.h>` | bytes that stay through a reset, and start at 255 when the simulation starts anew |
+| `<Stepper.h>` | stepper motors on 2 or 4 wires |
+
+They are plain files in `lib\Code\Libraries` beside the program, written like any Arduino library, so you can read them. **A library of your own**, or
+a simple one from the internet, goes into `Documents\Melange\Code\Libraries` as one `.h` file; every program can include it from the next start on.
+
+`Wire`, `SPI`, WiFi, and the libraries built on them, such as those for OLED displays and most sensor boards, are not there yet, because the parts of the chip that they
+use are not simulated.
 
 ## What a program can use
 
@@ -125,9 +158,10 @@ A program has `setup()` and `loop()`, as with Arduino, or a `main()`, as with ev
 | Sound and pulses | `tone`, `noTone`, `pulseIn` |
 | Shift registers | `shiftOut`, `shiftIn` |
 | Interrupts | `attachInterrupt`, `detachInterrupt`, `interrupts`, `noInterrupts`, `everyMicros` |
-| Text | `Serial.begin`, `print`, `println`, `write`, `available`, `read`, `peek`, `flush`; `printf`, `sprintf`, `snprintf`, `puts`, `putchar` |
+| Serial | `Serial.begin`, `print`, `println`, `write`, `available`, `read`, `peek`, `flush`, `parseInt`, `parseFloat`, `readString`, `readStringUntil`, `readBytes`, `setTimeout` |
+| Text | `String` with `length`, `substring`, `indexOf`, `toInt`, `toUpperCase`, `trim`, `replace` …; `printf`, `sprintf`, `snprintf`, `puts`, `putchar` |
 | Numbers | `map`, `constrain`, `min`, `max`, `abs`, `random`, `randomSeed`, `isqrt`, and the usual ones: `sin`, `sqrt`, `pow`, `log`, `floor`, `round` … |
-| Memory and characters | `strlen`, `strcpy`, `strcmp`, `memcpy`, `memset`, `atoi`, `atof`, `isdigit`, `toupper` … |
+| Memory and characters | `strlen`, `strcpy`, `strcmp`, `memcpy`, `memset`, `atoi`, `atof`, `itoa`, `dtostrf`, `strtok`, `isdigit`, `toupper` … |
 
 Two of them are Melange's own: **`everyMicros(1000, function)`** calls a function each 1000 µs, as a timer interrupt does on a real
 chip, and **`analogWriteFrequency(20000)`** sets the PWM frequency for the pins that `analogWrite` starts after it. On a real chip you
@@ -159,8 +193,11 @@ It is C99: all types with the sizes they have on that chip, pointers, arrays, st
 `switch`, `goto`, `static`, `volatile`, and `#define` and `#if`. Mind that `int` has 16 bits on AVR, PIC, 8051 and MSP430: `1000 * 60` is too much for it, and
 the editor says so.
 
-Not there: unions, bit fields, structs passed by value, assembler, and the parts of C++ that some Arduino sketches use, such as `String`,
-classes and libraries.
+Of C++ it knows what sketches use: classes with constructors and one base class, `String`, references, functions of one name with different
+parameters, default values, `enum class`, `auto` and `for (int x : list)`. The texts of `String` need room in the chip's RAM, as on a real one, and a program
+that runs out of it stops and says so.
+
+Not there: templates, `virtual`, `new`, operators of your own, functions that return a struct, unions, bit fields and assembler.
 
 ## How close to a real chip it is
 

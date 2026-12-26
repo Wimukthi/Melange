@@ -19,7 +19,7 @@ const std::vector<CodeSample>& codeSamples();
 /// What the editor says of a word of C, and what completing it puts in, a ^ where the caret goes (words.txt in the folder).
 struct CodeWord { std::string name, put, about; };
 const std::vector<CodeWord>& codeWords();
-/// Reads the .c files of the folders, in the order of their names; one of the same name takes the place of the one before.
+/// Reads the .c files of the folders, and as libraries for #include the .h files in them and in their Libraries, in the order of their names; one of the same name takes the place of the one before.
 void readCodeSamples(const std::vector<std::string>& folders, std::vector<std::string>& warnings);
 /// The program with the pins of this chip in it; "" when the chip lacks a pin it needs.
 std::string fittedSample(const CodeSample& s, const sim::CChip& chip);

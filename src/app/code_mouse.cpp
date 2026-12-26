@@ -175,7 +175,7 @@ CodeHint codeTip(const CodeEditor& e, const CodeGeom& g, float& x, float& y) {
                 for (const sim::CProblem& q : e.problems)
                     if (q.line == p.line + 1 && q.column >= start.col && q.column <= start.col + static_cast<int>(w.size()) + 2) return { q.warning ? "Hint" : "Error", "", q.text, "", CodeKind::Word };
             const std::string& l = e.text.line(p.line);
-            if (start.col >= 7 && l.compare(static_cast<size_t>(start.col) - 7, 7, "Serial.") == 0) w = "Serial." + w;
+            if (const std::string owner = codeOwner(l, start.col); e.book->find(owner + w) != nullptr) w = owner + w;
             if (static_cast<size_t>(start.col) + w.size() + 2 < l.size() && l.compare(static_cast<size_t>(start.col) + w.size(), 2, "->") == 0) {   // GPIOA->ODR
                 CodePos to;
                 w += "->" + e.text.wordAt({ p.line, start.col + static_cast<int>(w.size()) + 2 }, &to);

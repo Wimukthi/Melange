@@ -109,7 +109,7 @@ UiLayout layoutUi(const UiState& s, const Editor& e, const Engine& g) {
             bx += bw + 6;
         };
         tb("New", Act::New, "Ctrl+N", "New circuit");
-        tb("Open", Act::Open, "Ctrl+O", "Open a circuit: from Melange, KiCad or LTspice, or a SPICE netlist");
+        tb("Open", Act::Open, "Ctrl+O", "Open a circuit: from Melange, KiCad or LTspice, a SPICE netlist, or an Arduino sketch");
         tb("Save", Act::Save, "Ctrl+S", "Save the circuit");
         bx += 8;
         tb("Undo", Act::Undo, "Ctrl+Z", "Undo", e.canUndo());

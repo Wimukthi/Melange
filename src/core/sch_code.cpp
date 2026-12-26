@@ -95,6 +95,7 @@ const std::vector<CodeWord>& codeWords() { return words(); }
 void readCodeSamples(const std::vector<std::string>& folders, std::vector<std::string>& warnings) {
     all().clear();
     words().clear();
+    std::map<std::string, std::string> libraries;
     for (const std::string& folder : folders) {
         const std::filesystem::path dir(std::u8string(folder.begin(), folder.end()));
         std::error_code ec;
@@ -103,6 +104,16 @@ void readCodeSamples(const std::vector<std::string>& folders, std::vector<std::s
             if (e.is_regular_file(ec) && e.path().extension() == ".c") files.push_back(e.path());
         std::sort(files.begin(), files.end());
         if (std::ifstream in(dir / "words.txt"); in) readWords(in, warnings);
+        for (const std::filesystem::path& where : { dir / "Libraries", dir })
+            for (const auto& e : std::filesystem::directory_iterator(where, ec)) {
+                if (!e.is_regular_file(ec) || e.path().extension() != ".h") continue;
+                std::ifstream in(e.path(), std::ios::binary);
+                std::stringstream text;
+                text << in.rdbuf();
+                const std::u8string name = e.path().filename().u8string();
+                if (in) libraries[std::string(name.begin(), name.end())] = text.str();
+                else warnings.push_back("The library " + std::string(name.begin(), name.end()) + " could not be read");
+            }
         for (const std::filesystem::path& f : files) {
             const std::u8string stem = f.stem().u8string();
             CodeSample s;
@@ -127,6 +138,7 @@ void readCodeSamples(const std::vector<std::string>& folders, std::vector<std::s
             else all().push_back(std::move(s));
         }
     }
+    sim::setCHeaders(std::move(libraries));
 }
 
 std::string codePinName(const sim::CChip& chip, int pin) {

@@ -34,19 +34,24 @@ const wchar_t* kKeysText =
 
 }  // namespace
 
-std::string Window::askOpen() {
+std::string Window::askOpen() { return askFile(false); }
+std::string Window::askSketch() { return askFile(true); }
+
+std::string Window::askFile(bool sketch) {
     Microsoft::WRL::ComPtr<IFileOpenDialog> dlg;
     if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return {};
-    const COMDLG_FILTERSPEC filters[] = {{L"Circuits (*.ohm, *.kicad_sch, *.asc, *.cir, *.net, *.sp)", L"*.ohm;*.kicad_sch;*.asc;*.cir;*.net;*.sp;*.spi"},
+    const COMDLG_FILTERSPEC sketches[] = {{L"Arduino sketches and C programs (*.ino, *.c, *.cpp)", L"*.ino;*.pde;*.c;*.cpp"}};
+    const COMDLG_FILTERSPEC filters[] = {{L"Circuits (*.ohm, *.kicad_sch, *.asc, *.cir, *.net, *.sp) and sketches (*.ino)", L"*.ohm;*.kicad_sch;*.asc;*.cir;*.net;*.sp;*.spi;*.ino"},
                                          {L"Melange circuit (*.ohm)", L"*.ohm"},
                                          {L"KiCad schematic (*.kicad_sch)", L"*.kicad_sch"},
                                          {L"LTspice drawing (*.asc)", L"*.asc"},
-                                         {L"SPICE netlist (*.cir, *.net, *.sp)", L"*.cir;*.net;*.sp;*.spi"}};
-    dlg->SetFileTypes(5, filters);
-    dlg->SetDefaultExtension(L"ohm");
-    dlg->SetTitle(L"Open a circuit");
+                                         {L"SPICE netlist (*.cir, *.net, *.sp)", L"*.cir;*.net;*.sp;*.spi"},
+                                         {L"Arduino sketch (*.ino)", L"*.ino"}};
+    dlg->SetFileTypes(sketch ? 1 : 6, sketch ? sketches : filters);
+    dlg->SetDefaultExtension(sketch ? L"ino" : L"ohm");
+    dlg->SetTitle(sketch ? L"Open a sketch" : L"Open a circuit or a sketch");
     const Modal modal(*this);
-    if (FAILED(dlg->Show(modal.owner))) return {};
+    if (FAILED(dlg->Show(sketch ? codeOwner(modal.owner) : modal.owner))) return {};
     Microsoft::WRL::ComPtr<IShellItem> item;
     if (FAILED(dlg->GetResult(&item))) return {};
     PWSTR path = nullptr;
@@ -58,6 +63,10 @@ std::string Window::askOpen() {
 
 std::string Window::askSaveAs(const std::string& suggested) {
     return askSave(suggested, L"Melange circuit (*.ohm)", L"*.ohm", L"ohm", L"Save the circuit");
+}
+
+std::string Window::askSaveSketch(const std::string& suggested) {
+    return askSave(suggested, L"Arduino sketch (*.ino)", L"*.ino", L"ino", L"Save the program", L"C program (*.c)", L"*.c");
 }
 
 std::string Window::askExport(const std::string& suggested) {

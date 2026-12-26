@@ -2,6 +2,8 @@
 // (lib/Code/words.txt says what they do), the library's functions, the chip's pins and registers, and the program's own.
 #include <algorithm>
 #include <cctype>
+#include <set>
+#include <sstream>
 
 #include "code_editor.h"
 
@@ -47,7 +49,49 @@ const char* does(sim::CChip::Register::Does d) {
 
 }  // namespace
 
+std::string codeOwner(const std::string& line, int column) {
+    const size_t at = static_cast<size_t>(std::max(column, 0));
+    if (at < 2 || at > line.size() || line[at - 1] != '.' || !(isWord(line[at - 2]) || line[at - 2] == ']' || line[at - 2] == ')')) return {};
+    if (at >= 7 && line.compare(at - 7, 7, "Serial.") == 0) return "Serial.";
+    size_t from = at - 1;
+    while (from > 0 && isWord(line[from - 1])) --from;
+    return std::isdigit(static_cast<unsigned char>(line[from])) != 0 ? std::string() : "String.";
+}
+
+/// What a library has, from its lines: "  void write(int angle) {" in a class, "char* itoa(...) {" outside of one.
+void CodeBook::library(const std::string& file, const std::string& text) {
+    std::vector<CodeHint>& out = libraries_[file];
+    std::istringstream lines(text);
+    std::string l, type;
+    for (bool open = true; std::getline(lines, l);) {
+        if (l.rfind("class ", 0) == 0) {
+            type = l.substr(6, l.find_first_of(" {:", 6) - 6), open = false;
+            out.push_back({ type, "", "From " + file, "", CodeKind::Own });
+        } else if (l.rfind("public:", 0) == 0) {
+            open = true;
+        } else if (l.rfind("};", 0) == 0) {
+            type.clear(), open = true;
+        }
+        const size_t in = type.empty() ? 0 : 2, bracket = l.find('('), end = bracket == std::string::npos ? bracket : l.find(')', bracket);
+        if (!open || end == std::string::npos || l.size() <= in || l.compare(0, in, "  ", in) != 0 || !isStart(l[in]) || l.find('{', end) == std::string::npos || l.find('=') < bracket) continue;
+        size_t from = bracket;
+        while (from > 0 && isWord(l[from - 1])) --from;
+        std::string name = l.substr(from, bracket - from);
+        if (from == in && !type.empty()) {   // its constructor
+            for (CodeHint& h : out)
+                if (h.name == type && h.shape.empty()) h.shape = type + " name" + l.substr(bracket, end - bracket + 1), h.about = "From " + file + ": " + h.shape;
+            continue;
+        }
+        if (name.rfind("Serial_", 0) == 0) name[6] = '.';
+        else if (name.find('_') != std::string::npos) continue;   // for its own use
+        out.push_back({ name, name + l.substr(bracket, end - bracket + 1), type.empty() ? "From Arduino's core" : "Of a " + type, name + (end == bracket + 1 ? "()" : "(^)"), type.empty() ? CodeKind::Function : CodeKind::Own });
+    }
+    for (CodeHint& h : out)
+        if (h.shape.empty() && h.about == "From " + file) h.about += ": " + h.name + " name;";
+}
+
 CodeBook::CodeBook(const sim::CChip& chip) {
+    for (const auto& [file, text] : sim::cHeaders()) library(file, text);
     const auto add = [&](CodeHint h) {
         if (at_.emplace(h.name, all_.size()).second) all_.push_back(std::move(h));
     };
@@ -55,7 +99,11 @@ CodeBook::CodeBook(const sim::CChip& chip) {
         const sim::CLibrary& f = sim::cLibrary(static_cast<sim::CLib>(k));
         CodeHint h{ f.name, f.shape, f.help, "", CodeKind::Function };
         if (h.shape.rfind("Serial.", 0) == 0) h.name = "Serial." + h.name;
-        h.put = h.name + (f.args[0] == '\0' ? "()" : "(^)");
+        if (h.shape.rfind("text", 0) == 0 && h.shape.size() > 4 && (h.shape[4] == '.' || h.shape[4] == ' ')) {   // what a String can do
+            if (h.shape[4] == ' ') continue;
+            h.name = "String." + h.name;
+        }
+        h.put = (h.name.rfind("String.", 0) == 0 ? h.name.substr(7) : h.name) + (f.args[0] == '\0' ? "()" : "(^)");
         const bool says = h.name.rfind("Serial.pr", 0) == 0 || h.name == "Serial.write" || h.name == "printf";   // nobody uses their result
         if (f.result == 'v' || says) h.put += ";";
         add(h);
@@ -142,7 +190,8 @@ std::vector<CodeRun> CodeBook::colours(const std::string& l, bool& inComment) co
             while (isWord(at(k))) ++k;
             const std::string w = l.substr(static_cast<size_t>(from), static_cast<size_t>(k - from));
             CodeKind kind = kindOf(w);
-            if (kind == CodeKind::Plain && from >= 7 && l.compare(static_cast<size_t>(from) - 7, 7, "Serial.") == 0) kind = kindOf("Serial." + w);
+            if (const std::string owner = codeOwner(l, from); !owner.empty() && at(k) == '(' && kindOf(owner + w) != CodeKind::Plain) kind = kindOf(owner + w);
+            else if (owner == "String.") kind = CodeKind::Plain;
             if (kind == CodeKind::Plain && at(k) == '(') kind = CodeKind::Own;   // a function of the program
             if (kind == CodeKind::Plain && at(k) == '-' && at(k + 1) == '>') kind = kindOf(w + "->ODR") == CodeKind::Plain ? kind : CodeKind::Register;
             run(from, k, kind);
@@ -158,9 +207,17 @@ std::vector<CodeRun> CodeBook::colours(const std::string& l, bool& inComment) co
 std::vector<CodeHint> CodeBook::matches(const std::string& begun, const CodeText& text, CodePos at) const {
     std::vector<CodeHint> first, later;
     std::set<std::string> have;
-    const std::string want = low(begun);
+    const size_t dot = begun.find('.');
+    const bool member = dot != std::string::npos;   // after a dot only what can stand there: its functions, and the program's own names
+    const std::string want = low(begun), after = member ? want.substr(dot + 1) : want;
     const auto offer = [&](const CodeHint& h) {
         const std::string n = low(h.name);
+        const bool of = n.rfind("string.", 0) == 0;
+        if (member ? n.rfind(want.substr(0, dot + 1), 0) != 0 && (want[1] == 'e' || h.kind != CodeKind::Own) : of) return;
+        if (member && h.kind == CodeKind::Own) {
+            if (n.rfind(after, 0) == 0 && have.insert(h.name).second) first.push_back(h);
+            return;
+        }
         if (h.name == begun || !have.insert(h.name).second) return;
         if (n.rfind(want, 0) == 0) first.push_back(h);
         else if (want.size() > 2 && n.find(want) != std::string::npos) later.push_back(h);
@@ -176,6 +233,13 @@ std::vector<CodeHint> CodeBook::matches(const std::string& begun, const CodeText
             std::string about = slash == std::string::npos ? "" : l.substr(l.find_first_not_of("/ ", slash) == std::string::npos ? l.size() : l.find_first_not_of("/ ", slash));
             offer({ w, "", about.empty() ? "In your program, line " + std::to_string(k + 1) : about, r.kind == CodeKind::Own ? w + "(^)" : "", CodeKind::Own });
         }
+    }
+    for (const auto& [file, hints] : libraries_) {   // of the libraries it includes
+        bool here = file == "Arduino.h";
+        for (int k = 0; k < text.count() && !here; ++k) here = text.line(k).find("#include") != std::string::npos && text.line(k).find(file) != std::string::npos;
+        if (!here) continue;
+        for (const CodeHint& h : hints)
+            if (member || h.about.rfind("Of a ", 0) != 0) offer(h);
     }
     for (const CodeHint& h : all_) offer(h);
     const auto shorter = [](const CodeHint& a, const CodeHint& b) { return a.name.size() < b.name.size(); };

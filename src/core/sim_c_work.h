@@ -46,6 +46,10 @@ struct CWork {
     void wait(double cycles);
     int pin(std::int64_t number, bool analog = false);
     void send(const std::string& bytes);
+    std::int64_t keep(const std::string& text);   ///< a text of String on the heap: its address
+    void tidy();
+    std::int64_t strings(CLib f, int count, std::int64_t* a);
 };
+std::string cShown(std::int64_t v, char kind, bool asked, std::int64_t how);   // sim_c_heap.cpp
 
 }  // namespace ohm::sim

@@ -5,7 +5,9 @@
 #include "beside.h"
 #include "render_internal.h"
 #include "../core/sch_code.h"
+#include "../core/sch_sketch.h"
 
+#include <shellapi.h>
 #include <shlobj.h>
 
 #include <algorithm>
@@ -58,6 +60,8 @@ int codeKeyOf(int vk) {
 
 }  // namespace
 
+HWND Window::codeOwner(HWND otherwise) const { return code_ != nullptr && code_->hwnd != nullptr ? code_->hwnd : otherwise; }
+
 void Window::loadCode() {
     std::vector<std::string> folders = { besideProgram("lib/Code") }, warnings;
     PWSTR docs = nullptr;
@@ -104,7 +108,7 @@ LRESULT Window::codeMessage(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_GETMINMAXINFO: {
             auto* mm = reinterpret_cast<MINMAXINFO*>(lp);
-            mm->ptMinTrackSize = { static_cast<LONG>(560 * s), static_cast<LONG>(360 * s) };
+            mm->ptMinTrackSize = { static_cast<LONG>(640 * s), static_cast<LONG>(360 * s) };
             return 0;
         }
         case WM_SETCURSOR:
@@ -147,6 +151,12 @@ LRESULT Window::codeMessage(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             const bool alt = msg == WM_SYSKEYDOWN;
             if (alt && k != App::kUp && k != App::kDown) break;   // Alt+F4 and the like stay with Windows
             if (k >= 0) (void)CodeDesk::key(app_, k, mods(), alt);
+            return 0;
+        }
+        case WM_DROPFILES: {
+            const std::string path = dropped(wp);
+            if (isSketch(path)) (void)CodeDesk::openSketch(app_, path);
+            else CodeDesk::say(e, "Drop a sketch here: a file that ends in .ino, .c or .cpp", true);
             return 0;
         }
         case WM_CHAR:
@@ -234,6 +244,7 @@ void Window::codeFrame(double wall) {
         }
         if (c.last.length != 0) c.last.showCmd = SW_HIDE, SetWindowPlacement(c.hwnd, &c.last);
         darkTitle(c.hwnd);
+        DragAcceptFiles(c.hwnd, TRUE);   // sketches
     }
     const std::wstring title = wide(e.id + ": program of the " + e.chipName + (e.changed() ? " *" : "") + " - Melange");
     if (title != c.title) SetWindowTextW(c.hwnd, (c.title = title).c_str());

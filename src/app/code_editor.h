@@ -4,6 +4,7 @@
 //   code_text.cpp, code_brackets.cpp   the text (code_text.h)
 //   code_book.cpp                      colours, and what is known of every word
 //   code_editor.cpp                    opening, checking, uploading; where everything is
+//   code_files.cpp                     sketches from files and to them
 //   code_keys.cpp, code_mouse.cpp      what keys and the mouse do
 //   render_code.cpp, render_code_side.cpp, window_code.cpp   its picture and its window
 #pragma once
@@ -44,11 +45,15 @@ public:
     /// What could be meant by the beginning of a word: those that begin so first; the text's own names too.
     std::vector<CodeHint> matches(const std::string& begun, const CodeText& text, CodePos at) const;
 private:
+    void library(const std::string& file, const std::string& text);
     std::vector<CodeHint> all_;
+    std::map<std::string, std::vector<CodeHint>> libraries_;   ///< by the name in #include: what their classes do
     std::map<std::string, size_t> at_;
 };
 /// Whether a line of the text begins inside a comment.
 bool codeInComment(const CodeText& text, int line);
+/// What the word from this column on belongs to: "Serial." after that, "String." after any other dot, else "".
+std::string codeOwner(const std::string& line, int column);
 /// The function whose brackets p is in, and which of its values: "map(x, |" is map, 1.  "" outside of one.
 std::string codeCallAt(const CodeText& text, CodePos p, int& value);
 
@@ -67,6 +72,7 @@ struct CodeEditor {
     std::shared_ptr<const CodeBook> book;
     CodeText text;
     std::vector<CodeRow> programs;           ///< those to begin with that work on this chip
+    std::string file;                        ///< the sketch it was opened from or saved as, without .ino
     std::string placed;                      ///< the program the chip has
     std::vector<sim::CProblem> problems;     ///< of the text as it was last checked
     int checked = -1;                        ///< the revision that was
@@ -121,6 +127,9 @@ struct CodeDesk {
     static void close(App& a);               ///< its program goes to the chip
     static bool upload(App& a);              ///< the text into the part; false while something is wrong in it
     static void settle(App& a);              ///< before the file is saved or closed: the text into the part, right or wrong
+    static bool openSketch(App& a, const std::string& path);   ///< a sketch's file (code_files.cpp): into the open editor, else into the chip that is meant or a new Arduino Uno
+    static void openFile(App& a);            ///< asks which
+    static void saveFile(App& a);
     static void check(App& a);               ///< compiles it, for the marks
     static bool tick(App& a, double wall);   ///< true: its picture must be drawn again
     static void act(App& a, const std::string& key);

@@ -91,11 +91,15 @@ public:
     // Host: the file dialogs, the unsaved-changes box and the edit box (window_menu.cpp).
     std::string askOpen() override;
     std::string askSaveAs(const std::string& suggested) override;
+    std::string askSketch() override;
+    std::string askSaveSketch(const std::string& suggested) override;
     std::string askExport(const std::string& suggested) override;
     std::string askCsv(const std::string& suggested) override;
     std::string askPicture(const std::string& suggested) override;
     Host::Printed print(const Picture& picture) override;   ///< window_print.cpp
     void wake() override { PostMessageW(hwnd_, WM_NULL, 0, 0); }   ///< from a worker thread: the loop runs tick
+    std::string askFile(bool sketch);
+    HWND codeOwner(HWND otherwise) const;   ///< the program editor's window for its dialogs, when it is open
     std::string askSave(const std::string& suggested, const wchar_t* kind, const wchar_t* pattern, const wchar_t* ext, const wchar_t* title,
                         const wchar_t* kind2 = nullptr, const wchar_t* pattern2 = nullptr);
     Host::Answer askUnsaved(const std::string& name) override;
@@ -259,5 +263,6 @@ int askAiNow(const std::vector<std::wstring>& args);
 int lookForUpdatesNow(const std::wstring& repository, const std::wstring& file);
 /// UTF-16 to UTF-8.
 std::string toUtf8(const std::wstring& s);
+std::string dropped(WPARAM drop);   ///< of WM_DROPFILES: the first file, UTF-8
 
 }  // namespace ohm

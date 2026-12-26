@@ -58,6 +58,15 @@ const char* const kCHeader = R"(
 #define loop_until_bit_is_set(r, n) do { } while (!((r) & (1 << (n))))
 #define loop_until_bit_is_clear(r, n) do { } while ((r) & (1 << (n)))
 #define digitalPinToInterrupt(p) (p)
+#define pulseInLong pulseIn
+#define sprintf_P sprintf
+#define snprintf_P snprintf
+#define printf_P printf
+#define strcpy_P strcpy
+#define strcmp_P strcmp
+#define strlen_P strlen
+#define memcpy_P memcpy
+#define wdt_reset() delayCycles(1)
 #define pgm_read_byte(p) (*(const uint8_t*) (p))
 #define pgm_read_word(p) (*(const uint16_t*) (p))
 #define pgm_read_dword(p) (*(const uint32_t*) (p))
@@ -89,7 +98,7 @@ const char* const kCHeader = R"(
 
 using Kind = CToken::Kind;
 
-void cStop(const CToken& t, const std::string& text) { throw CStop{ { t.line, t.column, text } }; }
+void cStop(const CToken& t, const std::string& text) { throw CStop{ { t.line, t.column, t.origin.empty() ? text : t.origin + ": " + text } }; }
 
 namespace {
 
@@ -131,7 +140,7 @@ public:
         if (std::isdigit(static_cast<unsigned char>(c)) || (c == '.' && std::isdigit(static_cast<unsigned char>(at(1))))) return number(t);
         if (c == '"' || c == '\'') return quoted(t, c);
         static const char* const three[] = { "<<=", ">>=", "..." };
-        static const char* const two[] = { "->", "++", "--", "<<", ">>", "<=", ">=", "==", "!=", "&&", "||", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "##" };
+        static const char* const two[] = { "::", "->", "++", "--", "<<", ">>", "<=", ">=", "==", "!=", "&&", "||", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "##" };
         for (const char* k : three)
             if (s_.compare(p_, 3, k) == 0) return step(3), t.kind = Kind::Sign, t.text = k, t;
         for (const char* k : two)

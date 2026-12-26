@@ -24,8 +24,12 @@ class Preprocessor {
 public:
     explicit Preprocessor(std::vector<CProblem>& problems) : problems_(problems) {}
 
-    void run(const std::string& text, std::vector<CToken>& out) {
-        const std::vector<CToken> all = cRead(text, 1, true);
+    /// `from`, `file`: of a library, the line that includes it and its name.
+    void run(const std::string& text, std::vector<CToken>& out, const CToken* from = nullptr, const std::string& file = "") {
+        std::vector<CToken> all = cRead(text, 1, true);
+        for (CToken& t : all)
+            if (from != nullptr) t.origin = file + ", line " + std::to_string(t.line), t.line = from->line, t.column = from->column;
+        const size_t ifs = ifs_.size();
         std::vector<CToken> plain;       // the lines since the last preprocessor line, replaced together
         bool fresh = true;               // at the start of a line
         for (size_t k = 0;; ++k) {
@@ -40,14 +44,14 @@ public:
                 std::vector<CToken> d;
                 for (++k; all[k].kind != Kind::End && all[k].text != "\n"; ++k) d.push_back(all[k]);
                 --k;                     // the end of the line comes next
-                directive(t, d);
+                directive(t, d, out);
                 continue;
             }
             fresh = false;
             if (t.kind == Kind::End) {
-                if (!ifs_.empty()) cStop(ifs_.back().at, "This #if has no #endif");
+                if (ifs_.size() > ifs) cStop(ifs_.back().at, "This #if has no #endif");
                 replace(plain, out);
-                out.push_back(t);
+                if (from == nullptr) out.push_back(t);
                 return;
             }
             if (!on()) continue;
@@ -88,7 +92,7 @@ private:
         return true;
     }
 
-    void directive(const CToken& hash, std::vector<CToken>& d) {
+    void directive(const CToken& hash, std::vector<CToken>& d, std::vector<CToken>& out) {
         if (d.empty()) return;
         const std::string what = d[0].text;
         const auto name = [&] {
@@ -129,12 +133,7 @@ private:
         } else if (what == "undef") {
             macros_.erase(name());
         } else if (what == "include") {
-            if (d.size() >= 2 && d[1].kind == Kind::Text && d[1].text.find('/') == std::string::npos && d[1].text != "Arduino.h" && d[1].text != "main.h" && d[1].text.find("32") == std::string::npos)
-                cStop(hash, "A program is one text here: put what is in " + d[1].text + " into it");
-            std::string file;
-            for (size_t k = 1; k < d.size(); ++k) file += d[k].text;
-            static const std::set<std::string> objects = { "<Servo.h>", "<Wire.h>", "<SPI.h>", "<LiquidCrystal.h>", "<EEPROM.h>", "<SoftwareSerial.h>", "<WiFi.h>" };
-            if (objects.count(file) != 0) cStop(hash, file + " is a C++ library that is not simulated; the pins can be driven directly");
+            include(hash, d, out);
         } else if (what == "error") {
             std::string text;
             for (size_t k = 1; k < d.size(); ++k) text += (k > 1 && d[k].spaced ? " " : "") + d[k].text;
@@ -144,6 +143,29 @@ private:
         } else {
             cStop(hash, "#" + what + " is not known");
         }
+    }
+
+    /// A library of the folder comes in here, once; the headers of the chips' own compilers are known already.
+    void include(const CToken& hash, const std::vector<CToken>& d, std::vector<CToken>& out) {
+        std::string file;
+        for (size_t k = 1; k < d.size(); ++k)
+            if (d[k].text != "<" && d[k].text != ">") file += d[k].text;
+        if (file == "Arduino.h" || file == "WProgram.h") return;
+        if (const auto it = cHeaders().find(file); it != cHeaders().end()) {
+            if (included_.insert(file).second) run(it->second, out, &hash, file);
+            return;
+        }
+        static const char* const known[] = { "avr/", "util/", "sys/", "std", "xc.", "pic", "htc.", "reg5", "805", "at89", "AT89", "stm32", "main.h", "msp430", "ch32", "debug.h", "pico/", "hardware/", "driver/", "esp_", "freertos/",
+                                              "math.h", "string.h", "ctype.h", "limits.h", "inttypes.h", "float.h", "assert.h", "time.h", "errno.h", "Print.h", "Stream.h", "HardwareSerial.h", "pins_arduino.h", "wiring_private.h", "intrins.h", "system_", "core_cm" };
+        for (const char* k : known)
+            if (file.rfind(k, 0) == 0) return;
+        static const std::set<std::string> parts = { "Wire.h", "SPI.h", "WiFi.h", "ESP8266WiFi.h", "BluetoothSerial.h", "Ethernet.h", "SD.h" };
+        if (parts.count(file) != 0) cStop(hash, file + " works a part of the chip that is not simulated; the pins can be driven directly");
+        std::string have;
+        for (const auto& [name, text] : cHeaders())
+            if (name != "Arduino.h") have += (have.empty() ? "" : ", ") + name;
+        cStop(hash, d.size() > 1 && d[1].kind == Kind::Text ? "There is no " + file + " here: open the sketch from its folder, or put what is in " + file + " into the program"
+                                                            : "Melange does not have the library " + file + (have.empty() ? "" : "; it has " + have) + ". A library of your own goes into Documents\\Melange\\Code\\Libraries");
     }
 
     /// The value of an #if's line.
@@ -275,12 +297,20 @@ private:
     }
 
     std::map<std::string, Macro> macros_;
-    std::set<std::string> known_;
+    std::set<std::string> known_, included_;
     std::vector<If> ifs_;
     std::vector<CProblem>& problems_;
 };
 
+std::map<std::string, std::string>& headers() {
+    static std::map<std::string, std::string> all;
+    return all;
+}
+
 }  // namespace
+
+void setCHeaders(std::map<std::string, std::string> all) { headers() = std::move(all); }
+const std::map<std::string, std::string>& cHeaders() { return headers(); }
 
 std::vector<CToken> cTokens(const std::string& text, const CChip& chip, std::vector<CProblem>& problems) {
     Preprocessor p(problems);
@@ -288,12 +318,18 @@ std::vector<CToken> cTokens(const std::string& text, const CChip& chip, std::vec
     p.run(kCHeader, out);
     p.seal();
     out.clear();
+    std::vector<CToken> extra;
+    if (const auto it = cHeaders().find("Arduino.h"); it != cHeaders().end()) {
+        const CToken none;
+        p.run(it->second, extra, &none, "Arduino.h");
+    }
     for (const auto& [name, value] : chip.defines) p.define(name, value);
     p.define("F_CPU", std::to_string(static_cast<long long>(chip.clock)) + "UL");
     p.run(chip.header, out);
     if (!out.empty()) out.pop_back();
     for (CToken& t : out) t.line = 0;
     p.run(text, out);
+    addUsed(extra, out);
     for (const auto& [name, code] : { std::pair{ "shiftOut", kShiftOut }, std::pair{ "shiftIn", kShiftIn } }) {
         bool used = false, own = false;
         for (size_t k = 0; k < out.size(); ++k) {

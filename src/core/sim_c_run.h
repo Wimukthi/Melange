@@ -2,6 +2,8 @@
 // its pins, timers, interrupts, converter and serial port.  What changes with time is in CState, a plain copy, so that
 // an analog step can be taken back.  Internal to the simulator core.
 #pragma once
+#include <map>
+#include <memory>
 #include <string>
 #include <vector>
 #include "sim_c.h"
@@ -52,6 +54,11 @@ struct CState {
     std::int64_t txFrom = 0, rxFrom = 0; ///< the start of the byte being sent, received; 0: none
     std::string tx, rx, got;             ///< to send (its first byte is on its way), received, the byte coming in as bits
     std::string said;                    ///< all that went out since the program's owner last took it
+    std::map<std::int64_t, std::shared_ptr<const std::string>> heap;   ///< the texts of String by their addresses
+    long heapBytes = 0;
+    size_t heapMost = 64;                ///< with so many it is time to forget the old ones
+    std::int64_t heapNext = 0;
+    std::vector<std::uint8_t> eeprom;    ///< stays through a reset
     int errorLine = 0;
     std::string error;                   ///< why the program stopped
 };

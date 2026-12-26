@@ -61,7 +61,7 @@ It is meant for everyone from someone building their first LED circuit to an eng
 
 ### Analog meets digital
 - Gates, inverters, D and JK flip-flops, clocks and PWM generators
-- **31 real microcontrollers and boards** programmed in C: Arduino, ATtiny, PIC, 8051, STM32, Raspberry Pi Pico, ESP32 and more, with a program editor that completes, explains and marks mistakes
+- **31 real microcontrollers and boards** programmed in C: Arduino, ATtiny, PIC, 8051, STM32, Raspberry Pi Pico, ESP32 and more, with your own Arduino sketches (drop an `.ino` file on the window), and a program editor that completes, explains and marks mistakes
 - Counters, shift registers, multiplexers, ADCs and DACs as library chips
 - Logic that takes its levels from its own supply pins (12 V CMOS works)
 

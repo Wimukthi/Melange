@@ -4,8 +4,6 @@
 #include "sim_c_make.h"
 
 #include <algorithm>
-#include <bit>
-#include <cstring>
 
 namespace ohm::sim {
 
@@ -44,7 +42,7 @@ void CMaker::skipBody() {
 void CMaker::warn(const CToken& t, const std::string& text) {
     for (const CProblem& p : problems_)
         if (p.line == t.line && p.text == text) return;
-    problems_.push_back({ t.line, t.column, text, true });
+    if (t.origin.empty()) problems_.push_back({ t.line, t.column, text, true });   // a library's own are not the person's
 }
 
 void CMaker::neverCalled(const CToken& t) {
@@ -55,6 +53,7 @@ void CMaker::neverCalled(const CToken& t) {
 
 std::shared_ptr<CCode> CMaker::make() {
     for (const bool first : { true, false }) {
+        first_ = first;
         p_ = 0;
         scopes_.assign(1, {});
         tags_.assign(1, {});
@@ -70,7 +69,8 @@ std::shared_ptr<CCode> CMaker::make() {
             for (size_t k = 0; k < functions_.size(); ++k) {   // every function is known from the start
                 CToken t;
                 t.text = out_->functions[k].name, t.line = functions_[k].line;
-                add(t, CName::Is::Function, functions_[k].what).at = static_cast<int>(k);
+                if (CName* const n = find(t.text)) n->more.push_back(static_cast<int>(k));
+                else add(t, CName::Is::Function, functions_[k].what).at = static_cast<int>(k);
             }
         while (peek().kind != Kind::End) {
             function_ = -1, frame_ = 0;
@@ -89,6 +89,8 @@ std::shared_ptr<CCode> CMaker::make() {
         if (!functions_[k].made) {
             CToken t;
             t.line = functions_[k].line;
+            for (size_t o = 0; o < functions_.size(); ++o)
+                if (functions_[o].made && out_->functions[o].name == out_->functions[k].name) cStop(t, out_->functions[k].name + " has other parameters in line " + std::to_string(functions_[o].line));
             cStop(t, "The function " + out_->functions[k].name + " is announced here but has no body anywhere");
         }
     const int setup = named1("setup"), loop = named1("loop"), main = named1("main");
@@ -137,6 +139,20 @@ void CMaker::topLevel(bool first) {
         function(name, &whats_.back(), {}, first);
         return;
     }
+    if (word("template") || word("using") || word("namespace")) {
+        if (word("using") && word("namespace", 1)) return (void) later(false), expect(";", "after using");
+        cStop(peek(), peek().text + " is C++ that Melange does not know");
+    }
+    if (startsType() && is("::", 1)) {   // Flasher::Flasher(int pin) : pin(pin) { }
+        if (is("~", 2)) return p_ += 6, skipBody();
+        if (peek(2).text != peek().text) cStop(peek(), "A function needs its type first: void " + peek().text + "::" + peek(2).text + "()");
+        whats_.push_back(CWhat());
+        CToken name;
+        std::vector<CToken> params;
+        const CWhat* const nothing = &whats_.back();
+        const CWhat* const t = declarator(nothing, name, &params);
+        return function(name, t, params, first);
+    }
     if (!startsType()) {
         if (peek().kind == Kind::Name && is("(", 1)) cStop(peek(), "Outside a function only declarations can stand; a function needs its type first: void " + peek().text + "()");
         cStop(peek(), peek().text == "}" ? "There is one } too many" : "Outside a function a line begins with a type, such as int; " + (peek().text.empty() ? "this" : peek().text) + " is none");
@@ -146,7 +162,8 @@ void CMaker::topLevel(bool first) {
     do {
         CToken name;
         std::vector<CToken> params;
-        const CWhat* const t = declarator(said.what, name, &params);
+        const CWhat* t = declarator(said.what, name, &params, said.constant);
+        if (said.isAuto && !first) t = typeOfValue(t, name);
         if (name.text.empty()) cStop(peek(), "A name is expected here");
         if (said.isTypedef) {
             add(name, CName::Is::Type, t);
@@ -158,6 +175,7 @@ void CMaker::topLevel(bool first) {
             continue;
         }
         if (t->is == W::Void) cStop(name, "A variable cannot be void");
+        if (t->ref) cStop(name, "A reference stands only inside a function or among its parameters");
         if (said.isExtern && !is("=")) continue;
         CName& n = add(name, CName::Is::Global, t);
         n.constant = said.constant && t->is != W::Pointer;
@@ -178,36 +196,43 @@ void CMaker::topLevel(bool first) {
 
 void CMaker::function(const CToken& name, const CWhat* what, const std::vector<CToken>& params, bool first) {
     size_t k = 0;
-    while (k < out_->functions.size() && out_->functions[k].name != name.text) ++k;
+    while (k < out_->functions.size() && (out_->functions[k].name != name.text || !same(functions_[k].what, what))) ++k;
+    if (!first && k == out_->functions.size()) cStop(name, "This function cannot stand here");
     if (word("interrupt") && peek(1).kind == Kind::Int) {   // of an 8051: void tick(void) interrupt 1 using 2
         neverCalled(peek());
         while (!is("{") && peek().kind != Kind::End) take();
     }
-    const bool body = is("{");
+    const CStruct* const of = classOf(name.text);
+    if (of == nullptr && name.text.find("::") != std::string::npos) cStop(name, name.text.substr(0, name.text.find("::")) + " is no class");
+    const bool body = is("{") || (of != nullptr && is(":"));
     if (first) {
         if (k == out_->functions.size()) {
             CFunction f;
             f.name = name.text;
             f.returns = what->of->is != W::Void;
             out_->functions.push_back(f);
-            functions_.push_back({ what, false, name.line });
-        } else if (functions_[k].what->params.size() != what->params.size()) {
-            cStop(name, name.text + " has other parameters in line " + std::to_string(functions_[k].line));
+            functions_.push_back({ what, false, name.line, what->defaults });
         }
+        for (size_t d = 0; d < what->defaults.size(); ++d)
+            if (what->defaults[d] != 0) functions_[k].defaults[d] = what->defaults[d];
         if (!body) return;
         if (functions_[k].made) cStop(name, "The function " + name.text + " exists already, from line " + std::to_string(functions_[k].line));
-        functions_[k] = { what, true, name.line };
+        functions_[k].what = what, functions_[k].made = true, functions_[k].line = name.line;
+        (void) fieldValues();
         skipBody();
         return;
     }
     if (!body) return;
+    const size_t values = p_;
+    (void) fieldValues();
     const size_t tail = name.text.rfind("Handler");   // SysTick_Handler, EXTI0_IRQHandler
     if (tail != std::string::npos && tail > 0 && tail + 7 == name.text.size() && (name.text[tail - 1] == '_' || name.text[tail - 1] == 'Q')) neverCalled(name);
     for (int l = 0; l <= static_cast<int>(CLib::toupper); ++l)
         if (name.line > 0 && name.text == cLibrary(static_cast<CLib>(l)).name) warn(name, name.text + " takes the place of the function every program has");
     const size_t start = p_;
     const size_t steps = out_->steps.size();
-    function_ = static_cast<int>(k), frame_ = 0;
+    const int outer = function_;
+    function_ = static_cast<int>(k), frame_ = 0, class_ = of;
     CFunction& f = out_->functions[k];
     f.at = static_cast<int>(steps);
     f.frame = 0;
@@ -216,11 +241,18 @@ void CMaker::function(const CToken& name, const CWhat* what, const std::vector<C
     tags_.emplace_back();
     breaks_.clear(), continues_.clear(), switches_.clear(), labels_.clear(), gotos_.clear();
     try {
+        if (of != nullptr) f.params.push_back({ placeLocal(chip_.pointerSize), pointerType() });   // this
         for (size_t a = 0; a < params.size(); ++a) {
             const CWhat* const t = what->params[a];
             const int at = placeLocal(cSize(typeOf(t)));
             f.params.push_back({ at, typeOf(t) });
-            if (!params[a].text.empty()) add(params[a], CName::Is::Local, t).at = at;
+            if (!params[a].text.empty()) add(params[a], CName::Is::Local, t->is == W::Struct ? reference(t, false) : t).at = at;
+        }
+        if (of != nullptr && name.text == of->name + "::" + of->name) {
+            p_ = values;
+            const std::map<std::string, size_t> given = fieldValues();
+            line_ = name.line;
+            buildFields(*of, *this->at(self(name), name), given);
         }
         block();
         for (const auto& [t, step] : gotos_) {
@@ -241,6 +273,8 @@ void CMaker::function(const CToken& name, const CWhat* what, const std::vector<C
         p_ = start;
         skipBody();
     }
+    class_ = nullptr, function_ = outer;
+    scopes_.resize(1);
 }
 
 CResult compileC(const std::string& text, const CChip& chip) {
@@ -258,104 +292,6 @@ CResult compileC(const std::string& text, const CChip& chip) {
     for (const CProblem& p : r.problems)
         if (!p.warning) r.code = nullptr;
     return r;
-}
-
-// ------------------------------------------------------------------------------------------- values at the start
-
-/// How many values stand in the { } that follows (a text: its characters and the 0).
-int CMaker::countValues(const CWhat* t) const {
-    if (peek().kind == Kind::Text) return static_cast<int>(peek().text.size()) + 1;
-    int n = 0, depth = 0;
-    bool any = false;
-    for (size_t k = p_; k < t_.size(); ++k) {
-        const CToken& c = t_[k];
-        if (c.kind == Kind::Sign && (c.text == "{" || c.text == "(" || c.text == "[")) {
-            if (depth++ == 1) any = true;
-        } else if (c.kind == Kind::Sign && (c.text == "}" || c.text == ")" || c.text == "]")) {
-            if (--depth == 0) break;
-        } else if (c.text == "," && c.kind == Kind::Sign && depth == 1) {
-            if (any) ++n;
-            any = false;
-        } else {
-            any = true;
-        }
-    }
-    (void) t;
-    return n + (any ? 1 : 0);
-}
-
-void CMaker::globalValue(CName& n) {
-    const CWhat* t = n.what;
-    CToken at;
-    at.text = n.name, at.line = n.line;
-    const bool values = accept("=");
-    if (t->is == W::Array && t->count < 0) {
-        if (!values) cStop(at, "The size of " + n.name + " is missing");
-        n.what = t = array(t->of, countValues(t));
-    }
-    const int bytes = size(t, at);
-    const bool fixed = n.constant && values && (t->is == W::Array || t->is == W::Struct);   // a constant table: in the flash
-    if (fixed) {
-        n.at = kFlash(chip_) + static_cast<int>(out_->fixed.size());
-        out_->fixed.resize(out_->fixed.size() + static_cast<size_t>(bytes), 0);
-        if (chip_.pointerSize == 2 && out_->fixed.size() > 0x7fff) cStop(at, "The constant tables need more than 32 KB");
-    } else {
-        n.at = place(bytes, at);
-    }
-    if (!values) return;
-    if (t->is == W::Array || t->is == W::Struct) return globalAt(t, n.at, fixed);
-    CTreeP v = cast(assignment(), t, false);
-    if (n.constant && isConstant(*v)) n.known = true, n.value = v->value, n.real = v->real;
-    putConstant(t, n.at, std::move(v), false);
-}
-
-void CMaker::globalAt(const CWhat* t, int at, bool fixed) {
-    if (t->is == W::Array && peek().kind == Kind::Text && t->of->is == W::Number && cSize(t->of->number) == 1) {
-        const CToken s = take();
-        if (static_cast<int>(s.text.size()) > t->count) cStop(s, "This text is longer than its array");
-        std::vector<std::uint8_t>& d = fixed ? out_->fixed : out_->data;
-        std::copy(s.text.begin(), s.text.end(), d.begin() + (at - (fixed ? kFlash(chip_) : kRam)));
-        return;
-    }
-    if (t->is != W::Array && t->is != W::Struct) return putConstant(t, at, cast(assignment(), t, false), fixed);
-    expect("{", "before the values of an array or a struct");
-    const int most = t->is == W::Array ? t->count : static_cast<int>(t->fields->fields.size());
-    for (int k = 0; !is("}"); ++k) {
-        if (is(".")) cStop(peek(), "Write the values in the order of the fields, without their names");
-        if (k >= most) cStop(peek(), "There are more values than the " + std::to_string(most) + " there is room for");
-        if (t->is == W::Array) {
-            globalAt(t->of, at + k * size(t->of, peek()), fixed);
-        } else {
-            const CStruct::Field& f = t->fields->fields[static_cast<size_t>(k)];
-            globalAt(f.what, at + f.at, fixed);
-        }
-        if (!accept(",")) break;
-    }
-    expect("}", "after the values");
-}
-
-/// Writes a number into the start values; one that is only known at the start is worked out then.
-void CMaker::putConstant(const CWhat* t, int at, CTreeP v, bool fixed) {
-    const CType k = typeOf(t);
-    const bool address = (v->is == Is::Global && v->op == COp::Lea) || v->is == Is::Function;
-    if (!isConstant(*v) && !address) {
-        if (fixed) cStop(v->token, "A constant table's values have to be known before the program runs");
-        const size_t from = out_->steps.size();
-        emitValue(*v);
-        emit(COp::StoreGlobal, k, at, chip_.mem * words(k));
-        emit(COp::Pop, k, 0, 0);
-        Late l;
-        l.steps.assign(out_->steps.begin() + static_cast<std::ptrdiff_t>(from), out_->steps.end());
-        l.lines.assign(out_->lines.begin() + static_cast<std::ptrdiff_t>(from), out_->lines.end());
-        out_->steps.resize(from), out_->lines.resize(from);
-        late_.push_back(l);
-        return;
-    }
-    std::int64_t bits = v->is == Is::Function ? v->value + 1 : v->value;
-    if (k == CType::F64) bits = std::bit_cast<std::int64_t>(v->real);
-    if (k == CType::F32) bits = std::bit_cast<std::int32_t>(static_cast<float>(v->real));
-    std::uint8_t* const to = (fixed ? out_->fixed.data() - kFlash(chip_) : out_->data.data() - kRam) + at;
-    std::memcpy(to, &bits, static_cast<size_t>(cSize(k)));
 }
 
 }  // namespace ohm::sim

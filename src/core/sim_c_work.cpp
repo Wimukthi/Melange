@@ -15,6 +15,14 @@ void CWork::fail(const std::string& why) {
 std::uint8_t* CWork::memory(std::int64_t address, int size, bool write) {
     const std::int64_t r = address - kRam;
     if (r >= 0 && r + size <= static_cast<std::int64_t>(s.ram.size())) return s.ram.data() + r;
+    if (const std::int64_t h = address - kHeap(chip); h >= 0 && !s.heap.empty() && h < kHeap(chip)) {   // a text of String
+        auto it = s.heap.upper_bound(address);
+        if (it != s.heap.begin() && address + size <= (--it)->first + static_cast<std::int64_t>(it->second->size()) + 1) {
+            if (!write) return reinterpret_cast<std::uint8_t*>(const_cast<char*>(it->second->c_str())) + (address - it->first);
+            fail("it writes into a String; change it with its own functions");
+            return nullptr;
+        }
+    }
     const std::int64_t f = address - kFlash(chip);
     if (f >= 0 && f + size <= static_cast<std::int64_t>(code.fixed.size())) {
         if (!write) return const_cast<std::uint8_t*>(code.fixed.data()) + f;

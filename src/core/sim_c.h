@@ -2,9 +2,10 @@
 // a small stack machine, each with the clock cycles the chip would need for it.  sim_c_run.h runs them.  Internal to
 // the simulator core, but for compileC, which the editor uses for its marks.
 //
-// The language is C99 without bit fields, unions, variable-length arrays and structs passed by value.  int, pointers and
-// double have the sizes they have on the chip.  As in a sketch, a function may be used before it is declared, bool, true,
-// byte and HIGH are known, and a program has setup() and loop(), or a main().
+// The language is C99 without bit fields, unions and variable-length arrays, and the C++ that sketches use: classes with
+// constructors and one base, references, functions of one name, default values, enum class, auto, for (x : list), String.
+// int, pointers and double have the sizes they have on the chip.  As in a sketch, a function may be used before it is
+// declared, bool, true, byte and HIGH are known, and a program has setup() and loop(), or a main().
 #pragma once
 #include <cstdint>
 #include <map>
@@ -106,12 +107,17 @@ struct CCode {
     int start = 0;                   ///< the step a reset goes to
 };
 constexpr int kRam = 0x100;
+inline int kHeap(const CChip& c) { return c.pointerSize == 2 ? 0x4000 : 0x4000000; }   ///< the texts of String, up to twice that
 inline int kFlash(const CChip& c) { return c.pointerSize == 2 ? 0x8000 : 0x8000000; }
 
 struct CResult {
     std::shared_ptr<const CCode> code;       ///< null when there is an error
     std::vector<CProblem> problems;
 };
+/// The libraries a program can #include, by their names ("Servo.h"); of "Arduino.h" every program gets what it uses.
+/// Set once, before the first program is compiled.
+void setCHeaders(std::map<std::string, std::string> headers);
+const std::map<std::string, std::string>& cHeaders();
 /// Compiles a program for a chip.  Never throws.
 CResult compileC(const std::string& text, const CChip& chip);
 
@@ -119,19 +125,21 @@ CResult compileC(const std::string& text, const CChip& chip);
 struct CLibrary {
     const char* name;
     const char* args;                ///< i int, l long, u unsigned long, f double, p pointer, s text, h function, * any more
-    char result;                     ///< v none, i, l, u, f, p, b bool
+    char result;                     ///< v none, i, l, u, f, p, b bool, S String
     const char* shape;               ///< "digitalWrite(pin, level)"
     const char* help;
 };
 enum class CLib : int {
     pinMode, digitalWrite, digitalRead, analogRead, analogWrite, analogReadResolution, analogWriteResolution, analogWriteFrequency,
     delay, delayMicroseconds, millis, micros, delayCycles, tone, noTone, pulseIn, shiftOut, shiftIn,
-    attachInterrupt, detachInterrupt, interrupts, noInterrupts, everyMicros,
+    attachInterrupt, detachInterrupt, interrupts, noInterrupts, everyMicros, pwmMicros, eepromRead, eepromWrite,
     random, randomSeed, map, isqrt,
     sin, cos, tan, asin, acos, atan, atan2, sinh, cosh, tanh, exp, log, log10, log2, pow, sqrt, fabs, floor, ceil, round, trunc, fmod,
     strlen, strcpy, strncpy, strcat, strcmp, strncmp, strchr, memcpy, memmove, memset, memcmp, atoi, atof,
     isdigit, isalpha, isalnum, isspace, isupper, islower, toupper, tolower,
     printf, sprintf, snprintf, puts, putchar, serialBegin, serialPrint, serialPrintln, serialWrite, serialAvailable, serialRead, serialPeek, serialFlush,
+    textOf, textAdd, textCompare, textLength, textCharAt, textSetCharAt, textSubstring, textIndexOf, textLastIndexOf, textToInt, textToFloat, textSameLetters, textStarts, textEnds,
+    textTrim, textUpper, textLower, textReplace, textRemove, textChars, textCopy,
     count
 };
 const CLibrary& cLibrary(CLib f);

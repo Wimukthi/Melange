@@ -36,7 +36,7 @@ const CWhat* CMaker::number(CType t, bool character) {
 
 const CWhat* CMaker::pointer(const CWhat* to) {
     for (const CWhat& w : whats_)
-        if (w.is == Is::Pointer && w.of == to) return &w;
+        if (w.is == Is::Pointer && w.of == to && !w.ref) return &w;
     CWhat w;
     w.is = Is::Pointer, w.of = to;
     whats_.push_back(w);
@@ -53,7 +53,7 @@ const CWhat* CMaker::array(const CWhat* of, int count) {
 int CMaker::size(const CWhat* t, const CToken& at) const {
     switch (t->is) {
         case Is::Number: return cSize(t->number);
-        case Is::Pointer: return chip_.pointerSize;
+        case Is::Pointer: case Is::String: return chip_.pointerSize;
         case Is::Array: return std::max(t->count, 0) * size(t->of, at);
         case Is::Struct:
             if (!t->fields->complete) cStop(at, "struct " + t->fields->name + " is not described yet");
@@ -65,7 +65,8 @@ int CMaker::size(const CWhat* t, const CToken& at) const {
 std::string CMaker::named(const CWhat* t) const {
     switch (t->is) {
         case Is::Void: return "void";
-        case Is::Pointer: return named(t->of) + "*";
+        case Is::String: return "String";
+        case Is::Pointer: return named(t->of) + (t->ref ? "&" : "*");
         case Is::Array: return named(t->of) + "[]";
         case Is::Struct: return t->fields->name.empty() ? "struct" : t->fields->name;
         case Is::Function: return "function";
@@ -129,17 +130,17 @@ int CMaker::text(const std::string& s) {
 
 namespace {
 
-const std::set<std::string> kQualifiers = { "const", "volatile", "static", "extern", "register", "inline", "typedef", "IRAM_ATTR", "ICACHE_RAM_ATTR", "__flash", "__interrupt", "constexpr" };
+const std::set<std::string> kQualifiers = { "const", "volatile", "static", "extern", "register", "inline", "typedef", "IRAM_ATTR", "ICACHE_RAM_ATTR", "__flash", "__interrupt", "constexpr", "explicit" };
 const std::set<std::string> kNumbers = { "void", "char", "short", "int", "long", "float", "double", "signed", "unsigned", "bool", "_Bool" };
 const std::map<std::string, CType> kSized = {
     { "int8_t", CType::I8 }, { "uint8_t", CType::U8 }, { "int16_t", CType::I16 }, { "uint16_t", CType::U16 }, { "int32_t", CType::I32 }, { "uint32_t", CType::U32 },
-    { "int64_t", CType::I64 }, { "uint64_t", CType::U64 }, { "byte", CType::U8 }, { "boolean", CType::Bool }, { "u8", CType::U8 }, { "u16", CType::U16 }, { "u32", CType::U32 } };
+    { "int64_t", CType::I64 }, { "uint64_t", CType::U64 }, { "byte", CType::U8 }, { "boolean", CType::Bool }, { "int_fast8_t", CType::I8 }, { "uint_fast8_t", CType::U8 }, { "uint_least8_t", CType::U8 }, { "uint_least16_t", CType::U16 }, { "u8", CType::U8 }, { "u16", CType::U16 }, { "u32", CType::U32 } };
 
 }  // namespace
 
 const std::vector<std::string>& cWords() {
     static const std::vector<std::string> words = [] {
-        std::vector<std::string> w = { "if", "else", "for", "while", "do", "switch", "case", "default", "break", "continue", "return", "goto", "struct", "enum", "sizeof", "word", "size_t", "ISR" };
+        std::vector<std::string> w = { "if", "else", "for", "while", "do", "switch", "case", "default", "break", "continue", "return", "goto", "struct", "class", "public", "private", "this", "auto", "String", "enum", "sizeof", "word", "size_t", "ISR" };
         w.insert(w.end(), kQualifiers.begin(), kQualifiers.end());
         w.insert(w.end(), kNumbers.begin(), kNumbers.end());
         for (const auto& [name, t] : kSized) w.push_back(name);
@@ -153,7 +154,7 @@ bool CMaker::startsType() const {
     const std::string& w = peek().text;
     for (size_t k = scopes_.size(); k-- > 0;)
         if (const auto it = scopes_[k].find(w); it != scopes_[k].end()) return it->second->is == CName::Is::Type;
-    return kQualifiers.count(w) != 0 || kNumbers.count(w) != 0 || kSized.count(w) != 0 || w == "struct" || w == "enum" || w == "union" || w == "word" || w == "size_t" || w == "String";
+    return kQualifiers.count(w) != 0 || kNumbers.count(w) != 0 || kSized.count(w) != 0 || w == "struct" || w == "enum" || w == "union" || w == "class" || w == "auto" || w == "__FlashStringHelper" || w == "word" || w == "size_t" || w == "String";
 }
 
 CMaker::Said CMaker::typeWords() {
@@ -177,7 +178,15 @@ CMaker::Said CMaker::typeWords() {
         } else if (s.what != nullptr) {
             break;
         } else if (w == "String") {
-            cStop(peek(), "String is C++; a text in C is an array of char: char text[20]");
+            CWhat text;
+            text.is = Is::String;
+            whats_.push_back(text);
+            s.what = &whats_.back();
+        } else if (w == "auto" && !any) {
+            s.isAuto = true;
+            s.what = number(intType());
+        } else if (w == "__FlashStringHelper") {
+            s.what = number(CType::I8, true);
         } else if (w == "union") {
             cStop(peek(), "union is not supported");
         } else if (kNumbers.count(w) != 0) {
@@ -189,7 +198,7 @@ CMaker::Said CMaker::typeWords() {
             else if (w != "int" || base.empty()) base = w;
         } else if (any) {
             break;
-        } else if (w == "struct" || w == "enum") {
+        } else if (w == "struct" || w == "class" || w == "enum") {
             s.what = structOrEnum();
             continue;
         } else if (const CName* n = find(w); n != nullptr) {
@@ -234,17 +243,25 @@ CMaker::Said CMaker::typeWords() {
 
 const CWhat* CMaker::structOrEnum() {
     const bool isEnum = take().text == "enum";
+    bool scoped = false;
+    if (isEnum && (word("class") || word("struct"))) take(), scoped = true;
     CToken name;
     if (peek().kind == CToken::Kind::Name) name = take();
     if (isEnum) {
+        if (is(":") && !name.text.empty()) take(), (void) typeWords();   // : uint8_t
         if (accept("{")) {
             std::int64_t next = 0;
             while (!is("}")) {
                 const CToken n = take();
                 if (n.kind != CToken::Kind::Name) cStop(n, "An enum is a list of names");
                 if (accept("=")) next = constant("An enum's value");
-                CName& e = add(n, CName::Is::Number, number(intType()));
-                e.value = next++;
+                if (!scoped) add(n, CName::Is::Number, number(intType())).value = next;
+                if (!name.text.empty()) {
+                    CToken full = n;
+                    full.text = name.text + "::" + n.text;
+                    add(full, CName::Is::Number, number(intType())).value = next;
+                }
+                ++next;
                 if (!accept(",")) break;
             }
             expect("}", "after the names of an enum");
@@ -267,34 +284,27 @@ const CWhat* CMaker::structOrEnum() {
         if (!name.text.empty()) tags_.back()[name.text] = what;
         if (!name.text.empty() && find(name.text) == nullptr) add(name, CName::Is::Type, what);
     }
-    if (!accept("{")) return what;
     CStruct& s = const_cast<CStruct&>(*what->fields);
-    if (s.complete) cStop(name, "struct " + s.name + " exists already");
-    while (!is("}")) {
-        const Said said = typeWords();
-        do {
-            CToken n;
-            const CWhat* const t = declarator(said.what, n, nullptr);
-            if (is(":")) cStop(peek(), "Bit fields are not supported; use masks: flags & 0x01");
-            if (n.text.empty()) cStop(peek(), "A field needs a name");
-            const int bytes = size(t, n), align = std::min(chip_.word, bytes);
-            while (align > 1 && s.size % align != 0) ++s.size;
-            s.fields.push_back({ n.text, t, s.size });
-            s.size += bytes;
-        } while (accept(","));
-        expect(";", "after a field");
+    if (is(":") && (word("public", 1) || word("private", 1) || word("protected", 1) || peek(1).kind == CToken::Kind::Name) && is("{", word("public", 1) || word("private", 1) || word("protected", 1) ? 3 : 2)) {
+        take();
+        if (word("public") || word("private") || word("protected")) take();
+        const CToken base = take();
+        const CName* const n = find(base.text);
+        if (n == nullptr || n->what->is != Is::Struct || !n->what->fields->complete) cStop(base, base.text + " is no class");
+        s.base = n->what, s.fields = n->what->fields->fields, s.size = n->what->fields->size;
     }
-    take();
-    while (s.size % chip_.word != 0 && s.size > 1) ++s.size;
-    s.complete = true;
+    if (!accept("{")) return what;
+    if (s.complete) cStop(name, "struct " + s.name + " exists already");
+    classBody(s, name);
     return what;
 }
 
 /// The part of a declaration around the name: *p, a[3], f(int x), (*handler)(void).
-const CWhat* CMaker::declarator(const CWhat* t, CToken& name, std::vector<CToken>* paramNames) {
+const CWhat* CMaker::declarator(const CWhat* t, CToken& name, std::vector<CToken>* paramNames, bool fixed) {
     while (is("*") || is("&") || word("const") || word("volatile")) {
-        if (is("&")) cStop(peek(), "References are C++; use a pointer: int* p, called with &x");
-        if (take().text == "*") t = pointer(t);
+        const std::string w = take().text;
+        if (w == "*") t = pointer(t), fixed = false;
+        else if (w == "&") t = reference(t, fixed);
     }
     size_t inner = 0;
     if (is("(") && (is("*", 1) || (peek(1).kind == CToken::Kind::Name && is("(", 2) == false && is(")", 2)))) {   // (*name)
@@ -307,6 +317,7 @@ const CWhat* CMaker::declarator(const CWhat* t, CToken& name, std::vector<CToken
         }
     } else if (peek().kind == CToken::Kind::Name) {
         name = take();
+        while (is("::") && peek(1).kind == CToken::Kind::Name) take(), name.text += "::" + take().text;   // void Flasher::update()
     }
     std::vector<std::pair<int, CToken>> counts;
     if (is("[")) {
@@ -320,7 +331,7 @@ const CWhat* CMaker::declarator(const CWhat* t, CToken& name, std::vector<CToken
             if (counts[k].first < 0 && k > 0) cStop(counts[k].second, "Only the first size of an array may be left out");
             t = array(t, counts[k].first);
         }
-    } else if (is("(")) {
+    } else if (is("(") && (name.text.empty() || t->is == Is::Void || isFunctionHere())) {
         take();
         CWhat f;
         f.is = Is::Function, f.of = t;
@@ -330,17 +341,18 @@ const CWhat* CMaker::declarator(const CWhat* t, CToken& name, std::vector<CToken
             if (is("...")) cStop(from, "A function of your own cannot take any number of values");
             const Said said = typeWords();
             CToken n;
-            const CWhat* p = declarator(said.what, n, nullptr);
+            const CWhat* p = declarator(said.what, n, nullptr, said.constant);
             if (p->is == Is::Array) p = pointer(p->of);
             if (p->is == Is::Function) p = pointer(p);
-            if (p->is == Is::Struct) cStop(from, "A struct cannot be handed over as it is; use a pointer: struct " + named(p) + "* p");
             f.params.push_back(p);
+            f.defaults.push_back(accept("=") ? later(true) : 0);
             if (n.text.empty()) n = from, n.text.clear();
             if (paramNames != nullptr) paramNames->push_back(n);
             if (!accept(",")) break;
         }
         expect(")", "after a function's parameters");
-        if (t->is == Is::Struct) cStop(name, "A function cannot return a struct; hand it a pointer to one");
+        if (word("const")) take();
+        if (t->is == Is::Struct || t->ref) cStop(name, "A function cannot return a struct or a reference; give it one as a parameter: void read(Reading& r)");
         whats_.push_back(f);
         t = &whats_.back();
     }

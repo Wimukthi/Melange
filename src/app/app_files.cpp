@@ -2,6 +2,7 @@
 #include "app_internal.h"
 
 #include "../core/sch_deck.h"
+#include "../core/sch_sketch.h"
 
 #include <fstream>
 #include <sstream>
@@ -84,9 +85,8 @@ void App::newFile() {
 }
 
 void App::openFile() {
-    if (!askFirst()) return;
     const std::string path = host_.askOpen();
-    if (!path.empty()) load(path);
+    if (!path.empty() && (isSketch(path) || askFirst())) load(path);   // a sketch goes into this circuit
 }
 
 void App::openExample(const std::string& key) {
@@ -114,6 +114,7 @@ KicadImport importFile(const std::string& path, const Library& lib) {
 }
 
 bool App::load(const std::string& path) {
+    if (isSketch(path)) return CodeDesk::openSketch(*this, path);
     if (const std::string from = importedFrom(path); !from.empty()) {   // a new document of its own: saving it never touches the other program's file
         KicadImport k;
         try {

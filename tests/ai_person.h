@@ -17,6 +17,10 @@ inline bool has(const std::string& s, const std::string& t) { return s.find(t) !
 struct Fake : Host {
     std::vector<AiAsk> asked;                   ///< every question sent, oldest first
     std::string box, copied, tips; bool editing = false, key = true; int stops = 0;
+    std::string sketch, sketchTo;               ///< what the dialogs for sketches answer
+    std::string askSketch() override { return sketch; }
+    std::string askSaveSketch(const std::string& s) override { suggested = s; return sketchTo; }
+    std::string suggested;
     std::string askOpen() override { return {}; }
     std::string askSaveAs(const std::string&) override { return {}; }
     Answer askUnsaved(const std::string&) override { return Answer::Discard; }

@@ -58,3 +58,13 @@ bitSet ~ bitSet(^, 0);~ Makes one bit of a variable 1
 bitClear ~ bitClear(^, 0);~ Makes one bit of a variable 0
 Serial ~ Serial.^~ The serial port: Serial.begin(115200) in setup(), then Serial.println(value)
 ISR ~ ISR(^) {\n}~ An interrupt function of an AVR; it never runs here: use attachInterrupt() or everyMicros()
+String ~ String ^~ A text that grows as you add to it: String s = "Hello "; s += 5;
+class ~ class ^ {\npublic:\n};~ A type of your own with its values and the functions that work on them
+public ~ public:~ What follows in a class can be used from outside of it
+private ~ private:~ What follows in a class is for its own functions only
+auto ~ auto ^ = ;~ A variable of whatever type its value has
+#include <Servo.h> ~ #include <Servo.h>\n~ Model servos: Servo s; s.attach(9); s.write(90);
+#include <LiquidCrystal.h> ~ #include <LiquidCrystal.h>\n~ Text displays with an HD44780: LiquidCrystal lcd(12, 11, 5, 4, 3, 2);
+#include <SoftwareSerial.h> ~ #include <SoftwareSerial.h>\n~ A serial port on any two pins
+#include <EEPROM.h> ~ #include <EEPROM.h>\n~ Bytes that stay through a reset
+#include <Stepper.h> ~ #include <Stepper.h>\n~ Stepper motors on 2 or 4 wires

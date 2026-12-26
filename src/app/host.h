@@ -15,6 +15,8 @@ public:
     virtual ~Host() = default;
     virtual std::string askOpen() = 0;                                  ///< the open dialog; "" = cancelled
     virtual std::string askSaveAs(const std::string& suggested) = 0;    ///< the save dialog; "" = cancelled
+    virtual std::string askSketch() { return {}; }                      ///< the open dialog for a sketch (.ino); "" = cancelled
+    virtual std::string askSaveSketch(const std::string&) { return {}; }   ///< the save dialog for one
     virtual std::string askExport(const std::string&) { return {}; }    ///< the save dialog for a SPICE netlist (.cir); "" = cancelled
     virtual std::string askCsv(const std::string&) { return {}; }       ///< the save dialog for CSV (.csv); "" = cancelled
     virtual std::string askPicture(const std::string&) { return {}; }   ///< the save dialog for a picture (.pdf or .svg); "" = cancelled
