@@ -18,6 +18,9 @@ void cutMicro(const std::string& expr, std::string& chip, std::string& program) 
 }  // namespace ohm::sim
 
 std::string ohm::microCode(const Subcircuit& def) {
+    bool block = false;   // most parts have none: seen without a copy of the text
+    for (size_t at = def.text.find('.'); at != std::string::npos && !block; at = def.text.find('.', at + 1)) block = def.text.size() > at + 4 && (def.text[at + 1] | 32) == 'c' && (def.text[at + 2] | 32) == 'o';
+    if (!block) return "";
     const std::string low = "\n" + spiceLower(def.text);
     const size_t word = low.find(" micro code="), at = word == std::string::npos ? word : low.find("\n.code", word);
     if (at == std::string::npos) return "";

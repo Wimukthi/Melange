@@ -121,6 +121,10 @@ void Library::add(const Library& other) {
 }
 
 std::string subcktTitle(const Subcircuit& s) {
+    if (spiceLower(s.text.substr(0, 8)) == ".subckt ") {   // as nearly always: no need to read the rest
+        const size_t from = s.text.find_first_not_of(" \t", 8);
+        if (from != std::string::npos && s.text[from] != '\n' && s.text[from] != '\r') return s.text.substr(from, s.text.find_first_of(" \t\r\n;", from) - from);
+    }
     for (const SpiceLogical& l : spiceLogicalLines(s.text, nullptr)) {
         const std::vector<std::string> t = spiceTokens(l.text);
         if (t.size() > 1 && spiceLower(t[0]) == ".subckt") return t[1];

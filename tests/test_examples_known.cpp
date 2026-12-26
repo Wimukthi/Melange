@@ -162,7 +162,7 @@ TEST(known_microcontrollers) {   // what the programs say: their delays, tables 
     NEAR(seen("running-light-pic", "P2", 0, 1.3).hertz, 2.5, 0.02);                   // four places of 100 ms
     NEAR(seen("binary-counter-8051", "P1", 0, 1.5).hertz, 5, 0.05);
     NEAR(seen("shift-register", "P4", 0.05, 1.5).hertz, 5, 0.05);
-    const Seen night = seen("night-light", "P2", 0.02, 0.05);
+    const Seen night = seen("dimming-lamp", "P2", 0.02, 0.05);
     NEAR(night.above, (255 - 255 * 511.0 / 700) / 255, 0.02);                         // 10 lux: the sensor is as large as R1
     const Seen wave = seen("waves-from-pins", "P1", 0.002, 0.01);
     NEAR(wave.hertz, 1000, 10); NEAR(wave.hi, 3.3 * 15 / 16, 0.05); NEAR(wave.lo, 0, 0.05);

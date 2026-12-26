@@ -97,9 +97,8 @@ struct StyleCache {
 /// The measured size of a string; w and h are set even when the measurement fails (a rough estimate).
 void textSize(StyleCache& sc, const std::wstring& s, float size, DWRITE_FONT_WEIGHT weight, float& w, float& h);
 
-/// Draws s with its top-left at (x, y).  When maxW is given and the text is wider, the font shrinks
-/// (to 8 px at least) and, if it still does not fit, the text is shortened with an ellipsis, so it
-/// is never cut off.  Colour via the cached brush.
+/// Draws s with its top-left at (x, y).  A text wider than maxW gets a smaller font (8 px at least) or, when
+/// that is not enough, keeps its font and is shortened with an ellipsis.  Colour via the cached brush.
 void drawText(ID2D1RenderTarget& rt, StyleCache& sc, const std::wstring& s, float x, float y, uint32_t color,
               float size, float maxW, DWRITE_FONT_WEIGHT weight = DWRITE_FONT_WEIGHT_NORMAL);
 /// Draws s centred inside r, shrunk or shortened to fit its width.

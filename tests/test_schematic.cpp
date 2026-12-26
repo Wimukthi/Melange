@@ -1,4 +1,6 @@
 // Acceptance tests of the drawing, its file format and the built-in examples.  Read-only.
+#include <filesystem>
+#include <set>
 #include <algorithm>
 #include <cmath>
 #include <set>
@@ -84,6 +86,15 @@ TEST(sch_examples_exist_and_run) {
             CHECK_MSG(used != 1, e.key + ": " + c.id + " has one supply pin connected");
         }
     }
+}
+TEST(sch_examples_have_names_of_their_own) {   // the browser finds them by it: of two with one name only one would show
+    std::set<std::string> names;
+    for (const auto& f : std::filesystem::recursive_directory_iterator(std::string(MELANGE_SOURCE) + "/examples"))
+        if (f.path().extension() == ".ohm") {
+            const std::string file = f.path().stem().string();
+            CHECK_MSG(names.insert(file.substr(file.find('-') + 1)).second, "two examples are called " + file.substr(file.find('-') + 1));
+        }
+    CHECK(names.size() == examples().size() && names.size() > 100);
 }
 TEST(sch_examples_behave) {       // the first probe in id order must show the interesting output
     if (auto* e = find("astable")) { auto t = run(*e, e->schematic.secondsPerDiv * 20); CHECK_MSG(t.rises >= 3, "astable must oscillate by itself"); CHECK(t.hi - t.lo > 2); } else CHECK(false);

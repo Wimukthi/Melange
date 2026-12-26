@@ -937,11 +937,11 @@ File: `examples/13-Microcontroller and control/06-thermometer.ohm`
 
 ### Night light that dims itself
 
-![Night light that dims itself](images/examples/night-light.png)
+![Night light that dims itself](images/examples/dimming-lamp.png)
 
 The darker the room, the brighter the lamp. X1 is a light sensor whose resistance falls as light falls on it; with R1 it makes a voltage (P1) that the ATtiny85 measures. The program turns that around and sets the brightness of a white LED through M1 (P2 is the current of the LED). Change the lux of X1: 1 is candle light, 10 a dim room, 300 an office, where the lamp stays off.
 
-File: `examples/13-Microcontroller and control/07-night-light.ohm`
+File: `examples/13-Microcontroller and control/07-dimming-lamp.ohm`
 
 ### Running light with a PIC
 

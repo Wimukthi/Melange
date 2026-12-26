@@ -1,7 +1,9 @@
 // tests/test_ui_finder.cpp - the part search, the model picker and the waveform editor, used the way a person does.
 #include "../src/app/app.h"
 #include "check.h"
+#include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cmath>
 using namespace ohm;
 namespace {
@@ -127,4 +129,20 @@ TEST(ui_toolbar_fits) {   // with its icons, still inside the smallest window, n
     const UiLayout l = p.a.layout(); float last = 0; int n = 0;
     for (const Button& b : l.buttons) if (l.toolbar.has(b.r.x0, b.r.y0)) { CHECK(b.r.x0 >= last && b.r.x1 <= 900); last = b.r.x1; ++n; }
     CHECK(n == 11);   // with Ideal or Real, and Analyze
+}
+
+TEST(ui_finder_keeps_up) {   // each letter searches the whole library: no pause may be felt
+    Person p;
+    p.a.character('/');
+    p.type("m");
+    double worst = 0;
+    for (const char* c = "icrocontroller"; *c != 0; ++c) {
+        const auto t = std::chrono::steady_clock::now();
+        const char one[2] = { *c, 0 };
+        p.type(one);
+        worst = std::max(worst, std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count());
+    }
+    std::printf("  a letter took at most %.1f ms\n", worst * 1e3);
+    CHECK_MSG(worst < 0.030, std::to_string(worst));
+    CHECK(p.a.ui.finder.rows.size() > 30);
 }

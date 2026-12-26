@@ -41,6 +41,8 @@ Type: files; Name: "{app}\examples\01-Basic\??-*.ohm"
 Type: files; Name: "{app}\examples\02-Advanced\??-*.ohm"
 ; Its number in 0.14.0; it is 15 now.
 Type: files; Name: "{app}\examples\13-Microcontroller and control\05-control-loop.ohm"
+; In 0.15.0 it had the name of another example, and hid it.
+Type: files; Name: "{app}\examples\13-Microcontroller and control\07-night-light.ohm"
 Type: dirifempty; Name: "{app}\examples\01-Basic"
 Type: dirifempty; Name: "{app}\examples\02-Advanced"
 
