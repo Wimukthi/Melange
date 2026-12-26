@@ -1,7 +1,7 @@
 // src/app/layout_menu.cpp - the surfaces (the main window and the detached panels' windows), and where the open
 // context menu is: its box, kept inside the surface it was opened on, and its rows.  Drawing (render_menu.cpp) and
 // clicking (app_menu.cpp) both use it.
-#include "ui.h"
+#include "dialogs.h"
 
 #include <algorithm>
 
@@ -31,11 +31,14 @@ Rc surfaceRect(const UiState& s, Surface which) {
         }
         case Surface::Props: return {kPropsFloatX, 0, kPropsFloatX + std::max(s.docks.props.fw, 200.0f), std::max(s.docks.props.fh, 200.0f)};
         case Surface::Palette: return {kPaletteFloatX, 0, kPaletteFloatX + std::max(s.docks.palette.fw, 120.0f), std::max(s.docks.palette.fh, 200.0f)};
-        default: return {0, 0, s.w, s.h};
+        case Surface::Main: break;
+        default: return dialogBox(s, which);
     }
+    return {0, 0, s.w, s.h};
 }
 
 Surface surfaceAt(const UiState& s, float x, float) {
+    if (const Surface d = dialogAt(x); d != Surface::Main) return d;
     if (x >= kTabsFloatX) return s.docks.swapped ? Surface::Scope : s.docks.floating(Surface::Tabs) ? Surface::Tabs : Surface::Main;
     if (s.docks.floating(Surface::Palette) && x >= kPaletteFloatX) return Surface::Palette;
     if (s.docks.floating(Surface::Props) && x >= kPropsFloatX && x < kPaletteFloatX) return Surface::Props;

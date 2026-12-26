@@ -1,7 +1,7 @@
 // src/app/gallery.cpp - the examples browser: which circuits a text finds, and where everything is.
 #include "gallery.h"
 
-#include "ui.h"
+#include "dialogs.h"
 
 #include <algorithm>
 #include <cctype>
@@ -83,14 +83,12 @@ GalleryGeom galleryGeom(const UiState& s) {
     GalleryGeom g;
     if (!s.gallery.open) return g;
     constexpr float kHead = 58, kFoot = 92, kGap = 12, kCardW = 236, kTitle = 30;
-    const float w = std::min(1320.0f, s.w - 48), h = std::min(900.0f, s.h - 48);
-    const float x = (s.w - w) / 2, y = (s.h - h) / 2;
-    g.box = { x, y, x + w, y + h };
-    g.close = { x + w - 42, y + 14, x + w - 14, y + 42 };
+    g.box = dialogBox(s, Surface::Examples);
+    const float x = g.box.x0, y = g.box.y0, w = g.box.w(), h = g.box.h();
     const float listW = std::clamp(w * 0.2f, 130.0f, 220.0f);
-    g.list = { x + 10, y + kHead, x + 10 + listW, y + h - kFoot };
+    g.list = { x + 10, y + 13, x + 10 + listW, y + h - kFoot };
     g.grid = { g.list.x1 + 14, y + kHead, x + w - 24, y + h - kFoot - 10 };
-    g.input = { g.grid.x0, y + 13, std::min(g.close.x0 - 20, g.grid.x0 + 460), y + 44 };
+    g.input = { g.grid.x0, y + 13, std::min(x + w - 24, g.grid.x0 + 460), y + 44 };
     g.foot = { x, y + h - kFoot, x + w, y + h };
     g.open = { x + w - 124, g.foot.y0 + 14, x + w - 16, g.foot.y0 + 46 };
 

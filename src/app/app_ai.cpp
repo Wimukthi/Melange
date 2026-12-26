@@ -57,7 +57,6 @@ bool FrameDesk::formAi(App& a, const std::string& key) {
     } else if (key == "aisettings") {
         t.confirm = 0;
         a.openSettings("AI");
-        a.ui.settings.back = true;
     } else if (key == "pdf") {
         Datasheet d = a.host_.askDatasheet();
         if (!d.error.empty()) return a.say(d.error, true), true;

@@ -6,10 +6,11 @@
 //                                               while docked)
 //   moved MASK TAB                               the tabs in the second panel (Docks::moved) and the one it shows
 //   beside SHARE                                 the second panel beside the scope: its part of their width
+//   find-window X Y W H                          the last place of a dialog's window (dialogs.h dialogName)
 // Version 1 had "scope FLOATING X Y W H" and "props FLOATING X Y W H"; they are still read.  Lines it does not know
 // are skipped, so a later version can add some.  Each line's first word is a key of its own: Melange.ini keeps them
 // as the keys of its [window] section.
-#include "ui.h"
+#include "dialogs.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -47,6 +48,8 @@ std::string formatLayout(const SavedLayout& l) {
     }
     out << "moved " << l.docks.moved << " " << static_cast<int>(l.docks.tab2) << "\n";
     out << "beside " << l.docks.besideShare << "\n";
+    for (const Surface d : kDialogs)
+        if (const SavedLayout::Place& p = l.dialogs[dialogIndex(d)]; p.valid()) out << dialogName(d) << " " << place(p) << "\n";
     return out.str();
 }
 
@@ -101,6 +104,9 @@ bool parseLayout(const std::string& text, SavedLayout& out) {
             pl.home = h;
             pl.width = std::max(static_cast<float>(width), minWidth(p));
             pl.order = order;
+        } else {
+            for (const Surface d : kDialogs)
+                if (key == dialogName(d) && !readPlace(in, l.dialogs[dialogIndex(d)])) return false;
         }
     }
     out = l;

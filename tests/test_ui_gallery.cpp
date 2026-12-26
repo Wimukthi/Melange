@@ -1,4 +1,5 @@
 // tests/test_ui_gallery.cpp - the examples browser, used the way a person does.
+#include "../src/app/app_internal.h"
 #include "../src/app/app.h"
 #include "../src/app/gallery.h"
 #include "check.h"
@@ -68,7 +69,7 @@ TEST(gallery_moves) {
         CHECK(p.v().hot >= g.first() && p.v().hot < g.first() + static_cast<int>(g.cards.size()));
     }
     CHECK(p.v().hot + columns >= static_cast<int>(p.v().found.size()));
-    p.a.wheel(800, 500, 1000, {}); CHECK(galleryGeom(p.a.ui).top == 0);
+    p.a.wheel(galleryGeom(p.a.ui).grid.x0 + 50, 300, 1000, {}); CHECK(galleryGeom(p.a.ui).top == 0);
     const Rc bar = galleryGeom(p.a.ui).bar;   // the scroll bar follows the mouse
     p.a.mouseMove(bar.x0 + 5, bar.y0 + 5, {}); p.a.mouseDown(MouseButton::Left, bar.x0 + 5, bar.y0 + 5, {}); p.a.mouseMove(bar.x0 + 5, bar.y1 + 50, {});
     const GalleryGeom end = galleryGeom(p.a.ui);
@@ -90,8 +91,8 @@ TEST(gallery_with_the_mouse) {
     CHECK(!p.v().open && p.a.ui.fileName == "LC low-pass for a transmitter");
     p.a.openGallery("*"); EQ(p.v().group, "Filters"); CHECK(p.v().hot == 2);   // where one was
     p.click(galleryGeom(p.a.ui).open); CHECK(!p.v().open);
-    p.a.openGallery("*"); p.click(5, 5); CHECK(!p.v().open);
-    p.a.openGallery("*"); p.click(galleryGeom(p.a.ui).close); CHECK(!p.v().open);
+    p.a.openGallery("*"); p.click(5, 5); CHECK(p.v().open);   // it stays beside the drawing
+    FrameDesk::closeDialog(p.a, Surface::Examples); CHECK(!p.v().open && p.a.ui.dialogs.active == Surface::Main);
 }
 
 TEST(gallery_asks_before_it_replaces) {
@@ -108,12 +109,12 @@ TEST(gallery_asks_before_it_replaces) {
 
 TEST(gallery_fits_every_window) {
     Person p;
-    for (const auto& [w, h] : { std::pair{ 1600.0f, 1000.0f }, { 2560.0f, 1440.0f }, { 1024.0f, 700.0f }, { 800.0f, 560.0f } }) {
-        p.a.resize(w, h);
+    for (const auto& [w, h] : { std::pair{ 1600.0f, 1000.0f }, { 2560.0f, 1440.0f }, { 1024.0f, 700.0f }, { 640.0f, 430.0f } }) {
         p.a.openGallery("");
+        p.a.resizeSurface(Surface::Examples, w, h);
         const GalleryGeom g = galleryGeom(p.a.ui);
-        CHECK(g.box.x0 >= 0 && g.box.y0 >= 0 && g.box.x1 <= w && g.box.y1 <= h && !g.cards.empty());
-        CHECK(g.input.x1 < g.close.x0 && g.areas.back().y1 <= g.foot.y0 + 1 && g.list.x1 < g.grid.x0);
+        CHECK(g.box.w() == w && g.box.h() == h && !g.cards.empty());
+        CHECK(g.input.x1 < g.box.x1 && g.areas.back().y1 <= g.foot.y0 + 1 && g.list.x1 < g.grid.x0);
         for (const Rc& c : g.cards) CHECK(c.x1 <= g.grid.x1 + 1 && c.y1 <= g.foot.y0 && c.w() > 150);
     }
 }

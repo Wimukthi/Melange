@@ -4,7 +4,6 @@
 
 #include "app_internal.h"
 #include "beside.h"
-#include "app_internal.h"
 #include "own_component.h"
 #include "render_internal.h"  // wide()
 
@@ -90,7 +89,8 @@ std::string Window::modelText(ModelFrom from, const std::string& name) {
     const COMDLG_FILTERSPEC filters[] = {{L"SPICE models (*.lib, *.mod, *.sub, *.cir, *.txt)", L"*.lib;*.mod;*.sub;*.cir;*.ckt;*.sp;*.spi;*.mdl;*.txt"}, {L"All files", L"*.*"}};
     dlg->SetFileTypes(2, filters);
     dlg->SetTitle(L"Open a SPICE model");
-    if (FAILED(dlg->Show(hwnd_))) return {};
+    const Modal modal(*this);
+    if (FAILED(dlg->Show(modal.owner))) return {};
     Microsoft::WRL::ComPtr<IShellItem> item;
     PWSTR path = nullptr;
     if (FAILED(dlg->GetResult(&item)) || FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) return {};
@@ -135,15 +135,21 @@ std::string Window::saveTip(const std::string& name, const std::string& text) {
     return {};
 }
 
-void Window::showText(const Rc& r, const std::string& text) {
+void Window::showText(const Rc& at, const std::string& text) {
+    syncDialogs(true);
+    const Surface where = surfaceAt(app_.ui, at.x0, at.y0);
+    const HWND parent = surfaceWindow(where);
+    const Rc area = parent == hwnd_ ? Rc{} : surfaceRect(app_.ui, where);
+    const Rc r = { at.x0 - area.x0, at.y0 - area.y0, at.x1 - area.x0, at.y1 - area.y0 };
+    if (text_ != nullptr && GetParent(text_) != parent) SetParent(text_, parent);
     if (text_ == nullptr) {
-        text_ = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_CLIPSIBLINGS | WS_VSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_WANTRETURN, 0, 0, 0, 0, hwnd_, nullptr, instance_, nullptr);
+        text_ = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_CLIPSIBLINGS | WS_VSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_WANTRETURN, 0, 0, 0, 0, parent, nullptr, instance_, nullptr);
         if (text_ == nullptr) return;
         SetWindowTheme(text_, L"DarkMode_Explorer", nullptr);
         SendMessageW(text_, EM_SETLIMITTEXT, 1000000, 0);
         SetWindowSubclass(text_, manyLinesProc, 1, reinterpret_cast<DWORD_PTR>(this));
     }
-    const float s = dpiScale();
+    const float s = static_cast<float>(GetDpiForWindow(parent)) / 96.0f;
     if (textFont_ != nullptr) DeleteObject(textFont_);
     textFont_ = CreateFontW(-static_cast<int>(12 * s + 0.5f), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH,
                             L"Consolas");
@@ -178,8 +184,24 @@ void Window::finishText() {
 void Window::hideText() {
     if (text_ == nullptr) return;
     textOpen_ = false;
-    if (GetFocus() == text_) SetFocus(hwnd_);
+    if (GetFocus() == text_) SetFocus(GetParent(text_));
     ShowWindow(text_, SW_HIDE);
+}
+
+Datasheet Window::askDatasheet() {
+    Microsoft::WRL::ComPtr<IFileOpenDialog> dlg;
+    if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return {};
+    const COMDLG_FILTERSPEC filters[] = { { L"Datasheets (*.pdf)", L"*.pdf" } };
+    dlg->SetFileTypes(1, filters);
+    dlg->SetTitle(L"Choose the datasheet");
+    const Modal modal(*this);
+    if (FAILED(dlg->Show(modal.owner))) return {};
+    Microsoft::WRL::ComPtr<IShellItem> item;
+    PWSTR path = nullptr;
+    if (FAILED(dlg->GetResult(&item)) || FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) return {};
+    const std::wstring file(path);
+    CoTaskMemFree(path);
+    return readDatasheet(file);
 }
 
 }  // namespace ohm

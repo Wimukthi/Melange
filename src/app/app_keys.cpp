@@ -1,6 +1,7 @@
 // src/app/app_keys.cpp - the keyboard: letters as in the palette, the Ctrl shortcuts, the
 // arrow keys, space, Delete, Escape, F5 and the zoom keys.
 #include "app_internal.h"
+#include "dialogs.h"
 
 #include <algorithm>
 #include <climits>
@@ -45,7 +46,7 @@ bool App::key(int k, Mods m, bool repeat) {
         }
         return false;
     }
-    if (dialogOpen()) return dialogKey(k, m);
+    if (dialogOpen(ui, ed, ui.dialogs.active)) return dialogKey(ui.dialogs.active, k, m);
     if (!ui.menu.open && FrameDesk::assistKey(*this, k, m)) return true;
     // Letters do nothing while a drag is in progress; Escape cancels the drag.
     if (drag_ != DragKind::None && drag_ != DragKind::Maybe) {

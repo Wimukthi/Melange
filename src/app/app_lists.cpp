@@ -16,7 +16,7 @@ using Items = std::vector<std::pair<std::string, std::string>>;
 
 /// Where the box of a field is: in the waveform editor when that is open, else in the properties.
 Rc fieldBox(const UiState& ui, const Editor& ed, const Engine& eng, const std::string& key) {
-    const std::vector<Button> in = sourcePart(ui, ed) >= 0 ? sourceGeom(ui, ed).buttons : layoutUi(ui, ed, eng).buttons;
+    const std::vector<Button> in = ui.dialogs.active == Surface::Source && sourcePart(ui, ed) >= 0 ? sourceGeom(ui, ed).buttons : layoutUi(ui, ed, eng).buttons;
     for (const Button& b : in)
         if (b.act == Act::Field && b.key == key) return valueBox(b.r);
     return Rc{ ui.mouseX, ui.mouseY, ui.mouseX, ui.mouseY };

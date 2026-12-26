@@ -2,6 +2,7 @@
 // panning and zooming.  Every button is found through layout().buttons and acts on the press.  SecondGuard: the
 // second tabbed panel plays the scope panel for the events that are its (app_second.cpp).
 #include "app_internal.h"
+#include "dialogs.h"
 #include "palette.h"
 #include "theme.h"
 
@@ -47,13 +48,10 @@ void App::mouseDown(MouseButton b, float x, float y, Mods m) {
     }
     ui.mouseX = x;
     ui.mouseY = y;
-    swallowDouble_ = false;
+    ui.dialogs.active = dialogAt(x);
     ui.still = -1e9;   // no tip until the mouse moves again
     if (cardPress(b, x, y)) return;
-    if (dialogOpen()) {
-        dialogDown(b, x, y);
-        return;
-    }
+    if (isDialog(ui.dialogs.active)) return dialogDown(ui.dialogs.active, b, x, y);
     if (ui.menu.open && menuDown(b, x, y)) return;
     if (FrameDesk::assistDown(*this, b, x, y)) return;
     // While the edit box is open, a click elsewhere closes it and goes on as a click.
@@ -346,12 +344,8 @@ void App::doubleClick(float x, float y, Mods m) {
     SecondGuard second(*this, x, y);
     ui.mouseX = x;
     ui.mouseY = y;
-    if (swallowDouble_) {   // the first click of it chose a row of the part search
-        swallowDouble_ = false;
-        return;
-    }
     if (cardPress(MouseButton::Left, x, y)) return;
-    if (dialogOpen()) {
+    if (isDialog(dialogAt(x))) {
         mouseDown(MouseButton::Left, x, y, m);
         return;
     }

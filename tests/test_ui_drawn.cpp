@@ -77,7 +77,7 @@ TEST(ui_logic_chip) {
     CHECK(again.values && again.d.kind == "Logic chip" && again.d.given["table"].text == "1 1 1 = 1 0\n1 0 1 = 0 1" && again.d.given["tpd"].page == "6"); EQ(savedText(again), p.h.saved);
 }
 TEST(ui_logic_chip_tab_and_wheel) {
-    Person p; p.a.resize(1000, 560); p.logic(); const int all = static_cast<int>(findKind("Logic chip")->values.size());
+    Person p; p.a.resizeSurface(Surface::Component, 980, 500); p.logic(); const int all = static_cast<int>(findKind("Logic chip")->values.size());
     p.form("value:in"); p.a.editTab("A B", 1); EQ(p.a.ui.editKey, "comp:value:out"); p.a.editTab("Y", 1); EQ(p.a.ui.editKey, "comp:value:code"); CHECK(p.h.many);
     for (int k = 0; k < 8 && p.a.ui.editKey != "comp:value:vs"; ++k) p.a.editTab(p.h.text, 1);
     EQ(p.a.ui.editKey, "comp:value:vs"); ComponentGeom g = componentGeom(p.a.ui); CHECK(g.valueTop + g.valueCapacity == all);
@@ -89,14 +89,14 @@ TEST(ui_drawn_layout) {
     for (const int n : { 0, 1, 3, 20 }) {
         Schematic s; for (int k = 0; k < n; ++k) { Sheet f = document().sheets[0]; f.name = "SHEET" + std::to_string(k); s.sheets.push_back(f); }
         p.a.ed.load(s); p.a.command(Act::NewComponent); p.form("drawing"); CHECK(static_cast<int>(p.f().sheets.size()) == n);
-        for (const auto& [w, h] : { std::pair{ 1600.0f, 1000.0f }, { 1000.0f, 640.0f }, { 800.0f, 500.0f } }) {
-            p.a.resize(w, h); const ComponentGeom g = componentGeom(p.a.ui); CHECK(g.help.y1 > g.help.y0 + 20);
+        for (const auto& [w, h] : { std::pair{ 1600.0f, 960.0f }, { 980.0f, 590.0f }, { 780.0f, 450.0f } }) {
+            p.a.resizeSurface(Surface::Component, w, h); const ComponentGeom g = componentGeom(p.a.ui); CHECK(g.help.y1 > g.help.y0 + 20);
             for (size_t i = 0; i < g.buttons.size(); ++i) {
                 const Rc& r = g.buttons[i].r;
                 CHECK_MSG(r.w() > 20 && r.h() > 16 && r.x0 >= g.box.x0 && r.x1 <= g.box.x1 && r.y0 >= g.box.y0 && r.y1 <= g.box.y1, g.buttons[i].key + " " + std::to_string(w));
                 for (size_t j = i + 1; j < g.buttons.size(); ++j) { const Rc& q = g.buttons[j].r; CHECK_MSG(r.x1 <= q.x0 || q.x1 <= r.x0 || r.y1 <= q.y0 || q.y1 <= r.y0, g.buttons[i].key + " over " + g.buttons[j].key); }
             }
         }
-        p.a.resize(1600, 1000); p.f() = ComponentForm{};
+        p.a.resizeSurface(Surface::Component, 1080, 680); p.f() = ComponentForm{};
     }
 }

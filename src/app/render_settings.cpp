@@ -163,8 +163,6 @@ void drawDialogButton(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, bo
 
 void drawSettings(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     const SettingsGeom g = settingsGeom(s);
-    dialogBox(rt, sc, s, g.box, 0x40000000u);
-    drawText(rt, sc, L"Settings", g.box.x0 + 18, g.box.y0 + 15, theme::kText, 16, 200, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     rt.DrawLine({ g.page.x0 - 10, g.page.y0 }, { g.page.x0 - 10, g.page.y1 }, sc.brush(rt, theme::kLine), 1.0f);
     for (const auto& [r, t] : g.headings) drawText(rt, sc, wide(t), r.x0, r.y0 + 5, theme::kDim, theme::kFontSmall, r.w(), DWRITE_FONT_WEIGHT_SEMI_BOLD);
     std::wstring tip;
@@ -211,7 +209,6 @@ void drawSettings(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
 
 void drawAbout(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     const SettingsGeom g = aboutGeom(s);
-    dialogBox(rt, sc, s, g.box, 0x80000000u);
     // The emblem: a resistor and what a scope makes of it.
     rt.FillRoundedRectangle(roundF(g.preview, 14), sc.brush(rt, theme::kCanvas));
     rt.DrawRoundedRectangle(roundF(g.preview, 14), sc.brush(rt, theme::kAccent), 2);

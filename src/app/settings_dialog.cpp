@@ -1,5 +1,5 @@
 // src/app/settings_dialog.cpp - where everything of the Settings and About dialogs is.
-#include "ui.h"
+#include "dialogs.h"
 
 #include <algorithm>
 #include <cmath>
@@ -29,15 +29,14 @@ SettingsGeom settingsGeom(const UiState& s) {
     const SettingsDialog& d = s.settings;
     const std::vector<std::string>& pages = settingPages();
     const int page = std::clamp(d.page, 0, static_cast<int>(pages.size()) - 1);
-    const float w = std::min(880.0f, s.w - 30), h = std::min(600.0f, s.h - 30);
-    const float x = (s.w - w) / 2, y = (s.h - h) / 2;
-    g.box = { x, y, x + w, y + h };
+    g.box = dialogBox(s, Surface::Settings);
+    const float x = g.box.x0, y = g.box.y0, w = g.box.w(), h = g.box.h();
     for (size_t k = 0; k < pages.size(); ++k) {
-        const float py = y + 54 + 36 * static_cast<float>(k);
+        const float py = y + 16 + 36 * static_cast<float>(k);
         g.buttons.push_back(dialogButton({ x + 12, py, x + 162, py + 32 }, "page", std::to_string(k), pages[k], static_cast<int>(k) == page));
     }
     g.buttons.push_back(dialogButton({ x + w - 106, y + h - 44, x + w - 16, y + h - 14 }, "close", "", "Done"));
-    const Rc c{ x + 180, y + 54, x + w - 18, y + h - 58 };   // the page
+    const Rc c{ x + 180, y + 16, x + w - 18, y + h - 58 };   // the page
     g.page = c;
     const std::string& name = pages[static_cast<size_t>(page)];
     if (name == "Schemes") {
@@ -111,8 +110,8 @@ SettingsGeom settingsGeom(const UiState& s) {
 
 SettingsGeom aboutGeom(const UiState& s) {
     SettingsGeom g;
-    const float w = 560, h = 310, x = (s.w - w) / 2, y = std::max(15.0f, (s.h - h) * 0.4f);
-    g.box = { x, y, x + w, y + h };
+    g.box = dialogBox(s, Surface::About);
+    const float x = g.box.x0, y = g.box.y0, w = g.box.w(), h = g.box.h();
     g.preview = { x + 24, y + 26, x + 120, y + 122 };
     g.text = { x + 144, y + 22, x + w - 24, y + h - 60 };
     g.buttons.push_back(dialogButton({ x + 16, y + h - 46, x + 156, y + h - 16 }, "act", "updates", "Updates"));

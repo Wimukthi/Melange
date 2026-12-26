@@ -1,5 +1,5 @@
 // src/app/screenshot_png.cpp - one frame drawn offscreen into a PNG file.
-#include "render_internal.h"
+#include "render_dialog.h"
 #include "screenshot_component.h"
 
 #include <d2d1.h>
@@ -37,7 +37,11 @@ int report(const std::wstring& message) {
 int savePng(const UiState& ui, const UiLayout& l, const Editor& ed, const Engine& g, const std::vector<SimRun>& runs, int sizeW, int sizeH, double scale, const std::wstring& outPath) {
     return savePicture(sizeW, sizeH, scale, outPath, [&](ID2D1RenderTarget& rt) {
         Renderer renderer;
-        return renderer.draw(rt, ui, l, ed, g, runs);
+        if (!renderer.draw(rt, ui, l, ed, g, runs)) return false;
+        StyleCache sc;
+        rt.BeginDraw();
+        drawDialogFrames(rt, sc, ui, ed);
+        return SUCCEEDED(rt.EndDraw());
     });
 }
 

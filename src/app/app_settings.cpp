@@ -8,9 +8,7 @@
 namespace ohm {
 
 void App::openSettings(const std::string& page) {
-    closeDialogs();
-    captureLost();
-    ui.menu.open = false;
+    FrameDesk::showDialog(*this, Surface::Settings);
     ui.settings.open = true;
     ui.settings.top = 0;
     FrameDesk::aiReady(*this);
@@ -21,10 +19,9 @@ void App::openSettings(const std::string& page) {
 }
 
 void App::openAbout() {
-    closeDialogs();
-    captureLost();
-    ui.menu.open = false;
+    FrameDesk::showDialog(*this, Surface::About);
     ui.aboutOpen = true;
+    dirtyPicture_ = true;
 }
 
 /// Every setting as it is now, into the picture and - with `tell` - to the window, which writes the file.
@@ -129,18 +126,15 @@ void App::settingTyped(const std::string& key, const std::string& textIn) {
 }
 
 void App::settingsPress(MouseButton b, float x, float y) {
-    const SettingsGeom g = ui.aboutOpen ? aboutGeom(ui) : settingsGeom(ui);
-    if (!g.box.has(x, y)) {
-        FrameDesk::settingsDone(*this);
-        return;
-    }
+    const Surface at = surfaceAt(ui, x, y);     // the settings or About
+    const SettingsGeom g = at == Surface::About ? aboutGeom(ui) : settingsGeom(ui);
     for (const Button& bt : g.buttons) {
         if (!bt.r.has(x, y)) continue;
         if (ui.editPart >= 0 && ui.editKey == bt.key) return;   // the edit box has it
         if (ui.editPart >= 0) editCancelled();
         if (b != MouseButton::Left || !bt.enabled) return;
         if (bt.kind == "close") {
-            FrameDesk::settingsDone(*this);
+            FrameDesk::closeDialog(*this, at);
         } else if (bt.kind == "page") {
             ui.settings.page = std::atoi(bt.key.c_str());
             ui.settings.top = 0;
@@ -174,6 +168,7 @@ void App::settingsPress(MouseButton b, float x, float y) {
         } else if (bt.key == "install") {
             host_.installUpdate();
         } else if (bt.key == "updates") {
+            FrameDesk::closeDialog(*this, Surface::About);
             openSettings("Updates");
         } else if (bt.key == "github") {
             host_.openLink("https://github.com/" + ui.prefs.repository);
@@ -181,7 +176,7 @@ void App::settingsPress(MouseButton b, float x, float y) {
         return;
     }
     if (ui.editPart >= 0) editCancelled();
-    if (b != MouseButton::Left || !ui.settings.open) return;
+    if (b != MouseButton::Left || at != Surface::Settings) return;
     if (g.square.has(x, y) || g.hue.has(x, y)) {
         ui.settings.drag = g.square.has(x, y) ? 1 : 2;
         dragColour(x, y);
@@ -189,7 +184,7 @@ void App::settingsPress(MouseButton b, float x, float y) {
 }
 
 void App::settingsWheel(float x, float y, int steps) {
-    if (!ui.settings.open || ui.editPart >= 0) return;
+    if (ui.editPart >= 0 || surfaceAt(ui, x, y) != Surface::Settings) return;
     const SettingsGeom g = settingsGeom(ui);
     if (g.total > g.capacity && (g.list.w() <= 0 || g.list.has(x, y))) {
         ui.settings.top = std::clamp(g.top - steps * (g.list.w() > 0 ? 3 : 1), 0, g.total - g.capacity);

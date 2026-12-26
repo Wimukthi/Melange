@@ -1,5 +1,6 @@
 // tests/test_ui_finder.cpp - the part search, the model picker and the waveform editor, used the way a person does.
 #include "../src/app/app.h"
+#include "../src/app/dialogs.h"
 #include "check.h"
 #include <algorithm>
 #include <cctype>
@@ -69,10 +70,11 @@ TEST(ui_finder_places) {
     p.clickGrid(10, 0);
     CHECK(p.part(1).comp.subckt == "LM358" && p.a.ed.doc().subckts.size() == 1);
     p.key('U'); p.clickGrid(20, 0); CHECK(p.part(2).comp.subckt == "TL072");   // the palette's is the first again
-    // Escape and a click beside it close it and do nothing else
+    // Escape closes it; the drawing works beside it, and has the keys once it is clicked
     p.key(App::kEscape); p.key('F', ctrl); p.key(App::kEscape); CHECK(!p.a.ui.finder.open);
     p.panel(Act::FindPart); CHECK(p.a.ui.finder.open);
-    p.click(300, 900); CHECK(!p.a.ui.finder.open && p.a.ed.doc().parts.size() == 3);
+    p.key('R'); p.clickGrid(0, 10); CHECK(p.a.ui.finder.open && p.a.ed.doc().parts.size() == 3 && p.a.ui.dialogs.active == Surface::Main);
+    p.key('R'); p.clickGrid(0, 10); CHECK(p.a.ui.finder.open && p.a.ed.doc().parts.size() == 4);
 }
 
 TEST(ui_model_picker) {
@@ -108,6 +110,28 @@ TEST(ui_wave_editor) {
     CHECK(p.panel(Act::EditSource) && sourcePart(p.a.ui, p.a.ed) == 0);
     p.key(App::kEnter); CHECK(sourcePart(p.a.ui, p.a.ed) < 0);
     p.a.command(Act::EditSource); p.a.newFile(); CHECK(sourcePart(p.a.ui, p.a.ed) < 0 && !p.a.ui.sourceOpen);
+}
+
+TEST(ui_dialogs_together) {   // each in a window of its own, over one coordinate space
+    Person p;
+    p.key('V'); p.clickGrid(0, 0); p.key(App::kEscape);
+    p.a.command(Act::Settings); p.a.command(Act::EditSource); p.a.character('/');
+    const auto open = [&](Surface d) { return dialogOpen(p.a.ui, p.a.ed, d); };
+    CHECK(open(Surface::Settings) && open(Surface::Source) && !open(Surface::Find));   // the last had the keys: its '/' is not the sheet's
+    p.key(App::kEscape); CHECK(open(Surface::Settings) && !open(Surface::Source) && p.a.ui.dialogs.active == Surface::Settings);
+    p.a.command(Act::EditSource); p.clickGrid(12, 8);   // nothing selected any more: the waveform editor goes
+    p.a.tick(0.01); CHECK(open(Surface::Settings) && !open(Surface::Source) && p.a.ui.dialogs.active == Surface::Main);
+    p.a.newFile(); CHECK(open(Surface::Settings));       // the settings do not speak of a part
+    for (const Surface d : kDialogs) {
+        const Rc box = dialogBox(p.a.ui, d);
+        CHECK(surfaceAt(p.a.ui, box.x0, 0) == d && surfaceAt(p.a.ui, box.x1 - 1, 0) == d && !std::string(dialogName(d)).empty());
+        if (!open(d)) p.click(box.x0 + 60, 60);          // a click that comes after it closed does nothing
+    }
+    CHECK(p.a.ed.doc().parts.empty() && open(Surface::Settings));
+    // where their windows are is kept; an older line and an unknown one do no harm
+    SavedLayout l; l.dialogs[dialogIndex(Surface::Examples)] = { 10, 20, 900, 700 };
+    SavedLayout back; CHECK(parseLayout(formatLayout(l), back) && back.dialogs[dialogIndex(Surface::Examples)].x == 10 && back.dialogs[dialogIndex(Surface::Examples)].h == 700);
+    CHECK(!back.dialogs[dialogIndex(Surface::Find)].valid());
 }
 
 TEST(ui_wave_preview) {

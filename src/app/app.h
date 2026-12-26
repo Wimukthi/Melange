@@ -30,7 +30,7 @@ public:
 
     // Events.  Positions in device-independent pixels.  The window captures the mouse while a button is down.
     void resize(float w, float h);              ///< the first real size fits the view; later ones keep the canvas's middle
-    void resizeSurface(Surface which, float w, float h);   ///< a detached panel's window has this client size now
+    void resizeSurface(Surface which, float w, float h);   ///< a panel's or dialog's window has this client size now
     void detach(Surface which);                 ///< a panel into a window of its own, or back to its side (app_dock.cpp)
     void dock(Surface p, Dock side);            ///< a panel to a side, or into a window of its own
     void dockHover(Surface p, float x, float y);   ///< p's window dragged to (x, y): the markers
@@ -222,8 +222,6 @@ private:
     void sheetMenu(float x, float y);
     void plotMenu(float x, float y, int pane);
     // The part search and the waveform editor (app_finder.cpp).
-    bool dialogOpen() const;
-    void closeDialogs();
     void openFinder(int part, const std::string& text = {});   ///< -1: search; a part: its model
     int finderPart() const;
     void findAgain();
@@ -239,11 +237,10 @@ private:
     void settingsPress(MouseButton b, float x, float y);
     void settingsWheel(float x, float y, int steps);
     void openSource();                          ///< the waveform editor of the selected source
-    bool dialogKey(int k, Mods m);
-    void dialogDown(MouseButton b, float x, float y);
-    void dialogWheel(float x, float y, double notches);
+    bool dialogKey(Surface d, int k, Mods m);
+    void dialogDown(Surface d, MouseButton b, float x, float y);
+    void dialogWheel(Surface d, float x, float y, double notches);
     bool editPartAt(float x, float y);          ///< a double click: the dialog of the part there; false when it has none
-    bool swallowDouble_ = false;
     bool menuPress_ = false;                    ///< a button went down inside the open menu
     long long nextRunId_ = 0;
     struct RunJob {

@@ -207,7 +207,7 @@ std::wstring tabDragHint(const UiState& s);
 /// The properties panel's title, or the help when nothing is selected (render_props.cpp).
 /// The right panel's page of settings (render_page.cpp).
 void drawPage(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g);
-void drawPageItems(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Editor& e, const std::vector<PageItem>& items);
+void drawPageItems(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const std::vector<PageItem>& items);
 void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g);
 /// A row of the overview (overview.h): a check (b.on; b.kind "e" an error, "w" a warning: a dot of its colour), a probe with its
 /// reading (b.shortcut) at the right, or an analysis.
@@ -233,9 +233,7 @@ void drawFinder(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 void drawSource(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Editor& e);
 void drawIcon(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, float x, float y, uint32_t color);
 
-/// The box of a dialog over the window, which darkens behind it by `shade` (render_finder.cpp); the Settings and About
-/// dialogs (render_settings.cpp).
-void dialogBox(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Rc& b, uint32_t shade);
+/// The Settings and About dialogs (render_settings.cpp).
 void drawSettings(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 void drawAbout(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s);
 

@@ -170,10 +170,4 @@ void FrameDesk::aiSetupNews(App& a, const AiNews& n) {
     says(a, t.models.size() == 1 ? "It has one model. Click it to use it." : "It has " + std::to_string(t.models.size()) + " models. Click the one to use.", false);
 }
 
-void FrameDesk::settingsDone(App& a) {
-    const bool back = a.ui.settings.open && a.ui.settings.back;
-    a.closeDialogs();
-    if (back) a.ui.component.open = true;   // it was opened from there
-}
-
 }  // namespace ohm

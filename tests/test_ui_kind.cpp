@@ -71,7 +71,7 @@ TEST(ui_kind_keeps_a_pasted_text) {
     p.form("values"); p.kind("LED"); p.form("spice"); CHECK(p.f().d.type == "X" && p.f().d.text == p.h.clip);
 }
 TEST(ui_kind_tab_and_wheel) {
-    Person p; p.a.resize(1000, 520); p.kind("Op-amp");
+    Person p; p.a.resizeSurface(Surface::Component, 980, 460); p.kind("Op-amp");
     const int all = static_cast<int>(findKind("Op-amp")->values.size()); ComponentGeom g = componentGeom(p.a.ui); CHECK(g.valueCapacity < all);
     p.form("value:gbw"); for (int k = 1; k < all; ++k) p.a.editTab("", 1);
     EQ(p.a.ui.editKey, "comp:value:vs"); g = componentGeom(p.a.ui); CHECK(g.valueTop + g.valueCapacity == all);
@@ -82,8 +82,8 @@ TEST(ui_kind_layout) {
     for (int kind = -1; kind < static_cast<int>(componentKinds().size()); ++kind) {
         p.f() = ComponentForm{}; p.f().open = true;
         if (kind >= 0) { p.f().d.kind = componentKinds()[static_cast<size_t>(kind)].name; makeFromValues(p.f()); }
-        for (const auto& [w, h] : { std::pair{ 1600.0f, 1000.0f }, { 1000.0f, 640.0f }, { 800.0f, 500.0f } }) {
-            p.a.resize(w, h); const ComponentGeom g = componentGeom(p.a.ui);
+        for (const auto& [w, h] : { std::pair{ 1600.0f, 960.0f }, { 980.0f, 590.0f }, { 780.0f, 450.0f } }) {
+            p.a.resizeSurface(Surface::Component, w, h); const ComponentGeom g = componentGeom(p.a.ui);
             CHECK(kind < 0 || (g.values.size() >= 3 && g.values.back().first.y1 <= g.help.y0));
             for (size_t i = 0; i < g.buttons.size(); ++i) {
                 const Rc& r = g.buttons[i].r;

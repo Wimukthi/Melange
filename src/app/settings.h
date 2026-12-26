@@ -115,7 +115,6 @@ struct SettingsDialog {
     std::string colour = "canvas";              ///< the colour chosen on the Colours page
     float hue = 0;                              ///< a grey has none of its own
     int drag = 0;                               ///< 1 in the colour square, 2 in the hue strip
-    bool back = false;                          ///< opened from the component editor: that comes back
     bool changed = false;                       ///< since the host was told
 };
 const std::vector<std::string>& settingPages();

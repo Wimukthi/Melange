@@ -90,6 +90,13 @@ int Window::smoke(const std::vector<std::wstring>& args) {
                                    static_cast<int>((l.canvas.y0 + l.canvas.y1) / 2 * dpi)};
     };
 
+    const auto dialogOf = [&](Surface d) { return dialogs_[dialogIndex(d)].hwnd; };
+    const auto clickIn = [&](Surface d, float x, float y) {   // a click in a dialog's window, at a place of its layout
+        const LPARAM at = MAKELPARAM(static_cast<WORD>((x - dialogX(d)) * dpiScale()), static_cast<WORD>(y * dpiScale()));
+        PostMessageW(dialogOf(d), WM_LBUTTONDOWN, MK_LBUTTON, at);
+        PostMessageW(dialogOf(d), WM_LBUTTONUP, 0, at);
+    };
+
     // 80 hidden frames; one scripted message each from frame 8 on, the target checked after each.
     for (int frame = 0; frame < 92; ++frame) {
         if (timedOut()) return report(L"the 20 second limit ran out");
@@ -144,9 +151,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
                 readComponent(app().ui.component.d);
                 if (!app().ui.component.d.ready()) return report(L"the example component cannot be read");
                 const Rc r = componentGeom(app().ui).text;
-                const LPARAM at = MAKELPARAM(static_cast<WORD>((r.x0 + 40) * dpiScale()), static_cast<WORD>((r.y0 + 40) * dpiScale()));
-                PostMessageW(hwnd_, WM_LBUTTONDOWN, MK_LBUTTON, at);
-                PostMessageW(hwnd_, WM_LBUTTONUP, 0, at);
+                clickIn(Surface::Component, r.x0 + 40, r.y0 + 40);
                 scripted = true;
                 break;
             }
@@ -159,7 +164,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
             case 50:
                 if (app().ui.component.d.text.rfind("* typed\n*", 0) != 0 || textOpen_ || app().ui.editPart >= 0) return report(L"the typed text was not taken");
                 if (!app().ui.component.d.ready()) return report(L"the typed text broke the component");
-                PostMessageW(hwnd_, WM_KEYDOWN, VK_ESCAPE, static_cast<LPARAM>(1) << 16);
+                PostMessageW(dialogOf(Surface::Component), WM_KEYDOWN, VK_ESCAPE, static_cast<LPARAM>(1) << 16);
                 scripted = true;
                 break;
             case 54:
@@ -174,11 +179,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
                 makeFromValues(app().ui.component);
                 if (!app().ui.component.d.ready()) return report(L"the kind Logic chip cannot be used");
                 for (const Button& b : componentGeom(app().ui).buttons)
-                    if (b.key == "value:code") {
-                        const LPARAM at = MAKELPARAM(static_cast<WORD>((b.r.x0 + 40) * dpiScale()), static_cast<WORD>((b.r.y0 + 20) * dpiScale()));
-                        PostMessageW(hwnd_, WM_LBUTTONDOWN, MK_LBUTTON, at);
-                        PostMessageW(hwnd_, WM_LBUTTONUP, 0, at);
-                    }
+                    if (b.key == "value:code") clickIn(Surface::Component, b.r.x0 + 40, b.r.y0 + 20);
                 scripted = true;
                 break;
             case 60:
@@ -204,7 +205,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
                 scripted = true;
                 break;
             case 72:   // a key is typed as dots, and the box forgets it
-                if (edit_ == nullptr || app().ui.editKey != "aiKey") return report(GetForegroundWindow() == hwnd_ ? L"the box for a key did not stay open" : L"the box for a key closed: another window has the focus");
+                if (edit_ == nullptr || app().ui.editKey != "aiKey") return report(GetForegroundWindow() == dialogOf(Surface::Settings) ? L"the box for a key did not stay open" : L"the box for a key closed: another window has the focus");
                 if (SendMessageW(edit_, EM_GETPASSWORDCHAR, 0, 0) == 0) return report(L"the box for a key shows what is typed");
                 SendMessageW(edit_, EM_REPLACESEL, FALSE, reinterpret_cast<LPARAM>(L"not-a-key"));
                 PostMessageW(edit_, WM_KEYDOWN, VK_ESCAPE, static_cast<LPARAM>(1) << 16);
@@ -213,7 +214,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
             case 76:
                 if (app().ui.editPart >= 0 || GetWindowTextLengthW(edit_) != 0) return report(L"the box for a key kept what was typed");
                 FrameDesk::aiProvider(app(), "");
-                FrameDesk::settingsDone(app());
+                FrameDesk::closeDialog(app(), Surface::Settings);
                 break;
             case 80:   // the examples browser, through the menu: two letters, and Enter opens what they find
                 PostMessageW(hwnd_, WM_COMMAND, kCmdExamples, 0);
@@ -221,12 +222,12 @@ int Window::smoke(const std::vector<std::wstring>& args) {
                 break;
             case 83:
                 if (!app().ui.gallery.open || app().ui.gallery.found.size() != examples().size()) return report(L"the examples browser did not open");
-                for (const wchar_t c : { L'5', L'5', L'5' }) PostMessageW(hwnd_, WM_CHAR, c, 0);
+                for (const wchar_t c : { L'5', L'5', L'5' }) PostMessageW(dialogOf(Surface::Examples), WM_CHAR, c, 0);
                 scripted = true;
                 break;
             case 86:
                 if (app().ui.gallery.text != "555" || app().ui.gallery.found.empty() || app().ui.gallery.found.size() > 20) return report(L"the examples browser does not search");
-                PostMessageW(hwnd_, WM_KEYDOWN, VK_ESCAPE, static_cast<LPARAM>(1) << 16);
+                PostMessageW(dialogOf(Surface::Examples), WM_KEYDOWN, VK_ESCAPE, static_cast<LPARAM>(1) << 16);
                 scripted = true;
                 break;
             case 88:
@@ -236,7 +237,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
                 break;
         }
         MSG msg;
-        while (PeekMessageW(&msg, hwnd_, 0, 0, PM_REMOVE)) {
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
             if (msg.message == WM_QUIT) return report(L"the window closed during the smoke test");
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
@@ -272,6 +273,7 @@ int Window::smoke(const std::vector<std::wstring>& args) {
     if (!offscreen.draw(*rt.Get(), app().ui, app().layout(), app().ed, app().eng, app().runs))
         return report(L"drawing failed");
     if (!writePng(out, *wic.Get(), bitmap.Get(), w, h, static_cast<double>(dpi))) return report(L"cannot write " + out);
+    if (const wchar_t* wrong = smokeDialogs(); wrong != nullptr) return report(wrong);
     if (const wchar_t* wrong = smokeCode(); wrong != nullptr) return report(wrong);
     return 0;
 }

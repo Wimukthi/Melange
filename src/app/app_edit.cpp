@@ -27,7 +27,7 @@ void App::startEdit(int part, const std::string& key) {
     std::string type;
     if (part == kAnalysisEdit) type = analysisKeyword(ed.doc().analyses[static_cast<size_t>(ui.analysis)].type);
     else if (ed.doc().parts[static_cast<size_t>(part)].type == Part::Type::Component) type = ed.doc().parts[static_cast<size_t>(part)].comp.type;
-    const std::vector<Button> rows = sourcePart(ui, ed) >= 0 ? sourceGeom(ui, ed).buttons : layoutUi(ui, ed, eng).buttons;
+    const std::vector<Button> rows = ui.dialogs.active == Surface::Source && sourcePart(ui, ed) >= 0 ? sourceGeom(ui, ed).buttons : layoutUi(ui, ed, eng).buttons;
     for (const Button& b : rows)
         if (b.act == Act::Field && b.key == key) {
             openEdit(part, key, b.r, f->text, fieldHelp(*f, type, ed.doc(), part == kAnalysisEdit ? &ed.doc().analyses[static_cast<size_t>(ui.analysis)] : nullptr));
@@ -105,7 +105,7 @@ void App::editTab(const std::string& text, int step) {
     if (ui.editPart < 0 && part == kSettingEdit && key.rfind("comp:", 0) == 0) return FrameDesk::formTab(*this, key, step);
     if (ui.editPart >= 0 || part == kMathEdit || part == kSettingEdit) return;   // it stayed open, or has no neighbours
     std::vector<std::string> keys;
-    const bool dialog = sourcePart(ui, ed) >= 0;
+    const bool dialog = ui.dialogs.active == Surface::Source && sourcePart(ui, ed) >= 0;
     for (const Field& f : panelFields(ui, ed))
         if (f.key == key || (!f.choice && f.key != "model" && !(dialog && f.key == "id"))) keys.push_back(f.key);
     const auto it = std::find(keys.begin(), keys.end(), key);

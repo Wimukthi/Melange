@@ -1,5 +1,5 @@
 // src/app/render.cpp - the Renderer: panels, buttons, the properties and the status bar.  All drawing goes through ID2D1RenderTarget.
-#include "render_internal.h"
+#include "render_dialog.h"
 #include "gallery.h"
 #include "../core/sch_analysis.h"
 
@@ -78,7 +78,7 @@ void drawFieldRow(ID2D1RenderTarget& rt, StyleCache& sc, const Button& b, const 
     for (const Field& f : panelFields(s, e)) {
         if (f.key != b.key) continue;
         value = prettyField(f);
-        if (s.editPart == (t.part >= 0 ? t.part : kAnalysisEdit) && s.editKey == b.key) look = BoxLook::Editing;
+        if (s.editPart == (t.part >= 0 ? t.part : kAnalysisEdit) && s.editKey == b.key && surfaceAt(s, s.edit.anchor.x0, 0) == surfaceAt(s, b.r.x0, 0)) look = BoxLook::Editing;
         else if (f.choice) look = BoxLook::Choice;
         else if ((f.key == "model" || f.key == "program") && t.part >= 0) look = BoxLook::Dialog;
         break;
@@ -104,7 +104,7 @@ void Renderer::forget() { p->sc.forget(); }
 void drawButtons(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, Surface surface, const Rc* within = nullptr) {
     for (const Button& b : l.buttons) {
         if (surfaceAt(s, b.r.x0, b.r.y0) != surface || (within != nullptr && !within->has(b.r.x0 + 1, b.r.y0 + 1))) continue;
-        const bool hover = !s.menu.open && !s.finder.open && !s.gallery.open && sourcePart(s, e) < 0 && s.mouseX >= 0 && s.mouseY >= 0 && b.r.has(s.mouseX, s.mouseY);
+        const bool hover = !s.menu.open && s.mouseX >= 0 && s.mouseY >= 0 && b.r.has(s.mouseX, s.mouseY);
         if (b.act == Act::Splitter) {
             const float cy = b.r.y0 + b.r.h() / 2;
             const float cx = (b.r.x0 + b.r.x1) / 2;
@@ -150,6 +150,16 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
                     const std::vector<SimRun>& runs, Surface surface, Engine::Hold* hold, PanelPass* second) {
     StyleCache& sc = p->sc;
     rt.BeginDraw();
+    if (isDialog(surface)) {
+        const Rc a = surfaceRect(s, surface);
+        rt.SetTransform(D2D1::Matrix3x2F::Translation(-a.x0, -a.y0));
+        drawDialog(rt, sc, s, e, surface);
+        rt.SetTransform(D2D1::Matrix3x2F::Identity());
+        if (hold != nullptr) hold->release();
+        const HRESULT end = rt.EndDraw();
+        if (FAILED(end)) forget();
+        return SUCCEEDED(end);
+    }
     if (surface != Surface::Main) {   // a detached panel: only it, shifted to the window's origin
         const Rc a = surfaceRect(s, surface);
         rt.SetTransform(D2D1::Matrix3x2F::Translation(-a.x0, -a.y0));
@@ -245,12 +255,6 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
         if (l2.scope.has(s.mouseX, s.mouseY)) drawTip(rt, sc, s, l2, Surface::Main);
         second->leave();
     }
-    drawSource(rt, sc, s, e);
-    if (s.finder.open) drawFinder(rt, sc, s);
-    if (s.gallery.open) drawGallery(rt, sc, s);
-    drawComponentForm(rt, sc, s);
-    if (s.settings.open) drawSettings(rt, sc, s);
-    if (s.aboutOpen) drawAbout(rt, sc, s);
     if (surfaceAt(s, s.edit.anchor.x0, s.edit.anchor.y0) == Surface::Main) drawEditCard(rt, sc, s);
     drawTip(rt, sc, s, l, Surface::Main);
     if (s.menu.open && surfaceAt(s, s.menu.x, s.menu.y) == Surface::Main) drawMenu(rt, sc, s);

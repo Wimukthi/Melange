@@ -153,7 +153,10 @@ void Window::themeChanged() {
     editBrush_ = nullptr;
     if (hwnd_ == nullptr) return;
     rebuildMenu();
-    for (const HWND w : { hwnd_, floats_[0].hwnd, floats_[1].hwnd, floats_[2].hwnd, floats_[3].hwnd }) {
+    std::vector<HWND> all = { hwnd_ };
+    for (const Float& f : floats_) all.push_back(f.hwnd);
+    for (const Float& f : dialogs_) all.push_back(f.hwnd);
+    for (const HWND w : all) {
         darkTitle(w);
         if (w != nullptr) SetWindowPos(w, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }

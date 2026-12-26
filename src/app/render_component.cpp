@@ -57,11 +57,7 @@ void drawSymbolBox(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
 
 void drawComponentForm(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     const ComponentForm& f = s.component;
-    if (!f.open) return;
     const ComponentGeom g = componentGeom(s);
-    dialogBox(rt, sc, s, g.box, 0x80000000u);
-    drawText(rt, sc, f.part.empty() ? std::wstring(L"New component") : L"Edit " + wide(f.part) + L" as your own component", g.box.x0 + 18, g.box.y0 + 14, theme::kText, 16, g.box.w() - 36,
-             DWRITE_FONT_WEIGHT_SEMI_BOLD);
     for (const auto& [r, t] : g.headings) drawText(rt, sc, wide(t), r.x0, r.y0, theme::kText, theme::kFont, r.w(), DWRITE_FONT_WEIGHT_SEMI_BOLD);
     if (f.ask) drawAsk(rt, sc, s, g);
     else if (f.values) drawValues(rt, sc, s, g);

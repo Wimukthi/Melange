@@ -11,10 +11,7 @@ void App::wheel(float x, float y, double notches, Mods m) {
     SecondGuard second(*this, x, y);
     ui.mouseX = x;
     ui.mouseY = y;
-    if (dialogOpen()) {
-        dialogWheel(x, y, notches);
-        return;
-    }
+    if (const Surface d = surfaceAt(ui, x, y); isDialog(d)) return dialogWheel(d, x, y, notches);
     if (ui.menu.open) {   // a long list scrolls; else, beside the menu, the wheel closes it and does nothing more
         wheelRest_ += notches;
         const int steps = static_cast<int>(std::lround(wheelRest_));

@@ -45,7 +45,8 @@ std::string Window::askOpen() {
     dlg->SetFileTypes(5, filters);
     dlg->SetDefaultExtension(L"ohm");
     dlg->SetTitle(L"Open a circuit");
-    if (FAILED(dlg->Show(hwnd_))) return {};
+    const Modal modal(*this);
+    if (FAILED(dlg->Show(modal.owner))) return {};
     Microsoft::WRL::ComPtr<IShellItem> item;
     if (FAILED(dlg->GetResult(&item))) return {};
     PWSTR path = nullptr;
@@ -81,7 +82,8 @@ std::string Window::askSave(const std::string& suggested, const wchar_t* kind, c
     dlg->SetTitle(title);
     const std::wstring sug = wide(suggested);
     dlg->SetFileName(sug.c_str());
-    if (FAILED(dlg->Show(hwnd_))) return {};
+    const Modal modal(*this);
+    if (FAILED(dlg->Show(modal.owner))) return {};
     Microsoft::WRL::ComPtr<IShellItem> item;  // the whole path; GetFileName would give the bare name
     if (FAILED(dlg->GetResult(&item))) return {};
     PWSTR path = nullptr;
@@ -92,9 +94,10 @@ std::string Window::askSave(const std::string& suggested, const wchar_t* kind, c
 }
 
 Host::Answer Window::askUnsaved(const std::string& name) {
+    const Modal modal(*this);
     TASKDIALOGCONFIG cfg = {};
     cfg.cbSize = sizeof(cfg);
-    cfg.hwndParent = hwnd_;
+    cfg.hwndParent = modal.owner;
     cfg.pszWindowTitle = L"Melange";
     const std::wstring text = L"Save the changes to " + wide(name) + L"?";
     cfg.pszMainInstruction = text.c_str();
@@ -297,7 +300,7 @@ void Window::menuCommand(int id) {
             FrameDesk::run(app_, "rep:parts", 0, 0);
             break;
         case kCmdKeys:
-            MessageBoxW(hwnd_, kKeysText, L"Melange keys", MB_OK | MB_ICONINFORMATION);
+            MessageBoxW(Modal(*this).owner, kKeysText, L"Melange keys", MB_OK | MB_ICONINFORMATION);
             break;
         default: {
             if (layoutCommand(id)) break;

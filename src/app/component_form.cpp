@@ -1,5 +1,6 @@
 // src/app/component_form.cpp - where everything of the component editor is: the model's text on the left; name, symbol
 // and pins on the right.
+#include "dialogs.h"
 #include "component_geom.h"
 
 #include <algorithm>
@@ -69,12 +70,12 @@ ComponentGeom componentGeom(const UiState& s) {
     ComponentGeom g;
     const ComponentForm& f = s.component;
     const ComponentDraft& d = f.d;
-    const float w = std::min(f.values || f.ask ? 1080.0f : 980.0f, s.w - 24), h = std::min(700.0f, s.h - 24), x = (s.w - w) / 2, y = (s.h - h) / 2;
-    g.box = { x, y, x + w, y + h };
+    g.box = dialogBox(s, Surface::Component);
+    const float x = g.box.x0, y = g.box.y0, w = g.box.w(), h = g.box.h();
     const float lx0 = x + 18, lx1 = x + w * (f.values || f.ask ? 0.57f : 0.50f), rx0 = lx1 + 22, rx1 = x + w - 18, bottom = y + h - 58;
     // The model: from values or from a text.
-    const float by = y + 74, quarter = (lx1 - lx0 - 24) / 4;
-    g.headings.push_back({ { lx0, y + 50, lx1, y + 68 }, "1   What it does: take it from" });
+    const float by = y + 38, quarter = (lx1 - lx0 - 24) / 4;
+    g.headings.push_back({ { lx0, y + 14, lx1, y + 32 }, "1   What it does: take it from" });
     g.buttons.push_back(dialogButton({ lx0, by, lx0 + quarter, by + 30 }, "comp", "values", "Its datasheet", d.kind.empty() || f.values ? "Enter the figures of the datasheet; Melange writes the model" :
                              "Makes the model from the values again; what was changed in the text goes", f.values && !f.ask));
     g.buttons.push_back(dialogButton({ lx0 + quarter + 8, by, lx0 + 2 * quarter + 8, by + 30 }, "comp", "ask", "An AI", "An AI reads the datasheet for you: any chat, a service with your own key, or a model on this computer", f.ask));
@@ -85,7 +86,7 @@ ComponentGeom componentGeom(const UiState& s) {
     else if (f.drawing) drawingGeom(s, g, lx0, lx1, by + 40, bottom);
     else modelGeom(s, g, lx0, lx1, by + 40, bottom);
     // The name.
-    g.headings.push_back({ { rx0, y + 50, rx1, y + 68 }, "2   What it is called" });
+    g.headings.push_back({ { rx0, y + 14, rx1, y + 32 }, "2   What it is called" });
     g.buttons.push_back(dialogButton({ rx0, by, rx1, by + 30 }, "box", "name", "Name"));
     g.buttons.push_back(dialogButton({ rx0, by + 34, rx1, by + 64 }, "box", "note", "What it is"));
     // The symbol and its pins.

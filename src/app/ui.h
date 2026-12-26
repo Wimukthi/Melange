@@ -102,6 +102,7 @@ struct UiState {
     AiRoom room;                                ///< the menu AI
     AssistState assist;                         ///< the drawing assistant
     bool aboutOpen = false;
+    DialogPlaces dialogs;
     UpdateState update;
     Docks docks;                                ///< where the palette, the scope and the properties are
     Surface dockDrag = Surface::Main;           ///< the panel whose window is dragged (Main: none) ...
@@ -186,6 +187,7 @@ struct SavedLayout {
     float scopeShare = 0.35f;
     Docks docks;
     Place places[4];                            ///< the last place of each panel's window (kPanels order), also while docked
+    Place dialogs[kDialogCount];                ///< ... and of each dialog's
 };
 std::string formatLayout(const SavedLayout& l);
 bool parseLayout(const std::string& text, SavedLayout& l);   ///< false: not a layout of this program; l is then unchanged
@@ -216,7 +218,7 @@ struct WavePreview {
     double min = 0, max = 0, mean = 0, rms = 0;   ///< over the time shown
 };
 WavePreview wavePreview(const Wave& w);
-int sourcePart(const UiState& s, const Editor& e);   ///< the V or I the open waveform editor shows, -1 when it is not open
+int sourcePart(const UiState& s, const Editor& e);   ///< the V or I the waveform editor shows, -1 when it is closed
 struct SourceGeom { int part = -1; Rc box, plot; std::vector<Button> buttons; };   ///< PickWave (key: the choice), Field, CloseDialog
 SourceGeom sourceGeom(const UiState& s, const Editor& e);
 

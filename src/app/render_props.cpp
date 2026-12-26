@@ -35,7 +35,7 @@ void drawPropsText(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, cons
         drawText(rt, sc, wide(std::string("Analysis: ") + analysisName(a.type)), l.props.x0 + 10, l.props.y0 + 9, theme::kText, theme::kFont,
                  l.props.w() - 20);
     }
-    drawPageItems(rt, sc, s, e, panelRows(s, e, l.props).items);   // an analysis: Parts and Repeat it
+    drawPageItems(rt, sc, s, panelRows(s, e, l.props).items);   // an analysis: Parts and Repeat it
     {   // the overview, or what there is to say below the fields
         for (const OverviewRow& r : overviewRows(s, e, g, l.props)) {
             switch (r.kind) {

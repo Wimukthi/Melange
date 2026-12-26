@@ -80,9 +80,7 @@ EditHelp helpFor(const std::string& key, const ComponentDraft& d) {
 }  // namespace
 
 void FrameDesk::newComponent(App& a, const std::string& name) {
-    a.closeDialogs();
-    a.captureLost();
-    a.ui.menu.open = false;
+    showDialog(a, Surface::Component);
     a.ui.mode = Mode::Select;
     ComponentForm& f = a.ui.component;
     if (!f.part.empty()) f = ComponentForm{};   // what was begun on a part belongs to that part
@@ -283,7 +281,7 @@ void FrameDesk::formDo(App& a, const std::string& key) {
         f.sheets = sheets;
         if (!values) readComponent(d);
     } else if (key == "close") {
-        a.closeDialogs();
+        closeDialog(a, Surface::Component);
     } else if (key == "save") {
         formSave(a);
     }
@@ -300,7 +298,7 @@ void FrameDesk::formSave(App& a) {
     if (check.subckt(name) == nullptr && check.model(name) == nullptr) return a.say(check.warnings.empty() ? "Melange cannot read what it would save" : check.warnings.back(), true);
     if (const std::string wrong = a.host_.saveComponent(name, text); !wrong.empty()) return a.say(wrong, true);
     const int pins = static_cast<int>(f.d.pins.size());
-    a.closeDialogs();
+    closeDialog(a, Surface::Component);
     f = ComponentForm{};
     const int renewed = a.ed.renewComponent(name);
     if (!part.empty()) {

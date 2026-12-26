@@ -238,6 +238,7 @@ bool Window::paint() {
     paintFloat(1);
     paintFloat(2);
     paintFloat(3);
+    dialogFrame();
     return ok;
 }
 
@@ -297,11 +298,8 @@ LRESULT Window::onMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             textOpen_ = false;
             text_ = nullptr;
             edit_ = nullptr;  // Windows destroys the child itself, and the panels' windows it owns
-            for (Float& f : floats_) {
-                f.hwnd = nullptr;
-                f.target.Reset();
-                f.renderer.reset();
-            }
+            for (Float& f : floats_) f = Float{};
+            for (Float& f : dialogs_) f = Float{};
             KillTimer(hwnd, 1);
             PostQuitMessage(0);
             return 0;

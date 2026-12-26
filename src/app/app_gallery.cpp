@@ -41,9 +41,7 @@ void barTo(UiState& ui, float y) {   // the middle of the bar's handle to the mo
 
 /// The examples browser at an area ("": all of them; "*": where it was the last time).
 void App::openGallery(const std::string& area) {
-    closeDialogs();
-    captureLost();
-    ui.menu.open = false;
+    FrameDesk::showDialog(*this, Surface::Examples);
     ui.mode = Mode::Select;
     ui.wireStarted = false;
     Gallery& v = ui.gallery;
@@ -62,7 +60,7 @@ void FrameDesk::galleryTake(App& a, int card) {
     if (card < 0 || card >= static_cast<int>(v.found.size())) return;
     v.hot = card;
     const std::string key = examples()[static_cast<size_t>(v.found[static_cast<size_t>(card)])].key;
-    a.closeDialogs();
+    closeDialog(a, Surface::Examples);
     a.openExample(key);
 }
 
@@ -105,7 +103,6 @@ void FrameDesk::galleryKey(App& a, int k, Mods m) {
 void FrameDesk::galleryPress(App& a, MouseButton b, float x, float y) {
     Gallery& v = a.ui.gallery;
     const GalleryGeom g = galleryGeom(a.ui);
-    if (!g.box.has(x, y) || (g.close.has(x, y) && b == MouseButton::Left)) return a.closeDialogs();
     if (b != MouseButton::Left) return;
     for (size_t k = 0; k < g.areas.size(); ++k)
         if (g.areas[k].has(x, y)) {

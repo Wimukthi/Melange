@@ -1,5 +1,5 @@
-// src/app/render_finder.cpp - the dialogs drawn over the window, which dims behind them: the part search (its text,
-// the rows with their symbols) and the waveform editor of a source (its preview).
+// src/app/render_finder.cpp - the part search (its text, the rows with their symbols) and the waveform editor of a source
+// (its preview).
 #include "render_internal.h"
 
 #include "symbols.h"
@@ -7,17 +7,6 @@
 #include <algorithm>
 
 namespace ohm {
-
-void dialogBox(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Rc& b, uint32_t shade) {
-    rt.FillRectangle(D2D1::RectF(0, 0, s.w, s.h), sc.brush(rt, shade));
-    for (int k = 4; k >= 1; --k) {
-        const float o = static_cast<float>(k) * 3;
-        rt.FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(b.x0 - o / 2, b.y0 + o / 2, b.x1 + o / 2, b.y1 + o), 10, 10), sc.brush(rt, 0x20000000u));
-    }
-    const D2D1_ROUNDED_RECT r = D2D1::RoundedRect(D2D1::RectF(b.x0, b.y0, b.x1, b.y1), 8, 8);
-    rt.FillRoundedRectangle(r, sc.brush(rt, theme::kPanel));
-    rt.DrawRoundedRectangle(r, sc.brush(rt, theme::mix(theme::kLine, theme::kText, 0.15)), 1.0f);
-}
 
 namespace {
 
@@ -70,9 +59,6 @@ void rightText(ID2D1RenderTarget& rt, StyleCache& sc, const std::wstring& t, flo
 void drawFinder(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     const Finder& f = s.finder;
     const FinderGeom g = finderGeom(s);
-    dialogBox(rt, sc, s, g.box, 0x80000000u);
-    drawText(rt, sc, f.part.empty() ? std::wstring(L"Find a part or a ready-made block") : L"Choose a model for " + wide(f.part), g.box.x0 + 16, g.box.y0 + 10, theme::kText, 14,
-             g.box.w() - 32, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     const D2D1_ROUNDED_RECT in = D2D1::RoundedRect(D2D1::RectF(g.input.x0, g.input.y0, g.input.x1, g.input.y1), 4, 4);
     rt.FillRoundedRectangle(in, sc.brush(rt, theme::kBg));
     rt.DrawRoundedRectangle(in, sc.brush(rt, theme::kAccent), 1.2f);
@@ -121,9 +107,6 @@ void drawSource(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const E
     if (g.part < 0) return;
     const Component& c = e.doc().parts[static_cast<size_t>(g.part)].comp;
     const char* unit = c.type == "V" ? "V" : "A";
-    dialogBox(rt, sc, s, g.box, 0x80000000u);
-    drawText(rt, sc, (c.type == "V" ? L"Voltage source " : L"Current source ") + wide(c.id), g.box.x0 + 18, g.box.y0 + 14, theme::kText, 14, g.box.w() - 36,
-             DWRITE_FONT_WEIGHT_SEMI_BOLD);
     for (const Button& b : g.buttons) {
         const bool hover = b.r.has(s.mouseX, s.mouseY);
         if (b.act == Act::Field) {

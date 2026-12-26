@@ -1,4 +1,5 @@
 // tests/test_ui_settings.cpp - the settings, their file, the colour schemes and the dialogs.
+#include "../src/app/app_internal.h"
 #include "../src/app/app.h"
 #include "../src/app/label_place.h"
 #include "../src/app/palette.h"
@@ -68,12 +69,12 @@ TEST(ui_settings_dialog) {
     CHECK(p.a.ui.settings.open);
     for (size_t k = 0; k < settingPages().size(); ++k) {   // nothing lies outside the box, at any size
         CHECK(p.press("page", std::to_string(k)));
-        for (const auto& [w, hh] : { std::pair{ 1600.0f, 1000.0f }, { 900.0f, 560.0f } }) {
-            p.a.resize(w, hh);
+        for (const auto& [w, hh] : { std::pair{ 1600.0f, 1000.0f }, { 720.0f, 500.0f } }) {
+            p.a.resizeSurface(Surface::Settings, w, hh);
             const SettingsGeom g = settingsGeom(p.a.ui);
             for (const Button& b : g.buttons) CHECK(b.r.x0 >= g.box.x0 && b.r.x1 <= g.box.x1 && b.r.y0 >= g.box.y0 && b.r.y1 <= g.box.y1 && b.r.w() > 10);
         }
-        p.a.resize(1600, 1000);
+        p.a.resizeSurface(Surface::Settings, 880, 570);
     }
     // A scheme colours everything; a colour dragged or typed is one's own; the scheme's comes back.
     Scheme s; s.name = "Test"; s.colours["canvas"] = 0xFF102030u; addScheme(s);
@@ -106,12 +107,12 @@ TEST(ui_settings_dialog) {
     for (const Button& b : settingsGeom(p.a.ui).buttons) if (b.key == "wireWidth") p.a.wheel(b.r.x0 + 20, b.r.y0 + 10, -1, {});
     CHECK(p.a.ui.prefs.wireWidth == 3.5);
     p.press("page", "6"); CHECK(p.press("act", "check") && p.h.looked == 1);
-    // Keys stay in the dialog; Escape, Done and a click beside it close it.
+    // Keys stay in the dialog; Escape and Done close it, a click beside it does not.
     const size_t parts = p.a.ed.doc().parts.size();
     p.a.ed.selectAll(); p.a.key(App::kDelete, {}, false); p.a.key('Z', { true, false, false }, false); CHECK(p.a.ed.doc().parts.size() == parts);
     p.a.key(App::kEscape, {}, false); CHECK(!p.a.ui.settings.open);
     p.a.command(Act::Settings); CHECK(p.a.ui.settings.page == 6 && p.press("close", "") && !p.a.ui.settings.open);
-    p.a.command(Act::Settings); p.click(3, 3); CHECK(!p.a.ui.settings.open);
+    p.a.command(Act::Settings); p.click(3, 3); CHECK(p.a.ui.settings.open); FrameDesk::closeDialog(p.a, Surface::Settings);
     p.a.command(Act::About); CHECK(p.a.ui.aboutOpen && p.press("act", "github") && p.h.link == "https://github.com/Wimukthi/Melange");
     CHECK(p.press("act", "updates") && p.a.ui.settings.open && !p.a.ui.aboutOpen);
 }

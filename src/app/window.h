@@ -106,7 +106,7 @@ public:
     std::string saveComponent(const std::string& name, const std::string& text) override;
     std::string saveTip(const std::string& name, const std::string& text) override;
     bool copyText(const std::string& text) override;
-    Datasheet askDatasheet() override;          ///< window_pdf.cpp
+    Datasheet askDatasheet() override;
     bool keyKept(const std::string& host) override;   ///< window_ai.cpp
     std::string keepKey(const std::string& host, const std::string& key) override;
     int askAi(const AiAsk& q) override;
@@ -171,8 +171,8 @@ private:
     bool textOpen_ = false;
     bool editHandled_ = false;  ///< editDone or editCancelled was already forwarded, exactly once
     bool selfReleased_ = false;  ///< the window released the mouse capture itself
-    unsigned tracking_ = 0;      ///< the windows (1 main, 2 scope, 4 properties, 8 palette) that asked for WM_MOUSELEAVE
-    /// The mouse and keys of the main window (ox 0) or of a detached panel's (ox its offset) (window_input.cpp).
+    unsigned tracking_ = 0;      ///< the surfaces (a bit each) whose window asked for WM_MOUSELEAVE
+    /// The mouse and keys of the main window (ox 0) or of a panel's or dialog's (ox its offset) (window_input.cpp).
     bool inputMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, float ox, LRESULT& result);
     static constexpr UINT kPanelMove = WM_APP + 30, kPanelDrop = WM_APP + 31;   ///< wParam: the panel's window
     // The detached panels' windows (window_float.cpp): 0 the scope, 1 the properties, 2 the palette.
@@ -189,6 +189,30 @@ private:
     LRESULT floatMessage(int k, HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
     void syncFloats();                 ///< opens and closes the panels' windows as app_.ui says
     void paintFloat(int k);
+    bool floatTarget(Float& f);        ///< its render target, made when it has none
+    // The dialogs' windows (window_dialog.cpp), in kDialogs order.
+    Float dialogs_[kDialogCount];
+    std::wstring dialogTitles_[kDialogCount];
+    int dialogAsked_[kDialogCount] = {};   ///< DialogPlace::asked as each was last brought to the front
+    static LRESULT CALLBACK dialogProc(HWND, UINT, WPARAM, LPARAM);
+    LRESULT dialogMessage(Surface d, HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
+    void syncDialogs(bool openOnly);
+    bool makeDialog(Surface d);
+    void paintDialog(Surface d);
+    void dialogFrame();                ///< opens and closes them as app_.ui says, and draws them when something changed
+    const wchar_t* smokeDialogs();     ///< a part of --smoke: each window opened, drawn and closed; what went wrong, or null
+    /// While a box of the system's is up (a file dialog, a question): it belongs to the window in front, the others wait.
+    struct Modal {
+        explicit Modal(Window& w);
+        ~Modal();
+        Modal(const Modal&) = delete;
+        Modal& operator=(const Modal&) = delete;
+        HWND owner = nullptr;
+    private:
+        std::vector<HWND> off_;
+    };
+    struct Click { HWND hwnd = nullptr; LONG time = 0; POINT at = {}; } lastClick_;   ///< the last press of the left button
+    bool secondOfClosed(HWND hwnd, POINT at);   ///< the second click of a double click whose first one closed the window it was in
     // The program editor's window (window_code.cpp).
     std::shared_ptr<struct CodeWindow> code_;
     static LRESULT CALLBACK codeProc(HWND, UINT, WPARAM, LPARAM);
@@ -224,6 +248,9 @@ private:
     std::string lastTitle_;
 };
 
+/// A window's place on the screen; whether a good part of a place is on a monitor that is there now.
+SavedLayout::Place windowPlace(HWND w);
+bool placeOnScreen(const SavedLayout::Place& p);
 /// The title bar dark or light, as the colours are.
 void darkTitle(HWND w);
 Datasheet readDatasheet(const std::wstring& path);

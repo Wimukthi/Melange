@@ -10,7 +10,8 @@ namespace ohm {
 Host::Printed Window::print(const Picture& picture) {
     PRINTDLGW dlg = {};
     dlg.lStructSize = sizeof dlg;
-    dlg.hwndOwner = hwnd_;
+    const Modal modal(*this);
+    dlg.hwndOwner = modal.owner;
     // The usual printer's settings, with the paper turned as the picture is.
     dlg.Flags = PD_RETURNDEFAULT;
     if (PrintDlgW(&dlg) && dlg.hDevMode != nullptr) {

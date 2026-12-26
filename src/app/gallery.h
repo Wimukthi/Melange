@@ -20,7 +20,7 @@ std::vector<GalleryArea> galleryAreas(const std::string& text);
 std::vector<int> galleryFind(const std::string& group, const std::string& text);
 
 struct GalleryGeom {
-    Rc box, input, close, list, grid, foot, open, bar;   ///< bar: the scroll bar's track, without a width when all fits
+    Rc box, input, list, grid, foot, open, bar;   ///< bar: the scroll bar's track, without a width when all fits
     std::vector<Rc> areas, cards;                       ///< the areas; the cards on the screen, from row `top` on
     int top = 0, columns = 1, rows = 0, total = 0;      ///< whole rows shown and there are
     int first() const { return top * columns; }         ///< the card of cards[0]

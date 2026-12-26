@@ -1,4 +1,4 @@
-// src/app/window_pdf.cpp - a datasheet chosen and read: its bytes, and its text page by page from Windows' own PDF
+// src/app/window_pdf.cpp - a datasheet read: its bytes, and its text page by page from Windows' own PDF
 // reader (the filter that Windows Search uses), which is part of Windows 10 and 11.
 #include "window.h"
 
@@ -75,21 +75,6 @@ Datasheet readDatasheet(const std::wstring& path) {
     if (d.bytes.substr(0, 1024).find("%PDF-") == std::string::npos) return d.bytes.clear(), d.error = d.name + " is not a PDF", d;
     d.pages = pagesOf(d.bytes);
     return d;
-}
-
-Datasheet Window::askDatasheet() {
-    ComPtr<IFileOpenDialog> dlg;
-    if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return {};
-    const COMDLG_FILTERSPEC filters[] = { { L"Datasheets (*.pdf)", L"*.pdf" } };
-    dlg->SetFileTypes(1, filters);
-    dlg->SetTitle(L"Choose the datasheet");
-    if (FAILED(dlg->Show(hwnd_))) return {};
-    ComPtr<IShellItem> item;
-    PWSTR path = nullptr;
-    if (FAILED(dlg->GetResult(&item)) || FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) return {};
-    const std::wstring file(path);
-    CoTaskMemFree(path);
-    return readDatasheet(file);
 }
 
 }  // namespace ohm

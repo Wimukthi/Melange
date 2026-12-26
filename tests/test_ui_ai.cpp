@@ -83,7 +83,7 @@ TEST(ui_ai_models_of_any_provider) {
 }
 TEST(ui_ai_service_asked) {
     Person p; CHECK(p.button("question") != nullptr && p.button("aiask") == nullptr); p.form("who"); CHECK(p.a.ui.menu.items.size() == 2); p.menu("Set up an AI that Melange asks\xE2\x80\xA6");
-    CHECK(p.a.ui.settings.open && !p.f().open); p.set("aiProvider"); p.menu(kClaude); p.a.key(App::kEscape, {}, false); CHECK(p.f().open && p.f().ask && !p.a.ui.settings.open);   // back again
+    CHECK(p.a.ui.settings.open && p.f().open && p.a.ui.dialogs.active == Surface::Settings); p.set("aiProvider"); p.menu(kClaude); p.a.key(App::kEscape, {}, false); CHECK(p.f().open && p.f().ask && !p.a.ui.settings.open && p.a.ui.dialogs.active == Surface::Component);   // back again
     CHECK(p.button("question") == nullptr && p.button("aisettings") != nullptr && p.button("aiask") == nullptr); p.form("aisettings"); p.typeSet("aiKey", "sk-test-1234"); p.set(""); CHECK(p.f().open && p.button("aiask") != nullptr);
     p.form("aiask"); CHECK(p.a.ui.messageIsError && has(p.a.ui.message, "datasheet first") && p.t().confirm == 0); p.form("pdf"); CHECK(p.t().sheet != nullptr && p.h.asked.empty());
     p.type("part", "OPA1656"); p.form("aiask"); CHECK(p.t().confirm == 1 && p.h.asked.empty() && p.button("aisend") != nullptr && p.button("aiask") == nullptr);
@@ -123,8 +123,8 @@ template <class G> void apart(const G& g, const std::string& what) {
 }
 TEST(ui_ai_layout) {
     Person p; p.form("pdf");
-    for (const char* who : { kClaude, "This PC: Ollama" }) for (int state = 0; state < 5; ++state) for (const auto& [w, h] : { std::pair{ 1600.0f, 1000.0f }, { 1000.0f, 640.0f }, { 800.0f, 500.0f } }) {
-        p.a.resize(w, h); FrameDesk::aiProvider(p.a, who); p.ai().keyKept = state > 0; p.t().confirm = state == 2; p.t().run = state == 3; p.f().answered = state == 4; p.f().problems = { "x" };
+    for (const char* who : { kClaude, "This PC: Ollama" }) for (int state = 0; state < 5; ++state) for (const auto& [w, h] : { std::pair{ 1600.0f, 960.0f }, { 980.0f, 590.0f }, { 780.0f, 450.0f } }) {
+        p.a.resizeSurface(Surface::Component, w, h); p.a.resizeSurface(Surface::Settings, std::max(w - 140, 720.0f), std::max(h - 60, 500.0f)); FrameDesk::aiProvider(p.a, who); p.ai().keyKept = state > 0; p.t().confirm = state == 2; p.t().run = state == 3; p.f().answered = state == 4; p.f().problems = { "x" };
         const ComponentGeom g = componentGeom(p.a.ui); CHECK_MSG(g.help.h() >= 36, std::to_string(h) + " " + std::to_string(g.help.h())); apart(g, std::to_string(w));
         p.t().run = 0; p.ai().run = state == 3; if (state > 1) p.ai().models.assign(state == 2 ? 2 : 100, "m");
         for (size_t k = 0; k < settingPages().size(); ++k) if (settingPages()[k] == "AI") p.a.ui.settings.page = static_cast<int>(k);

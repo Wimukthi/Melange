@@ -9,8 +9,35 @@
 
 namespace ohm {
 
+void App::resize(float w, float h) {
+    if (!(w > 0) || !(h > 0)) return;  // a minimised window keeps its last size
+    const Rc oldCanvas = sized_ ? layoutUi(ui, ed, eng).canvas : Rc{};
+    ui.w = w;
+    ui.h = h;
+    ui.menu.open = false;
+    if (!sized_) {
+        sized_ = true;
+        fitView(ui, ed, eng);
+    } else {
+        // The canvas keeps its middle.
+        const Rc c = layoutUi(ui, ed, eng).canvas;
+        const Vec mid{(static_cast<double>(oldCanvas.x0 + oldCanvas.x1) / 2 - ui.originX) / ui.zoom,
+                      (static_cast<double>(oldCanvas.y0 + oldCanvas.y1) / 2 - ui.originY) / ui.zoom};
+        ui.originX = static_cast<float>(static_cast<double>(c.x0 + c.x1) / 2 - mid.x * ui.zoom);
+        ui.originY = static_cast<float>(static_cast<double>(c.y0 + c.y1) / 2 - mid.y * ui.zoom);
+    }
+    dirtyPicture_ = true;
+}
+
 void App::resizeSurface(Surface which, float w, float h) {
     if (!(w > 0) || !(h > 0) || which == Surface::Main) return;
+    if (isDialog(which)) {
+        ui.dialogs.of(which).w = w;
+        ui.dialogs.of(which).h = h;
+        if (ui.menu.open && surfaceAt(ui, ui.menu.x, ui.menu.y) == which) ui.menu.open = false;
+        dirtyPicture_ = true;
+        return;
+    }
     PanelPlace& pl = ui.docks.of(which);
     pl.fw = w;
     pl.fh = h;

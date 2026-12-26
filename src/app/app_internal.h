@@ -107,7 +107,12 @@ struct FrameDesk {
     static void galleryPress(App& a, MouseButton b, float x, float y);
     static bool galleryMove(App& a, float x, float y);         ///< true: its scroll bar is dragged
     static void galleryWheel(App& a, float x, float y, int steps);
-    static void settingsDone(App& a);           ///< closes the settings, back to where they were opened from
+    /// app_dialogs.cpp: a dialog's window opened or brought to the front (before its state is set), closed; a document or
+    /// sheet gone; every frame.
+    static void showDialog(App& a, Surface d);
+    static void closeDialog(App& a, Surface d);
+    static void partsGone(App& a);
+    static void dialogTick(App& a);
     /// app_ai.cpp: that AI asked for a component; the host tells how it goes.
     static bool formAi(App& a, const std::string& key);
     static void aiSend(App& a, bool correction);

@@ -1,7 +1,8 @@
-// src/app/app_finder.cpp - the two dialogs drawn over the window: the part search (Ctrl+F or /), which places what is
-// chosen and is also the model picker of a semiconductor or a subcircuit, and the waveform editor of a source.  While
-// one is open every click and key is its own; a click beside it or Escape closes it.
+// src/app/app_finder.cpp - two of the dialogs (dialogs.h): the part search (Ctrl+F or /), which places what is chosen and is
+// also the model picker of a semiconductor or a subcircuit, and the waveform editor of a source; and which dialog a key, a
+// press or the wheel is for.  Escape closes the one that has the keys.
 #include "app_internal.h"
+#include "dialogs.h"
 
 #include "editor_internal.h"
 
@@ -10,27 +11,10 @@
 
 namespace ohm {
 
-bool App::dialogOpen() const { return ui.finder.open || ui.gallery.open || ui.component.open || ui.settings.open || ui.aboutOpen || sourcePart(ui, ed) >= 0; }
-
-void App::closeDialogs() {
-    if (ui.editPart >= 0) editCancelled();
-    ui.finder = Finder{};
-    ui.gallery.open = ui.gallery.drag = false;
-    ui.component.open = false;
-    ui.component.drag = -1;
-    ui.sourceOpen = false;
-    ui.settings.open = false;
-    ui.aboutOpen = false;
-    ui.settings.drag = 0;
-    ui.settings.back = false;
-    dirtyPicture_ = true;
-}
-
 void App::openFinder(int part, const std::string& text) {
     if (part >= 0 && (part >= static_cast<int>(ed.doc().parts.size()) || !ed::hasModel(ed.doc().parts[static_cast<size_t>(part)].comp))) return;
-    closeDialogs();
-    captureLost();   // no drag goes on under it
-    ui.menu.open = false;
+    FrameDesk::showDialog(*this, Surface::Find);
+    ui.finder = Finder{};
     ui.mode = Mode::Select;
     ui.wireStarted = false;
     ui.finder.open = true;
@@ -81,7 +65,7 @@ void App::finderTake(int index) {
     const bool picks = !ui.finder.part.empty();
     const int part = finderPart();
     const std::string typed = ui.finder.text;
-    closeDialogs();
+    FrameDesk::closeDialog(*this, Surface::Find);
     if (r.type == kBlockRow) return FrameDesk::assistTakeBlock(*this, r.model, typed);
     if (r.type == kNewComponentRow) {
         FrameDesk::newComponent(*this, typed);
@@ -102,11 +86,12 @@ void App::finderTake(int index) {
 
 void App::character(unsigned c) {
     if (ui.editPart >= 0 || c < 32 || c == 127 || (c >= 0xD800 && c < 0xE000)) return;
-    if (!ui.finder.open && !ui.gallery.open) {
-        if (c == '/' && !dialogOpen() && !ui.menu.open && drag_ == DragKind::None) openFinder(-1);
+    const Surface d = dialogOpen(ui, ed, ui.dialogs.active) ? ui.dialogs.active : Surface::Main;
+    if (d != Surface::Find && d != Surface::Examples) {
+        if (c == '/' && d == Surface::Main && !ui.menu.open && drag_ == DragKind::None) openFinder(-1);
         return;
     }
-    std::string t = ui.gallery.open ? ui.gallery.text : ui.finder.text;
+    std::string t = d == Surface::Examples ? ui.gallery.text : ui.finder.text;
     if (t.size() > 60) return;
     if (c < 0x80) {
         t += static_cast<char>(c);
@@ -119,37 +104,37 @@ void App::character(unsigned c) {
         t += static_cast<char>(0x80 | (c & 0x3F));
     }
     dirtyPicture_ = true;
-    if (ui.gallery.open) return FrameDesk::galleryText(*this, t);
+    if (d == Surface::Examples) return FrameDesk::galleryText(*this, t);
     ui.finder.text = t;
     findAgain();
 }
 
-bool App::dialogKey(int k, Mods m) {
+bool App::dialogKey(Surface d, int k, Mods m) {
     Finder& f = ui.finder;
     dirtyPicture_ = true;
     if (ui.menu.open) {   // the list under one of its boxes
         (void)FrameDesk::menuKey(*this, k);
         return true;
     }
-    if (ui.component.open && m.ctrl && k == 'V') {
-        FrameDesk::formDo(*this, "paste");
-        return true;
-    }
     if (k == kEscape) {
-        FrameDesk::settingsDone(*this);
+        FrameDesk::closeDialog(*this, d);
         return true;
     }
-    if (ui.gallery.open) {
+    if (d == Surface::Component) {
+        if (m.ctrl && k == 'V') FrameDesk::formDo(*this, "paste");
+        return true;
+    }
+    if (d == Surface::Examples) {
         FrameDesk::galleryKey(*this, k, m);
         return true;
     }
-    if (!f.open) {   // the waveform editor: Enter is Done, undo and redo work
-        if (ui.component.open) return true;
-        if (k == kEnter) closeDialogs();
-        else if (ui.settings.open || ui.aboutOpen) return true;
+    if (d == Surface::Source) {   // Enter is Done, undo and redo work
+        if (k == kEnter) FrameDesk::closeDialog(*this, d);
         else if (m.ctrl && (k == 'Z' || k == 'Y')) command(k == 'Z' ? Act::Undo : Act::Redo);
         return true;
     }
+    if (d == Surface::About && k == kEnter) FrameDesk::closeDialog(*this, d);
+    if (d != Surface::Find) return true;
     const int n = static_cast<int>(f.rows.size());
     if (k == kEnter) {
         finderTake(f.hot);
@@ -168,44 +153,26 @@ bool App::dialogKey(int k, Mods m) {
     return true;
 }
 
-void App::dialogDown(MouseButton b, float x, float y) {
+/// A press in the window of a dialog; one that closed before the message came takes none.
+void App::dialogDown(Surface d, MouseButton b, float x, float y) {
     dirtyPicture_ = true;
     if (ui.menu.open && menuDown(b, x, y)) return;
-    if (FrameDesk::formPress(*this, b, x, y)) {
-        swallowDouble_ = !ui.component.open;   // Save twice must not also place it
-        return;
-    }
-    if (ui.settings.open || ui.aboutOpen) {
-        settingsPress(b, x, y);
-        swallowDouble_ = !ui.settings.open && !ui.aboutOpen;   // Done twice must not reach what is under it
-        return;
-    }
-    if (ui.gallery.open) {
-        FrameDesk::galleryPress(*this, b, x, y);
-        swallowDouble_ = !ui.gallery.open;   // as for a row below
-        return;
-    }
-    if (ui.finder.open) {
-        if (!finderGeom(ui).box.has(x, y)) {
-            closeDialogs();
-        } else if (b == MouseButton::Left && finderRowAt(ui, x, y) >= 0) {
-            finderTake(finderRowAt(ui, x, y));
-            swallowDouble_ = true;   // a double click on a row must not also place the part under it
-        }
+    if (!dialogOpen(ui, ed, d)) return;
+    if (d == Surface::Component) return (void)FrameDesk::formPress(*this, b, x, y);
+    if (d == Surface::Settings || d == Surface::About) return settingsPress(b, x, y);
+    if (d == Surface::Examples) return FrameDesk::galleryPress(*this, b, x, y);
+    if (d == Surface::Find) {
+        if (b == MouseButton::Left) finderTake(finderRowAt(ui, x, y));
         return;
     }
     const SourceGeom g = sourceGeom(ui, ed);
-    if (!g.box.has(x, y)) {
-        closeDialogs();
-        return;
-    }
     for (const Button& bt : g.buttons) {
         if (!bt.r.has(x, y)) continue;
         if (bt.act == Act::Field && ui.editPart >= 0 && ui.editKey == bt.key) return;   // the edit box has it
         if (ui.editPart >= 0) editCancelled();
         if (b != MouseButton::Left) return;
         if (bt.act == Act::CloseDialog) {
-            closeDialogs();
+            FrameDesk::closeDialog(*this, d);
         } else if (bt.act == Act::Field) {
             pressField(bt.key);
         } else if (bt.act == Act::PickWave) {
@@ -218,20 +185,18 @@ void App::dialogDown(MouseButton b, float x, float y) {
     if (ui.editPart >= 0) editCancelled();
 }
 
-void App::dialogWheel(float x, float y, double notches) {
+void App::dialogWheel(Surface d, float x, float y, double notches) {
     wheelRest_ += notches;
     const int steps = static_cast<int>(std::lround(wheelRest_));
     wheelRest_ -= steps;
     if (steps == 0) return;
     dirtyPicture_ = true;
     if (ui.menu.open) return FrameDesk::menuWheel(*this, x, y, steps);
-    if (FrameDesk::formWheel(*this, x, y, steps)) return;
-    if (ui.gallery.open) return FrameDesk::galleryWheel(*this, x, y, steps);
-    if (ui.settings.open || ui.aboutOpen) {
-        settingsWheel(x, y, steps);
-        return;
-    }
-    if (ui.finder.open) {
+    if (!dialogOpen(ui, ed, d)) return;
+    if (d == Surface::Component) return (void)FrameDesk::formWheel(*this, x, y, steps);
+    if (d == Surface::Examples) return FrameDesk::galleryWheel(*this, x, y, steps);
+    if (d == Surface::Settings || d == Surface::About) return settingsWheel(x, y, steps);
+    if (d == Surface::Find) {
         const int n = static_cast<int>(ui.finder.rows.size()), cap = finderGeom(ui).capacity;
         ui.finder.top = std::clamp(ui.finder.top - steps, 0, std::max(0, n - cap));
         if (const int at = finderRowAt(ui, x, y); at >= 0) ui.finder.hot = at;
@@ -270,12 +235,14 @@ bool App::editPartAt(float x, float y) {
 }
 
 void App::openSource() {
-    closeDialogs();
-    captureLost();
-    ui.menu.open = false;
     ui.sourceOpen = true;
-    if (sourcePart(ui, ed) < 0) ui.sourceOpen = false;
-    else ui.mode = Mode::Select;
+    if (sourcePart(ui, ed) < 0) {
+        ui.sourceOpen = false;
+        return;
+    }
+    FrameDesk::showDialog(*this, Surface::Source);
+    ui.mode = Mode::Select;
+    dirtyPicture_ = true;
 }
 
 }  // namespace ohm

@@ -57,26 +57,6 @@ App::App(Host& host) : host_(host) {
     setDocument(Schematic{}, "", "");
 }
 
-void App::resize(float w, float h) {
-    if (!(w > 0) || !(h > 0)) return;  // a minimised window keeps its last size
-    const Rc oldCanvas = sized_ ? layoutUi(ui, ed, eng).canvas : Rc{};
-    ui.w = w;
-    ui.h = h;
-    ui.menu.open = false;
-    if (!sized_) {
-        sized_ = true;
-        fitView(ui, ed, eng);
-    } else {
-        // The canvas keeps its middle.
-        const Rc c = layoutUi(ui, ed, eng).canvas;
-        const Vec mid{(static_cast<double>(oldCanvas.x0 + oldCanvas.x1) / 2 - ui.originX) / ui.zoom,
-                      (static_cast<double>(oldCanvas.y0 + oldCanvas.y1) / 2 - ui.originY) / ui.zoom};
-        ui.originX = static_cast<float>(static_cast<double>(c.x0 + c.x1) / 2 - mid.x * ui.zoom);
-        ui.originY = static_cast<float>(static_cast<double>(c.y0 + c.y1) / 2 - mid.y * ui.zoom);
-    }
-    dirtyPicture_ = true;
-}
-
 /// From t = 0, with the chosen time base, running unless the user stopped it.
 void App::restartEngine() {
     const double spd = eng.secondsPerDiv();
@@ -93,7 +73,7 @@ void App::sheetShown() {
     ui.mode = Mode::Select;
     ui.wireStarted = false;
     ui.menu.open = false;
-    closeDialogs();
+    FrameDesk::partsGone(*this);
     captureLost();
     fitView(ui, ed, eng);
     dirtyPicture_ = true;
@@ -154,6 +134,7 @@ bool App::tick(double wall) {
     syncView();
     if (ui.still < kTipDelay && ui.still + wall >= kTipDelay) dirtyPicture_ = true;
     ui.still += wall;
+    FrameDesk::dialogTick(*this);
     bool redraw = dirtyPicture_;
     dirtyPicture_ = false;
     if (wall > 0) {
@@ -223,7 +204,7 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     ui.mode = Mode::Select;
     ui.wireStarted = false;
     ui.wireHorizontalFirst = true;
-    closeDialogs();
+    FrameDesk::partsGone(*this);
     FrameDesk::aiFresh(*this);
     ui.message.clear();
     ui.messageIsError = false;

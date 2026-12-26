@@ -23,7 +23,7 @@
 | Ctrl+. | what is wrong with the marked part, and its fixes ([drawing assistant](assistant.md)) |
 | Ctrl+Space | what can come next at the pin under the mouse |
 | Tab | take the suggestion that is shown |
-| Esc | back to Select; closes menus, dialogs and the settings in the right panel |
+| Esc | back to Select; closes menus and the settings in the right panel; in a window such as Settings or Examples: closes it |
 | Enter | go into the selected sheet block |
 | Backspace | come out of a sheet |
 | Menu key, Shift+F10 | the context menu |

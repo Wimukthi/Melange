@@ -59,6 +59,7 @@ void Window::finishEdit(bool commit, bool stay, int tab) {
 
 void Window::showEdit(const Rc& rIn, const std::string& text) {
     // The box may be in a detached panel's window: the control goes there, at its place in that window.
+    syncDialogs(true);   // a dialog just opened has its window now
     const Surface where = surfaceAt(app_.ui, rIn.x0, rIn.y0);
     const HWND parent = surfaceWindow(where);
     const Rc area = parent == hwnd_ ? Rc{} : surfaceRect(app_.ui, where);

@@ -197,6 +197,9 @@ its controls on more rows.
 docked. **View > Reset the panels** puts everything back where it started. The drawing keeps its middle whatever
 moves, and Melange remembers the layout between runs.
 
+The part search, the examples, the component editor, the settings and the waveform editor are windows of their own as
+well. Move them anywhere, make them larger, and leave them open while you draw: each one comes back where it was.
+
 ### Layouts, and two monitors
 
 **View › Layout** arranges all the panels in one click:

@@ -30,8 +30,10 @@ float offsetOf(int k) { return k == 0 ? kScopeFloatX : k == 1 ? kPropsFloatX : k
 SavedLayout::Place& placeFor(SavedLayout& l, int k) { return l.places[k == 2 ? 0 : k == 3 ? 3 : k + 1]; }
 const wchar_t* titleOf(int k) { return k == 0 ? L"Scope - Melange" : k == 1 ? L"Properties - Melange" : k == 2 ? L"Parts - Melange" : L"Analyses - Melange"; }
 
+}  // namespace
+
 /// True when a good part of the rectangle is on a monitor that is there now (a second monitor may be gone).
-bool onScreen(const SavedLayout::Place& p) {
+bool placeOnScreen(const SavedLayout::Place& p) {
     if (!p.valid() || p.w < 120 || p.h < 80) return false;
     const RECT r = {p.x, p.y, p.x + p.w, p.y + p.h};
     const HMONITOR m = MonitorFromRect(&r, MONITOR_DEFAULTTONULL);
@@ -42,13 +44,11 @@ bool onScreen(const SavedLayout::Place& p) {
     return IntersectRect(&both, &r, &mi.rcWork) && (both.right - both.left) >= 100 && (both.bottom - both.top) >= 60;
 }
 
-SavedLayout::Place placeOf(HWND w) {
+SavedLayout::Place windowPlace(HWND w) {
     RECT r = {};
     GetWindowRect(w, &r);
     return {r.left, r.top, r.right - r.left, r.bottom - r.top};
 }
-
-}  // namespace
 
 LRESULT CALLBACK Window::floatProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == WM_NCCREATE) {
@@ -143,7 +143,7 @@ void Window::syncFloats() {
             const UINT dpi = GetDpiForWindow(hwnd_);
             const float s = static_cast<float>(dpi) / 96.0f;
             SavedLayout::Place p = placeFor(saved_, k);
-            if (!onScreen(p)) {
+            if (!placeOnScreen(p)) {
                 RECT main = {};
                 GetWindowRect(hwnd_, &main);
                 const PanelPlace& pl = app_.ui.docks.of(surfaceOf(k));
@@ -167,7 +167,7 @@ void Window::syncFloats() {
             GetWindowTextW(f.hwnd, now, 64);
             if (wcscmp(now, title) != 0) SetWindowTextW(f.hwnd, title);
         } else if (!want && f.hwnd != nullptr) {
-            placeFor(saved_, k) = placeOf(f.hwnd);
+            placeFor(saved_, k) = windowPlace(f.hwnd);
             f.moving = false;
             if (edit_ != nullptr && GetParent(edit_) == f.hwnd) {   // the edit box lives on in the main window
                 ShowWindow(edit_, SW_HIDE);
@@ -183,21 +183,24 @@ void Window::syncFloats() {
     }
 }
 
+bool Window::floatTarget(Float& f) {
+    if (f.target != nullptr) return true;
+    RECT rc = {};
+    GetClientRect(f.hwnd, &rc);
+    const float dpi = static_cast<float>(GetDpiForWindow(f.hwnd));
+    const D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
+        D2D1_RENDER_TARGET_TYPE_DEFAULT, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_UNKNOWN), dpi, dpi);
+    // IMMEDIATELY: only the main window waits for the display, so two windows do not halve the frame rate.
+    const D2D1_HWND_RENDER_TARGET_PROPERTIES hprops = D2D1::HwndRenderTargetProperties(
+        f.hwnd, D2D1::SizeU(static_cast<UINT>(std::max<LONG>(rc.right, 1)), static_cast<UINT>(std::max<LONG>(rc.bottom, 1))),
+        D2D1_PRESENT_OPTIONS_IMMEDIATELY);
+    return factory_ != nullptr && SUCCEEDED(factory_->CreateHwndRenderTarget(props, hprops, &f.target));
+}
+
 void Window::paintFloat(int k) {
     Float& f = floats_[k];
     if (f.hwnd == nullptr || f.renderer == nullptr || IsIconic(f.hwnd)) return;
-    if (f.target == nullptr) {
-        RECT rc = {};
-        GetClientRect(f.hwnd, &rc);
-        const float dpi = static_cast<float>(GetDpiForWindow(f.hwnd));
-        const D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
-            D2D1_RENDER_TARGET_TYPE_DEFAULT, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_UNKNOWN), dpi, dpi);
-        // IMMEDIATELY: only the main window waits for the display, so two windows do not halve the frame rate.
-        const D2D1_HWND_RENDER_TARGET_PROPERTIES hprops = D2D1::HwndRenderTargetProperties(
-            f.hwnd, D2D1::SizeU(static_cast<UINT>(std::max<LONG>(rc.right, 1)), static_cast<UINT>(std::max<LONG>(rc.bottom, 1))),
-            D2D1_PRESENT_OPTIONS_IMMEDIATELY);
-        if (factory_ == nullptr || FAILED(factory_->CreateHwndRenderTarget(props, hprops, &f.target))) return;
-    }
+    if (!floatTarget(f)) return;
     Engine::Hold hold(app_.eng);
     const bool second = k == 3;   // the second panel draws while it plays the scope panel
     const UiLayout l = second ? app_.enterSecond() : app_.layout();
@@ -211,7 +214,7 @@ void Window::paintFloat(int k) {
 
 HWND Window::surfaceWindow(Surface which) const {
     if (which == Surface::Main) return hwnd_;
-    const HWND w = floats_[floatOf(which)].hwnd;
+    const HWND w = isDialog(which) ? dialogs_[dialogIndex(which)].hwnd : floats_[floatOf(which)].hwnd;
     return w != nullptr ? w : hwnd_;
 }
 
@@ -319,12 +322,12 @@ void Window::takeLayout(const std::string& text) {
         pl = l.docks.of(surfaceOf(k));
         pl.fw = fw.fw;
         pl.fh = fw.fh;
-        if (pl.side == Dock::Float && !onScreen(placeFor(saved_, k))) pl.side = pl.home;
+        if (pl.side == Dock::Float && !placeOnScreen(placeFor(saved_, k))) pl.side = pl.home;
     }
 }
 
 bool Window::savedMain(RECT& r, bool& maximized) const {
-    if (!onScreen(saved_.main)) return false;
+    if (!placeOnScreen(saved_.main)) return false;
     r = {saved_.main.x, saved_.main.y, saved_.main.x + saved_.main.w, saved_.main.y + saved_.main.h};
     maximized = saved_.maximized;
     return true;
@@ -346,7 +349,9 @@ SavedLayout Window::layoutNow() const {
     l.scopeShare = app_.ui.scopeShare;
     l.docks = app_.ui.docks;
     for (int k = 0; k < 4; ++k)
-        if (floats_[k].hwnd != nullptr) placeFor(l, k) = placeOf(floats_[k].hwnd);
+        if (floats_[k].hwnd != nullptr) placeFor(l, k) = windowPlace(floats_[k].hwnd);
+    for (int k = 0; k < kDialogCount; ++k)
+        if (dialogs_[k].hwnd != nullptr) l.dialogs[k] = windowPlace(dialogs_[k].hwnd);
     return l;
 }
 

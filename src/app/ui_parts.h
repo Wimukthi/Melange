@@ -5,6 +5,7 @@
 #include "editor.h"
 #include "engine.h"
 #include "engine_channels.h"
+#include "surfaces.h"
 
 namespace ohm {
 
@@ -136,17 +137,6 @@ struct ContextMenu {
     int top = 0;                                ///< the first item shown, of a list too long for its window
 };
 
-/// The surfaces the picture is drawn on: the main window, and the scope, the properties and the part palette when each
-/// is in a window of its own.  All of them share one coordinate space: a detached panel lies far to the right of any
-/// main window (at kScopeFloatX, kPropsFloatX or kPaletteFloatX, from y 0), so its window adds that offset to its mouse
-/// positions and draws shifted back, and the layout, the clicks and the menus need nothing else.
-/// Tabs: the second tabbed panel, of the tabs moved out of the scope panel (Docks::moved); there only while it has one.
-enum class Surface { Main, Scope, Props, Palette, Tabs };
-inline constexpr float kScopeFloatX = 100000, kPropsFloatX = 200000, kPaletteFloatX = 300000, kTabsFloatX = 400000;
-/// Positions computed from values are kept within this, so that a huge one cannot upset the drawing: beyond every panel.
-inline constexpr float kFarPx = 600000;
-static_assert(kFarPx > kTabsFloatX + 100000 && kFarPx > kPaletteFloatX + 100000);
-inline constexpr Surface kPanels[4] = {Surface::Palette, Surface::Scope, Surface::Props, Surface::Tabs};
 enum class Tab { Scope, Results = 2, Messages };   ///< 1 was the Bode tab, now the AC sweep in Results; saved layouts keep the numbers
 inline constexpr unsigned tabBit(Tab t) { return 1u << static_cast<unsigned>(t); }
 

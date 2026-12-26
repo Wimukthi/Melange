@@ -67,8 +67,8 @@ TEST(ui_ask_a_spice_model_and_keys) {
 }
 TEST(ui_ask_layout) {
     Person p;
-    for (const bool answered : { false, true }) for (const auto& [w, h] : { std::pair{ 1600.0f, 1000.0f }, { 1000.0f, 640.0f }, { 800.0f, 500.0f } }) {
-        p.a.resize(w, h); p.f().answered = answered; p.f().problems = { "x" }; const ComponentGeom g = componentGeom(p.a.ui); CHECK_MSG(g.help.h() >= 18, std::to_string(h) + " " + std::to_string(g.help.h()));
+    for (const bool answered : { false, true }) for (const auto& [w, h] : { std::pair{ 1600.0f, 960.0f }, { 980.0f, 590.0f }, { 780.0f, 450.0f } }) {
+        p.a.resizeSurface(Surface::Component, w, h); p.f().answered = answered; p.f().problems = { "x" }; const ComponentGeom g = componentGeom(p.a.ui); CHECK_MSG(g.help.h() >= 18, std::to_string(h) + " " + std::to_string(g.help.h()));
         for (size_t i = 0; i < g.buttons.size(); ++i) {
             const Rc& r = g.buttons[i].r;
             CHECK_MSG(r.w() > 20 && r.h() > 16 && r.x0 >= g.box.x0 && r.x1 <= g.box.x1 && r.y0 >= g.box.y0 && r.y1 <= g.box.y1, g.buttons[i].key + " " + std::to_string(w));

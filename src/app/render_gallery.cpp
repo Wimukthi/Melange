@@ -123,13 +123,7 @@ void drawFoot(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Gal
 void drawGallery(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s) {
     const Gallery& v = s.gallery;
     const GalleryGeom g = galleryGeom(s);
-    dialogBox(rt, sc, s, g.box, 0x80000000u);
-    drawText(rt, sc, L"Examples", g.box.x0 + 20, g.box.y0 + 18, theme::kText, 16, g.list.w(), DWRITE_FONT_WEIGHT_SEMI_BOLD);
     drawSearch(rt, sc, v, g.input);
-    if (g.close.has(s.mouseX, s.mouseY)) rt.FillRoundedRectangle(rounded(g.close, 4), sc.brush(rt, theme::mix(theme::kPanel, theme::kText, 0.15)));
-    const float cx = (g.close.x0 + g.close.x1) / 2, cy = (g.close.y0 + g.close.y1) / 2;
-    rt.DrawLine({ cx - 5, cy - 5 }, { cx + 5, cy + 5 }, sc.brush(rt, theme::kText), 1.4f);
-    rt.DrawLine({ cx - 5, cy + 5 }, { cx + 5, cy - 5 }, sc.brush(rt, theme::kText), 1.4f);
     drawAreas(rt, sc, s, g);
 
     for (size_t k = 0; k < g.cards.size(); ++k) {

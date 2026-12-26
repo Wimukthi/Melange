@@ -17,11 +17,11 @@ void centred(ID2D1RenderTarget& rt, StyleCache& sc, const std::string& text, con
 }  // namespace
 
 void drawPage(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const UiLayout& l, const Editor& e, const Engine& g) {
-    drawPageItems(rt, sc, s, e, pageOf(s, e, g, l.props, true).items);
+    drawPageItems(rt, sc, s, pageOf(s, e, g, l.props, true).items);
 }
 
-void drawPageItems(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const Editor& e, const std::vector<PageItem>& items) {
-    const bool mouse = !s.menu.open && !s.finder.open && !s.gallery.open && sourcePart(s, e) < 0;
+void drawPageItems(ID2D1RenderTarget& rt, StyleCache& sc, const UiState& s, const std::vector<PageItem>& items) {
+    const bool mouse = !s.menu.open;
     for (const PageItem& it : items) {
         const Rc& r = it.r;
         const bool hover = mouse && it.enabled && r.has(s.mouseX, s.mouseY);

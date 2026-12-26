@@ -329,7 +329,7 @@ Cursor App::cursor() const {
         case DragKind::None: break;
     }
     if (ui.mouseX < 0 || ui.mouseY < 0) return Cursor::Arrow;
-    if (dialogOpen() || (ui.menu.open && menuGeom(ui).box.has(ui.mouseX, ui.mouseY))) return Cursor::Arrow;
+    if (isDialog(surfaceAt(ui, ui.mouseX, 0)) || (ui.menu.open && menuGeom(ui).box.has(ui.mouseX, ui.mouseY))) return Cursor::Arrow;
     const UiLayout l = layoutUi(ui, ed, eng);
     for (const Button& b : l.buttons) {   // the first button under the mouse: a splitter, a panel's header to drag, or another
         if (!b.r.has(ui.mouseX, ui.mouseY)) continue;

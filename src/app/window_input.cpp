@@ -3,6 +3,10 @@
 // sees one coordinate space.
 #include "window.h"
 
+#include "dialogs.h"
+
+#include <cstdlib>
+
 namespace ohm {
 
 namespace {
@@ -58,10 +62,20 @@ MouseButton buttonOf(UINT msg) {
 
 }  // namespace
 
+bool Window::secondOfClosed(HWND hwnd, POINT at) {
+    const Click was = lastClick_;
+    ClientToScreen(hwnd, &at);
+    lastClick_ = { hwnd, GetMessageTime(), at };
+    return was.hwnd != nullptr && was.hwnd != hwnd && !IsWindow(was.hwnd) && static_cast<UINT>(lastClick_.time - was.time) <= GetDoubleClickTime() &&
+           std::abs(lastClick_.at.x - was.at.x) <= GetSystemMetrics(SM_CXDOUBLECLK) && std::abs(lastClick_.at.y - was.at.y) <= GetSystemMetrics(SM_CYDOUBLECLK);
+}
+
 bool Window::inputMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, float ox, LRESULT& result) {
     const float s = static_cast<float>(GetDpiForWindow(hwnd)) / 96.0f;
     const float x = static_cast<float>(coordX(lp)) / s + ox, y = static_cast<float>(coordY(lp)) / s;
-    const unsigned bit = ox >= kTabsFloatX ? 16u : ox >= kPaletteFloatX ? 8u : ox >= kPropsFloatX ? 4u : ox >= kScopeFloatX ? 2u : 1u;   // which window tracks the leave
+    const Surface own = dialogAt(ox);   // the dialog this window is, or Main
+    const unsigned bit = isDialog(own) ? 32u << dialogIndex(own) : ox >= kTabsFloatX ? 16u : ox >= kPaletteFloatX ? 8u : ox >= kPropsFloatX ? 4u : ox >= kScopeFloatX ? 2u : 1u;   // which window tracks the leave
+    if (msg == WM_KEYDOWN || msg == WM_CHAR || msg == WM_SYSKEYDOWN) app_.ui.dialogs.active = own;   // the keys are its
     result = 0;
     switch (msg) {
         case WM_SETCURSOR:
@@ -82,6 +96,8 @@ bool Window::inputMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, float ox, L
             app_.mouseLeave();
             return true;
         case WM_LBUTTONDOWN:
+            if (secondOfClosed(hwnd, { coordX(lp), coordY(lp) })) return true;
+            [[fallthrough]];
         case WM_RBUTTONDOWN:
         case WM_MBUTTONDOWN:
         case WM_RBUTTONDBLCLK:

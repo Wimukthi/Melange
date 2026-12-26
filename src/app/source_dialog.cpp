@@ -1,6 +1,6 @@
 // src/app/source_dialog.cpp - the waveform editor of a V or I source: what its preview shows (the waveform over two
 // periods, or all of a pulse or of PWL points) and where its buttons, rows and preview are.
-#include "ui.h"
+#include "dialogs.h"
 
 #include <algorithm>
 #include <cmath>
@@ -72,9 +72,8 @@ SourceGeom sourceGeom(const UiState& s, const Editor& e) {
     SourceGeom g;
     g.part = sourcePart(s, e);
     if (g.part < 0) return g;
-    const float w = std::min(760.0f, s.w - 40), h = std::min(450.0f, s.h - 40);
-    const float x = (s.w - w) / 2, y = std::max(20.0f, (s.h - h) * 0.4f);
-    g.box = { x, y, x + w, y + h };
+    g.box = dialogBox(s, Surface::Source);
+    const float x = g.box.x0, y = g.box.y0, w = g.box.w(), h = g.box.h();
     const Component& c = e.doc().parts[static_cast<size_t>(g.part)].comp;
     std::vector<std::string> waves;
     for (const ParamDef& pd : findType(c.type)->params)
@@ -83,12 +82,12 @@ SourceGeom sourceGeom(const UiState& s, const Editor& e) {
     for (size_t k = 0; k < waves.size(); ++k) {
         Button b;
         b.act = Act::PickWave;
-        b.r = { x + 16 + bw * static_cast<float>(k) + 2, y + 44, x + 16 + bw * static_cast<float>(k + 1) - 2, y + 74 };
+        b.r = { x + 16 + bw * static_cast<float>(k) + 2, y + 14, x + 16 + bw * static_cast<float>(k + 1) - 2, y + 44 };
         b.key = b.label = waves[k];
         b.on = static_cast<size_t>(std::llround(c.get("wave"))) == k;
         g.buttons.push_back(b);
     }
-    float ry = y + 88;
+    float ry = y + 58;
     for (const Field& f : e.fields(g.part)) {
         if (f.key == "id" || f.key == "wave") continue;
         Button b;
@@ -104,7 +103,7 @@ SourceGeom sourceGeom(const UiState& s, const Editor& e) {
     done.r = { x + w - 106, y + h - 46, x + w - 16, y + h - 16 };
     done.label = "Done";
     g.buttons.push_back(done);
-    g.plot = { x + 336, y + 92, x + w - 18, y + h - 106 };
+    g.plot = { x + 336, y + 62, x + w - 18, y + h - 106 };
     return g;
 }
 

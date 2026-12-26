@@ -1,7 +1,7 @@
 // src/app/finder.cpp - the part search: what it can find (every part type, the markers, every model and subcircuit of
 // the library), which of it the typed words match and in what order, and where its box is.  The same list, limited to
 // the models one part can take, is the model picker.  app_finder.cpp works it, render_finder.cpp draws it.
-#include "ui.h"
+#include "dialogs.h"
 
 #include "editor_internal.h"
 
@@ -135,12 +135,11 @@ std::vector<FinderRow> finderRows(const Library& lib, const Component* picker, c
 FinderGeom finderGeom(const UiState& s) {
     FinderGeom g;
     if (!s.finder.open) return g;
-    constexpr float kRow = 32, kHead = 78, kFoot = 28;
-    const float w = std::min(620.0f, s.w - 40), room = s.h - 160 - kHead - kFoot;
-    g.capacity = std::clamp(static_cast<int>(room / kRow), 3, 12);
-    const float x = (s.w - w) / 2, y = std::max(20.0f, std::min(90.0f, s.h * 0.1f));
-    g.box = { x, y, x + w, y + kHead + kFoot + kRow * static_cast<float>(g.capacity) };
-    g.input = { x + 14, y + 36, x + w - 14, y + 68 };
+    constexpr float kRow = 32, kHead = 54, kFoot = 28;
+    g.box = dialogBox(s, Surface::Find);
+    const float x = g.box.x0, y = g.box.y0, w = g.box.w();
+    g.capacity = std::max(1, static_cast<int>((g.box.h() - kHead - kFoot) / kRow));
+    g.input = { x + 14, y + 12, x + w - 14, y + 44 };
     g.foot = { x + 14, g.box.y1 - kFoot, x + w - 14, g.box.y1 };
     const int n = static_cast<int>(s.finder.rows.size());
     g.top = std::clamp(s.finder.top, 0, std::max(0, n - g.capacity));

@@ -7,7 +7,7 @@
 #include "screenshot_component.h"
 #include "picture.h"
 #include "gallery.h"
-#include "render_internal.h"
+#include "render_dialog.h"
 #include "viewer.h"
 #include "overview.h"
 #include "../core/sch_analysis.h"
@@ -297,6 +297,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             }
 
         ui.sourceOpen = source;
+        if (source) ui.dialogs.active = Surface::Source;
         if (!list.empty()) listField(ui, ed, g, narrow(list));
         wchar_t exe[2048] = {};
         GetModuleFileNameW(nullptr, exe, 2048);
@@ -349,6 +350,7 @@ int runScreenshot(const std::vector<std::wstring>& args) {
             return printed ? 0 : report(L"it could not be printed");
         }
 
+        placeDialogs(ui, ed);
         return savePng(ui, l, ed, g, runs, sizeW, sizeH, scale, outPath);
     }();
 

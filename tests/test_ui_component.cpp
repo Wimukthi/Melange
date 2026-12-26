@@ -110,8 +110,8 @@ TEST(ui_component_drag_and_text) {
     // the text is edited in a box of many lines
     p.click(g.text.x0 + 40, g.text.y0 + 40); CHECK(p.h.many && p.h.text == p.f().d.text);
     p.a.editDone("nonsense", false); CHECK(!p.f().d.ready() && !p.f().d.error.empty() && !p.h.many);
-    // closing keeps it, Clear does not; a click beside the window changes nothing
-    p.click(3, 995); CHECK(p.f().open);
+    // closing keeps it, Clear does not; a click beside the window gives the keys to the drawing and changes nothing
+    p.click(3, 995); p.key(App::kEscape); CHECK(p.f().open); p.a.command(Act::NewComponent);
     p.key(App::kEscape); CHECK(!p.f().open); p.a.command(Act::NewComponent); EQ(p.f().d.text, "nonsense");
     p.form("clear"); CHECK(p.f().open && p.f().d.text.empty());
     p.h.clip = kChip; p.form("paste"); p.h.refuse = "The disk is full"; p.form("save");
@@ -131,8 +131,8 @@ TEST(ui_component_layout) {   // every size, many pins: nothing outside the wind
         std::string t = ".SUBCKT BIG"; for (int k = 0; k < pins; ++k) t += " P" + std::to_string(k);
         t += "\nR1 P0 P1 1k\n.ENDS\n.SUBCKT OTHER A B\nR1 A B 1\n.ENDS\n";
         p.f().d = ComponentDraft{}; p.f().d.text = t; readComponent(p.f().d);
-        for (const auto& [w, h] : { std::pair{ 1600.0f, 1000.0f }, { 1000.0f, 640.0f }, { 800.0f, 500.0f } }) {
-            p.a.resize(w, h);
+        for (const auto& [w, h] : { std::pair{ 1600.0f, 960.0f }, { 980.0f, 590.0f }, { 780.0f, 450.0f } }) {
+            p.a.resizeSurface(Surface::Component, w, h);
             const ComponentGeom g = componentGeom(p.a.ui);
             CHECK(static_cast<int>(g.rows.size()) >= std::min(pins, 2) && g.preview.h() > 40 && g.text.h() > 60);
             for (size_t i = 0; i < g.buttons.size(); ++i) {
@@ -142,7 +142,7 @@ TEST(ui_component_layout) {   // every size, many pins: nothing outside the wind
             }
         }
     }
-    p.a.resize(1600, 1000); p.f().top = 0;
+    p.a.resizeSurface(Surface::Component, 1080, 680); p.f().top = 0;
     const ComponentGeom g = componentGeom(p.a.ui);
     p.a.wheel(g.preview.x0 + 10, g.preview.y1 + 60, -2, {}); CHECK(p.f().top == 2);
 }
