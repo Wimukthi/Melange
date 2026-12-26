@@ -159,6 +159,8 @@ void liveRow(Flow& f, const UiState& s, const Editor& e, const Engine& g) {
     const std::string topic = pageTopic(s, e);
     f.add(made(spaced(formatValue(zoomed ? s.viewSpan / 10 : g.secondsPerDiv(), "s")) + "/div", Act::Page, "page:open|time", 76, "How long one square of the screen lasts: click for its settings on the right, or turn the wheel over the screen", topic == "time"), 2);
     f.add(made("+", Act::Slower, "", 24, "More time across the screen: see more of it"), 12);
+    const std::string speed = "Speed: " + speedText(g.speed());
+    f.add(made(speed, Act::Page, "page:open|speed", textW(speed) + 18, g.heldBack() ? "This circuit is too heavy for this computer to run as fast as set: it takes longer, the results are the same. Click for the speed's settings" : "How fast the circuit runs while you watch: slow motion, real time or as fast as possible (keys , and .)", topic == "speed"), 12);
     if (ids.empty()) return;
     const ScopeTrigger& t = g.trigger();
     const std::string src = std::find(ids.begin(), ids.end(), t.source) != ids.end() ? t.source : ids.front();

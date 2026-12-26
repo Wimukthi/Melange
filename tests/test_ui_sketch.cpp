@@ -13,7 +13,8 @@ using aitest::has;
 namespace {
 const std::string kFolder = std::string(MELANGE_SOURCE) + "/tests/sketches/";
 int chips(const App& a) { int n = 0; for (const Part& p : a.ed.doc().parts) n += p.type == Part::Type::Component && microOf(a.ed.doc(), p.comp) != nullptr; return n; }
-void run(App& a, double seconds) { for (double t = 0; t < seconds; t += 0.03) a.tick(0.03), CodeDesk::tick(a, 0.03); }
+/// Until the circuit is so far, however long a busy computer takes for it (at most ten times that).
+void run(App& a, double seconds) { for (double t = 0; t < 10 * seconds && a.eng.time() < seconds; t += 0.03) a.tick(0.03), CodeDesk::tick(a, 0.03); CodeDesk::tick(a, 1); }
 bool offers(CodeEditor& e, const std::string& typed, const std::string& name) {
     const int last = e.text.count() - 1;
     e.text.go({ last, static_cast<int>(e.text.line(last).size()) }, false);

@@ -80,6 +80,7 @@ void Engine::restart(const Schematic& s) {
     I.components.clear();
     I.compIndex.clear();
     I.owed = 0;
+    I.forgetRate();
     I.curSliceT = 0;
     try {
         I.net = buildNetlist(s);
@@ -165,6 +166,7 @@ void Engine::setSecondsPerDiv(double s) {
     const Hold hold(*this);
     Impl& I = *p;
     if (!(s > 0) || !std::isfinite(s)) return;
+    if (I.spDiv != s) I.forgetRate();
     I.spDiv = s;  // keeps running; the history stays as far as it fits
     I.setSliceWidth();
 }
@@ -173,6 +175,7 @@ double Engine::secondsPerDiv() const { return p->spDiv; }
 
 void Engine::setRunning(bool on) {
     const Hold hold(*this);
+    if (p->running != on) p->forgetRate();
     p->running = on;
 }
 bool Engine::running() const {
@@ -184,10 +187,11 @@ void Engine::advance(double wall, double budget) {
     const Hold hold(*this);
     Impl& I = *p;
     if (!I.running || !I.sim || !I.err.empty() || !(I.dt > 0)) return;
+    I.measureRate(wall);
     if (I.threaded) {
         // The thread has the time; what it could not do by the next frame is not owed for long, or a circuit too slow
         // for this PC would collect a debt that keeps it at full load later.
-        const double add = wall * 5.0 * I.spDiv;
+        const double add = I.owedFor(wall);
         I.owed = std::min(I.owed + add, 2.0 * add + I.dt);
         {
             std::lock_guard lock(I.wakeM);
@@ -196,7 +200,7 @@ void Engine::advance(double wall, double budget) {
         I.wake.notify_one();
         return;
     }
-    I.owed += wall * 5.0 * I.spDiv;  // a full screen (10 divisions) passes in 2 s of real time
+    I.owed += I.owedFor(wall);
     const long long want = static_cast<long long>(I.owed / I.dt);
     if (want <= 0) return;
     const int ran = I.runSteps(want, budget > 0 ? budget : 0.008);

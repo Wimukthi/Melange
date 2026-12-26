@@ -210,7 +210,7 @@ bool Renderer::draw(ID2D1RenderTarget& rt, const UiState& s, const UiLayout& l, 
     std::wstring right;
     const bool hasSim = !g.netlist().circuit.components.empty();
     if (hasSim && g.running())
-        right = L"t = " + num(g.time(), "s") + L"   step " + num(e.doc().dt, "s");
+        right = L"t = " + num(g.time(), "s") + (g.reachedRate() > 0 ? L"   " + num(g.reachedRate(), "s") + L" each second" : L"") + L"   step " + num(e.doc().dt, "s");
     else if (hasSim)
         right = L"stopped";
     float rightW = 0, rightH = 0;

@@ -35,6 +35,7 @@ It is meant for everyone from someone building their first LED circuit to an eng
 
 ### Live, like a bench
 - Oscilloscope with 10 × 8 divisions, channels with their own volts/div, coupling and position, a trigger with source, edge, level, position and Auto/Normal/Single/Roll modes, 20 screens of memory to zoom through, current probes, 24 automatic measurements with statistics, a table of every trace's values, cursors
+- Runs in slow motion, in real time or as fast as your computer can, and says how fast that is
 - Math traces from any formula, live spectra (FFT), XY mode, afterglow and reference traces
 - One rule for all of it: **+ Add** puts something on the screen, a click on anything opens its settings on the right
 - Edit values while the circuit runs; the simulation follows without restarting

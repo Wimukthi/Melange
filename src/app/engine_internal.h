@@ -137,6 +137,12 @@ struct Engine::Impl {
     double spDiv = 1e-3, dt = 0, sliceW = 0;
     double curSliceT = 0;                    // start of the slice being filled
     double owed = 0;                         // simulation time advance() still owes
+    SimSpeed speed;                          // engine_speed.cpp
+    double pace = 0, rateFrom = -1, rateWall = 0;   // the speed reached, and the measurement under way
+    double wantedRate() const;
+    double owedFor(double wall) const;       ///< circuit time for that much real time
+    void measureRate(double wall);
+    void forgetRate() { pace = 0, rateFrom = -1, rateWall = 0; }
     bool running = false;
     std::string err;
     std::vector<std::string> warns;

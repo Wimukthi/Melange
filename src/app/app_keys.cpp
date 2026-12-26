@@ -146,6 +146,7 @@ bool App::key(int k, Mods m, bool repeat) {
         command(tabShown(ui, Tab::Results) && ui.analysis >= 0 ? Act::RunAnalysis : Act::Restart);
         return true;
     }
+    if (!m.ctrl && (k == kComma || k == kDot)) return FrameDesk::pageCommand(*this, k == kDot ? "page:speed|1" : "page:speed|-1");
     if (k == kPlus || k == kMinus) {
         // Zoom about the middle of the canvas.
         const Rc c = layoutUi(ui, ed, eng).canvas;

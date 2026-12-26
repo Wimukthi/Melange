@@ -79,7 +79,7 @@ properties on the right (about 240 px), oscilloscope along the bottom (about 35 
 
 **Structure**
 - `editor.h/.cpp`: the document and editing state, no Windows headers: schematic, selection, undo and redo (whole-schematic snapshots, 200 levels), hit testing, place, move, rotate, delete, duplicate, wire drawing, new ids, dirty flag.
-- `engine.h/.cpp`: runs the `Simulator` on a thread of its own (`setThreaded`; the tests and screenshots run it on the caller's, in slices of at most 8 ms per frame), keeps one ring buffer per probe, reports errors as text. Simulated time advances so that the scope sweeps a screen in about 2 s at most.
+- `engine.h/.cpp`: runs the `Simulator` on a thread of its own (`setThreaded`; the tests and screenshots run it on the caller's, in slices of at most 8 ms per frame), keeps one ring buffer per probe, reports errors as text. Its speed (`SimSpeed`, `engine_speed.cpp`, `page_speed.cpp`): a screen in 2 s times a factor (1/100 to 100 in steps, 1 at the start of every document), real time times a factor, or as fast as possible; the speed reached is measured every half second (`reachedRate`, `heldBack`) and shown in the status bar and on the page. It never changes a step or a result.
 - `render*.cpp`: ALL drawing, through `ID2D1RenderTarget`, from the same state for screen and screenshots. No drawing anywhere else, no child controls except an edit box for typing a value.
 - `symbols.cpp`: the part symbols (IEC/ANSI textbook shapes: zigzag resistor, two-plate capacitor, coil, sources with their waveform, diode, transistors with arrows, triangle op-amp, switch, ground, probe flag in its trace colour).
 - `window*.cpp`: the window, input, menus, file dialogs, timer. `main.cpp`: wWinMain, command line.

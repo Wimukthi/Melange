@@ -54,6 +54,7 @@
 | F | fit the circuit in the window |
 | Space | pause the scope (hold and drag: pan the drawing or a plot) |
 | F5 | run the analysis shown again; with the live view, start the circuit again |
+| , and . | slower and faster ([speed](live-simulation.md#speed)) |
 | Arrow keys | move the selection |
 | + and − | zoom the drawing |
 

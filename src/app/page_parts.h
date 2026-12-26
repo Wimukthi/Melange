@@ -26,6 +26,9 @@ void measurePage(PageRows& p, const UiState& s, const Editor& e);
 void copiesPage(PageRows& p, const UiState& s, const Editor& e);
 void screenPage(PageRows& p, const UiState& s, const Editor& e);
 
+/// page_speed.cpp: how fast the circuit runs while one watches.
+void speedPage(PageRows& p, const Engine& g);
+
 /// page_math.cpp: making a new math trace; one that is there.
 void newMathPage(PageRows& p, const UiState& s, const Editor& e);
 void mathPage(PageRows& p, const std::string& name, const UiState& s, const Editor& e, const Engine& g, bool values);

@@ -219,6 +219,7 @@ void App::setDocument(Schematic s, const std::string& path, const std::string& n
     sync();
     // The document's own time base, trigger, measurements and math.
     eng.setSecondsPerDiv(ed.doc().secondsPerDiv);
+    eng.setSpeed({});   // slow motion belonged to the circuit before
     setTrigger(ed.doc().trigger);
     setMeasures(*this, ed.doc().measures);
     ui.maths = ed.doc().maths, ui.mathDraft = {}, ui.xy = ed.doc().xy;

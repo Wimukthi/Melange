@@ -149,3 +149,6 @@ What was built after Phase 5, with the version that first had it.
     editor with completions, explanations, marks and a serial monitor, and fourteen examples.
 15. *(done 2026-12-26, 0.16.0)* **Windows and a parts explorer:** every dialog is a window of its own that can be moved, resized and left open; the parts
     explorer (Ctrl+L) shows the whole library by the groups of its files, with a search by figures.
+16. *(done 2026-12-26, for the next version)* **Arduino sketches, a stereo FM radio, and the speed:** `.ino` files open, upload and run, with the libraries
+    Servo, EEPROM, SoftwareSerial, LiquidCrystal and Stepper; an FM stereo receiver from 31 real transistors as an example, tested for
+    the separation of left and right; the live simulation runs in slow motion, in real time or as fast as the computer can.

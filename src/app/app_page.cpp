@@ -66,6 +66,12 @@ bool FrameDesk::pageCommand(App& a, const std::string& c) {
         edit(a, val);
     } else if (key == "time") {
         timeStep(a, std::atoi(val.c_str()));
+    } else if (key == "speed") {   // -1, 1, or one by name
+        using Kind = SimSpeed::Kind;
+        const SimSpeed now = a.eng.speed();
+        a.eng.setSpeed(val == "normal" ? SimSpeed{} : val == "slow" ? SimSpeed{ Kind::Screen, 0.1 } : val == "fast" ? SimSpeed{ Kind::Screen, 10 } : val == "real" ? SimSpeed{ Kind::RealTime, 1 }
+                       : val == "max" ? SimSpeed{ Kind::Max, 1 } : stepSpeed(now, std::atoi(val.c_str())));
+        a.say("Speed: " + speedText(a.eng.speed()), false);
     } else if (key == "auto") {
         autoSet(a);
     } else if (key == "pause") {
@@ -158,6 +164,11 @@ void FrameDesk::edit(App& a, const std::string& what) {   // a box of the page, 
             h.title = "Where the crossing is, in % from the left";
             h.hint = "What is left of it happened before.";
             h.examples = { { "0", "the left edge" }, { "50", "the middle" } };
+        } else if (what == "speed") {
+            text = a.eng.speed().kind == SimSpeed::Kind::Max ? "max" : text.find_first_of("0123456789") == std::string::npos ? "1" : text.substr(text.find_first_of("0123456789"));
+            h.title = "How many times faster";
+            h.hint = "Less than 1 is slow motion.";
+            h.examples = { { "1", "normal" }, { "1/10", "ten times slower" }, { "5", "five times faster" }, { "max", "as fast as possible" } };
         } else {
             h.title = "How long one square lasts";
             h.hint = "The screen is ten squares wide.";
@@ -167,6 +178,25 @@ void FrameDesk::edit(App& a, const std::string& what) {   // a box of the page, 
         return;
     }
 }
+
+namespace {
+/// "2", "0.1", "1/10" or "max" typed as the speed; real time stays real time.  False: it is none.
+bool typedSpeed(Engine& g, const std::string& text) {
+    if (text == "max" || text == "Max") {
+        g.setSpeed({ SimSpeed::Kind::Max, 1 });
+        return true;
+    }
+    const size_t slash = text.find('/');
+    double over = 0, under = 1;
+    if (!parseValue(text.substr(0, slash), over) || (slash != std::string::npos && !parseValue(text.substr(slash + 1), under)) || !(under > 0) || !(over / under >= 0.001 && over / under <= 1000))
+        return false;
+    SimSpeed s = g.speed();
+    if (s.kind == SimSpeed::Kind::Max) s.kind = SimSpeed::Kind::Screen;
+    s.factor = over / under;
+    g.setSpeed(s);
+    return true;
+}
+}  // namespace
 
 void FrameDesk::typed(App& a, const std::string& key, std::string text) {
     a.dirtyPicture_ = true;
@@ -183,6 +213,10 @@ void FrameDesk::typed(App& a, const std::string& key, std::string text) {
     if (what == "level" && (text == "auto" || text == "Auto")) {
         t.autoLevel = true;
         a.setTrigger(t);
+        return;
+    }
+    if (what == "speed") {
+        if (!typedSpeed(a.eng, text)) a.say("The speed: a number from 0.001 to 1000, such as 2 or 1/10, or max", true);
         return;
     }
     if (what == "trigpos" && text.back() == '%') text.pop_back();

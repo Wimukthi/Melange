@@ -260,6 +260,8 @@ int runScreenshot(const std::vector<std::wstring>& args) {
         ui.cursors.time = ui.cursors.volts = cursors;
         ui.topic = narrow(topic);
         if (!topic.empty()) ed.clearSelection();
+        if (topic == L"speed")   // its page says how fast the circuit runs: long enough to measure that
+            for (int k = 0; k < 40; ++k) g.advance(1 / 60.0);
         std::vector<SimRun> runs;
         if (ui.tab == Tab::Results) {
             if (!pictureRun(ui, ed, narrow(simulate), cursors, runs)) return report(L"--simulate must be op, tran, ac, dc, noise, tf, sens or spectrum, with :N for a histogram");

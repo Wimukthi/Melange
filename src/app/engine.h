@@ -59,6 +59,18 @@ struct PartStress {
     double ambient = 27;            ///< the circuit's temperature
 };
 
+/// How fast the live simulation runs.  Screen: a screen passes in 2 s times the factor, whatever its time base.
+/// RealTime: a second of the circuit in a second, times the factor.  Max: as fast as this computer can.
+struct SimSpeed {
+    enum class Kind { Screen, RealTime, Max };
+    Kind kind = Kind::Screen;
+    double factor = 1;
+    bool operator==(const SimSpeed&) const = default;
+};
+SimSpeed stepSpeed(SimSpeed s, int steps);      ///< slower (< 0) or faster in steps of 1, 2, 5, between 1/100 and 100
+std::string speedText(const SimSpeed& s);       ///< short: "Normal", "x 1/10", "Real time", "Fastest"
+std::string speedWords(double rate);            ///< of circuit seconds per second: "50 times slower than in reality"
+
 class Engine {
 public:
     Engine();
@@ -72,7 +84,13 @@ public:
     void setRunning(bool on);
     bool running() const;
 
-    /// Called once per frame.  Simulates `wall` seconds of real time: a full screen (10 divisions) passes in 2 s of real time, faster circuits never take more than `budget` seconds of computing.
+    void setSpeed(const SimSpeed& s);
+    SimSpeed speed() const;
+    double wantedRate() const;      ///< circuit seconds per second the speed asks for (infinite for Max)
+    double reachedRate() const;     ///< the same as measured over the last half second; 0: not known yet, or it does not run
+    bool heldBack() const;          ///< the circuit is too heavy for this computer to reach the speed
+
+    /// Called once per frame.  Simulates `wall` seconds of real time at the speed; circuits too heavy for it never take more than `budget` seconds of computing.
     /// Threaded: hands the time to the simulation's thread and returns at once.
     void advance(double wall, double budget = 0.008);
     /// The live run on a thread of its own (the app): it steps whenever advance() has given it time, as fast as it

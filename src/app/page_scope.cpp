@@ -62,6 +62,7 @@ void timePage(PageRows& p, const UiState& s, const Engine& g) {
     p.stepper("Time: how long one square lasts", spaced(formatValue(per, "s")) + "/div", "time", "page:time|-1", "page:time|1",
               "Click to type it, or turn the wheel over the screen");
     p.text("The whole screen: " + spaced(formatValue(per * 10, "s")) + ".");
+    p.act("How fast it runs: " + speedText(g.speed()), "slow motion, real time, as fast as possible", "page:open|speed");
     p.act("Auto set", "finds the signal and a time that suits", "page:auto");
     p.act(s.scopePaused ? "Go on" : "Freeze the picture", s.scopePaused ? "back to the live picture" : "then zoom in and drag to look back", "page:pause");
     p.act("Keep the picture still", "the trigger's settings", "page:open|trig");
@@ -129,6 +130,9 @@ bool scopePage(PageRows& p, const std::string& topic, const UiState& s, const Ed
     } else if (topic == "time") {
         title("Time");
         timePage(p, s, g);
+    } else if (topic == "speed") {
+        title("Speed");
+        speedPage(p, g);
     } else if (topic == "trig") {
         title("Trigger");
         triggerPage(p, s, e, g, values);

@@ -65,6 +65,7 @@ enum MenuCmd {
     kCmdKeys = 100,
     kCmdSim0 = 300,       ///< + its index in analysisChoices (analyses.h)
     kCmdLayout0 = 400,    ///< + its index: View > Layout
+    kCmdSpeed0 = 480,     ///< + its index: Simulate > Speed
     kCmdAiSettings = 499,
     kCmdAi0 = 500,        ///< + its index in aiFeatures (ai_work.h)
     kCmdExamples = 600,   ///< the examples browser ...

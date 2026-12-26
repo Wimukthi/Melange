@@ -13,6 +13,7 @@
 
 #include <iterator>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ohm {
@@ -28,9 +29,14 @@ const wchar_t* kKeysText =
     L"F fit the view      Space pause the scope      Esc select or cancel\n"
     L"Arrow keys move the selection      Del delete      Ctrl+R rotate      Ctrl+M mirror\n"
     L"Ctrl+Z undo      Ctrl+Y redo      Ctrl+C copy      Ctrl+V paste      Ctrl+D duplicate\n"
+    L", slower      . faster (the speed of the simulation)\n"
     L"Ctrl+A select all      Ctrl+P print      F5 run the shown analysis again, or restart      + and - zoom      Mouse wheel: zoom, fields, time base\n"
     L"In the panel below: click anything (a trace, its box, the time, the trigger) for its settings on the right; + Add for more\n"
     L"Right click or the menu key (Shift+F10): a menu of what can be done there";
+
+/// Simulate > Speed: what it says, and the page's command (app_page.cpp).
+const std::pair<const wchar_t*, const char*> kSpeeds[] = { { L"Slower\t,", "page:speed|-1" }, { L"Faster\t.", "page:speed|1" }, { L"Normal (a screen in 2 s)", "page:speed|normal" }, { L"Slow motion (1/10)", "page:speed|slow" },
+                                                           { L"Real time", "page:speed|real" }, { L"As fast as possible", "page:speed|max" }, { L"Speed settings...", "page:open|speed" } };
 
 }  // namespace
 
@@ -184,6 +190,9 @@ void Window::buildMenu() {
     AppendMenuW(sim, MF_STRING, kCmdSimRun, L"Run the shown analysis again\tF5");
     AppendMenuW(sim, MF_STRING, kCmdSimCancel, L"Cancel");
     AppendMenuW(sim, MF_SEPARATOR, 0, nullptr);
+    const HMENU speed = CreatePopupMenu();
+    for (size_t k = 0; k < std::size(kSpeeds); ++k) AppendMenuW(speed, MF_STRING, kCmdSpeed0 + k, kSpeeds[k].first);
+    AppendMenuW(sim, MF_POPUP, reinterpret_cast<UINT_PTR>(speed), L"Speed");
     AppendMenuW(sim, MF_STRING, kCmdReal, L"Real parts");   // ticked while it is so
     AppendMenuW(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(sim), L"&Simulate");
 
@@ -207,6 +216,10 @@ void Window::buildMenu() {
 void Window::menuCommand(int id) {
     if (edit_ != nullptr && GetFocus() == edit_) SetFocus(hwnd_);  // finish typing first
     const Mods ctrl{true, false, false};
+    if (id >= kCmdSpeed0 && id < kCmdSpeed0 + static_cast<int>(std::size(kSpeeds))) {
+        FrameDesk::pageCommand(app_, kSpeeds[id - kCmdSpeed0].second);
+        return;
+    }
     switch (id) {
         case kCmdNew:
             app_.newFile();

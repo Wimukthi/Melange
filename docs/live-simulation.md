@@ -10,11 +10,30 @@ responds the moment you change something.
 Press **Run** in the toolbar. **Stop** stops it, **Restart** starts again from t = 0. A circuit runs as soon as it is
 opened unless you turn that off (Settings › Simulation › Run at once).
 
-Simulated time advances so that the scope sweeps a screen in about two seconds at most, whatever the time base. A
-1 µs/div circuit and a 100 ms/div circuit both look like a real scope.
+At the normal speed the scope sweeps a screen in two seconds, whatever the time base. A 1 µs/div circuit and a
+100 ms/div circuit both look like a real scope.
 
-The status bar shows the simulated time `t` and the time `step`. Each circuit keeps its own step and time base in its
+The status bar shows the simulated time `t`, how much of it passes each second, and the time `step`. Each circuit keeps its own step and time base in its
 file. A new circuit starts with the ones in Settings › Simulation.
+
+### Speed
+
+The **Speed** button above the plot, beside the time, sets how fast the circuit runs while you watch. The keys **,** and
+**.** make it slower and faster, and **Simulate › Speed** has the same choices.
+
+| Choose | And |
+|---|---|
+| **Slow motion** | it runs ten times slower: follow a signal through the circuit |
+| **Normal** | one screen passes in 2 seconds, whatever its time per square |
+| **10 times** | it runs ten times faster: get past a slow start |
+| **Real time** | a second of the circuit takes a second: for lamps, motors, buttons and Arduino programs |
+| **Fastest** | it runs as fast as your computer can |
+
+**−** and **+** go from 1/100 to 100 times, and you can type a number such as `2` or `1/4`. The page also says what your
+computer reaches, compared with reality. The results are the same at every speed. A circuit that is too heavy for the
+speed you set runs slower and says so. Another circuit starts at the normal speed again.
+
+![The speed page beside the stereo FM radio: this heavy circuit runs 8500 times slower than in reality](images/speed.png)
 
 ## Probes and the scope
 
@@ -28,6 +47,7 @@ that says what it is for:
 |---|---|
 | a trace, or its box | its scale, position and coupling; trigger on it, measure it, show its spectrum, combine it, keep a copy |
 | the time (`2 ms/div`) | how much time the screen shows |
+| **Speed** | how fast the circuit runs: slow motion, real time, as fast as possible |
 | **Trigger**, or a triangle at the top or right edge | what keeps the picture still |
 | **Cursors**, or a cursor line | the lines that read times and heights |
 | **Measure**, **+ Add a value**, or a row of the table | the numbers in the table under the screen |

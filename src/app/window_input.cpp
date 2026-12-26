@@ -50,6 +50,7 @@ int appKeyOf(int vk) {
         case VK_APPS: return App::kMenu;
         case VK_TAB: return App::kTab;
         case VK_OEM_PERIOD: return App::kDot;
+        case VK_OEM_COMMA: return App::kComma;
     }
     return -1;
 }
